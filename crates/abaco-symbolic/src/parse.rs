@@ -54,7 +54,7 @@ const OPS: &[&str] = &[
     "<|", "|>", "//.", "===", "=!=", "///", ">>>", "/.", "//", "/@", "@@", "->", ":>", ":=", "::",
     "/;", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "++", "--", ";;", "<>", "*^",
     "=", "<", ">", "+", "-", "*", "/", "^", "!", "&", "?", ".", ",", "(", ")", "[", "]", "{", "}",
-    "@", "|", ";", "%", ":", "'",
+    "@", "|", ";", "%", ":", "'", "∈",
 ];
 
 /// The text a `\[Name]` stands for inside a string: operators become their ASCII source form
@@ -292,6 +292,38 @@ impl<'a> Lexer<'a> {
 
     fn is_id_char(c: char) -> bool {
         c.is_alphanumeric() || c == '$' || c == '`'
+    }
+
+    /// At `\[`: whether it names an operator (`\[Cross]`, `\[Transpose]`, `\[Element]`),
+    /// which ends an identifier instead of continuing it.
+    fn at_operator_name(&self) -> bool {
+        let mut name = String::new();
+        let mut k = 2;
+        while let Some(c) = self.peek(k) {
+            if c == ']' {
+                break;
+            }
+            name.push(c);
+            k += 1;
+            if name.len() > 12 {
+                return false;
+            }
+        }
+        matches!(name.as_str(), "Cross" | "Transpose" | "Element")
+    }
+
+    /// At `\[`: the name between the brackets, as written.
+    fn named_name(&mut self) -> Result<String, ParseError> {
+        self.bump();
+        self.bump();
+        let mut name = String::new();
+        loop {
+            match self.bump() {
+                Some(']') => return Ok(name),
+                Some(c) if c.is_alphanumeric() && name.len() < 40 => name.push(c),
+                _ => return self.err("malformed \\[Name] character"),
+            }
+        }
     }
 
     fn named(&mut self) -> Result<String, ParseError> {
@@ -552,8 +584,13 @@ impl<'a> Lexer<'a> {
             } else if c == '"' {
                 Tok::Str(self.string()?)
             } else if c == '\\' && self.peek(1) == Some('[') {
-                let name = self.named()?;
-                self.ident_rest(name)?
+                let raw = self.named_name()?;
+                match raw.as_str() {
+                    "Cross" => Tok::Op("\\Cross"),
+                    "Transpose" => Tok::Op("\\Transpose"),
+                    "Element" => Tok::Op("\\Element"),
+                    _ => self.ident_rest(named_char(&raw))?,
+                }
             } else if Self::is_id_start(c) || c == '_' {
                 match c {
                     'π' => {
@@ -574,6 +611,9 @@ impl<'a> Lexer<'a> {
                                     name.push(d);
                                     self.bump();
                                 } else if d == '\\' && self.peek(1) == Some('[') {
+                                    if self.at_operator_name() {
+                                        break;
+                                    }
                                     name.push_str(&self.named()?);
                                 } else {
                                     break;
@@ -889,6 +929,22 @@ impl Parser {
                         let rhs = self.parse_expr(401)?;
                         lhs =
                             flatten_op("Times", lhs, Expr::app("Power", vec![rhs, Expr::int(-1)]));
+                    }
+                    "\\Cross" if min <= 800 => {
+                        self.pos += 1;
+                        self.skip_newlines();
+                        let rhs = self.parse_expr(801)?;
+                        lhs = flatten_op("Cross", lhs, rhs);
+                    }
+                    "\\Transpose" if min <= 700 => {
+                        self.pos += 1;
+                        lhs = Expr::app("Transpose", vec![lhs]);
+                    }
+                    "∈" | "\\Element" if min <= 250 => {
+                        self.pos += 1;
+                        self.skip_newlines();
+                        let rhs = self.parse_expr(251)?;
+                        lhs = Expr::app("Element", vec![lhs, rhs]);
                     }
                     "." if min <= 490 => {
                         self.pos += 1;

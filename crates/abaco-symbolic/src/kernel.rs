@@ -8,7 +8,7 @@ use crate::expr::Expr;
 use crate::parse;
 use std::collections::HashMap;
 
-pub const MAX_STEPS: u64 = 12_000_000;
+pub const MAX_STEPS: u64 = 60_000_000;
 pub const MAX_DEPTH: usize = 220;
 pub const MAX_ITER: i64 = 5_000_000;
 
@@ -32,6 +32,8 @@ pub struct Kernel {
     depth: usize,
     counter: u64,
     seed: u64,
+    /// Options `SetOptions[head, ...]` set for a plotting function, applied to every later call.
+    pub(crate) plot_defaults: HashMap<String, Vec<Expr>>,
 }
 
 /// `f[x]` and `Derivative[n][f][x]` for an `InterpolatingFunction` `f` and a real number `x`;
@@ -199,6 +201,15 @@ impl Kernel {
                         _ => (**h).clone(),
                     },
                     other => self.eval(other)?,
+                };
+                // One kernel does the work: the parallel forms run in sequence.
+                let head = match head.as_sym() {
+                    Some("ParallelTable") => Expr::sym("Table"),
+                    Some("ParallelDo") => Expr::sym("Do"),
+                    Some("ParallelSum") => Expr::sym("Sum"),
+                    Some("ParallelProduct") => Expr::sym("Product"),
+                    Some("ParallelMap") => Expr::sym("Map"),
+                    _ => head,
                 };
                 let name = head.as_sym().map(str::to_string);
                 if let Some(n) = &name {
@@ -1058,6 +1069,27 @@ impl Kernel {
                     return Err(Error::msg("iterator step must be a nonzero number"));
                 }
                 let up = sign == Some(std::cmp::Ordering::Greater);
+                // Real limits: the k-th value is `lo + k step`, not a sum that drifts, and the
+                // last one is kept when rounding leaves it a hair past the limit.
+                if let (Some(l), Some(h), Some(st)) = (cur.as_f64(), hi.as_f64(), step.as_f64()) {
+                    if [&cur, &hi, &step]
+                        .iter()
+                        .any(|e| matches!(e, Expr::Real(_)))
+                    {
+                        let span = (h - l) / st;
+                        if span.is_nan() || span < -1e-9 {
+                            return Ok((Some(var), Vec::new()));
+                        }
+                        let count = (span + 1e-9).floor();
+                        if count.is_nan() || count >= MAX_ITER as f64 {
+                            return Err(Error::msg("too many iterations"));
+                        }
+                        let vals = (0..=count as i64)
+                            .map(|k| Expr::Real(l + st * k as f64))
+                            .collect();
+                        return Ok((Some(var), vals));
+                    }
+                }
                 loop {
                     let Some(c) = crate::arith::num_cmp(&cur, &hi) else {
                         return Err(Error::msg("iterator limits must be numbers"));

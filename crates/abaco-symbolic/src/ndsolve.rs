@@ -129,6 +129,34 @@ fn collect_unknowns(e: &Expr, t: &str, out: &mut Vec<String>) {
     }
 }
 
+/// The names that an equation ties to the unknowns: a derivative `f'[t]`, or a condition
+/// `f[0] == v`. A built-in such as the `Cos` of `Cos[t]` is neither, so it is not mistaken for
+/// an unknown function.
+fn anchored_names(e: &Expr, t: &str, out: &mut Vec<String>) {
+    if let Some((name, k, _)) = func_app(e) {
+        if k > 0 && !out.iter().any(|n| n == name) {
+            out.push(name.to_string());
+        }
+    }
+    if e.is_head_n("Equal", 2) {
+        for side in e.args() {
+            if let Some((name, _, arg)) = func_app(side) {
+                if !arg.contains_sym(t) && !out.iter().any(|n| n == name) {
+                    out.push(name.to_string());
+                }
+            }
+        }
+    }
+    if let Expr::App(h, a) = e {
+        if !matches!(**h, Expr::Sym(_)) {
+            anchored_names(h, t, out);
+        }
+        for x in a {
+            anchored_names(x, t, out);
+        }
+    }
+}
+
 fn flatten_list(e: &Expr, out: &mut Vec<Expr>) {
     if e.is_list() {
         for x in e.args() {
@@ -461,7 +489,10 @@ impl Kernel {
             if !it.is_head_n("Equal", 2) {
                 continue;
             }
-            for (f, v) in [(&it.args()[0], &it.args()[1]), (&it.args()[1], &it.args()[0])] {
+            for (f, v) in [
+                (&it.args()[0], &it.args()[1]),
+                (&it.args()[1], &it.args()[0]),
+            ] {
                 let Some((name, _, arg)) = func_app(f) else {
                     continue;
                 };
@@ -523,8 +554,13 @@ impl Kernel {
         flatten_list(&a[1], &mut spec_in);
         let mut flat: Vec<Expr> = Vec::new();
         let mut widths: Vec<Option<usize>> = Vec::new();
+        // For the requested expressions that are lists: (position, number of values).
+        let mut items_of: Vec<(usize, usize)> = Vec::new();
         for s in &spec_in {
-            match s.as_sym().and_then(|n| vectors.iter().find(|(v, _)| v == n)) {
+            match s
+                .as_sym()
+                .and_then(|n| vectors.iter().find(|(v, _)| v == n))
+            {
                 Some((n, w)) => {
                     for i in 1..=*w {
                         flat.push(Expr::sym(&format!("{n}${i}")));
@@ -532,7 +568,12 @@ impl Kernel {
                     widths.push(Some(*w));
                 }
                 None => {
-                    flat.push(vector_subst(s, &vectors));
+                    let v = vector_subst(s, &vectors);
+                    // A vector expression such as `r[10]` gives one value per component.
+                    let mut items = Vec::new();
+                    flatten_list(&v, &mut items);
+                    items_of.push((widths.len(), if v.is_list() { items.len() } else { 0 }));
+                    flat.push(v);
                     widths.push(None);
                 }
             }
@@ -563,8 +604,21 @@ impl Kernel {
                     mapped.push(Expr::app("Function", vec![Expr::list(vec![x]), body]));
                 }
                 None => {
-                    mapped.push(values.get(at).cloned().unwrap_or_else(Expr::null));
-                    at += 1;
+                    let k = items_of
+                        .iter()
+                        .find(|(i, _)| *i == mapped.len())
+                        .map_or(0, |(_, k)| *k);
+                    if k > 0 {
+                        let parts: Vec<Expr> = values
+                            .get(at..at + k)
+                            .map(<[Expr]>::to_vec)
+                            .unwrap_or_default();
+                        at += k;
+                        mapped.push(Expr::list(parts));
+                    } else {
+                        mapped.push(values.get(at).cloned().unwrap_or_else(Expr::null));
+                        at += 1;
+                    }
                 }
             }
         }
@@ -604,6 +658,25 @@ impl Kernel {
             if !it.is_head("WhenEvent") {
                 collect_unknowns(it, &tname, &mut names);
             }
+        }
+        {
+            let mut anchored: Vec<String> = Vec::new();
+            for it in &eq_items {
+                if !it.is_head("WhenEvent") {
+                    anchored_names(it, &tname, &mut anchored);
+                }
+            }
+            for s in &spec_items {
+                match func_app(s) {
+                    Some((n, _, _)) => anchored.push(n.to_string()),
+                    None => {
+                        if let Some(n) = s.as_sym() {
+                            anchored.push(n.to_string());
+                        }
+                    }
+                }
+            }
+            names.retain(|n| anchored.contains(n));
         }
         // Options.
         let mut discrete: Vec<String> = Vec::new();
@@ -774,7 +847,10 @@ impl Kernel {
         if infinite {
             t1 = t0 + INFINITE_SPAN;
         }
-        if t1.partial_cmp(&t0) != Some(std::cmp::Ordering::Greater) {
+        // A span of no length (a loop that starts where it ends) has the initial state as its answer.
+        let eps = 1e-10 * (1.0 + t0.abs());
+        let tiny = !infinite && t1 - t0 <= eps && t1 - t0 >= -eps;
+        if !tiny && t1.partial_cmp(&t0) != Some(std::cmp::Ordering::Greater) {
             return Err(Error::msg("NDSolve: the end time must be after the start"));
         }
         let mut state = vec![f64::NAN; p.dim];
@@ -800,7 +876,27 @@ impl Kernel {
             }
         }
         let span = t1 - t0;
-        let max_step = max_step.unwrap_or(if infinite { 0.05 } else { span / 400.0 });
+        // The answer is only the final state (`r[10]` at the end of the span), not a function to
+        // draw: the solver's own steps are enough, where a curve needs the span cut into many
+        // pieces to interpolate.
+        let mut pointwise = !spec_items.is_empty();
+        for s in &spec_items {
+            // At the end of the span, where the solver's own last step is the answer.
+            let numeric_arg = match func_app(s) {
+                Some((_, _, arg)) => self
+                    .num_arg(arg)?
+                    .is_some_and(|v| (v - t1).abs() <= 1e-9 * (1.0 + t1.abs())),
+                None => false,
+            };
+            pointwise &= numeric_arg;
+        }
+        let max_step = max_step.unwrap_or(if infinite {
+            0.05
+        } else if pointwise {
+            span
+        } else {
+            span / 400.0
+        });
 
         // Integrate, segment by segment, between events.
         let cancel = self.cancel_flag();
@@ -810,7 +906,22 @@ impl Kernel {
         let mut nodes_d: Vec<Vec<f64>> = Vec::new();
         let mut t_cur = t0;
         let mut restarts = 0usize;
+        if tiny {
+            let mut dy = vec![0.0; p.dim];
+            if !rhs.derivative(t0, &state, &mut dy) {
+                return Err(Error::msg(
+                    "NDSolve: the equations could not be solved for the highest derivatives (singular or not real)",
+                ));
+            }
+            let next: Vec<f64> = state.iter().zip(&dy).map(|(y, d)| y + d * eps).collect();
+            nodes_t.extend([t0, t0 + eps]);
+            nodes_y.extend([state.clone(), next]);
+            nodes_d.extend([dy.clone(), dy]);
+        }
         loop {
+            if tiny {
+                break;
+            }
             let specs: Vec<ivp::EventSpec> = p
                 .events
                 .iter()

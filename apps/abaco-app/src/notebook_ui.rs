@@ -331,7 +331,13 @@ fn result(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut Out) {
                     .selectable(true),
                 );
             }
-            if output.manip.is_some() {
+            if !output.tabs.is_empty() {
+                let tabs = output.tabs.clone();
+                match output.animation {
+                    Some(anim) => animation(ui, look, id, &tabs, anim),
+                    None => tab_view(ui, look, id, &tabs),
+                }
+            } else if output.manip.is_some() {
                 // The controls change the cell, so they are drawn once `cell` is let go.
                 let (graphics, text) = (output.graphics.clone(), output.text.clone());
                 manip_controls(ui, look, s, id, out);
@@ -363,6 +369,143 @@ fn result(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut Out) {
                     .selectable(true),
                 );
             }
+        }
+    }
+}
+
+/// A `ListAnimate`: a play button and a frame slider above the frame being shown.
+fn animation(
+    ui: &mut Ui,
+    look: &Look,
+    id: u64,
+    frames: &[abaco_symbolic::session::Tab],
+    anim: abaco_symbolic::session::Animation,
+) {
+    let p = &look.palette;
+    let key = Id::unique(("nb-anim", id));
+    let count = frames.len();
+    let now = ui.input(|i| i.time);
+    // (frame, playing, time of the last step)
+    let (mut at, mut playing, mut last) = ui
+        .data(|d| d.get_temp::<(usize, bool, f64)>(key))
+        .unwrap_or((0, anim.running, now));
+    at = at.min(count.saturating_sub(1));
+    if playing && count > 1 {
+        let due = ((now - last) * anim.rate).floor();
+        if due >= 1.0 {
+            at = (at + due as usize) % count;
+            last += due / anim.rate;
+        }
+        ui.ctx()
+            .request_repaint_after(Duration::from_secs_f64(1.0 / anim.rate));
+    } else {
+        last = now;
+    }
+    Frame::NONE
+        .fill(color(p.control_field_bg))
+        .corner_radius(CornerRadius::same(8))
+        .inner_margin(Margin::symmetric(10, 6))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                let (icon, tip) = if playing {
+                    ("stop", tr("Stop"))
+                } else {
+                    ("run", tr("Play"))
+                };
+                if icon_button(ui, look, icon, tip, 24.0, playing).clicked() {
+                    playing = !playing;
+                    last = now;
+                }
+                ui.spacing_mut().slider_width = (ui.available_width() - 90.0).clamp(120.0, 460.0);
+                let mut n = at + 1;
+                let moved = ui.add(
+                    egui::Slider::new(&mut n, 1..=count.max(1))
+                        .clamping(egui::SliderClamping::Always),
+                );
+                if moved.changed() {
+                    at = n.saturating_sub(1);
+                    // Taking hold of the slider stops the playback.
+                    if moved.dragged() || moved.has_focus() {
+                        playing = false;
+                    }
+                }
+            });
+        });
+    ui.data_mut(|d| d.insert_temp(key, (at, playing, last)));
+    ui.add_space(6.0);
+    let Some(frame) = frames.get(at) else { return };
+    match &frame.graphics {
+        Some(g) => picture(ui, look, g),
+        None => {
+            let text: String = frame.text.chars().take(MAX_RESULT_CHARS).collect();
+            ui.add(
+                egui::Label::new(
+                    RichText::new(text)
+                        .font(eng::value_font())
+                        .color(color(p.text_primary)),
+                )
+                .selectable(true),
+            );
+        }
+    }
+}
+
+/// A `TabView`: a strip of page names with the chosen page under it.
+fn tab_view(ui: &mut Ui, look: &Look, id: u64, tabs: &[abaco_symbolic::session::Tab]) {
+    let p = &look.palette;
+    let key = Id::unique(("nb-tabs", id));
+    let chosen = ui
+        .data(|d| d.get_temp::<usize>(key))
+        .unwrap_or(0)
+        .min(tabs.len().saturating_sub(1));
+    let mut next = chosen;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        for (i, tab) in tabs.iter().enumerate() {
+            let on = i == chosen;
+            let ink = if on {
+                color(p.accent_text)
+            } else {
+                color(p.text_secondary)
+            };
+            let galley = ui
+                .painter()
+                .layout_no_wrap(tab.label.clone(), eng::label(), ink);
+            let size = vec2(galley.size().x + 24.0, 28.0);
+            let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+            if on {
+                ui.painter().rect_filled(
+                    rect,
+                    CornerRadius::same(8),
+                    color(p.accent_default).gamma_multiply(0.14),
+                );
+            } else if response.hovered() {
+                ui.painter()
+                    .rect_filled(rect, CornerRadius::same(8), color(p.border_subtle));
+            }
+            let at = rect.center() - galley.size() / 2.0;
+            ui.painter().galley(at, galley, ink);
+            if response.clicked() {
+                next = i;
+            }
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(key, next));
+    ui.add_space(4.0);
+    let Some(tab) = tabs.get(next) else { return };
+    match &tab.graphics {
+        Some(g) => picture(ui, look, g),
+        None => {
+            let text: String = tab.text.chars().take(MAX_RESULT_CHARS).collect();
+            ui.add(
+                egui::Label::new(
+                    RichText::new(text)
+                        .font(eng::value_font())
+                        .color(color(p.text_primary)),
+                )
+                .selectable(true),
+            );
         }
     }
 }
@@ -526,13 +669,24 @@ fn label_galley(painter: &egui::Painter, text: &str, ink: Color32) -> std::sync:
 /// Draws a `Graphics` value: axes, grid and the shapes, the way the SVG export lays them out.
 fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
     let p = &look.palette;
-    let width = ui.available_width().min(PICTURE_WIDTH);
+    let top = if g.title.is_empty() { 12.0 } else { 28.0 };
     let aspect = g.aspect.unwrap_or(1.0 / 1.618_034).clamp(0.1, 10.0) as f32;
-    let height = (width * aspect).clamp(120.0, 520.0);
-    let (outer, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+    // `AspectRatio` is the shape of the plot box, so the margins come on top of it; a tall box is
+    // narrowed rather than stretched.
+    let mut plot_w = (ui.available_width().min(PICTURE_WIDTH) - 60.0).max(40.0);
+    let mut plot_h = plot_w * aspect;
+    if plot_h > 440.0 {
+        plot_h = 440.0;
+        plot_w = plot_h / aspect;
+    }
+    let plot_h = plot_h.max(80.0);
+    // Centred in the card, so a narrow picture does not leave one empty half.
+    let size = vec2(plot_w + 60.0, plot_h + top + 34.0);
+    let off = ((ui.available_width() - size.x) / 2.0).max(0.0);
+    let (slot, _) = ui.allocate_exact_size(vec2(size.x + off, size.y), Sense::hover());
+    let outer = Rect::from_min_size(slot.min + vec2(off, 0.0), size);
     let painter = ui.painter_at(outer);
     painter.rect_filled(outer, CornerRadius::same(8), color(p.control_field_bg));
-    let top = if g.title.is_empty() { 12.0 } else { 28.0 };
     let plot = Rect::from_min_max(
         pos2(outer.left() + 46.0, outer.top() + top),
         pos2(outer.right() - 14.0, outer.bottom() - 34.0),

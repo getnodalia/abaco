@@ -55,6 +55,20 @@ impl Kernel {
     }
 
     pub(crate) fn vector_fn(&mut self, name: &str, a: &[Expr]) -> Res<Option<Expr>> {
+        // The nabla written out: `Subscript[Del, {x, y}] \[Cross] v` is the curl, `... . v` the
+        // divergence and `... f` the gradient.
+        if let ([nabla, v], "Cross" | "Dot") = (a, name) {
+            if nabla.is_head("Subscript") && nabla.args().len() == 2 {
+                if let (Some("Del"), vars) = (nabla.args()[0].as_sym(), &nabla.args()[1]) {
+                    let op = if name == "Cross" { "Curl" } else { "Div" };
+                    let call = Expr::app(op, vec![v.clone(), vars.clone()]);
+                    let r = self.eval(&call)?;
+                    if !r.is_head(op) {
+                        return Ok(Some(r));
+                    }
+                }
+            }
+        }
         if !matches!(name, "Grad" | "Div" | "Curl" | "Laplacian") || !(2..=3).contains(&a.len()) {
             return Ok(None);
         }
@@ -76,7 +90,22 @@ impl Kernel {
         match name {
             "Grad" => {
                 if f.is_list() {
-                    return Ok(None);
+                    // The Jacobian: row `i` is the gradient of component `i`.
+                    if sys.is_some_and(|s| s != "Cartesian") {
+                        return Ok(None);
+                    }
+                    let mut rows = Vec::new();
+                    for c in f.args() {
+                        if c.is_list() {
+                            return Ok(None);
+                        }
+                        let mut row = Vec::new();
+                        for x in vs {
+                            row.push(self.d_of(c, x)?);
+                        }
+                        rows.push(Expr::list(row));
+                    }
+                    return Ok(Some(Expr::list(rows)));
                 }
                 let mut out = Vec::new();
                 for (x, hi) in vs.iter().zip(&h) {
@@ -203,6 +232,9 @@ mod tests {
     #[test]
     fn a_bad_call_stays_unevaluated() {
         assert_eq!(run("Div[{1, 2}, {x, y, z}]"), "Div[{1, 2}, {x, y, z}]");
-        assert_eq!(run("Grad[f, {x, y}, \"Nope\"]"), "Grad[f, {x, y}, \"Nope\"]");
+        assert_eq!(
+            run("Grad[f, {x, y}, \"Nope\"]"),
+            "Grad[f, {x, y}, \"Nope\"]"
+        );
     }
 }

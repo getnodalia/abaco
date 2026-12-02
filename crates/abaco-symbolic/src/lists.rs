@@ -737,6 +737,13 @@ impl Kernel {
             ("FullForm", 1) => Expr::Str(a[0].full_form()),
             ("InputForm", 1) => Expr::Str(a[0].input_form()),
             ("MatrixForm", 1) | ("TableForm", 1) | ("Short", 1) | ("Shallow", 1) => a[0].clone(),
+            ("Normal", 1) if a[0].is_list() => {
+                let mut out = Vec::new();
+                for c in a[0].args() {
+                    out.push(self.eval(&Expr::app("Normal", vec![c.clone()]))?);
+                }
+                Expr::list(out)
+            }
             ("Normal", 1) => crate::series::series_normal(&a[0])?.unwrap_or_else(|| a[0].clone()),
             _ => return Ok(None),
         };

@@ -606,7 +606,8 @@ fn wolfram(a: &WolframArgs, _o: Options) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let is_notebook = matches!(&a.source, ScriptSource::File(n) if matches!(extension(n).as_str(), "nb" | "cdf"));
+    let is_notebook =
+        matches!(&a.source, ScriptSource::File(n) if matches!(extension(n).as_str(), "nb" | "cdf"));
     if a.out.is_some() && !is_notebook {
         err("error: `--out` writes an evaluated notebook, so the input must be a .nb file");
         return ExitCode::from(2);

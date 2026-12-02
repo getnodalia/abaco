@@ -244,9 +244,7 @@ impl Kernel {
         for i in 0..=n {
             let u = t0 + (t1 - t0) * i as f64 / n as f64;
             let at = [(t.as_str(), u)];
-            let rz = self
-                .real_at(&radius, &at)
-                .zip(self.real_at(&height, &at));
+            let rz = self.real_at(&radius, &at).zip(self.real_at(&height, &at));
             profile.push(rz);
         }
         let mut zs: Vec<f64> = profile.iter().flatten().map(|p| p.1).collect();
@@ -255,7 +253,10 @@ impl Kernel {
         }
         let auto = auto_range(&mut zs);
         let zr = explicit_z(&opts, auto).unwrap_or(auto);
-        let reach = profile.iter().flatten().fold(0.0_f64, |m, p| m.max(p.0.abs()));
+        let reach = profile
+            .iter()
+            .flatten()
+            .fold(0.0_f64, |m, p| m.max(p.0.abs()));
         if reach <= 0.0 {
             return Ok(None);
         }
@@ -263,7 +264,8 @@ impl Kernel {
             let ph = p0 + (p1 - p0) * k as f64 / sides as f64;
             [p.0 * ph.cos(), p.0 * ph.sin(), p.1]
         };
-        let inside = |p: &Option<(f64, f64)>| p.filter(|p| p.1 >= zr.0 - 1e-9 && p.1 <= zr.1 + 1e-9);
+        let inside =
+            |p: &Option<(f64, f64)>| p.filter(|p| p.1 >= zr.0 - 1e-9 && p.1 <= zr.1 + 1e-9);
         let mut prims: Vec<Expr> = Vec::new();
         if let Some(style) = opts
             .iter()
@@ -295,7 +297,10 @@ impl Kernel {
         let mut args = vec![
             Expr::list(prims),
             rule("Axes", Expr::boolean(true)),
-            rule("PlotRange", Expr::list(boxr.iter().map(|r| pt(*r)).collect())),
+            rule(
+                "PlotRange",
+                Expr::list(boxr.iter().map(|r| pt(*r)).collect()),
+            ),
         ];
         let mut has_ratios = false;
         for o in &opts {
@@ -692,11 +697,17 @@ pub(crate) fn show3d(pics: &[&Expr], opts: &[Expr]) -> Option<Expr> {
         });
     }
     let union = union?;
-    let bodies: Vec<Expr> = pics.iter().filter_map(|g| g.args().first().cloned()).collect();
+    let bodies: Vec<Expr> = pics
+        .iter()
+        .filter_map(|g| g.args().first().cloned())
+        .collect();
     let mut args = vec![
         Expr::list(bodies),
         rule("Axes", Expr::boolean(true)),
-        rule("PlotRange", Expr::list(union.iter().map(|r| pt(*r)).collect())),
+        rule(
+            "PlotRange",
+            Expr::list(union.iter().map(|r| pt(*r)).collect()),
+        ),
         rule("BoxRatios", true_ratios(&union)),
     ];
     let set = |args: &mut Vec<Expr>, o: &Expr| {
@@ -727,7 +738,10 @@ pub(crate) fn show3d(pics: &[&Expr], opts: &[Expr]) -> Option<Expr> {
                 if let Some(v) = o.args().get(1) {
                     if let [x, y, z] = v.args() {
                         if let (Some(x), Some(y), Some(z)) = (pair(x), pair(y), pair(z)) {
-                            set(&mut args, &rule("PlotRange", Expr::list(vec![pt(x), pt(y), pt(z)])));
+                            set(
+                                &mut args,
+                                &rule("PlotRange", Expr::list(vec![pt(x), pt(y), pt(z)])),
+                            );
                         }
                     }
                 }
@@ -913,7 +927,12 @@ pub(crate) fn graphics3d_data(e: &Expr) -> Option<GraphicsData> {
     }
     let mut faces: Vec<Face> = Vec::new();
     for p in &prims {
-        if let Prim::Face { pts, color, opacity } = p {
+        if let Prim::Face {
+            pts,
+            color,
+            opacity,
+        } = p
+        {
             if pts.len() < 3 {
                 continue;
             }

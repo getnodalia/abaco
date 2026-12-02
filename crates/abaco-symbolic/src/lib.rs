@@ -50,6 +50,7 @@ mod series;
 pub mod session;
 mod solve;
 pub mod stack;
+mod streamplot;
 mod stubs;
 mod sums;
 pub mod textual;
