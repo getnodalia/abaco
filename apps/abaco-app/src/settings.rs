@@ -30,7 +30,8 @@ pub enum SidePanel {
     Document,
 }
 
-/// What the window shows: the maths document, the script workspace or the block diagrams.
+/// What the window shows: the maths document, the script workspace, the block diagrams or the
+/// Wolfram Language notebook.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Workspace {
@@ -38,6 +39,7 @@ pub enum Workspace {
     Document,
     Script,
     Blocks,
+    Notebook,
 }
 
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]

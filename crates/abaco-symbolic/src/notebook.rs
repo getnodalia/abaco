@@ -393,8 +393,8 @@ pub fn write_notebook(nb: &Notebook) -> String {
 fn cell_source(c: &NbCell) -> String {
     let style = quote(&c.style);
     match c.kind() {
-        // A message is prose (an error's text), not an expression.
-        CellKind::Output if c.style != "Message" => {
+        // A message or printed text is prose, not an expression.
+        CellKind::Output if c.style != "Message" && c.style != "Print" => {
             let boxes = parse::parse(&c.text).ok().map(|e| to_boxes(&e));
             match boxes {
                 Some(b) => format!("Cell[BoxData[{}], {style}]", box_text(&b)),

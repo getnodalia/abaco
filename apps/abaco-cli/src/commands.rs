@@ -646,7 +646,12 @@ fn run_statements(
     let mut picture = None;
     let mut shown = 0usize;
     for statement in &statements {
-        match kernel.eval_top(statement) {
+        kernel.output.clear();
+        let value = kernel.eval_top(statement);
+        for line in kernel.output.drain(..) {
+            out(&line);
+        }
+        match value {
             Ok(v) if v.as_sym() == Some("Null") => {}
             Ok(v) => {
                 shown += 1;
@@ -689,6 +694,7 @@ fn run_notebook(
                 out(&format!("In[{n}]:= {}", cell.text));
             }
             (CellKind::Output, "Message") => err(&format!("  error in cell {n}: {}", cell.text)),
+            (CellKind::Output, "Print") => out(&cell.text),
             (CellKind::Output, _) => {
                 let shown = abaco_symbolic::parse::parse(&cell.text)
                     .map_or_else(|_| cell.text.clone(), |e| e.display());

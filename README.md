@@ -40,8 +40,9 @@ what it depends on changes. It is a native app written in Rust with engines of i
 account and no cloud, and it wears Nodalia Design: rounded islands, the suite's line icons in
 Ábaco's plum, and the suite's own window controls on Linux.
 
-Around the document it has a matrix language in the spirit of MATLAB and a block-diagram modeller
-in the spirit of Simulink, both running on solvers written for Nodalia.
+Around the document it has a matrix language in the spirit of MATLAB, a block-diagram modeller in
+the spirit of Simulink and a symbolic engine with the Wolfram Language, all running on engines
+written for Nodalia.
 
 > [!IMPORTANT]
 > **Ábaco is at an early stage.** Expect rough edges, keep a copy of documents that matter, and do
@@ -57,6 +58,10 @@ in the spirit of Simulink, both running on solvers written for Nodalia.
 <tr>
 <td width="50%" valign="top"><img src="docs/images/abaco-blocks-dark.png" alt="The block workspace in the dark theme: a servo model with a torque limit and the plots of its last run" width="100%"><p align="center"><sub><b>Ábaco Blocks.</b> A library of blocks, a canvas, an inspector and the plots of the last run.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/abaco-blocks-light.png" alt="The same servo model in the light theme" width="100%"><p align="center"><sub><b>Light and dark</b>, following the system or your choice in Preferences.</sub></p></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/images/abaco-notebook-dark.png" alt="The notebook workspace in the dark theme: an integral, a differential equation solved exactly and the plot of a damped oscillation" width="100%"><p align="center"><sub><b>Notebooks.</b> Wolfram Language cells with exact results and plots, in place.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/abaco-notebook-light.png" alt="The same notebook in the light theme" width="100%"><p align="center"><sub><b>Notebooks, light theme.</b> Same notebook, following the system or your choice in Preferences.</sub></p></td>
 </tr>
 </table>
 
@@ -84,13 +89,19 @@ in the spirit of Simulink, both running on solvers written for Nodalia.
   Ábaco Blocks. `save` and `load` use MAT-files, scripts run `.m` function and script files from the
   path, and `abaco convert` and `abaco sim` take Simulink models. What cannot be carried over is
   reported, and nothing was opened in MATLAB itself; details in [`docs/blocks.md`](docs/blocks.md#simulink-files).
+- **Ábaco Symbolic** (`abaco-symbolic`): the Wolfram Language with an engine of its own: exact
+  arithmetic, `Simplify`, `D`, `Integrate`, `Limit`, `Series`, `Sum`, `Solve`, `DSolve`, linear
+  algebra and 2-D plots, with `.nb` notebooks and `.wl` / `.m` packages read and written. It needs
+  no Wolfram software and has not been compared with it; what it covers and what it does not is in
+  [`docs/symbolic.md`](docs/symbolic.md).
 - **The desktop app** (`abaco-app`): a document of cells with results and errors in place, an
-  outline, a units panel and a converter, a script workspace (`Ctrl+J`) and a block-diagram
-  workspace (`Ctrl+Shift+L`). Evaluation and simulation run on threads of their own, so typing
-  never waits. English and Spanish, light and dark, and the menu exported to the top bar on Linux.
+  outline, a units panel and a converter, a script workspace (`Ctrl+J`), a block-diagram
+  workspace (`Ctrl+Shift+L`) and a notebook workspace (`Ctrl+Shift+K`). Evaluation and simulation
+  run on threads of their own, so typing never waits. English and Spanish, light and dark, and the menu exported to the top bar on Linux.
 
 What does not exist yet is in [`ROADMAP.md`](ROADMAP.md): undo and redo in the app, exporting
-figures, symbolic computation, integer and N-d arrays and low-level file handles in scripts.
+figures, Laplace transforms and 3-D plots in the notebook, integer and N-d arrays and low-level
+file handles in scripts.
 
 ## Download
 
@@ -127,7 +138,8 @@ cargo fmt --all -- --check && cargo clippy --workspace --all-targets --locked --
 ## Command line
 
 `abaco` evaluates, runs and simulates without the interface: `eval`, `run FILE`, `script FILE`,
-`sim MODEL.json`, `repl`, `functions` and `units`, with `--json` and `--digits N`.
+`wl FILE`, `sim MODEL.json`, `convert`, `repl`, `functions` and `units`, with `--json` and
+`--digits N`.
 
 ```console
 $ abaco eval '10 kg * 9.81 m/s^2 -> N'
@@ -136,19 +148,21 @@ $ abaco eval '100 degC -> degF'
 212 degF
 $ abaco eval '5 m + 3 s'
 error: cannot add m and s (length and time)
+$ abaco wl --code 'Integrate[Sin[x]^2, x]'
+Out[1]= x/2 - Sin[2 x]/4
 ```
 
 ## Project status
 
 | Area | State |
 |---|---|
-| Engines (units, expressions, documents, numerics, Script, Blocks) | Working, tested against analytic or published values and fuzzed for panics |
+| Engines (units, expressions, documents, numerics, Script, Blocks, Symbolic) | Working, tested against analytic or published values and fuzzed for panics |
 | Desktop app | Working; run on Linux only so far; no undo in the document or the block editor |
 | App icon | Done: portrait of Carl Friedrich Gauss |
 | Nodalia interface | Done: Nodalia theme and icons, rounded islands, main menu, Nodalia window controls on Linux |
 | Global menu | Done on Linux (D-Bus), in the top bar of the shell |
 | Installable packages | Linux, macOS (DMG) and Windows, built by CI for every release |
-| Symbolic computation | Planned |
+| Symbolic computation | Working: exact algebra, calculus, equations and plots in the Wolfram Language; a subset, not compared with Mathematica (see `docs/symbolic.md`) |
 
 ## App icon
 

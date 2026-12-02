@@ -218,3 +218,11 @@ fn antiderivatives_differentiate_back() {
         );
     }
 }
+
+// A series prints as one sum with the order term last, with no brackets around the polynomial.
+#[test]
+fn a_series_displays_without_brackets_around_the_polynomial() {
+    let mut k = Kernel::new();
+    let e = k.eval_str("Series[Exp[x], {x, 0, 3}]").unwrap();
+    assert_eq!(e.display(), "1 + x + x^2/2 + x^3/6 + O[x]^4");
+}

@@ -71,6 +71,7 @@ pub fn tree() -> Vec<(&'static str, Vec<Entry>)> {
                 some(ShowDocument),
                 some(ShowScript),
                 some(ShowBlocks),
+                some(ShowNotebook),
                 some(ToggleWorkspacePanel),
                 some(ToggleFiguresPanel),
                 None,
@@ -99,6 +100,17 @@ pub fn tree() -> Vec<(&'static str, Vec<Entry>)> {
                 some(BlocksExample),
                 None,
                 some(ExportSimulink),
+            ]),
+        ),
+        (
+            tr("Notebook"),
+            items(&[
+                some(RunNotebook),
+                some(StopNotebook),
+                None,
+                some(ResetNotebook),
+                None,
+                some(ExportPicture),
             ]),
         ),
     ]

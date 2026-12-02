@@ -18,6 +18,8 @@
 //! * [`workbook`]: the view-model the window reads, and its reducer;
 //! * [`catalog`]: the units and constants the side panel lists, and the conversion it offers;
 //! * [`script`]: Ábaco Script on a worker thread, and what the script workspace shows;
+//! * [`notebook`]: Wolfram Language notebooks: Ábaco's symbolic kernel on a worker thread, and
+//!   what the notebook workspace shows;
 //! * [`blocks`]: block diagrams: the diagram being edited and Ábaco Blocks on a worker thread;
 //! * [`sample`]: the document a first launch opens;
 //! * [`settings`]: the preferences file;
@@ -30,6 +32,7 @@ pub mod engine;
 pub mod highlight;
 pub mod i18n;
 pub mod icon;
+pub mod notebook;
 pub mod sample;
 pub mod script;
 pub mod settings;

@@ -27,6 +27,7 @@ pub mod graphics;
 mod integrate;
 pub mod kernel;
 mod limit;
+mod linalg;
 pub mod lists;
 pub mod math;
 pub mod notebook;

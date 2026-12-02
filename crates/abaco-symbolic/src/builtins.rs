@@ -15,6 +15,9 @@ impl Kernel {
         if let Some(r) = self.lists(name, args)? {
             return Ok(Some(r));
         }
+        if let Some(r) = self.linalg(name, args)? {
+            return Ok(Some(r));
+        }
         if let Some(r) = self.textual(name, args)? {
             return Ok(Some(r));
         }

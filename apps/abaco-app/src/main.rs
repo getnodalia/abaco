@@ -25,6 +25,7 @@ mod figure;
 #[cfg(target_os = "linux")]
 mod linux_menu;
 mod menu;
+mod notebook_ui;
 mod overlays;
 mod panels;
 mod script_ui;

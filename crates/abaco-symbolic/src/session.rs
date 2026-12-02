@@ -13,6 +13,8 @@ use crate::notebook::{CellKind, NbCell, Notebook};
 /// What evaluating a cell produced.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Output {
+    /// What `Print` wrote while the cell ran, one line per call (empty when nothing was printed).
+    pub printed: String,
     /// The value for people (`2 x + Sin[x]`).
     pub text: String,
     /// The value as source the reader parses back (what a notebook file stores).
@@ -25,18 +27,26 @@ pub struct Output {
 ///
 /// `Ok(None)` means nothing to show (an empty cell, or one whose value is `Null`).
 pub fn evaluate_cell(kernel: &mut Kernel, src: &str) -> Result<Option<Output>, String> {
-    let values = kernel.run(src).map_err(|e| e.to_string())?;
-    let Some(last) = values.last() else {
-        return Ok(None);
-    };
-    if last.as_sym() == Some("Null") {
-        return Ok(None);
+    kernel.output.clear();
+    let run = kernel.run(src);
+    let printed = kernel.output.drain(..).collect::<Vec<_>>().join("\n");
+    let values = run.map_err(|e| e.to_string())?;
+    let shown = values.last().filter(|v| v.as_sym() != Some("Null"));
+    match shown {
+        Some(last) => Ok(Some(output_of(last, printed))),
+        None if printed.is_empty() => Ok(None),
+        None => Ok(Some(Output {
+            printed,
+            text: String::new(),
+            source: String::new(),
+            graphics: None,
+        })),
     }
-    Ok(Some(output_of(last)))
 }
 
-fn output_of(value: &Expr) -> Output {
+fn output_of(value: &Expr, printed: String) -> Output {
     Output {
+        printed,
         text: value.display(),
         source: value.input_form(),
         graphics: graphics_data(value),
@@ -73,7 +83,12 @@ pub fn evaluate_notebook(kernel: &mut Kernel, nb: &Notebook) -> Evaluated {
                         if first_graphics.is_none() {
                             first_graphics = o.graphics.clone();
                         }
-                        cells.push(NbCell::new("Output", &o.source));
+                        if !o.printed.is_empty() {
+                            cells.push(NbCell::new("Print", &o.printed));
+                        }
+                        if !o.source.is_empty() {
+                            cells.push(NbCell::new("Output", &o.source));
+                        }
                     }
                     Ok(None) => {}
                     Err(e) => {
@@ -141,5 +156,21 @@ mod tests {
         );
         assert_eq!(r.notebook.cells[2].text, "3*x^2");
         assert!(r.first_graphics.is_some());
+    }
+
+    #[test]
+    fn printed_lines_belong_to_the_cell_that_printed_them() {
+        let mut k = Kernel::new();
+        let o = evaluate_cell(&mut k, "Print[\"a\", 1]; Print[2]; 3")
+            .expect("runs")
+            .expect("has a value");
+        assert_eq!((o.printed.as_str(), o.text.as_str()), ("a1\n2", "3"));
+        // A cell that only prints still shows something; the next cell starts clean.
+        let o = evaluate_cell(&mut k, "Print[\"only\"]")
+            .expect("runs")
+            .expect("has output");
+        assert_eq!((o.printed.as_str(), o.text.as_str()), ("only", ""));
+        let o = evaluate_cell(&mut k, "5").expect("runs").expect("value");
+        assert_eq!(o.printed, "");
     }
 }

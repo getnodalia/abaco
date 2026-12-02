@@ -573,6 +573,17 @@ fn wl_evaluates_wolfram_statements_exactly() {
 }
 
 #[test]
+fn wl_shows_what_print_wrote_before_the_value() {
+    let o = abaco(&[
+        "wl",
+        "--code",
+        "Print[\"step \", 1]; 2 + 3\nPrint[\"done\"]",
+    ]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert_eq!(stdout(&o), "step 1\nOut[1]= 5\ndone\n");
+}
+
+#[test]
 fn wl_reports_a_bad_statement_and_stops() {
     let o = abaco(&["wl", "--code", "1 + 1\n2 +* 3\n4"]);
     assert_eq!(code(&o), 1);

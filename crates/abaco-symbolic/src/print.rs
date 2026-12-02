@@ -458,7 +458,7 @@ impl P {
         let body = if normal.is_zero() {
             order
         } else {
-            format!("{} + {order}", self.print(&normal, P_PLUS + 1))
+            format!("{} + {order}", self.print(&normal, P_PLUS))
         };
         Some(self.paren(P_PLUS, ctx, body))
     }

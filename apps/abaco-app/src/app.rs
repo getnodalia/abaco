@@ -14,6 +14,8 @@ use abaco_app::blocks::session::{self as blocks, Session as BlocksSession};
 use abaco_app::commands::{Category, Cmd};
 use abaco_app::engine::{with_extension, Engine, Notice, Request};
 use abaco_app::i18n::{self, tr, trf, Lang};
+use abaco_app::notebook::engine::{Job as NbJob, NotebookEngine};
+use abaco_app::notebook::session::{self as nb, Session as NbSession};
 use abaco_app::script::engine::{Job, ScriptEngine};
 use abaco_app::script::session::{self as script, ReadError, Session};
 use abaco_app::settings::{Appearance, Settings, SidePanel, Workspace};
@@ -38,6 +40,8 @@ pub enum Pending {
     OpenScriptDialog,
     NewBlocks,
     OpenBlocksDialog,
+    NewNotebook,
+    OpenNotebookDialog,
     Quit,
 }
 
@@ -78,6 +82,17 @@ enum Dialog {
         path: PathBuf,
         result: Result<(), String>,
     },
+    /// A notebook was picked and read (`None`: the dialog was cancelled).
+    NotebookOpened(Option<Result<(PathBuf, abaco_symbolic::notebook::Notebook), String>>),
+    NotebookSaveAs(Option<PathBuf>),
+    /// A notebook was written; `text` is what went to disk.
+    NotebookSaved {
+        path: PathBuf,
+        text: String,
+        result: Result<(), String>,
+    },
+    /// A picture was saved as SVG (`None`: the dialog was cancelled).
+    PictureSaved(Option<(PathBuf, Result<(), String>)>),
     BlocksSaveAs(Option<PathBuf>),
     /// A diagram was written; `text` is what went to disk.
     BlocksSaved {
@@ -110,6 +125,11 @@ pub struct App {
     /// The simulation thread is gone: diagrams do not run any more.
     pub blocks_lost: bool,
     pub blocks_view: BlocksView,
+    /// The notebook workspace: cells and their results.
+    pub notebook: NbSession,
+    notebook_engine: Option<NotebookEngine>,
+    /// The symbolic kernel's thread is gone: cells do not run any more.
+    pub notebook_lost: bool,
     tx: Sender<Dialog>,
     rx: Receiver<Dialog>,
     dialog_open: bool,
@@ -145,6 +165,8 @@ impl App {
         let script_engine = ScriptEngine::spawn(move || wake.request_repaint()).ok();
         let wake = ctx.clone();
         let blocks_engine = BlocksEngine::spawn(move || wake.request_repaint()).ok();
+        let wake = ctx.clone();
+        let notebook_engine = NotebookEngine::spawn(move || wake.request_repaint()).ok();
         let mut app = App {
             wb: Workbook::new(),
             engine_lost: engine.is_none(),
@@ -161,6 +183,9 @@ impl App {
             blocks_lost: blocks_engine.is_none(),
             blocks_engine,
             blocks_view: BlocksView::default(),
+            notebook: NbSession::new(),
+            notebook_lost: notebook_engine.is_none(),
+            notebook_engine,
             tx,
             rx,
             dialog_open: false,
@@ -187,6 +212,19 @@ impl App {
     /// The first document: a file named on the command line, the one left open last time, the
     /// sample on the very first launch, else a blank page.
     fn start(&mut self, open: Vec<PathBuf>) {
+        let (notebooks, open): (Vec<PathBuf>, Vec<PathBuf>) = open.into_iter().partition(|p| {
+            p.extension().is_some_and(|e| {
+                ["nb", "wl", "wls"]
+                    .iter()
+                    .any(|x| e.eq_ignore_ascii_case(x))
+            })
+        });
+        if let Some(path) = notebooks.into_iter().find(|p| p.is_file()) {
+            match nb::read_file(&path) {
+                Ok(book) => self.open_notebook(path, book),
+                Err(e) => self.toast(trf("Could not open the notebook: {}", &[&e])),
+            }
+        }
         let (scripts, documents): (Vec<PathBuf>, Vec<PathBuf>) = open.into_iter().partition(|p| {
             p.extension()
                 .is_some_and(|e| e.eq_ignore_ascii_case(script::EXTENSION))
@@ -316,6 +354,7 @@ impl App {
         }
         self.poll_script();
         self.poll_blocks();
+        self.poll_notebook();
         while let Ok(done) = self.rx.try_recv() {
             self.dialog_open = false;
             match done {
@@ -348,6 +387,29 @@ impl App {
                 Dialog::BlocksExported { path, result } => self.simulink_exported(path, result),
                 Dialog::BlocksOpened(Some(Err(message))) => {
                     self.toast(trf("Could not open the diagram: {}", &[&message]));
+                }
+                Dialog::NotebookOpened(None) | Dialog::NotebookSaveAs(None) => {
+                    self.after_save = None;
+                }
+                Dialog::NotebookOpened(Some(Ok((path, book)))) => self.open_notebook(path, book),
+                Dialog::NotebookOpened(Some(Err(message))) => {
+                    self.toast(trf("Could not open the notebook: {}", &[&message]));
+                }
+                Dialog::NotebookSaveAs(Some(path)) => {
+                    self.write_notebook(nb::with_extension(&path))
+                }
+                Dialog::NotebookSaved { path, text, result } => {
+                    self.notebook_saved(path, text, result)
+                }
+                Dialog::PictureSaved(None) => {}
+                Dialog::PictureSaved(Some((path, result))) => {
+                    let name = path
+                        .file_name()
+                        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+                    match result {
+                        Ok(()) => self.toast(trf("Saved {}", &[&name])),
+                        Err(m) => self.toast(trf("Could not save {}: {}", &[&name, &m])),
+                    }
                 }
                 Dialog::BlocksSaveAs(Some(path)) => {
                     self.write_blocks(blocks::with_extension(&path))
@@ -481,6 +543,184 @@ impl App {
             )
             .map(|f| f.path().to_path_buf());
             Dialog::ScriptSaveAs(picked)
+        });
+    }
+
+    // --- Notebooks ----------------------------------------------------------------------------
+
+    fn poll_notebook(&mut self) {
+        let replies = self
+            .notebook_engine
+            .as_mut()
+            .map(NotebookEngine::poll)
+            .unwrap_or_default();
+        for reply in replies {
+            if let Some(job) = self.notebook.apply(reply) {
+                self.notebook_send(job);
+            }
+        }
+    }
+
+    /// Hands a job to the kernel; when it is gone, says so and ends the run.
+    pub fn notebook_send(&mut self, job: NbJob) {
+        let sent = match self.notebook_engine.as_mut() {
+            Some(engine) => engine.send(job).is_ok(),
+            None => false,
+        };
+        if !sent {
+            self.notebook.stop();
+            self.notebook.running = false;
+            if !self.notebook_lost {
+                self.notebook_lost = true;
+                self.toast(tr(
+                    "The symbolic kernel stopped. Save your work and restart Ábaco.",
+                ));
+            }
+        }
+    }
+
+    pub fn notebook_mode(&self) -> bool {
+        self.settings.workspace == Workspace::Notebook
+    }
+
+    fn open_notebook(&mut self, path: PathBuf, book: abaco_symbolic::notebook::Notebook) {
+        self.notebook.open(path, book);
+        self.home = false;
+        self.set_workspace(Workspace::Notebook);
+    }
+
+    fn notebook_saved(&mut self, path: PathBuf, text: String, result: Result<(), String>) {
+        let name = path
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        match result {
+            Ok(()) => {
+                // Typing went on while the file was written: what is on disk is older.
+                let now = nb::file_text(&path, &self.notebook.to_notebook()).ok();
+                self.notebook.saved(path);
+                self.notebook.dirty = now.as_deref() != Some(text.as_str());
+                self.toast(trf("Saved {}", &[&name]));
+                if let Some(next) = self.after_save.take() {
+                    self.guard(next);
+                }
+            }
+            Err(message) => {
+                self.after_save = None;
+                self.toast(trf("Could not save {}: {}", &[&name, &message]));
+            }
+        }
+    }
+
+    fn write_notebook(&mut self, path: PathBuf) {
+        let text = match nb::file_text(&path, &self.notebook.to_notebook()) {
+            Ok(t) => t,
+            Err(message) => {
+                self.after_save = None;
+                self.toast(trf("Could not save the notebook: {}", &[&message]));
+                return;
+            }
+        };
+        let tx = self.tx.clone();
+        let ctx = self.ctx.clone();
+        let spawned = std::thread::Builder::new()
+            .name("save-notebook".into())
+            .spawn(move || {
+                let result = nb::write_file(&path, &text).map_err(|e| e.to_string());
+                let _ = tx.send(Dialog::NotebookSaved { path, text, result });
+                ctx.request_repaint();
+            });
+        if spawned.is_err() {
+            self.after_save = None;
+            self.toast(tr("Could not save the notebook."));
+        }
+    }
+
+    fn save_notebook(&mut self) {
+        match self.notebook.path.clone() {
+            Some(path) => self.write_notebook(path),
+            None => self.pick_save_notebook(),
+        }
+    }
+
+    fn pick_open_notebook(&mut self) {
+        if self.dialog_open {
+            return;
+        }
+        let title = tr("Open a notebook");
+        let filter = tr("Wolfram Language notebooks and packages");
+        self.dialog("open-notebook", move || {
+            let picked = pollster::block_on(
+                rfd::AsyncFileDialog::new()
+                    .set_title(title)
+                    .add_filter(filter, &["nb", "wl", "wls", "m"])
+                    .pick_file(),
+            )
+            .map(|f| f.path().to_path_buf());
+            Dialog::NotebookOpened(picked.map(|path| nb::read_file(&path).map(|b| (path, b))))
+        });
+    }
+
+    fn pick_save_notebook(&mut self) {
+        if self.dialog_open {
+            return;
+        }
+        let title = tr("Save the notebook");
+        let filter = tr("Wolfram Language notebooks and packages");
+        let start = self
+            .notebook
+            .file_name()
+            .unwrap_or_else(|| format!("{}.{}", tr("notebook"), nb::EXTENSION));
+        self.dialog("save-notebook-dialog", move || {
+            let picked = pollster::block_on(
+                rfd::AsyncFileDialog::new()
+                    .set_title(title)
+                    .set_file_name(start)
+                    .add_filter(filter, &[nb::EXTENSION, nb::PACKAGE_EXTENSION])
+                    .save_file(),
+            )
+            .map(|f| f.path().to_path_buf());
+            Dialog::NotebookSaveAs(picked)
+        });
+    }
+
+    /// Saves the picture the selected cell shows as an SVG file.
+    fn pick_export_picture(&mut self) {
+        if self.dialog_open {
+            return;
+        }
+        let svg = self
+            .notebook
+            .selected
+            .and_then(|id| self.notebook.cell(id))
+            .and_then(|c| match &c.result {
+                nb::CellResult::Value(o) => o.graphics.as_ref(),
+                _ => None,
+            })
+            .map(|g| abaco_symbolic::graphics::to_svg(g, 720.0));
+        let Some(svg) = svg else {
+            self.toast(tr("The selected cell has no picture."));
+            return;
+        };
+        let title = tr("Save the picture");
+        let filter = tr("SVG pictures");
+        self.dialog("save-picture-dialog", move || {
+            let picked = pollster::block_on(
+                rfd::AsyncFileDialog::new()
+                    .set_title(title)
+                    .set_file_name("picture.svg")
+                    .add_filter(filter, &["svg"])
+                    .save_file(),
+            )
+            .map(|f| f.path().to_path_buf());
+            Dialog::PictureSaved(picked.map(|path| {
+                let path = if path.extension().is_some() {
+                    path
+                } else {
+                    path.with_extension("svg")
+                };
+                let result = nb::write_file(&path, &svg).map_err(|e| e.to_string());
+                (path, result)
+            }))
         });
     }
 
@@ -861,7 +1101,10 @@ impl App {
             }
             Pending::NewScript | Pending::OpenScriptDialog => self.script.dirty,
             Pending::NewBlocks | Pending::OpenBlocksDialog => self.blocks.dirty,
-            Pending::Quit => self.wb.dirty || self.script.dirty || self.blocks.dirty,
+            Pending::NewNotebook | Pending::OpenNotebookDialog => self.notebook.dirty,
+            Pending::Quit => {
+                self.wb.dirty || self.script.dirty || self.blocks.dirty || self.notebook.dirty
+            }
         }
     }
 
@@ -885,9 +1128,24 @@ impl App {
         }
     }
 
+    /// Whether the unsaved work `pending` would lose is the notebook's (the others come first).
+    fn notebook_is_unsaved_for(&self, pending: &Pending) -> bool {
+        match pending {
+            Pending::NewNotebook | Pending::OpenNotebookDialog => true,
+            Pending::Quit => {
+                !self.wb.dirty && !self.script.dirty && !self.blocks.dirty && self.notebook.dirty
+            }
+            _ => false,
+        }
+    }
+
     /// The name of what is unsaved, for the question about it.
     pub fn unsaved_name(&self, pending: &Pending) -> String {
-        if self.blocks_is_unsaved_for(pending) {
+        if self.notebook_is_unsaved_for(pending) {
+            self.notebook
+                .file_name()
+                .unwrap_or_else(|| tr("Untitled notebook").to_owned())
+        } else if self.blocks_is_unsaved_for(pending) {
             self.blocks
                 .file_name()
                 .unwrap_or_else(|| tr("Untitled diagram").to_owned())
@@ -932,6 +1190,13 @@ impl App {
                 self.set_workspace(Workspace::Blocks);
             }
             Pending::OpenBlocksDialog => self.pick_open_blocks(),
+            Pending::NewNotebook => {
+                self.notebook = NbSession::new();
+                self.notebook_send(NbJob::Reset);
+                self.home = false;
+                self.set_workspace(Workspace::Notebook);
+            }
+            Pending::OpenNotebookDialog => self.pick_open_notebook(),
             Pending::Quit => {
                 self.quit_ok = true;
                 self.ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -943,8 +1208,11 @@ impl App {
     pub fn save_then(&mut self, pending: Pending) {
         let script = self.script_is_unsaved_for(&pending);
         let diagram = self.blocks_is_unsaved_for(&pending);
+        let book = self.notebook_is_unsaved_for(&pending);
         self.after_save = Some(pending);
-        if diagram {
+        if book {
+            self.save_notebook();
+        } else if diagram {
             self.save_blocks();
         } else if script {
             self.save_script();
@@ -959,7 +1227,51 @@ impl App {
         let selected = self.wb.selected;
         let scripting = self.script_mode() && !self.home;
         let diagrams = self.blocks_mode() && !self.home;
+        let notebooking = self.notebook_mode() && !self.home;
+        let cell = self.notebook.selected;
         match cmd {
+            Cmd::NewBlank if notebooking => self.guard(Pending::NewNotebook),
+            Cmd::Open if notebooking => self.guard(Pending::OpenNotebookDialog),
+            Cmd::Save if notebooking => self.save_notebook(),
+            Cmd::SaveAs if notebooking => self.pick_save_notebook(),
+            Cmd::AddMath if notebooking => {
+                if self.notebook.add("Input", cell).is_none() {
+                    self.toast(tr("The notebook is full."));
+                }
+            }
+            Cmd::AddText if notebooking => {
+                if self.notebook.add("Text", cell).is_none() {
+                    self.toast(tr("The notebook is full."));
+                }
+            }
+            Cmd::EvaluateAndAdd if notebooking => {
+                if let Some(id) = cell {
+                    if let Some(job) = self.notebook.run_cell(id) {
+                        self.notebook_send(job);
+                    }
+                    self.notebook.advance(id);
+                }
+            }
+            Cmd::Duplicate if notebooking => {
+                if let Some(id) = cell {
+                    self.notebook.duplicate(id);
+                }
+            }
+            Cmd::DeleteCell if notebooking => {
+                if let Some(id) = cell {
+                    self.notebook.remove(id);
+                }
+            }
+            Cmd::MoveUp if notebooking => {
+                if let Some(id) = cell {
+                    self.notebook.move_up(id);
+                }
+            }
+            Cmd::MoveDown if notebooking => {
+                if let Some(id) = cell {
+                    self.notebook.move_down(id);
+                }
+            }
             Cmd::NewBlank if diagrams => self.guard(Pending::NewBlocks),
             Cmd::Open if diagrams => self.guard(Pending::OpenBlocksDialog),
             Cmd::Save if diagrams => self.save_blocks(),
@@ -1028,6 +1340,28 @@ impl App {
                 self.set_workspace(Workspace::Blocks);
                 self.home = false;
             }
+            Cmd::ShowNotebook => {
+                self.set_workspace(Workspace::Notebook);
+                self.home = false;
+            }
+            Cmd::RunNotebook => {
+                self.set_workspace(Workspace::Notebook);
+                self.home = false;
+                if let Some(job) = self.notebook.run_all() {
+                    self.notebook_send(job);
+                }
+            }
+            Cmd::StopNotebook => {
+                self.notebook.stop();
+                if let Some(engine) = &self.notebook_engine {
+                    engine.stop();
+                }
+            }
+            Cmd::ResetNotebook => {
+                let job = self.notebook.reset();
+                self.notebook_send(job);
+            }
+            Cmd::ExportPicture => self.pick_export_picture(),
             Cmd::RunBlocks => {
                 self.set_workspace(Workspace::Blocks);
                 self.home = false;
@@ -1120,7 +1454,11 @@ impl App {
 
     /// The name the title bar shows: the document's, or the script's in the script workspace.
     pub fn dirty_title(&self) -> String {
-        if self.blocks_mode() {
+        if self.notebook_mode() {
+            self.notebook
+                .file_name()
+                .unwrap_or_else(|| tr("Untitled notebook").to_owned())
+        } else if self.blocks_mode() {
             self.blocks
                 .file_name()
                 .unwrap_or_else(|| tr("Untitled diagram").to_owned())
@@ -1135,7 +1473,9 @@ impl App {
 
     /// The open document or script has changes that are not on disk.
     pub fn title_modified(&self) -> bool {
-        if self.blocks_mode() {
+        if self.notebook_mode() {
+            self.notebook.dirty
+        } else if self.blocks_mode() {
             self.blocks.dirty
         } else if self.script_mode() {
             self.script.dirty
@@ -1162,7 +1502,7 @@ impl eframe::App for App {
         // Closing the window asks about unsaved work first.
         if ctx.input(|i| i.viewport().close_requested())
             && !self.quit_ok
-            && (self.wb.dirty || self.script.dirty || self.blocks.dirty)
+            && (self.wb.dirty || self.script.dirty || self.blocks.dirty || self.notebook.dirty)
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.overlay = Overlay::Confirm(Pending::Quit);
