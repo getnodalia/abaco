@@ -58,7 +58,7 @@ fn is_bad(e: &Expr) -> bool {
 }
 
 /// Coefficients (ascending degree) of `e` as a polynomial in `x` over the rationals.
-fn uni_coeffs(e: &Expr, x: &Expr) -> Res<Option<Vec<Expr>>> {
+pub(crate) fn uni_coeffs(e: &Expr, x: &Expr) -> Res<Option<Vec<Expr>>> {
     let mut g = Vec::new();
     collect_gens(e, &mut g);
     if g.iter().any(|y| y != x) {
