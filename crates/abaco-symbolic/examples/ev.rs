@@ -3,9 +3,18 @@
 use abaco_symbolic::kernel::Kernel;
 fn main() {
     let src = std::env::args().skip(1).collect::<Vec<_>>().join(" ");
+    let src = if let Ok(s) = std::fs::read_to_string(&src) {
+        s
+    } else {
+        src
+    };
     let mut k = Kernel::new();
-    match k.eval_str(&src) {
-        Ok(e) => println!("{}\n{}", e.input_form(), e.full_form()),
+    match k.run(&src) {
+        Ok(v) => {
+            for e in v {
+                println!("{}", e.input_form())
+            }
+        }
         Err(e) => println!("ERR {e}"),
     }
 }

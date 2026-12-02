@@ -54,8 +54,67 @@ const OPS: &[&str] = &[
     "//.", "===", "=!=", "///", ">>>", "/.", "//", "/@", "@@", "->", ":>", ":=", "::", "/;", "==",
     "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "++", "--", ";;", "<>", "*^", "=", "<",
     ">", "+", "-", "*", "/", "^", "!", "&", "?", ".", ",", "(", ")", "[", "]", "{", "}", "@", "|",
-    ";", "%", ":",
+    ";", "%", ":", "'",
 ];
+
+/// The text a `\[Name]` stands for inside a string: operators become their ASCII source form
+/// (so box strings read back as code), Greek letters their letter, and an unknown name stays
+/// as written.
+/// Replace every `\[Name]` in `s` as a string literal would.
+pub(crate) fn expand_named(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(i) = rest.find("\\[") {
+        out.push_str(&rest[..i]);
+        let tail = &rest[i + 2..];
+        match tail.find(']') {
+            Some(j) if j <= 40 && tail[..j].chars().all(|c| c.is_alphanumeric()) => {
+                out.push_str(&named_char_in_string(&tail[..j]));
+                rest = &tail[j + 1..];
+            }
+            _ => {
+                out.push_str("\\[");
+                rest = tail;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn named_char_in_string(name: &str) -> String {
+    let op = match name {
+        "Rule" => "->",
+        "RuleDelayed" => ":>",
+        "Times" => "*",
+        "Divide" => "/",
+        "Equal" => "==",
+        "NotEqual" => "!=",
+        "LessEqual" => "<=",
+        "GreaterEqual" => ">=",
+        "And" => "&&",
+        "Or" => "||",
+        "Not" => "!",
+        "Infinity" => "Infinity",
+        "Pi" => "Pi",
+        "ExponentialE" => "E",
+        "ImaginaryI" | "ImaginaryJ" => "I",
+        "Degree" => "Degree",
+        "Element" => "∈",
+        "Sum" => "∑",
+        "Integral" => "∫",
+        _ => "",
+    };
+    if !op.is_empty() {
+        return op.to_string();
+    }
+    let g = named_char(name);
+    if g == name {
+        format!("\\[{name}]")
+    } else {
+        g
+    }
+}
 
 fn named_char(name: &str) -> String {
     match name {
@@ -209,8 +268,12 @@ impl<'a> Lexer<'a> {
                         self.bump();
                         out.push('\\');
                     }
-                    Some('\n') => {
+                    Some('\n' | '<' | '>') => {
                         self.bump();
+                    }
+                    Some('r') => {
+                        self.bump();
+                        out.push('\r');
                     }
                     Some(c) => {
                         self.bump();
@@ -230,7 +293,7 @@ impl<'a> Lexer<'a> {
         let mut name = String::new();
         loop {
             match self.bump() {
-                Some(']') => return Ok(named_char(&name)),
+                Some(']') => return Ok(named_char_in_string(&name)),
                 Some(c) if c.is_alphanumeric() && name.len() < 40 => name.push(c),
                 _ => return self.err("malformed \\[Name] character"),
             }
@@ -833,6 +896,14 @@ impl Parser {
                     let args = self.parse_args("]")?;
                     e = Expr::App(Box::new(e), args);
                 }
+            } else if self.is_op("'") {
+                let mut n = 0i64;
+                while self.is_op("'") && n < 20 {
+                    self.pos += 1;
+                    n += 1;
+                }
+                let d = Expr::App(Box::new(Expr::sym("Derivative")), vec![Expr::int(n)]);
+                e = Expr::App(Box::new(d), vec![e]);
             } else {
                 break;
             }

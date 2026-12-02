@@ -221,8 +221,48 @@ impl Kernel {
             }
         } else if head.is_head("Function") {
             return self.apply_function(head, &args);
+        } else if let Some(r) = self.apply_derivative(head, &args)? {
+            return Ok(r);
         }
         Ok(Expr::App(Box::new(head.clone()), args))
+    }
+
+    /// `Derivative[n][f][x]` for a function `f` whose derivative is known (a built-in or a
+    /// function with a definition): the derivative expression with `x` put in. An unknown
+    /// function stays as it is.
+    fn apply_derivative(&mut self, head: &Expr, args: &[Expr]) -> Res<Option<Expr>> {
+        let Expr::App(d, fs) = head else {
+            return Ok(None);
+        };
+        let ([f], [arg]) = (fs.as_slice(), args) else {
+            return Ok(None);
+        };
+        let (Some(f), true) = (f.as_sym(), d.is_head("Derivative")) else {
+            return Ok(None);
+        };
+        let Some(n) = d
+            .args()
+            .first()
+            .and_then(|n| n.as_i64())
+            .filter(|n| (1..=20).contains(n))
+        else {
+            return Ok(None);
+        };
+        if d.args().len() != 1 {
+            return Ok(None);
+        }
+        let t = self.fresh("t");
+        let tv = Expr::sym(&t);
+        let mut cur = self.eval(&Expr::app(f, vec![tv.clone()]))?;
+        for _ in 0..n {
+            let raw = crate::deriv::deriv(&cur, &tv)?;
+            if contains_head(&raw, "Derivative") {
+                return Ok(None);
+            }
+            cur = self.eval(&raw)?;
+        }
+        let out = cur.subst(&t, arg);
+        Ok(Some(self.eval(&out)?))
     }
 
     fn thread_listable(&mut self, head: &Expr, name: Option<&str>, args: &[Expr]) -> Res<Expr> {
@@ -1222,4 +1262,15 @@ pub fn is_listable(name: &str) -> bool {
             | "OddQ"
             | "Boole"
     ) && !matches!(name, "N" | "PrimeQ" | "EvenQ" | "OddQ")
+}
+
+fn contains_head(e: &Expr, name: &str) -> bool {
+    match e {
+        Expr::App(h, a) => {
+            h.as_sym() == Some(name)
+                || contains_head(h, name)
+                || a.iter().any(|x| contains_head(x, name))
+        }
+        _ => false,
+    }
 }

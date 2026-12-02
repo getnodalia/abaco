@@ -165,10 +165,7 @@ fn deriv_depth(e: &Expr, x: &Expr, depth: u32) -> Res<Expr> {
                 ])?,
                 _ => {
                     // Unknown function of one argument: Derivative[1][f][u].
-                    let head = Expr::App(
-                        Box::new(app("Derivative", vec![Expr::int(1)])),
-                        vec![(**h).clone()],
-                    );
+                    let head = derivative_head(h, vec![Expr::int(1)]);
                     Expr::App(Box::new(head), vec![u.clone()])
                 }
             };
@@ -207,10 +204,33 @@ fn deriv_depth(e: &Expr, x: &Expr, depth: u32) -> Res<Expr> {
                 }
                 let mut orders = vec![Expr::int(0); a.len()];
                 orders[i] = Expr::int(1);
-                let head = Expr::App(Box::new(app("Derivative", orders)), vec![(**h).clone()]);
+                let head = derivative_head(h, orders);
                 ts.push(mul(vec![Expr::App(Box::new(head), a.clone()), da])?);
             }
             add(ts)
         }
     }
+}
+
+/// The head `Derivative[orders][f]` for the derivative of `h[...]` with respect to the
+/// arguments counted in `orders`; when `h` is already `Derivative[old][f]` the orders add up.
+fn derivative_head(h: &Expr, orders: Vec<Expr>) -> Expr {
+    if let Expr::App(d, fs) = h {
+        if d.is_head("Derivative") && fs.len() == 1 && d.args().len() == orders.len() {
+            let sums: Option<Vec<Expr>> = d
+                .args()
+                .iter()
+                .zip(&orders)
+                .map(|(a, b)| {
+                    let (a, b) = (a.as_i64()?, b.as_i64()?);
+                    let k = a.checked_add(b).filter(|k| (0..1000).contains(k))?;
+                    Some(Expr::int(k))
+                })
+                .collect();
+            if let Some(sums) = sums {
+                return Expr::App(Box::new(app("Derivative", sums)), fs.clone());
+            }
+        }
+    }
+    Expr::App(Box::new(app("Derivative", orders)), vec![h.clone()])
 }

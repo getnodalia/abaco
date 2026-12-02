@@ -18,6 +18,8 @@ use crate::rational::Q;
 pub const MAX_COMBOS: u64 = 400_000;
 /// Largest degree of a univariate polynomial that Kronecker's method is applied to.
 pub const MAX_UNI_DEGREE: u32 = 40;
+/// Largest Kronecker-substituted degree for several variables; the search grows quickly past it.
+const MAX_MULTI_DEGREE: u32 = 24;
 /// Largest set of univariate factors recombined by subset search.
 const MAX_SUBSET: usize = 18;
 
@@ -507,7 +509,7 @@ fn factor_multivariate(p: &Poly) -> Res<(Vec<Poly>, bool)> {
         strides.push(s);
         s = s.saturating_mul(u64::from(p.degree_in(*v)) + 1);
     }
-    if s > u64::from(MAX_UNI_DEGREE) + 1 {
+    if s > u64::from(MAX_MULTI_DEGREE) + 1 {
         return Ok((vec![p.clone()], false));
     }
     let uni = |q: &Poly| -> Poly {

@@ -162,6 +162,10 @@ impl P {
 
     fn print_app(&self, e: &Expr, h: &Expr, a: &[Expr], ctx: u32) -> String {
         let Some(name) = h.as_sym() else {
+            // `Derivative[n][f][x]` reads `f'[x]`.
+            if let Some(f) = prime_head(h) {
+                return format!("{f}[{}]", self.args(a));
+            }
             let head = self.print(h, P_ATOM);
             return format!("{head}[{}]", self.args(a));
         };
@@ -518,4 +522,21 @@ impl fmt::Display for Expr {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.display())
     }
+}
+
+/// `Derivative[n][f]` with a symbol `f` and a small `n` as `f'`, `f''`...
+fn prime_head(h: &Expr) -> Option<String> {
+    let Expr::App(inner, fs) = h else {
+        return None;
+    };
+    if !inner.is_head("Derivative") || fs.len() != 1 {
+        return None;
+    }
+    let f = fs.first()?.as_sym()?;
+    let n = inner.args();
+    let [n] = n else {
+        return None;
+    };
+    let k = n.as_i64().filter(|k| (1..=4).contains(k))?;
+    Some(format!("{f}{}", "'".repeat(k as usize)))
 }

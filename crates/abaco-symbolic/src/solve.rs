@@ -195,7 +195,7 @@ fn lcm(a: i64, b: i64) -> i64 {
 
 impl Kernel {
     /// Expand a constant complex number such as `(-2 - 2 Sqrt[3] I)/2`.
-    fn tidy(&mut self, v: &Expr) -> Res<Expr> {
+    pub(crate) fn tidy(&mut self, v: &Expr) -> Res<Expr> {
         let mut free = Vec::new();
         v.free_symbols(&mut free);
         if free.iter().all(|s| matches!(s.as_str(), "I" | "Pi" | "E")) {
@@ -293,7 +293,7 @@ impl Kernel {
 
     /// Roots of a polynomial in `x` given its numerator after `Together`; `None` when it is not
     /// a polynomial the exact methods can finish. Roots come with multiplicity.
-    fn poly_roots_of(&mut self, f: &Expr, x: &Expr) -> Res<Option<Vec<Expr>>> {
+    pub(crate) fn poly_roots_of(&mut self, f: &Expr, x: &Expr) -> Res<Option<Vec<Expr>>> {
         let t = together(f)?;
         let (n, d) = numden(&t)?;
         let Some(mut cs) = self.poly_coeffs(&n, x)? else {
@@ -1140,7 +1140,7 @@ impl Kernel {
 
     // ---- entry points -----------------------------------------------------------------------
 
-    fn collect_equations(&mut self, e: &Expr, out: &mut Vec<Expr>) -> Res<Option<bool>> {
+    pub(crate) fn collect_equations(&mut self, e: &Expr, out: &mut Vec<Expr>) -> Res<Option<bool>> {
         // `Some(false)` = a false equation, `None` = something that is not an equation.
         match e.head_name() {
             Some("List" | "And") => {

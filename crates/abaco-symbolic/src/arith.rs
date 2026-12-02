@@ -394,8 +394,48 @@ pub fn pow(b: &Expr, e: &Expr) -> Res<Expr> {
         if let Some(v) = exp_i_pi(e)? {
             return Ok(v);
         }
+        if let Some(v) = exp_with_logs(e)? {
+            return Ok(v);
+        }
     }
     Ok(Expr::app("Power", vec![b.clone(), e.clone()]))
+}
+
+/// `E^(c Log[a] + rest)` as `a^c E^rest`, for exact numbers `c` (`E^(a Log[x])` is `x^a`).
+fn exp_with_logs(e: &Expr) -> Res<Option<Expr>> {
+    let parts: Vec<Expr> = if e.is_head("Plus") {
+        e.args().to_vec()
+    } else {
+        vec![e.clone()]
+    };
+    let mut factors = Vec::new();
+    let mut rest = Vec::new();
+    for t in &parts {
+        let log = if t.is_head_n("Log", 1) {
+            Some((Expr::int(1), t.args()[0].clone()))
+        } else if t.is_head("Times") {
+            let logs: Vec<&Expr> = t.args().iter().filter(|a| a.is_head_n("Log", 1)).collect();
+            let others: Vec<&Expr> = t.args().iter().filter(|a| !a.is_head_n("Log", 1)).collect();
+            match (logs.as_slice(), others.as_slice()) {
+                ([l], [k]) if k.is_exact_number() => Some(((*k).clone(), l.args()[0].clone())),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        match log {
+            Some((c, a)) => factors.push(pow(&a, &c)?),
+            None => rest.push(t.clone()),
+        }
+    }
+    if factors.is_empty() {
+        return Ok(None);
+    }
+    if !rest.is_empty() {
+        let r = add(rest)?;
+        factors.push(pow(&Expr::sym("E"), &r)?);
+    }
+    Ok(Some(mul(factors)?))
 }
 
 /// Powers where the base or the exponent is a non-real complex number.

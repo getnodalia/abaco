@@ -1,0 +1,772 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Wolfram Language notebooks (`.nb`) and packages (`.wl`, `.m`).
+//!
+//! A notebook file is one expression, `Notebook[{Cell[...], ...}, options]`, so it is read with
+//! the ordinary parser and then walked. Cell contents are either plain strings or boxes
+//! (`RowBox`, `FractionBox`, `SuperscriptBox`, `SqrtBox`...); boxes are turned back into source
+//! text so that an input cell can be evaluated, and expressions are turned into boxes when a
+//! notebook is written.
+//!
+//! The reader is written from the public description of the format (the box and cell heads
+//! are ordinary expressions) and tested on notebooks this crate wrote itself and on small
+//! hand-written ones. Nothing has been compared with a notebook produced by Mathematica.
+
+use crate::error::{Error, Res};
+use crate::expr::Expr;
+use crate::parse;
+
+/// Largest notebook or package accepted, in bytes.
+pub const MAX_BYTES: usize = 32 * 1024 * 1024;
+/// Most cells read from one notebook.
+pub const MAX_CELLS: usize = 100_000;
+/// Deepest nesting of cell groups and boxes followed.
+const MAX_DEPTH: usize = 200;
+
+/// The kind of a cell, from its style.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CellKind {
+    /// Code to evaluate (`Input`, `Code`).
+    Input,
+    /// A result (`Output`, `Print`, `Message`).
+    Output,
+    /// Prose (`Text`, `Item`, ...).
+    Text,
+    /// A heading (`Title`, `Chapter`, `Section`, `Subsection`...).
+    Heading,
+}
+
+/// One cell of a notebook.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NbCell {
+    /// The style name, as in the file (`"Input"`, `"Output"`, `"Section"`...).
+    pub style: String,
+    /// The cell's content: source text for code and results, plain text otherwise.
+    pub text: String,
+}
+
+impl NbCell {
+    pub fn new(style: &str, text: &str) -> NbCell {
+        NbCell {
+            style: style.to_string(),
+            text: text.to_string(),
+        }
+    }
+
+    pub fn kind(&self) -> CellKind {
+        match self.style.as_str() {
+            "Input" | "Code" => CellKind::Input,
+            "Output" | "Print" | "Message" => CellKind::Output,
+            "Title" | "Subtitle" | "Subsubtitle" | "Chapter" | "Subchapter" | "Section"
+            | "Subsection" | "Subsubsection" | "Subsubsubsection" => CellKind::Heading,
+            _ => CellKind::Text,
+        }
+    }
+}
+
+/// A notebook read as a flat list of cells (cell groups are flattened).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Notebook {
+    pub cells: Vec<NbCell>,
+}
+
+// ---- reading --------------------------------------------------------------------------------
+
+/// Read the text of a `.nb` file.
+pub fn read_notebook(src: &str) -> Res<Notebook> {
+    if src.len() > MAX_BYTES {
+        return Err(Error::msg("the notebook is too large"));
+    }
+    let stmts = parse::parse_program(src)?;
+    let Some(nb) = stmts.iter().find(|s| s.is_head("Notebook")) else {
+        return Err(Error::msg(
+            "the file does not contain a Notebook[...] expression",
+        ));
+    };
+    let Some(list) = nb.args().first() else {
+        return Ok(Notebook::default());
+    };
+    let mut cells = Vec::new();
+    match list.head_name() {
+        Some("List") => {
+            for c in list.args() {
+                walk_cell(c, &mut cells, 0)?;
+            }
+        }
+        _ => walk_cell(list, &mut cells, 0)?,
+    }
+    Ok(Notebook { cells })
+}
+
+fn walk_cell(c: &Expr, out: &mut Vec<NbCell>, depth: usize) -> Res<()> {
+    if depth > MAX_DEPTH {
+        return Err(Error::msg("cell groups are nested too deeply"));
+    }
+    if out.len() > MAX_CELLS {
+        return Err(Error::msg("the notebook has too many cells"));
+    }
+    if !c.is_head("Cell") {
+        return Ok(());
+    }
+    let Some(content) = c.args().first() else {
+        return Ok(());
+    };
+    if content.is_head("CellGroupData") {
+        if let Some(list) = content.args().first() {
+            for child in list.args() {
+                walk_cell(child, out, depth + 1)?;
+            }
+        }
+        return Ok(());
+    }
+    let style = c
+        .args()
+        .iter()
+        .skip(1)
+        .find_map(|a| match a {
+            Expr::Str(s) => Some(s.clone()),
+            _ => None,
+        })
+        .unwrap_or_else(|| "Input".to_string());
+    let text = if matches!(
+        style.as_str(),
+        "Input" | "Code" | "Output" | "Print" | "Message"
+    ) {
+        boxes_to_source(content)
+    } else {
+        boxes_to_text(content)
+    };
+    out.push(NbCell { style, text });
+    Ok(())
+}
+
+/// Turn boxes into Wolfram Language source text.
+pub fn boxes_to_source(e: &Expr) -> String {
+    let mut out = String::new();
+    source_of(e, &mut out, 0);
+    out
+}
+
+fn is_word_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '$' || c == '`' || c == '.' || c == '_'
+}
+
+/// Append `piece`, with a space between two pieces that would otherwise run together.
+fn glue(out: &mut String, piece: &str) {
+    if piece.is_empty() {
+        return;
+    }
+    if let (Some(a), Some(b)) = (out.chars().last(), piece.chars().next()) {
+        if is_word_char(a) && is_word_char(b) {
+            out.push(' ');
+        }
+    }
+    out.push_str(piece);
+}
+
+fn atomic(s: &str) -> bool {
+    !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_alphanumeric() || c == '.' || c == '$')
+}
+
+/// Whether the whole of `s` is one parenthesised group.
+fn parenthesised_whole(s: &str) -> bool {
+    if !s.starts_with('(') || !s.ends_with(')') {
+        return false;
+    }
+    let mut depth = 0i32;
+    for (i, c) in s.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return i + 1 == s.len();
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+fn wrap(s: String) -> String {
+    if atomic(&s) || parenthesised_whole(&s) {
+        s
+    } else {
+        format!("({s})")
+    }
+}
+
+fn source_of(e: &Expr, out: &mut String, depth: usize) {
+    if depth > MAX_DEPTH {
+        return;
+    }
+    let sub = |x: &Expr| {
+        let mut s = String::new();
+        source_of(x, &mut s, depth + 1);
+        s
+    };
+    match e {
+        Expr::Str(s) => glue(out, &strip_linear(s)),
+        Expr::App(_, args) => match e.head_name() {
+            Some("RowBox") => {
+                if let Some(items) = args.first() {
+                    for it in items.args() {
+                        let mut piece = String::new();
+                        source_of(it, &mut piece, depth + 1);
+                        glue(out, &piece);
+                    }
+                }
+            }
+            Some("BoxData") => {
+                if let Some(a) = args.first() {
+                    if a.is_list() {
+                        let lines: Vec<String> = a.args().iter().map(&sub).collect();
+                        glue(out, &lines.join("\n"));
+                    } else {
+                        source_of(a, out, depth + 1);
+                    }
+                }
+            }
+            Some("FractionBox") if args.len() == 2 => {
+                glue(
+                    out,
+                    &format!("{}/{}", wrap(sub(&args[0])), wrap(sub(&args[1]))),
+                );
+            }
+            Some("SuperscriptBox") if args.len() == 2 => {
+                glue(
+                    out,
+                    &format!("{}^{}", wrap(sub(&args[0])), wrap(sub(&args[1]))),
+                );
+            }
+            Some("SubscriptBox") if args.len() == 2 => {
+                glue(
+                    out,
+                    &format!("Subscript[{}, {}]", sub(&args[0]), sub(&args[1])),
+                );
+            }
+            Some("SubsuperscriptBox") if args.len() == 3 => {
+                glue(
+                    out,
+                    &format!(
+                        "Power[Subscript[{}, {}], {}]",
+                        sub(&args[0]),
+                        sub(&args[1]),
+                        sub(&args[2])
+                    ),
+                );
+            }
+            Some("SqrtBox") if !args.is_empty() => {
+                glue(out, &format!("Sqrt[{}]", sub(&args[0])));
+            }
+            Some("RadicalBox") if args.len() == 2 => {
+                glue(
+                    out,
+                    &format!("{}^(1/{})", wrap(sub(&args[0])), wrap(sub(&args[1]))),
+                );
+            }
+            Some("GridBox") => {
+                if let Some(rows) = args.first() {
+                    let rows: Vec<String> = rows
+                        .args()
+                        .iter()
+                        .map(|r| {
+                            let cells: Vec<String> = r.args().iter().map(&sub).collect();
+                            format!("{{{}}}", cells.join(", "))
+                        })
+                        .collect();
+                    glue(out, &format!("{{{}}}", rows.join(", ")));
+                }
+            }
+            Some(
+                "StyleBox" | "TagBox" | "FormBox" | "InterpretationBox" | "TooltipBox" | "PanelBox"
+                | "ButtonBox" | "AdjustmentBox" | "ItemBox" | "ErrorBox",
+            ) => {
+                if let Some(a) = args.first() {
+                    source_of(a, out, depth + 1);
+                }
+            }
+            Some("TemplateBox") => {
+                if let Some(a) = args.first() {
+                    let parts: Vec<String> = a.args().iter().map(&sub).collect();
+                    glue(out, &parts.join(" "));
+                }
+            }
+            Some("List") => {
+                for it in args {
+                    source_of(it, out, depth + 1);
+                }
+            }
+            _ => glue(out, &e.input_form()),
+        },
+        other => glue(out, &other.input_form()),
+    }
+}
+
+/// Drop the `\!\(`...`\)` linear-syntax wrapper and the `\*` markers some strings carry.
+fn strip_linear(s: &str) -> String {
+    parse::expand_named(s)
+        .replace("\\!", "")
+        .replace("\\(", "")
+        .replace("\\)", "")
+        .replace("\\*", "")
+        .replace("\\/", "/")
+        .replace("\\^", "^")
+}
+
+/// Turn the content of a prose cell into plain text.
+pub fn boxes_to_text(e: &Expr) -> String {
+    let mut out = String::new();
+    text_of(e, &mut out, 0);
+    out
+}
+
+fn text_of(e: &Expr, out: &mut String, depth: usize) {
+    if depth > MAX_DEPTH {
+        return;
+    }
+    match e {
+        Expr::Str(s) => out.push_str(&strip_linear(s)),
+        Expr::App(_, args) => match e.head_name() {
+            Some("TextData") | Some("List") | Some("RowBox") => {
+                for a in args {
+                    text_of(a, out, depth + 1);
+                }
+            }
+            Some("BoxData" | "StyleBox" | "TagBox" | "FormBox" | "ButtonBox") => {
+                if let Some(a) = args.first() {
+                    if e.is_head("BoxData") {
+                        let src = boxes_to_source(e);
+                        out.push_str(&src);
+                    } else {
+                        text_of(a, out, depth + 1);
+                    }
+                }
+            }
+            _ => {
+                let src = boxes_to_source(e);
+                out.push_str(&src);
+            }
+        },
+        _ => {}
+    }
+}
+
+// ---- writing --------------------------------------------------------------------------------
+
+/// The header every notebook this crate writes starts with.
+const HEADER: &str = "(* Content-type: application/vnd.wolfram.mathematica *)\n\n";
+
+/// Write a notebook as the text of a `.nb` file. An input cell and the output cells after it
+/// are put in one group, as notebooks usually have them. Output cells are written as boxes
+/// when their text parses as an expression, and as plain text otherwise.
+pub fn write_notebook(nb: &Notebook) -> String {
+    let mut groups: Vec<Vec<&NbCell>> = Vec::new();
+    for c in &nb.cells {
+        match (c.kind(), groups.last_mut()) {
+            (CellKind::Output, Some(g)) if g.first().map(|f| f.kind()) == Some(CellKind::Input) => {
+                g.push(c)
+            }
+            _ => groups.push(vec![c]),
+        }
+    }
+    let mut body = Vec::new();
+    for g in groups {
+        let cells: Vec<String> = g.iter().map(|c| cell_source(c)).collect();
+        if cells.len() == 1 {
+            body.push(cells.into_iter().next().unwrap_or_default());
+        } else {
+            body.push(format!(
+                "Cell[CellGroupData[{{\n{}\n}}, Open]]",
+                cells.join(",\n")
+            ));
+        }
+    }
+    format!(
+        "{HEADER}Notebook[{{\n{}\n}},\nWindowSize -> {{700, 770}},\nStyleDefinitions -> \"Default.nb\"]\n",
+        body.join(",\n")
+    )
+}
+
+fn cell_source(c: &NbCell) -> String {
+    let style = quote(&c.style);
+    match c.kind() {
+        CellKind::Output => {
+            let boxes = parse::parse(&c.text).ok().map(|e| to_boxes(&e));
+            match boxes {
+                Some(b) => format!("Cell[BoxData[{}], {style}]", box_text(&b)),
+                None => format!("Cell[{}, {style}]", quote(&c.text)),
+            }
+        }
+        _ => format!("Cell[{}, {style}]", quote(&c.text)),
+    }
+}
+
+/// Write `src` as a Wolfram string literal.
+fn quote(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    let chars: Vec<char> = s.chars().collect();
+    for (i, &c) in chars.iter().enumerate() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            // A backslash that starts a named character is kept, so `\[Rule]` stays one.
+            '\\' if chars.get(i + 1) == Some(&'[') => out.push('\\'),
+            '\\' => out.push_str("\\\\"),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// Print a box expression: strings are quoted, everything else is `Head[args]`.
+fn box_text(e: &Expr) -> String {
+    match e {
+        Expr::Str(s) => quote(s),
+        Expr::App(_, args) => {
+            let head = e.head_name().unwrap_or("List");
+            let inner: Vec<String> = args.iter().map(box_text).collect();
+            if head == "List" {
+                format!("{{{}}}", inner.join(", "))
+            } else {
+                format!("{head}[{}]", inner.join(", "))
+            }
+        }
+        other => other.input_form(),
+    }
+}
+
+/// Turn an expression into boxes.
+pub fn to_boxes(e: &Expr) -> Expr {
+    boxes(e, 0)
+}
+
+fn s(x: &str) -> Expr {
+    Expr::str(x)
+}
+
+fn row(items: Vec<Expr>) -> Expr {
+    if items.len() == 1 {
+        return items.into_iter().next().unwrap_or_else(|| s(""));
+    }
+    Expr::app("RowBox", vec![Expr::list(items)])
+}
+
+fn comma_separated(args: &[Expr], depth: usize) -> Vec<Expr> {
+    let mut v = Vec::new();
+    for (i, a) in args.iter().enumerate() {
+        if i > 0 {
+            v.push(s(","));
+        }
+        v.push(boxes(a, depth + 1));
+    }
+    v
+}
+
+fn needs_parens(e: &Expr) -> bool {
+    matches!(
+        e.head_name(),
+        Some("Plus" | "Times" | "Rule" | "Equal" | "Rational" | "Power")
+    ) || (e.is_number() && e.is_negative_number())
+}
+
+fn parenthesised(e: &Expr, depth: usize) -> Expr {
+    let b = boxes(e, depth + 1);
+    if needs_parens(e) {
+        row(vec![s("("), b, s(")")])
+    } else {
+        b
+    }
+}
+
+fn boxes(e: &Expr, depth: usize) -> Expr {
+    if depth > MAX_DEPTH {
+        return s("...");
+    }
+    match e {
+        Expr::Str(t) => s(&format!("\"{t}\"")),
+        Expr::App(_, args) => match e.head_name() {
+            Some("List") => {
+                let mut v = vec![s("{")];
+                v.extend(comma_separated(args, depth));
+                v.push(s("}"));
+                row(v)
+            }
+            Some("Rational") if args.len() == 2 => Expr::app(
+                "FractionBox",
+                vec![boxes(&args[0], depth + 1), boxes(&args[1], depth + 1)],
+            ),
+            Some("Power") if args.len() == 2 => {
+                if args[1] == Expr::rational(1, 2) {
+                    return Expr::app("SqrtBox", vec![boxes(&args[0], depth + 1)]);
+                }
+                Expr::app(
+                    "SuperscriptBox",
+                    vec![parenthesised(&args[0], depth), boxes(&args[1], depth + 1)],
+                )
+            }
+            Some("Plus") => {
+                let mut v = Vec::new();
+                for (i, a) in args.iter().enumerate() {
+                    if let Some(rest) = negated(a) {
+                        v.push(s("-"));
+                        v.push(term_box(&rest, depth));
+                    } else {
+                        if i > 0 {
+                            v.push(s("+"));
+                        }
+                        v.push(term_box(a, depth));
+                    }
+                }
+                row(v)
+            }
+            Some("Times") => {
+                let (num, den): (Vec<&Expr>, Vec<&Expr>) = args.iter().partition(|a| {
+                    !(a.is_head("Power") && a.args().get(1).is_some_and(|x| x.is_negative_number()))
+                });
+                if den.is_empty() {
+                    if let Some(rest) = negated(e) {
+                        return row(vec![s("-"), factor_row(&rest, depth)]);
+                    }
+                    return factor_row(e, depth);
+                }
+                let flip = |a: &&Expr| -> Expr {
+                    let p = a.args();
+                    match (p.first(), p.get(1)) {
+                        (Some(b), Some(x)) => {
+                            let e = negate(x);
+                            if e.is_one() {
+                                b.clone()
+                            } else {
+                                crate::expr::power(b.clone(), e)
+                            }
+                        }
+                        _ => Expr::int(1),
+                    }
+                };
+                let top = if num.is_empty() {
+                    Expr::int(1)
+                } else {
+                    crate::expr::times(num.into_iter().cloned().collect())
+                };
+                let bottom = crate::expr::times(den.iter().map(flip).collect());
+                Expr::app(
+                    "FractionBox",
+                    vec![boxes(&top, depth + 1), boxes(&bottom, depth + 1)],
+                )
+            }
+            Some("Rule") if args.len() == 2 => row(vec![
+                boxes(&args[0], depth + 1),
+                s("\\[Rule]"),
+                boxes(&args[1], depth + 1),
+            ]),
+            Some("Equal") if args.len() == 2 => row(vec![
+                boxes(&args[0], depth + 1),
+                s("=="),
+                boxes(&args[1], depth + 1),
+            ]),
+            Some(h) => {
+                let mut v = vec![s(h), s("[")];
+                v.extend(comma_separated(args, depth));
+                v.push(s("]"));
+                row(v)
+            }
+            None => s(&e.input_form()),
+        },
+        other => s(&other.input_form()),
+    }
+}
+
+fn negate(x: &Expr) -> Expr {
+    negated(x).unwrap_or_else(|| crate::expr::times(vec![Expr::int(-1), x.clone()]))
+}
+
+/// If `e` is `-1 * rest` or a negative number, the positive remainder.
+fn negated(e: &Expr) -> Option<Expr> {
+    if e.is_number() && e.is_negative_number() {
+        return Some(match e {
+            Expr::Int(n) => Expr::Int(n.neg()),
+            Expr::Rat(q) => Expr::Rat(q.neg()),
+            Expr::Real(x) => Expr::Real(-x),
+            other => other.clone(),
+        });
+    }
+    if e.is_head("Times") {
+        let a = e.args();
+        if let Some(first) = a.first() {
+            if first.is_number() && first.is_negative_number() {
+                let rest: Vec<Expr> = a.iter().skip(1).cloned().collect();
+                let k = negated(first)?;
+                let mut v = Vec::new();
+                if !k.is_one() {
+                    v.push(k);
+                }
+                v.extend(rest);
+                return Some(crate::expr::times(v));
+            }
+        }
+    }
+    None
+}
+
+fn term_box(e: &Expr, depth: usize) -> Expr {
+    if e.is_head("Plus") {
+        row(vec![s("("), boxes(e, depth + 1), s(")")])
+    } else {
+        boxes(e, depth + 1)
+    }
+}
+
+/// A product without a denominator, written as factors separated by a space.
+fn factor_row(e: &Expr, depth: usize) -> Expr {
+    let mut v = Vec::new();
+    for (i, a) in e.args().iter().enumerate() {
+        if i > 0 {
+            v.push(s(" "));
+        }
+        v.push(if a.is_head("Plus") {
+            row(vec![s("("), boxes(a, depth + 1), s(")")])
+        } else {
+            boxes(a, depth + 1)
+        });
+    }
+    row(v)
+}
+
+// ---- packages -------------------------------------------------------------------------------
+
+/// Read the statements of a `.wl` or `.m` package. Comments are dropped by the reader.
+pub fn read_package(src: &str) -> Res<Vec<Expr>> {
+    if src.len() > MAX_BYTES {
+        return Err(Error::msg("the package is too large"));
+    }
+    Ok(parse::parse_program(src)?)
+}
+
+/// Write a package: `BeginPackage`, the statements, `EndPackage`. Each statement is given as
+/// source text and is checked to parse, so a file this writes can always be read back.
+pub fn write_package(name: &str, statements: &[&str]) -> Res<String> {
+    let context = format!("{}`", name.trim_end_matches('`'));
+    if name.is_empty()
+        || !name
+            .chars()
+            .all(|c| c.is_alphanumeric() || c == '`' || c == '$')
+    {
+        return Err(Error::msg("a package name has letters and digits only"));
+    }
+    let mut out = String::new();
+    out.push_str("(* ::Package:: *)\n\n");
+    out.push_str(&format!("BeginPackage[{}];\n\n", quote(&context)));
+    for st in statements {
+        let parsed = parse::parse_program(st)?;
+        for e in &parsed {
+            out.push_str(&e.input_form());
+            out.push_str(";\n");
+        }
+    }
+    out.push_str("\nEndPackage[];\n");
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_boxes_back_to_source() {
+        let nb = r#"
+(* Content-type: application/vnd.wolfram.mathematica *)
+Notebook[{
+Cell[CellGroupData[{
+Cell["A title", "Title"],
+Cell[BoxData[RowBox[{"Integrate", "[", RowBox[{FractionBox["1", RowBox[{SuperscriptBox["x", "2"], "+", "1"}]], ",", "x"}], "]"}]], "Input"],
+Cell[BoxData["ArcTan[x]"], "Output"]
+}, Open]]
+}]
+"#;
+        let n = read_notebook(nb).expect("reads");
+        assert_eq!(n.cells.len(), 3);
+        assert_eq!(n.cells[0], NbCell::new("Title", "A title"));
+        assert_eq!(n.cells[1].text, "Integrate[1/(x^2+1),x]");
+        assert_eq!(n.cells[2].kind(), CellKind::Output);
+    }
+
+    #[test]
+    fn written_notebook_reads_back() {
+        let nb = Notebook {
+            cells: vec![
+                NbCell::new("Section", "Limits \"and\" more"),
+                NbCell::new("Input", "Limit[Sin[x]/x, x -> 0]\nx = 2"),
+                NbCell::new("Output", "1"),
+                NbCell::new("Input", "Solve[x^2 == 4, x]"),
+                NbCell::new("Output", "{{x -> -2}, {x -> 2}}"),
+            ],
+        };
+        let text = write_notebook(&nb);
+        let back = read_notebook(&text).expect("reads back");
+        assert_eq!(back.cells.len(), 5);
+        assert_eq!(back.cells[0].text, "Limits \"and\" more");
+        assert_eq!(back.cells[1].text, nb.cells[1].text);
+        // The output cell was boxed and reads back to equivalent source.
+        let again = parse::parse(&back.cells[4].text).expect("parses");
+        let want = parse::parse(&nb.cells[4].text).expect("parses");
+        assert_eq!(again, want);
+    }
+
+    #[test]
+    fn boxes_of_common_forms_read_back_equal() {
+        for src in [
+            "1/2",
+            "x^2 + 3 x - 1",
+            "Sqrt[x + 1]",
+            "a/(b + c)",
+            "{1, 2, {3}}",
+            "f[x, y] + g[1]",
+            "x -> y^2",
+            "-x + 2",
+            "x^-2",
+            "(1 + x)^(1/3)",
+        ] {
+            let e = parse::parse(src).expect("parses");
+            let mut k = crate::kernel::Kernel::new();
+            let e = k.eval(&e).expect("evaluates");
+            let text = boxes_to_source(&to_boxes(&e));
+            let back = parse::parse(&text).unwrap_or_else(|_| Expr::str("PARSE ERROR"));
+            let back = k.eval(&back).expect("evaluates");
+            assert_eq!(back, e, "{src} -> {text}");
+        }
+    }
+
+    #[test]
+    fn hostile_notebooks_are_errors_not_panics() {
+        assert!(read_notebook("Notebook[").is_err());
+        assert!(read_notebook("1 + 1").is_err());
+        let deep = format!(
+            "Notebook[{}{}]",
+            "Cell[CellGroupData[{".repeat(400),
+            "}]]".repeat(400)
+        );
+        let _ = read_notebook(&deep);
+        assert_eq!(read_notebook("Notebook[{}]").expect("empty").cells.len(), 0);
+        let big = "x".repeat(MAX_BYTES + 1);
+        assert!(read_notebook(&big).is_err());
+    }
+
+    #[test]
+    fn package_round_trip() {
+        let text = write_package("Demo", &["f[x_] := 2 x + 1", "g = 3"]).expect("writes");
+        let stmts = read_package(&text).expect("reads");
+        assert_eq!(stmts.len(), 4);
+        let mut k = crate::kernel::Kernel::new();
+        let out = k.run(&format!("{text}\nf[g]")).expect("runs");
+        assert_eq!(out.last().map(|e| e.input_form()).as_deref(), Some("7"));
+        assert!(write_package("bad name", &[]).is_err());
+        assert!(write_package("Demo", &["f[x_] :="]).is_err());
+    }
+}
