@@ -41,9 +41,35 @@ pub enum Shape {
     Line(Vec<(f64, f64)>),
     Points(Vec<(f64, f64)>),
     Polygon(Vec<(f64, f64)>),
-    Circle { c: (f64, f64), r: f64, filled: bool },
-    Rect { a: (f64, f64), b: (f64, f64) },
-    Text { s: String, at: (f64, f64) },
+    /// A polygon filled opaquely with the item's colour (the faces of a 3D surface).
+    Face(Vec<(f64, f64)>),
+    Circle {
+        c: (f64, f64),
+        r: f64,
+        filled: bool,
+    },
+    Rect {
+        a: (f64, f64),
+        b: (f64, f64),
+    },
+    Text {
+        s: String,
+        at: (f64, f64),
+        /// Where `at` sits in the text, as Wolfram's offset: `{-1, 0}` puts it at the left edge,
+        /// `{0, -1}` at the bottom (the text is drawn above the point).
+        align: (f64, f64),
+    },
+    /// A straight arrow; each head is `Some(size)` as a fraction of the plot's width.
+    Arrow {
+        from: (f64, f64),
+        to: (f64, f64),
+        heads: (Option<f64>, Option<f64>),
+    },
+    /// The area between a curve and the horizontal line `base` (the `Filling` option).
+    Fill {
+        top: Vec<(f64, f64)>,
+        base: f64,
+    },
 }
 
 /// A shape with the colour and weight in force where it was written.
@@ -54,6 +80,21 @@ pub struct Item {
     pub color: [f64; 3],
     /// Line weight as a fraction of the plot's width.
     pub thickness: f64,
+    /// Drawn dashed (`Dashed`, `Dotted`, `Dashing`).
+    pub dash: bool,
+    /// An explicit `Opacity[a]`, if one is in force.
+    pub opacity: Option<f64>,
+    /// The `PointSize` in force: the radius as a fraction of the plot's width.
+    pub point: Option<f64>,
+}
+
+/// One row of a legend (`PlotLegends`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct LegendEntry {
+    pub label: String,
+    pub color: [f64; 3],
+    pub dash: bool,
+    pub thickness: f64,
 }
 
 /// A picture, ready to draw.
@@ -63,17 +104,21 @@ pub struct GraphicsData {
     pub x_range: (f64, f64),
     pub y_range: (f64, f64),
     pub axes: bool,
+    /// Draw tick labels and the grid lines behind them (`Ticks -> None` turns them off).
+    pub ticks: bool,
     pub title: String,
     pub x_label: String,
     pub y_label: String,
     /// Height over width, when the picture asks for one.
     pub aspect: Option<f64>,
+    /// The legend, when the picture has `PlotLegends`.
+    pub legend: Vec<LegendEntry>,
 }
 
 /// A closed interval of the plane's axis.
 type Range = (f64, f64);
 
-fn color_of(e: &Expr) -> Option<[f64; 3]> {
+pub(crate) fn color_of(e: &Expr) -> Option<[f64; 3]> {
     match e.head_name() {
         Some("RGBColor") => {
             let a = e.args();
@@ -141,26 +186,61 @@ fn points_of(e: &Expr) -> Option<Vec<(f64, f64)>> {
 
 /// Read the primitives of a `Graphics[...]` expression. `None` for anything else.
 pub fn graphics_data(e: &Expr) -> Option<GraphicsData> {
+    if e.is_head("Graphics3D") {
+        return crate::graphics3d::graphics3d_data(e);
+    }
     if !e.is_head("Graphics") {
         return None;
     }
     let args = e.args();
     let body = args.first()?;
     let mut items = Vec::new();
-    let mut state = State {
-        color: [0.0, 0.0, 0.0],
-        thickness: 0.004,
-    };
-    walk(body, &mut state, &mut items, 0);
+    let mut state = State::default();
+    // The options that need the picture's curves: a legend and fillings.
+    let mut legend_labels: Vec<String> = Vec::new();
+    let mut fillings: Vec<(Option<usize>, Fill)> = Vec::new();
+    let mut epilog: Option<&Expr> = None;
+    for o in &args[1..] {
+        if !o.is_head("Rule") || o.args().len() != 2 {
+            continue;
+        }
+        let v = &o.args()[1];
+        match o.args()[0].as_sym() {
+            Some("PlotLegends") => {
+                legend_labels = v.args().iter().map(text_of).collect();
+            }
+            Some("Filling") => fillings = filling_specs(v),
+            Some("Epilog") => epilog = Some(v),
+            _ => {}
+        }
+    }
+    // Per-curve bookkeeping: which items each element of the body produced.
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    if (!legend_labels.is_empty() || !fillings.is_empty()) && body.is_list() {
+        for x in body.args() {
+            let from = items.len();
+            walk(x, &mut state.clone(), &mut items, 1);
+            spans.push((from, items.len()));
+        }
+    } else {
+        walk(body, &mut state, &mut items, 0);
+    }
+    let body_len = items.len();
+    if let Some(ep) = epilog {
+        let mut st = State::default();
+        walk(ep, &mut st, &mut items, 1);
+    }
     let mut data = GraphicsData {
         items,
         x_range: (0.0, 1.0),
         y_range: (0.0, 1.0),
         axes: false,
+        ticks: true,
         title: String::new(),
         x_label: String::new(),
         y_label: String::new(),
         aspect: None,
+        legend: Vec::new(),
     };
     let mut explicit: (Option<Range>, Option<Range>) = (None, None);
     for o in &args[1..] {
@@ -172,6 +252,7 @@ pub fn graphics_data(e: &Expr) -> Option<GraphicsData> {
         };
         match name {
             "Axes" => data.axes = v.is_true() || matches!(v.head_name(), Some("List")),
+            "Ticks" => data.ticks = v.as_sym() != Some("None"),
             "PlotLabel" => data.title = text_of(v),
             "AxesLabel" => {
                 if let [a, b] = v.args() {
@@ -192,10 +273,108 @@ pub fn graphics_data(e: &Expr) -> Option<GraphicsData> {
             _ => {}
         }
     }
-    let fit = bounds(&data.items);
+    let fit = if body_len == 0 {
+        bounds(&data.items)
+    } else {
+        bounds(data.items.get(..body_len).unwrap_or(&[]))
+    };
     data.x_range = explicit.0.unwrap_or(fit.0);
     data.y_range = explicit.1.unwrap_or(fit.1);
+    if data.aspect.is_none() {
+        // `Automatic`: the picture keeps the shape of what it shows.
+        let (w, h) = (
+            data.x_range.1 - data.x_range.0,
+            data.y_range.1 - data.y_range.0,
+        );
+        if w > 0.0 && h > 0.0 {
+            data.aspect = Some((h / w).clamp(0.2, 2.0));
+        }
+    }
+    // Legend entries take the look of the first thing each curve drew.
+    for (label, (a, b)) in legend_labels.iter().zip(&spans) {
+        if let Some(it) = data.items.get(*a..*b).and_then(|s| s.first()) {
+            data.legend.push(LegendEntry {
+                label: label.clone(),
+                color: it.color,
+                dash: it.dash,
+                thickness: it.thickness,
+            });
+        }
+    }
+    // Fillings go under the curves.
+    if !fillings.is_empty() {
+        let (lo, hi) = data.y_range;
+        let mut fills: Vec<Item> = Vec::new();
+        for (curve, how) in &fillings {
+            let base = match how {
+                Fill::Axis => 0.0,
+                Fill::Bottom => lo,
+                Fill::Top => hi,
+                Fill::Level(v) => *v,
+            };
+            for (i, (a, b)) in spans.iter().enumerate() {
+                if curve.is_some_and(|c| c != i + 1) {
+                    continue;
+                }
+                for it in data.items.get(*a..*b).unwrap_or(&[]) {
+                    if let Shape::Line(pts) = &it.shape {
+                        fills.push(Item {
+                            shape: Shape::Fill {
+                                top: pts.clone(),
+                                base,
+                            },
+                            color: it.color,
+                            thickness: it.thickness,
+                            dash: false,
+                            opacity: Some(0.25),
+                            point: None,
+                        });
+                    }
+                }
+            }
+        }
+        fills.append(&mut data.items);
+        data.items = fills;
+    }
     Some(data)
+}
+
+/// Where a `Filling` goes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Fill {
+    Axis,
+    Bottom,
+    Top,
+    Level(f64),
+}
+
+fn fill_target(e: &Expr) -> Option<Fill> {
+    match e.as_sym() {
+        Some("Axis") => Some(Fill::Axis),
+        Some("Bottom") => Some(Fill::Bottom),
+        Some("Top") => Some(Fill::Top),
+        _ => e.as_f64().filter(|v| v.is_finite()).map(Fill::Level),
+    }
+}
+
+/// `Filling -> Bottom` (every curve) or `Filling -> {1 -> Axis, 2 -> Bottom}`.
+fn filling_specs(v: &Expr) -> Vec<(Option<usize>, Fill)> {
+    if let Some(f) = fill_target(v) {
+        return vec![(None, f)];
+    }
+    let rule_of = |r: &Expr| -> Option<(Option<usize>, Fill)> {
+        if r.is_head("Rule") && r.args().len() == 2 {
+            let i = usize::try_from(r.args()[0].as_i64()?).ok()?;
+            Some((Some(i), fill_target(&r.args()[1])?))
+        } else {
+            None
+        }
+    };
+    if v.is_list() {
+        v.args().iter().filter_map(rule_of).collect()
+    } else {
+        rule_of(v).into_iter().collect()
+    }
 }
 
 fn pair(e: &Expr) -> Option<(f64, f64)> {
@@ -208,16 +387,46 @@ fn pair(e: &Expr) -> Option<(f64, f64)> {
     }
 }
 
-fn text_of(e: &Expr) -> String {
+pub(crate) fn text_of(e: &Expr) -> String {
     match e {
         Expr::Str(s) => s.clone(),
+        _ if e.is_head("Style") && !e.args().is_empty() => text_of(&e.args()[0]),
         other => other.input_form(),
     }
 }
 
+#[derive(Clone)]
 struct State {
     color: [f64; 3],
     thickness: f64,
+    dash: bool,
+    opacity: Option<f64>,
+    point: Option<f64>,
+    heads: (Option<f64>, Option<f64>),
+}
+
+impl Default for State {
+    fn default() -> Self {
+        State {
+            color: [0.0, 0.0, 0.0],
+            thickness: 0.004,
+            dash: false,
+            opacity: None,
+            point: None,
+            heads: (None, Some(0.03)),
+        }
+    }
+}
+
+/// The size `Arrowheads` and `PointSize` give a named size.
+fn named_size(e: &Expr) -> Option<f64> {
+    match e.as_sym() {
+        Some("Tiny") => Some(0.005),
+        Some("Small") => Some(0.01),
+        Some("Medium") => Some(0.02),
+        Some("Large") => Some(0.035),
+        _ => e.as_f64().filter(|v| v.is_finite()),
+    }
 }
 
 fn walk(e: &Expr, st: &mut State, out: &mut Vec<Item>, depth: usize) {
@@ -233,15 +442,15 @@ fn walk(e: &Expr, st: &mut State, out: &mut Vec<Item>, depth: usize) {
             shape,
             color: st.color,
             thickness: st.thickness,
+            dash: st.dash,
+            opacity: st.opacity,
+            point: st.point,
         });
     };
-    match e.head_name() {
+    match e.head_name().or_else(|| e.as_sym()) {
         Some("List") => {
             // Directives inside a list apply to the rest of that list only.
-            let mut inner = State {
-                color: st.color,
-                thickness: st.thickness,
-            };
+            let mut inner = st.clone();
             for x in e.args() {
                 walk(x, &mut inner, out, depth + 1);
             }
@@ -258,6 +467,33 @@ fn walk(e: &Expr, st: &mut State, out: &mut Vec<Item>, depth: usize) {
         }
         Some("Thick") => st.thickness = 0.008,
         Some("Thin") => st.thickness = 0.002,
+        Some("Dashed" | "Dotted" | "DotDashed" | "Dashing") => st.dash = true,
+        Some("Opacity") => {
+            st.opacity = e
+                .args()
+                .first()
+                .and_then(|a| a.as_f64())
+                .filter(|a| a.is_finite())
+                .map(|a| a.clamp(0.0, 1.0));
+        }
+        Some("PointSize") => {
+            st.point = e
+                .args()
+                .first()
+                .and_then(named_size)
+                .map(|r| r.clamp(0.001, 0.1));
+        }
+        Some("Arrowheads") => {
+            if let Some(a) = e.args().first() {
+                st.heads = match a.args() {
+                    [x, y] if a.is_list() => {
+                        let at = |v: &Expr| named_size(v).filter(|s| *s != 0.0).map(f64::abs);
+                        (at(x), at(y))
+                    }
+                    _ => (None, named_size(a).map(f64::abs)),
+                };
+            }
+        }
         Some("Line") => {
             if let Some(a) = e.args().first() {
                 match points_of(a) {
@@ -270,6 +506,33 @@ fn walk(e: &Expr, st: &mut State, out: &mut Vec<Item>, depth: usize) {
                             }
                         }
                     }
+                }
+            }
+        }
+        Some("Arrow") => {
+            if let Some(p) = e.args().first().and_then(points_of) {
+                if let [a, .., b] = p.as_slice() {
+                    if p.len() > 2 {
+                        push(Shape::Line(p.clone()), st, out);
+                    }
+                    let (from, to) = if p.len() > 2 {
+                        (p[p.len() - 2], *b)
+                    } else {
+                        (*a, *b)
+                    };
+                    push(
+                        Shape::Arrow {
+                            from,
+                            to,
+                            heads: if p.len() > 2 {
+                                (None, st.heads.1)
+                            } else {
+                                st.heads
+                            },
+                        },
+                        st,
+                        out,
+                    );
                 }
             }
         }
@@ -316,7 +579,16 @@ fn walk(e: &Expr, st: &mut State, out: &mut Vec<Item>, depth: usize) {
         }
         Some("Text") => {
             if let (Some(s), Some(at)) = (e.args().first(), e.args().get(1).and_then(point_of)) {
-                push(Shape::Text { s: text_of(s), at }, st, out);
+                let align = e.args().get(2).and_then(point_of).unwrap_or((0.0, 0.0));
+                push(
+                    Shape::Text {
+                        s: text_of(s),
+                        at,
+                        align,
+                    },
+                    st,
+                    out,
+                );
             }
         }
         _ => {}
@@ -333,7 +605,9 @@ fn bounds(items: &[Item]) -> ((f64, f64), (f64, f64)) {
     };
     for it in items {
         match &it.shape {
-            Shape::Line(p) | Shape::Points(p) | Shape::Polygon(p) => p.iter().for_each(|q| see(*q)),
+            Shape::Line(p) | Shape::Points(p) | Shape::Polygon(p) | Shape::Face(p) => {
+                p.iter().for_each(|q| see(*q));
+            }
             Shape::Circle { c, r, .. } => {
                 see((c.0 - r, c.1 - r));
                 see((c.0 + r, c.1 + r));
@@ -343,6 +617,11 @@ fn bounds(items: &[Item]) -> ((f64, f64), (f64, f64)) {
                 see(*b);
             }
             Shape::Text { at, .. } => see(*at),
+            Shape::Arrow { from, to, .. } => {
+                see(*from);
+                see(*to);
+            }
+            Shape::Fill { top, .. } => top.iter().for_each(|q| see(*q)),
         }
     }
     if x0 > x1 {
@@ -395,7 +674,7 @@ pub fn ticks(lo: f64, hi: f64, want: usize) -> Vec<f64> {
     out
 }
 
-fn tick_text(v: f64) -> String {
+pub(crate) fn tick_text(v: f64) -> String {
     let s = format!("{v:.6}");
     let s = s.trim_end_matches('0').trim_end_matches('.');
     if s.is_empty() || s == "-0" {
@@ -428,7 +707,7 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
     s.push_str(&format!(
         "<rect width=\"{width:.0}\" height=\"{height:.0}\" fill=\"#ffffff\"/>\n<clipPath id=\"plot\"><rect x=\"{ml}\" y=\"{mt}\" width=\"{pw}\" height=\"{ph}\"/></clipPath>\n"
     ));
-    if g.axes {
+    if g.axes && g.ticks {
         for t in ticks(x0, x1, 6) {
             let x = sx(t);
             s.push_str(&format!(
@@ -443,6 +722,8 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
                 ml + pw, ml - 5.0, y + 4.0, escape(&tick_text(t))
             ));
         }
+    }
+    if g.axes {
         s.push_str(&format!(
             "<rect x=\"{ml}\" y=\"{mt}\" width=\"{pw}\" height=\"{ph}\" fill=\"none\" stroke=\"#888888\"/>\n"
         ));
@@ -479,6 +760,20 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
     for it in &g.items {
         let col = svg_color(it.color);
         let sw = (it.thickness * pw).max(0.5);
+        let dash = if it.dash {
+            format!(
+                " stroke-dasharray=\"{:.1} {:.1}\"",
+                sw * 3.0 + 3.0,
+                sw * 2.0 + 3.0
+            )
+        } else {
+            String::new()
+        };
+        let op = it
+            .opacity
+            .map(|o| format!(" stroke-opacity=\"{o:.2}\""))
+            .unwrap_or_default();
+        let fill_op = it.opacity.unwrap_or(0.5);
         let path = |p: &[(f64, f64)]| {
             p.iter()
                 .map(|q| format!("{:.2},{:.2}", sx(q.0), sy(q.1)))
@@ -487,25 +782,42 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
         };
         match &it.shape {
             Shape::Line(p) => s.push_str(&format!(
-                "<polyline points=\"{}\" fill=\"none\" stroke=\"{col}\" stroke-width=\"{sw:.2}\" stroke-linejoin=\"round\"/>\n",
+                "<polyline points=\"{}\" fill=\"none\" stroke=\"{col}\" stroke-width=\"{sw:.2}\" stroke-linejoin=\"round\"{dash}{op}/>\n",
                 path(p)
             )),
             Shape::Points(p) => {
+                let r = it.point.map_or((sw * 1.6).max(2.0), |r| (r * pw).max(1.5));
                 for q in p {
                     s.push_str(&format!(
-                        "<circle cx=\"{:.2}\" cy=\"{:.2}\" r=\"{:.2}\" fill=\"{col}\"/>\n",
+                        "<circle cx=\"{:.2}\" cy=\"{:.2}\" r=\"{r:.2}\" fill=\"{col}\"{}/>\n",
                         sx(q.0),
                         sy(q.1),
-                        (sw * 1.6).max(2.0)
+                        it.opacity.map(|o| format!(" fill-opacity=\"{o:.2}\"")).unwrap_or_default()
                     ));
                 }
             }
             Shape::Polygon(p) => s.push_str(&format!(
-                "<polygon points=\"{}\" fill=\"{col}\" fill-opacity=\"0.5\" stroke=\"{col}\"/>\n",
+                "<polygon points=\"{}\" fill=\"{col}\" fill-opacity=\"{fill_op:.2}\" stroke=\"{col}\"/>\n",
+                path(p)
+            )),
+            Shape::Fill { top, base } => {
+                let mut poly: Vec<(f64, f64)> = Vec::with_capacity(top.len() + 2);
+                if let (Some(f), Some(l)) = (top.first(), top.last()) {
+                    poly.push((f.0, *base));
+                    poly.extend(top.iter().copied());
+                    poly.push((l.0, *base));
+                }
+                s.push_str(&format!(
+                    "<polygon points=\"{}\" fill=\"{col}\" fill-opacity=\"{fill_op:.2}\"/>\n",
+                    path(&poly)
+                ));
+            }
+            Shape::Face(p) => s.push_str(&format!(
+                "<polygon points=\"{}\" fill=\"{col}\" stroke=\"{col}\" stroke-width=\"0.5\" stroke-linejoin=\"round\"/>\n",
                 path(p)
             )),
             Shape::Circle { c, r, filled } => s.push_str(&format!(
-                "<ellipse cx=\"{:.2}\" cy=\"{:.2}\" rx=\"{:.2}\" ry=\"{:.2}\" fill=\"{}\" stroke=\"{col}\" stroke-width=\"{sw:.2}\"/>\n",
+                "<ellipse cx=\"{:.2}\" cy=\"{:.2}\" rx=\"{:.2}\" ry=\"{:.2}\" fill=\"{}\" stroke=\"{col}\" stroke-width=\"{sw:.2}\"{dash}{op}/>\n",
                 sx(c.0),
                 sy(c.1),
                 r / (x1 - x0) * pw,
@@ -513,27 +825,116 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
                 if *filled { col.as_str() } else { "none" }
             )),
             Shape::Rect { a, b } => s.push_str(&format!(
-                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{col}\" fill-opacity=\"0.5\" stroke=\"{col}\"/>\n",
+                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{col}\" fill-opacity=\"{fill_op:.2}\" stroke=\"{col}\"/>\n",
                 sx(a.0.min(b.0)),
                 sy(a.1.max(b.1)),
                 (a.0 - b.0).abs() / (x1 - x0) * pw,
                 (a.1 - b.1).abs() / (y1 - y0) * ph
             )),
-            Shape::Text { s: t, at } => s.push_str(&format!(
-                "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\" fill=\"{col}\">{}</text>\n",
-                sx(at.0),
-                sy(at.1),
-                escape(t)
-            )),
+            Shape::Arrow { from, to, heads } => {
+                let (p, q) = ((sx(from.0), sy(from.1)), (sx(to.0), sy(to.1)));
+                s.push_str(&format!(
+                    "<line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"{col}\" stroke-width=\"{sw:.2}\"{op}/>\n",
+                    p.0, p.1, q.0, q.1
+                ));
+                for (tip, tail, size) in [(q, p, heads.1), (p, q, heads.0)] {
+                    if let Some(size) = size {
+                        if let Some(h) = arrow_head(tip, tail, size * pw) {
+                            s.push_str(&format!(
+                                "<polygon points=\"{:.2},{:.2} {:.2},{:.2} {:.2},{:.2}\" fill=\"{col}\"{}/>\n",
+                                h[0].0, h[0].1, h[1].0, h[1].1, h[2].0, h[2].1,
+                                it.opacity.map(|o| format!(" fill-opacity=\"{o:.2}\"")).unwrap_or_default()
+                            ));
+                        }
+                    }
+                }
+            }
+            Shape::Text { s: t, at, align } => {
+                let anchor = if align.0 < -0.5 {
+                    "start"
+                } else if align.0 > 0.5 {
+                    "end"
+                } else {
+                    "middle"
+                };
+                let dy = if align.1 < -0.5 {
+                    -4.0
+                } else if align.1 > 0.5 {
+                    12.0
+                } else {
+                    4.0
+                };
+                s.push_str(&format!(
+                    "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"{anchor}\" fill=\"{col}\">{}</text>\n",
+                    sx(at.0),
+                    sy(at.1) + dy,
+                    escape(t)
+                ));
+            }
         }
     }
-    s.push_str("</g>\n</svg>\n");
+    s.push_str("</g>\n");
+    if !g.legend.is_empty() {
+        let row = 16.0;
+        let chars = g
+            .legend
+            .iter()
+            .map(|l| l.label.chars().count())
+            .max()
+            .unwrap_or(0) as f64;
+        let w = (40.0 + chars * 6.5).min(pw * 0.9);
+        let h = row * g.legend.len() as f64 + 8.0;
+        let (lx, ly) = (ml + pw - w - 8.0, mt + 8.0);
+        s.push_str(&format!(
+            "<rect x=\"{lx:.2}\" y=\"{ly:.2}\" width=\"{w:.2}\" height=\"{h:.2}\" rx=\"4\" fill=\"#ffffff\" fill-opacity=\"0.85\" stroke=\"#cccccc\"/>\n"
+        ));
+        for (i, l) in g.legend.iter().enumerate() {
+            let y = ly + 4.0 + row * (i as f64 + 0.5);
+            let col = svg_color(l.color);
+            let dash = if l.dash {
+                " stroke-dasharray=\"6 3\""
+            } else {
+                ""
+            };
+            s.push_str(&format!(
+                "<line x1=\"{:.2}\" y1=\"{y:.2}\" x2=\"{:.2}\" y2=\"{y:.2}\" stroke=\"{col}\" stroke-width=\"2\"{dash}/><text x=\"{:.2}\" y=\"{:.2}\" fill=\"#333333\">{}</text>\n",
+                lx + 6.0,
+                lx + 24.0,
+                lx + 30.0,
+                y + 4.0,
+                escape(&l.label)
+            ));
+        }
+    }
+    s.push_str("</svg>\n");
     s
+}
+
+/// The three corners of an arrow head at `tip`, pointing away from `tail`; `None` for a
+/// zero-length arrow.
+pub fn arrow_head(tip: (f64, f64), tail: (f64, f64), size: f64) -> Option<[(f64, f64); 3]> {
+    let (dx, dy) = (tip.0 - tail.0, tip.1 - tail.1);
+    let len = dx.hypot(dy);
+    if len.partial_cmp(&1e-9) != Some(std::cmp::Ordering::Greater)
+        || !size.is_finite()
+        || size <= 0.0
+    {
+        return None;
+    }
+    let (ux, uy) = (dx / len, dy / len);
+    let size = size.min(len);
+    let base = (tip.0 - ux * size, tip.1 - uy * size);
+    let half = size * 0.4;
+    Some([
+        tip,
+        (base.0 - uy * half, base.1 + ux * half),
+        (base.0 + uy * half, base.1 - ux * half),
+    ])
 }
 
 // ---- building plots -------------------------------------------------------------------------
 
-fn rule(name: &str, v: Expr) -> Expr {
+pub(crate) fn rule(name: &str, v: Expr) -> Expr {
     Expr::app("Rule", vec![Expr::sym(name), v])
 }
 
@@ -541,12 +942,12 @@ fn rgb(c: [f64; 3]) -> Expr {
     Expr::app("RGBColor", c.iter().map(|v| Expr::Real(*v)).collect())
 }
 
-fn pt(p: (f64, f64)) -> Expr {
+pub(crate) fn pt(p: (f64, f64)) -> Expr {
     Expr::list(vec![Expr::Real(p.0), Expr::Real(p.1)])
 }
 
 /// The y values that set the automatic range: a trimmed span of the finite samples.
-fn auto_range(ys: &mut Vec<f64>) -> (f64, f64) {
+pub(crate) fn auto_range(ys: &mut Vec<f64>) -> (f64, f64) {
     ys.retain(|y| y.is_finite());
     if ys.is_empty() {
         return (-1.0, 1.0);
@@ -670,11 +1071,12 @@ impl Kernel {
             "Plot" => self.plot(a),
             "ParametricPlot" => self.parametric_plot(a),
             "ListPlot" | "ListLinePlot" => self.list_plot(a, name == "ListLinePlot"),
+            "Plot3D" | "ParametricPlot3D" => self.graphics3d_fn(name, a),
             _ => Ok(None),
         }
     }
 
-    fn range_spec(&mut self, spec: &Expr) -> Res<Option<(String, f64, f64)>> {
+    pub(crate) fn range_spec(&mut self, spec: &Expr) -> Res<Option<(String, f64, f64)>> {
         let [v, lo, hi] = spec.args() else {
             return Ok(None);
         };
@@ -693,7 +1095,7 @@ impl Kernel {
         }
     }
 
-    fn plot_options(&mut self, opts: &[Expr]) -> Res<Vec<Expr>> {
+    pub(crate) fn plot_options(&mut self, opts: &[Expr]) -> Res<Vec<Expr>> {
         let mut out = Vec::new();
         for o in opts {
             let o = self.eval(o)?;
@@ -720,14 +1122,24 @@ impl Kernel {
                 Some("PlotRange") => {
                     let v = &o.args()[1];
                     if let [lo, hi] = v.args() {
-                        if let (Some(l), Some(h)) = (lo.as_f64(), hi.as_f64()) {
-                            range = Expr::list(vec![pt(xr), pt((l, h))]);
+                        // A bound may be left to the automatic range with `All` or `Automatic`.
+                        let bound = |b: &Expr, auto: f64| match b.as_sym() {
+                            Some("All" | "Automatic") => Some(auto),
+                            _ => b.as_f64().filter(|v| v.is_finite()),
+                        };
+                        if let (Some(l), Some(h)) = (bound(lo, auto.0), bound(hi, auto.1)) {
+                            if l < h {
+                                range = Expr::list(vec![pt(xr), pt((l, h))]);
+                            }
                         } else if lo.is_list() && hi.is_list() {
                             range = v.clone();
                         }
                     }
                 }
-                Some("PlotLabel" | "AxesLabel" | "AspectRatio") => extra.push(o.clone()),
+                Some(
+                    "PlotLabel" | "AxesLabel" | "AspectRatio" | "Epilog" | "Filling" | "Ticks"
+                    | "PlotLegends",
+                ) => extra.push(o.clone()),
                 _ => {}
             }
         }
@@ -747,7 +1159,19 @@ impl Kernel {
         let Some((x, lo, hi)) = self.range_spec(spec)? else {
             return Ok(None);
         };
-        let opts = self.plot_options(rest)?;
+        let mut opts = self.plot_options(rest)?;
+        // A name that stands for a list of curves (`Plot[tabsol, ...]`) is read for its value.
+        let held;
+        let f = if matches!(f, Expr::Sym(_)) {
+            held = self.eval(f)?;
+            if held.is_list() && !held.args().is_empty() {
+                &held
+            } else {
+                f
+            }
+        } else {
+            f
+        };
         let funcs: Vec<Expr> = if f.is_list() {
             f.args().to_vec()
         } else {
@@ -755,6 +1179,18 @@ impl Kernel {
         };
         if funcs.is_empty() || funcs.len() > MAX_CURVES {
             return Ok(None);
+        }
+        let styles = plot_styles(&opts, funcs.len());
+        // `PlotLegends -> Automatic` names each curve by its formula.
+        for o in &mut opts {
+            if o.args()[0].as_sym() == Some("PlotLegends") {
+                let auto = o.args()[1].as_sym() == Some("Automatic")
+                    || matches!(&o.args()[1], Expr::Str(t) if t == "Expressions");
+                if auto {
+                    let names = funcs.iter().map(|f| Expr::Str(f.input_form())).collect();
+                    *o = rule("PlotLegends", Expr::list(names));
+                }
+            }
         }
         let mut prims = Vec::new();
         let mut all_y = Vec::new();
@@ -764,13 +1200,16 @@ impl Kernel {
                 return Ok(None);
             }
             all_y.extend(first_pass);
-            prims.push(Expr::list(vec![
-                rgb(PALETTE[i % PALETTE.len()]),
-                Expr::app("Line", vec![Expr::list(break_at_gaps(&samples))]),
-            ]));
+            let mut curve = vec![rgb(PALETTE[i % PALETTE.len()])];
+            if let Some(st) = styles.get(i) {
+                curve.push(st.clone());
+            }
+            curve.push(Expr::app("Line", vec![Expr::list(break_at_gaps(&samples))]));
+            prims.push(Expr::list(curve));
         }
         let mut ys = all_y;
-        Ok(Some(self.assemble(prims, None, (lo, hi), &opts, &mut ys)))
+        let g = self.assemble(prims, None, (lo, hi), &opts, &mut ys);
+        Ok(Some(with_default_aspect(g)))
     }
 
     fn parametric_plot(&mut self, a: &[Expr]) -> Res<Option<Expr>> {
@@ -896,8 +1335,45 @@ impl Kernel {
         let xr = widen_range(&xs);
         let yr = widen_range(&ys);
         let mut none = Vec::new();
-        Ok(Some(self.assemble(prims, Some(yr), xr, &opts, &mut none)))
+        let g = self.assemble(prims, Some(yr), xr, &opts, &mut none);
+        Ok(Some(with_default_aspect(g)))
     }
+}
+
+/// The `PlotStyle` of each of `n` curves: a list gives one style per curve, used in turn; a
+/// lone directive (or a list of plain directives, for a single curve) applies to all of them.
+fn plot_styles(opts: &[Expr], n: usize) -> Vec<Expr> {
+    let Some(v) = opts
+        .iter()
+        .find(|o| o.args()[0].as_sym() == Some("PlotStyle"))
+        .map(|o| &o.args()[1])
+    else {
+        return Vec::new();
+    };
+    let per_curve = v.is_list() && (n > 1 || v.args().iter().any(Expr::is_list));
+    (0..n)
+        .map(|i| {
+            if per_curve && !v.args().is_empty() {
+                v.args()[i % v.args().len()].clone()
+            } else {
+                v.clone()
+            }
+        })
+        .collect()
+}
+
+/// A function plot is a landscape picture unless it says otherwise (`AspectRatio`): the
+/// golden ratio, as Wolfram's plots are.
+fn with_default_aspect(mut g: Expr) -> Expr {
+    if let Expr::App(_, args) = &mut g {
+        let has = args
+            .iter()
+            .any(|o| o.args().first().and_then(|n| n.as_sym()) == Some("AspectRatio"));
+        if !has {
+            args.push(rule("AspectRatio", Expr::Real(1.0 / 1.618_033_988_749_895)));
+        }
+    }
+    g
 }
 
 fn widen_range(v: &[f64]) -> (f64, f64) {

@@ -8,6 +8,7 @@
 use crate::expr::Expr;
 use crate::graphics::{graphics_data, GraphicsData};
 use crate::kernel::Kernel;
+use crate::manipulate::Control;
 use crate::notebook::{CellKind, NbCell, Notebook};
 
 /// What evaluating a cell produced.
@@ -21,6 +22,15 @@ pub struct Output {
     pub source: String,
     /// The picture, when the value is a `Graphics` expression.
     pub graphics: Option<GraphicsData>,
+    /// The controls, when the value is a `Manipulate`: `text` and `graphics` are what the body
+    /// gave at their starting positions, and `source` is the `Manipulate` itself.
+    pub manip: Option<ManipView>,
+}
+
+/// A `Manipulate` result: what the window needs to draw its controls and ask for new frames.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ManipView {
+    pub controls: Vec<Control>,
 }
 
 /// Evaluate the source of one cell in `kernel`.
@@ -33,24 +43,65 @@ pub fn evaluate_cell(kernel: &mut Kernel, src: &str) -> Result<Option<Output>, S
     let values = run.map_err(|e| e.to_string())?;
     let shown = values.last().filter(|v| v.as_sym() != Some("Null"));
     match shown {
-        Some(last) => Ok(Some(output_of(last, printed))),
+        Some(last) => Ok(Some(output_of(kernel, last, printed))),
         None if printed.is_empty() => Ok(None),
         None => Ok(Some(Output {
             printed,
             text: String::new(),
             source: String::new(),
             graphics: None,
+            manip: None,
         })),
     }
 }
 
-fn output_of(value: &Expr, printed: String) -> Output {
+fn output_of(kernel: &mut Kernel, value: &Expr, printed: String) -> Output {
+    if let Ok(Some(controls)) = kernel.manipulate_controls(value) {
+        // The body at the controls' starting positions; the window asks again as they move.
+        let start: Vec<f64> = controls.iter().map(|c| c.init).collect();
+        let first = kernel
+            .manipulate_eval(value, &controls, &start)
+            .unwrap_or_else(|_| Expr::null());
+        return Output {
+            printed,
+            text: first.display(),
+            source: value.input_form(),
+            graphics: graphics_data(&first),
+            manip: Some(ManipView { controls }),
+        };
+    }
     Output {
         printed,
         text: value.display(),
         source: value.input_form(),
         graphics: graphics_data(value),
+        manip: None,
     }
+}
+
+/// Run a `Manipulate` (given as the source of its cell value) with the controls at `values`:
+/// the new frame, without controls.
+pub fn manipulate_frame(
+    kernel: &mut Kernel,
+    source: &str,
+    values: &[f64],
+) -> Result<Output, String> {
+    kernel.output.clear();
+    let m = kernel.eval_str(source).map_err(|e| e.to_string())?;
+    let controls = kernel
+        .manipulate_controls(&m)
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "not a Manipulate".to_owned())?;
+    let run = kernel.manipulate_eval(&m, &controls, values);
+    let printed = std::mem::take(&mut kernel.output).join("\n");
+    let value = run.map_err(|e| e.to_string())?;
+    Ok(Output {
+        printed,
+        text: value.display(),
+        source: m.input_form(),
+        graphics: graphics_data(&value),
+        manip: None,
+    })
 }
 
 /// The result of running a whole notebook.

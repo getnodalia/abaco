@@ -109,7 +109,7 @@ fn subst_all(e: &Expr, from: &Expr, to: &Expr) -> Expr {
 }
 
 impl Kernel {
-    fn ev(&mut self, head: &str, args: Vec<Expr>) -> Res<Expr> {
+    pub(crate) fn ev(&mut self, head: &str, args: Vec<Expr>) -> Res<Expr> {
         self.eval(&Expr::app(head, args))
     }
 

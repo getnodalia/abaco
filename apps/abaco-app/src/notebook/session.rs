@@ -7,6 +7,7 @@
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
+use abaco_symbolic::manipulate::ControlKind;
 use abaco_symbolic::notebook::{CellKind, NbCell, Notebook};
 use abaco_symbolic::session::Output;
 
@@ -51,6 +52,21 @@ pub struct Cell {
     pub result: CellResult,
     /// The `In[n]` of its last run.
     pub number: Option<usize>,
+    /// The controls of the cell's `Manipulate`, when its value is one.
+    pub manip: Option<ManipState>,
+}
+
+/// Where the controls of a `Manipulate` are, and what it is waiting for.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ManipState {
+    /// One position per control (the index, for a choice).
+    pub values: Vec<f64>,
+    /// The control that is playing, if any.
+    pub playing: Option<usize>,
+    /// A frame was asked for and has not come back.
+    pub busy: bool,
+    /// The controls moved while a frame was on its way.
+    pub stale: bool,
 }
 
 impl Cell {
@@ -124,6 +140,7 @@ impl Session {
             text: text.to_owned(),
             result: CellResult::None,
             number: None,
+            manip: None,
         };
         let at = after
             .and_then(|a| self.position(a))
@@ -293,6 +310,7 @@ impl Session {
     pub fn apply(&mut self, reply: Reply) -> Option<Job> {
         match reply {
             Reply::Finished(done) => self.finished(*done),
+            Reply::Frame { cell, result } => self.frame(cell, result),
             Reply::Reset => None,
         }
     }
@@ -306,6 +324,15 @@ impl Session {
             self.stop();
         }
         if let Some(c) = self.cell_mut(done.cell) {
+            c.manip = match &done.result {
+                Ok(Some(o)) => o.manip.as_ref().map(|m| ManipState {
+                    values: m.controls.iter().map(|c| c.init).collect(),
+                    playing: None,
+                    busy: false,
+                    stale: false,
+                }),
+                _ => None,
+            };
             c.result = match done.result {
                 Ok(Some(o)) => CellResult::Value(Box::new(o)),
                 Ok(None) => CellResult::Silent,
@@ -314,6 +341,115 @@ impl Session {
             };
         }
         self.next_job()
+    }
+
+    /// The controls of cell `id` moved: asks for a new frame, or remembers to when the one on its
+    /// way arrives (so dragging a slider asks once per frame drawn, not once per pixel).
+    pub fn manip_changed(&mut self, id: u64) -> Option<Job> {
+        let c = self.cell_mut(id)?;
+        let source = match &c.result {
+            CellResult::Value(o) => o.source.clone(),
+            _ => return None,
+        };
+        let m = c.manip.as_mut()?;
+        if m.busy {
+            m.stale = true;
+            return None;
+        }
+        m.busy = true;
+        m.stale = false;
+        Some(Job::Frame {
+            cell: id,
+            source,
+            values: m.values.clone(),
+        })
+    }
+
+    fn frame(&mut self, id: u64, result: Result<Box<Output>, String>) -> Option<Job> {
+        let c = self.cell_mut(id)?;
+        let m = c.manip.as_mut()?;
+        m.busy = false;
+        match result {
+            Ok(frame) => {
+                if let CellResult::Value(o) = &mut c.result {
+                    o.printed = frame.printed;
+                    o.text = frame.text;
+                    o.graphics = frame.graphics;
+                }
+            }
+            Err(e) => {
+                m.playing = None;
+                m.stale = false;
+                c.result = CellResult::Failed(e);
+                return None;
+            }
+        }
+        if m.stale {
+            return self.manip_changed(id);
+        }
+        None
+    }
+
+    /// A control is playing.
+    pub fn playing(&self) -> bool {
+        self.cells
+            .iter()
+            .any(|c| c.manip.as_ref().is_some_and(|m| m.playing.is_some()))
+    }
+
+    /// Moves the controls that are playing by `dt` seconds; returns the frames to ask for.
+    pub fn play(&mut self, dt: f32) -> Vec<Job> {
+        let dt = f64::from(dt.clamp(0.0, 0.1));
+        let ids: Vec<u64> = self
+            .cells
+            .iter()
+            .filter(|c| {
+                c.manip
+                    .as_ref()
+                    .is_some_and(|m| m.playing.is_some() && !m.busy)
+            })
+            .map(|c| c.id)
+            .collect();
+        let mut jobs = Vec::new();
+        for id in ids {
+            if let Some(c) = self.cell_mut(id) {
+                let (Some(m), CellResult::Value(o)) = (c.manip.as_mut(), &c.result) else {
+                    continue;
+                };
+                let Some(ctl) = m.playing.and_then(|i| {
+                    o.manip
+                        .as_ref()
+                        .and_then(|v| v.controls.get(i))
+                        .map(|c| (i, c))
+                }) else {
+                    continue;
+                };
+                if let ControlKind::Range { lo, hi, step } = &ctl.1.kind {
+                    let span = hi - lo;
+                    let Some(v) = m.values.get_mut(ctl.0) else {
+                        continue;
+                    };
+                    let mut next = *v + ctl.1.rate * dt;
+                    if let Some(step) = step {
+                        next = lo + ((next - lo) / step).round() * step;
+                        if next <= *v {
+                            next = *v + step;
+                        }
+                    }
+                    if next >= hi - 1e-12 * span {
+                        // A trigger runs to its end and stops.
+                        *v = *hi;
+                        m.playing = None;
+                    } else {
+                        *v = next;
+                    }
+                }
+            }
+            if let Some(job) = self.manip_changed(id) {
+                jobs.push(job);
+            }
+        }
+        jobs
     }
 
     /// Forget the results too: they describe definitions that no longer exist.
@@ -350,6 +486,7 @@ impl Session {
                                 text: String::new(),
                                 source: String::new(),
                                 graphics: None,
+                                manip: None,
                             }));
                         } else if let Ok(e) = abaco_symbolic::parse::parse(&c.text) {
                             let printed = match &last.result {
@@ -361,6 +498,7 @@ impl Session {
                                 text: e.display(),
                                 source: c.text.clone(),
                                 graphics: abaco_symbolic::graphics::graphics_data(&e),
+                                manip: None,
                             }));
                         }
                     }

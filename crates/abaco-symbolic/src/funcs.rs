@@ -149,11 +149,40 @@ pub fn real_fn(name: &str, v: &[f64]) -> Option<f64> {
         ("Erf", [x]) => erf(*x),
         ("Erfc", [x]) => 1.0 - erf(*x),
         ("Gamma", [x]) => gamma(*x)?,
+        ("EllipticK", [m]) if *m < 1.0 => elliptic_ke(*m).0,
+        ("EllipticE", [m]) if *m <= 1.0 => elliptic_ke(*m).1,
         ("Max", _) if !v.is_empty() => v.iter().cloned().fold(f64::NEG_INFINITY, f64::max),
         ("Min", _) if !v.is_empty() => v.iter().cloned().fold(f64::INFINITY, f64::min),
         _ => return None,
     };
     Some(r)
+}
+
+/// The complete elliptic integrals `(K(m), E(m))` of parameter `m` (m = k^2), by the
+/// arithmetic-geometric mean; `m <= 1` (K diverges at 1 and is returned as infinity).
+pub fn elliptic_ke(m: f64) -> (f64, f64) {
+    if m.is_nan() || m > 1.0 {
+        return (f64::NAN, f64::NAN);
+    }
+    if m == 1.0 {
+        return (f64::INFINITY, 1.0);
+    }
+    let (mut a, mut b) = (1.0_f64, (1.0 - m).sqrt());
+    let mut sum = 0.5 * m;
+    let mut pow = 0.5;
+    for _ in 0..64 {
+        let c = (a - b) / 2.0;
+        let (na, nb) = ((a + b) / 2.0, (a * b).sqrt());
+        a = na;
+        b = nb;
+        pow *= 2.0;
+        sum += pow * c * c;
+        if c.abs() < 1e-17 * a.abs() {
+            break;
+        }
+    }
+    let k = std::f64::consts::FRAC_PI_2 / a;
+    (k, k * (1.0 - sum))
 }
 
 pub fn erf(x: f64) -> f64 {
@@ -245,7 +274,9 @@ pub fn elementary(name: &str, args: &[Expr]) -> Res<Option<Expr>> {
     if let Expr::Real(v) = x {
         let r = match name {
             "Sin" | "Cos" | "Tan" | "Cot" | "Sec" | "Csc" | "ArcTan" | "Sinh" | "Cosh" | "Tanh"
-            | "ArcSinh" | "Exp" | "Erf" | "Erfc" | "Gamma" => real_fn(name, &[*v]),
+            | "ArcSinh" | "Exp" | "Erf" | "Erfc" | "Gamma" | "EllipticK" | "EllipticE" => {
+                real_fn(name, &[*v])
+            }
             "ArcSin" | "ArcCos" | "ArcCosh" | "ArcTanh" | "Log" => real_fn(name, &[*v]),
             _ => None,
         };
@@ -361,6 +392,11 @@ pub fn elementary(name: &str, args: &[Expr]) -> Res<Option<Expr>> {
         "Log" => Ok(log1(x)?),
         "Gamma" => Ok(gamma_exact(x)?),
         "Erf" if x.is_exact_number() && x.is_zero() => Ok(Some(Expr::int(0))),
+        "EllipticK" | "EllipticE" if x.is_exact_number() && x.is_zero() => {
+            Ok(Some(div(&sym("Pi"), &Expr::int(2))?))
+        }
+        "EllipticE" if x.is_exact_number() && x.is_one() => Ok(Some(Expr::int(1))),
+        "EllipticK" if x.is_exact_number() && x.is_one() => Ok(Some(sym("Infinity"))),
         _ => Ok(None),
     }
 }

@@ -10,6 +10,7 @@ authors.workspace = true
 
 [dependencies]
 thiserror = { workspace = true }
+nodalia-numerics = { path = "../nodalia-numerics" }
 
 [dev-dependencies]
 proptest = { workspace = true }

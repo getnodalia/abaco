@@ -34,6 +34,16 @@ pub struct Kernel {
     seed: u64,
 }
 
+/// `f[x]` and `Derivative[n][f][x]` for an `InterpolatingFunction` `f` and a real number `x`;
+/// a point outside its domain stays unevaluated.
+fn apply_interpolating(head: &Expr, args: &[Expr]) -> Option<Expr> {
+    let [x] = args else {
+        return None;
+    };
+    let x = crate::numeric::numeval(x, &[])?;
+    crate::ifun::eval_head(head, x).map(Expr::Real)
+}
+
 fn has_blank(e: &Expr) -> bool {
     match e {
         Expr::App(h, a) => {
@@ -58,10 +68,11 @@ fn hold_of(name: &str) -> Hold {
     match name {
         "Hold" | "HoldForm" | "SetDelayed" | "Function" | "Module" | "With" | "Block" | "Table"
         | "Do" | "Sum" | "Product" | "While" | "For" | "Plot" | "Plot3D" | "ParametricPlot"
-        | "Clear" | "ClearAll" | "Unevaluated" | "Timing" | "AbsoluteTiming" | "Condition"
-        | "NIntegrate" | "FindRoot" | "And" | "Or" | "CompoundExpression" | "Which" | "Switch"
-        | "If" | "RuleDelayed" | "ReleaseHold" | "NSum" | "NProduct" | "Array" | "Quiet"
-        | "Check" | "Catch" | "Trace" | "Defer" | "Pattern" | "Blank" => {
+        | "ParametricPlot3D" | "Clear" | "ClearAll" | "Unevaluated" | "Timing"
+        | "AbsoluteTiming" | "Condition" | "NIntegrate" | "FindRoot" | "And" | "Or"
+        | "CompoundExpression" | "Which" | "Switch" | "If" | "RuleDelayed" | "ReleaseHold"
+        | "NSum" | "NProduct" | "Array" | "Quiet" | "Check" | "Catch" | "Trace" | "Defer"
+        | "Pattern" | "Blank" | "WhenEvent" | "ParametricFunction" | "Manipulate" => {
             if matches!(name, "If" | "Switch" | "RuleDelayed" | "Array") {
                 if name == "Array" {
                     Hold::None
@@ -72,10 +83,9 @@ fn hold_of(name: &str) -> Hold {
                 Hold::All
             }
         }
-        "Set" | "AddTo" | "SubtractFrom" | "TimesBy" | "DivideBy" | "Increment" | "Decrement"
-        | "PreIncrement" | "PreDecrement" | "Unset" | "SetAttributes" | "ClearAttributes" => {
-            Hold::First
-        }
+        "Set" | "AddTo" | "SubtractFrom" | "TimesBy" | "DivideBy" | "AppendTo" | "PrependTo"
+        | "Increment" | "Decrement" | "PreIncrement" | "PreDecrement" | "Unset"
+        | "SetAttributes" | "ClearAttributes" => Hold::First,
         _ => Hold::None,
     }
 }
@@ -179,7 +189,15 @@ impl Kernel {
             },
             Expr::App(h, args) => {
                 let head = match &**h {
-                    Expr::Sym(_) => (**h).clone(),
+                    // A symbol standing for a function object (`f = Interpolation[...]`,
+                    // `g = Function[...]`) is replaced by it, as the Wolfram Language does.
+                    Expr::Sym(s) => match self.own.get(s) {
+                        Some(v @ Expr::App(..)) if !self.down.contains_key(s) => {
+                            let v = v.clone();
+                            self.eval(&v)?
+                        }
+                        _ => (**h).clone(),
+                    },
                     other => self.eval(other)?,
                 };
                 let name = head.as_sym().map(str::to_string);
@@ -232,6 +250,12 @@ impl Kernel {
             }
         } else if head.is_head("Function") {
             return self.apply_function(head, &args);
+        } else if head.is_head("ParametricFunction") {
+            if let Some(r) = self.apply_parametric(head, &args)? {
+                return Ok(r);
+            }
+        } else if let Some(r) = apply_interpolating(head, &args) {
+            return Ok(r);
         } else if let Some(r) = self.apply_derivative(head, &args)? {
             return Ok(r);
         }
@@ -662,6 +686,16 @@ impl Kernel {
                 let v = self.eval(&new)?;
                 self.set(&args[0], v)?
             }
+            ("AppendTo", 2) | ("PrependTo", 2) => {
+                let op = if name == "AppendTo" {
+                    "Append"
+                } else {
+                    "Prepend"
+                };
+                let new = Expr::app(op, vec![args[0].clone(), args[1].clone()]);
+                let v = self.eval(&new)?;
+                self.set(&args[0], v)?
+            }
             ("Increment", 1) | ("Decrement", 1) | ("PreIncrement", 1) | ("PreDecrement", 1) => {
                 let old = self.eval(&args[0])?;
                 let d = if name.contains("Incr") { 1 } else { -1 };
@@ -918,8 +952,19 @@ impl Kernel {
 
     /// Expand an iterator specification into the values it takes.
     pub fn iter_values(&mut self, spec: &Expr) -> Res<(Option<String>, Vec<Expr>)> {
+        if !spec.is_list() {
+            // `Table[expr, n]`: n unnamed iterations.
+            let n = self
+                .eval(spec)?
+                .as_i64()
+                .ok_or_else(|| Error::msg("invalid iterator"))?;
+            if n > MAX_ITER {
+                return Err(Error::msg("too many iterations"));
+            }
+            return Ok((None, (0..n.max(0)).map(|_| Expr::null()).collect()));
+        }
         let a = spec.args();
-        if !spec.is_list() || a.is_empty() {
+        if a.is_empty() {
             return Err(Error::msg("invalid iterator"));
         }
         let ev = |k: &mut Kernel, x: &Expr| k.eval(x);
@@ -956,12 +1001,25 @@ impl Kernel {
                     .as_sym()
                     .ok_or_else(|| Error::msg("iterator variable must be a symbol"))?
                     .to_string();
-                let lo = ev(self, &a[1])?;
-                let hi = ev(self, &a[2])?;
-                let step = match a.get(3) {
+                let mut lo = ev(self, &a[1])?;
+                let mut hi = ev(self, &a[2])?;
+                let mut step = match a.get(3) {
                     Some(s) => ev(self, s)?,
                     None => Expr::int(1),
                 };
+                // Limits such as `10 Degree` or `Pi/4` are numbers: iterate over their values.
+                let numeric_constant = |e: &Expr| {
+                    let mut free = Vec::new();
+                    e.free_symbols(&mut free);
+                    !e.is_number() && free.is_empty() && !e.is_list()
+                };
+                if [&lo, &hi, &step].iter().any(|e| numeric_constant(e)) {
+                    for e in [&mut lo, &mut hi, &mut step] {
+                        if !e.is_number() {
+                            *e = ev(self, &Expr::app("N", vec![e.clone()]))?;
+                        }
+                    }
+                }
                 let mut vals = Vec::new();
                 let mut cur = lo;
                 let sign = crate::arith::num_cmp(&step, &Expr::int(0));
