@@ -29,7 +29,7 @@ pub struct Output {
 pub fn evaluate_cell(kernel: &mut Kernel, src: &str) -> Result<Option<Output>, String> {
     kernel.output.clear();
     let run = kernel.run(src);
-    let printed = kernel.output.drain(..).collect::<Vec<_>>().join("\n");
+    let printed = std::mem::take(&mut kernel.output).join("\n");
     let values = run.map_err(|e| e.to_string())?;
     let shown = values.last().filter(|v| v.as_sym() != Some("Null"));
     match shown {
