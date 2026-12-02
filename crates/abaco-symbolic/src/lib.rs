@@ -13,11 +13,17 @@
 
 pub mod arith;
 pub mod bigint;
+pub mod builtins;
 pub mod error;
 pub mod expr;
 pub mod funcs;
+pub mod kernel;
+pub mod lists;
+pub mod math;
 pub mod numtheory;
 pub mod parse;
 pub mod print;
 pub mod rational;
 pub mod stack;
+mod stubs;
+pub mod textual;

@@ -752,6 +752,10 @@ impl Parser {
                         self.pos += 1;
                         lhs = Expr::app("Decrement", vec![lhs]);
                     }
+                    "(" | "{" if min <= 400 => {
+                        let rhs = self.parse_expr(401)?;
+                        lhs = flatten_op("Times", lhs, rhs);
+                    }
                     _ => break,
                 },
                 // Juxtaposition is multiplication.

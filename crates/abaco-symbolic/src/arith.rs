@@ -5,6 +5,7 @@
 use crate::bigint::BigInt;
 use crate::error::{Error, Res};
 use crate::expr::{canonical_cmp, term_cmp, Expr};
+use crate::funcs::{complex_parts, make_complex};
 use crate::numtheory::factor_big;
 use crate::rational::Q;
 use std::cmp::Ordering;
@@ -130,10 +131,8 @@ pub fn add(args: Vec<Expr>) -> Res<Expr> {
     }
     out.sort_by(term_cmp);
     let keep_const = !(constant.is_exact_number() && constant.is_zero());
-    if keep_const || out.is_empty() {
-        if keep_const || out.is_empty() {
-            out.insert(0, constant);
-        }
+    if (keep_const || out.is_empty()) && (keep_const || out.is_empty()) {
+        out.insert(0, constant);
     }
     Ok(match out.len() {
         1 => out.remove(0),
@@ -153,6 +152,7 @@ pub fn mul(args: Vec<Expr>) -> Res<Expr> {
                 flat.push(a);
             }
         }
+        flat = gaussian_product(flat)?;
         let mut coef = Expr::int(1);
         let mut groups: Vec<(Expr, Expr)> = Vec::new(); // (base, exponent)
         for t in flat {
@@ -194,6 +194,14 @@ pub fn mul(args: Vec<Expr>) -> Res<Expr> {
             }
         }
         if !again {
+            // -(a + b) distributes: only a lone -1 does, as in the Wolfram Language.
+            if coef == Expr::int(-1) && factors.len() == 1 && factors[0].is_head("Plus") {
+                let mut terms = Vec::with_capacity(factors[0].args().len());
+                for t in factors[0].args() {
+                    terms.push(mul(vec![Expr::int(-1), t.clone()])?);
+                }
+                return add(terms);
+            }
             return Ok(finish_times(coef, factors));
         }
         let mut next = factors;
@@ -201,6 +209,44 @@ pub fn mul(args: Vec<Expr>) -> Res<Expr> {
         work = next;
     }
     Err(Error::msg("Times did not settle"))
+}
+
+/// Complex numbers such as `1 + I` are numbers in the Wolfram Language: when a product has
+/// one together with other plain numbers they multiply out, `(1 + I) (1 - I)` giving `2`.
+fn gaussian_product(flat: Vec<Expr>) -> Res<Vec<Expr>> {
+    let has_sum = flat
+        .iter()
+        .any(|f| f.is_head("Plus") && complex_parts(f).is_some());
+    if !has_sum {
+        return Ok(flat);
+    }
+    let (mut re, mut im) = (Expr::int(1), Expr::int(0));
+    let mut rest = Vec::new();
+    let mut count = 0;
+    for f in flat {
+        match complex_parts(&f) {
+            Some((r, i)) => {
+                let nre = num_add(&num_mul(&re, &r)?, &neg_num(&num_mul(&im, &i)?)?)?;
+                let nim = num_add(&num_mul(&re, &i)?, &num_mul(&im, &r)?)?;
+                re = nre;
+                im = nim;
+                count += 1;
+            }
+            None => rest.push(f),
+        }
+    }
+    if count < 2 {
+        // A lone complex sum is left alone.
+        let mut out = rest;
+        out.push(make_complex(re, im)?);
+        return Ok(out);
+    }
+    rest.push(make_complex(re, im)?);
+    Ok(rest)
+}
+
+fn neg_num(x: &Expr) -> Res<Expr> {
+    num_mul(&Expr::int(-1), x)
 }
 
 fn finish_times(coef: Expr, mut factors: Vec<Expr>) -> Expr {

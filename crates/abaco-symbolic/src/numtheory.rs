@@ -30,13 +30,13 @@ pub fn is_prime_u64(n: u64) -> bool {
         if n == p {
             return true;
         }
-        if n % p == 0 {
+        if n.is_multiple_of(p) {
             return false;
         }
     }
     let mut d = n - 1;
     let mut s = 0;
-    while d % 2 == 0 {
+    while d.is_multiple_of(2) {
         d /= 2;
         s += 1;
     }
@@ -66,7 +66,7 @@ fn gcd(mut a: u64, mut b: u64) -> u64 {
 }
 
 fn rho(n: u64) -> Option<u64> {
-    if n % 2 == 0 {
+    if n.is_multiple_of(2) {
         return Some(2);
     }
     for c in 1..60u64 {
@@ -111,7 +111,7 @@ pub fn factor_u64(n: u64) -> Vec<(u64, u32)> {
     let mut n = n;
     let mut v = Vec::new();
     for p in [2u64, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37] {
-        while n % p == 0 && n > 0 {
+        while n.is_multiple_of(p) && n > 0 {
             v.push(p);
             n /= p;
         }
