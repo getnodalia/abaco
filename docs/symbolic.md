@@ -24,6 +24,7 @@ You meet it in three places:
 | Number theory | `Prime`, `PrimeQ`, `FactorInteger`, `Divisors`, `GCD`, `LCM`, `Mod`, `Binomial`, `Factorial`, `Gamma`, `Zeta` at exact arguments |
 | Programming | `Module`, `Block`, `If`, `Which`, `Switch`, `Do`, `For`, `While`, `Table`, `Map`, `Apply`, `Fold`, `Nest`, `Select`, `Cases`, pure functions (`#`, `&`), patterns and rules (`/.`, `:=`), `Print` |
 | Numerical differential equations | `NDSolve`, `NDSolveValue` (systems and higher-order equations, with `WhenEvent`: `"StopIntegration"`, state resets and side effects), `ParametricNDSolveValue`, `InterpolatingFunction` (called and differentiated), `Interpolation`, `FindMinimum`, `FindMaximum`, `FindArgMin`, `FindArgMax`, `FindMinValue`, `FindMaxValue` (BFGS, polished by Newton on the exact derivative for one variable) |
+| Transforms and equations | `LaplaceTransform`, `InverseLaplaceTransform`, `FourierTransform`, `Dt`, `Minimize`, `Maximize`, `RSolve`; `Plot3D` and `ParametricPlot3D` |
 | Special functions | `EllipticK`, `EllipticE` for real parameters (arithmetic–geometric mean, about 1e-13) |
 | Interactive | `Manipulate` with `{u, lo, hi}`, `{u, lo, hi, step}`, `{{u, init, "label"}, ...}`, lists of choices, `Slider`, `Animator`, `Trigger`, `AnimationRate`; the notebook draws sliders and re-evaluates the body as they move |
 | Graphics | `Plot`, `ParametricPlot`, `ListPlot`, `ListLinePlot`, `Graphics` with `Line`, `Point`, `Circle`, `Disk`, `Rectangle`, `Polygon`, `Text` (with alignment), `Arrow` (with arrowheads), `Opacity`, `Thick`, `Dashed`; options `PlotRange` (including `{0, All}`), `PlotLabel`, `AxesLabel`, `AspectRatio`, `PlotStyle`, `PlotLegends`, `Filling`, `Epilog`, `Ticks` |
@@ -71,10 +72,9 @@ makes no claim to match.
   accepted and still returns machine precision. `NIntegrate` checks divergence on the outermost
   integral only and is accurate to about 1e-7 at endpoint singularities (`NProduct`: about 1e-8).
 * **A subset of the language.** What is not listed above may be missing or return unevaluated,
-  which is shown as the same expression, never as a wrong value. Known gaps: Laplace and Fourier
-  transforms, `Minimize`/`FindMinimum`, `RSolve`, `Eliminate`, `Dt`, `Interpolation`, `Fit`,
-  `Assuming` and `Refine` (assumptions are ignored by `Simplify`), `Plot3D` and other 3-D or
-  density graphics, `Manipulate`, string patterns, `Export` and `Import` from the kernel.
+  which is shown as the same expression, never as a wrong value. Known gaps: `Eliminate`, `Fit`,
+  `Assuming` and `Refine` (assumptions are ignored by `Simplify`), density and contour
+  graphics, 3-D `Manipulate` controls, string patterns, `Export` and `Import` from the kernel.
 * **Factoring** is over the rationals and capped (multivariate polynomials up to degree 24);
   `Apart` works over the rationals with single-variable denominators.
 * **`Integrate`** has no Risch implementation: it uses substitution, parts, partial fractions,

@@ -40,8 +40,8 @@ MATLAB and Simulink coverage is being built in increments (each ends in a pull r
    graphical editor in the app done; undo, subsystem drill-down and multi-selection still open).
 5. **Files**: MAT-files, Simulink models and `.m` files (done).
 6. **Wolfram Language** (0.5.0): the symbolic engine, notebooks and packages, `abaco wl` and the
-   notebook workspace, numerical `NDSolve` with `WhenEvent`, `FindMinimum`, `Manipulate` and richer plots (done); next: Laplace and Fourier transforms, `Minimize`, `RSolve`, `Dt`,
-   assumptions, 3-D plots, systems of differential equations, arbitrary-precision `N`.
+   notebook workspace, numerical `NDSolve` with `WhenEvent`, `FindMinimum`, `Manipulate` and richer plots (done); next: assumptions, symbolic systems of differential equations,
+   arbitrary-precision `N`.
 
 Also: selection of several cells, drag to reorder, running on macOS and Windows.
 
