@@ -36,5 +36,6 @@ pub mod rational;
 mod series;
 pub mod stack;
 mod stubs;
+mod sums;
 pub mod textual;
 mod trig;

@@ -515,6 +515,22 @@ impl Kernel {
                 }
                 _ => return Ok(None),
             },
+            ("HarmonicNumber", 2) => match (int_arg(&a[0]), int_arg(&a[1])) {
+                (Some(n), Some(r)) if (0..=3000).contains(&n) && (1..=64).contains(&r) => {
+                    let mut h = Q::zero();
+                    for k in 1..=n {
+                        let kr =
+                            (0..r).try_fold(BigInt::one(), |acc, _| acc.mul(&BigInt::from_i64(k)));
+                        let kr = kr.ok_or(Error::Overflow)?;
+                        h = h
+                            .add(&Q::new(BigInt::one(), kr).ok_or(Error::Overflow)?)
+                            .ok_or(Error::Overflow)?;
+                    }
+                    Expr::from_q(h)
+                }
+                (_, Some(1)) => Expr::app("HarmonicNumber", vec![a[0].clone()]),
+                _ => return Ok(None),
+            },
             ("BernoulliB", 1) => match int_arg(&a[0]) {
                 Some(n) if (0..=200).contains(&n) => Expr::from_q(bernoulli(n as usize)?),
                 _ => return Ok(None),

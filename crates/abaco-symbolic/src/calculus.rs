@@ -20,6 +20,12 @@ impl Kernel {
             ("Limit", 2 | 3) => self.limit_fn(a),
             ("Series", 2) => self.series_fn(a),
             ("SeriesCoefficient", 2) => self.series_coefficient_fn(a),
+            ("Sum", n) if n >= 2 => self.sum_fn(a, false),
+            ("Product", n) if n >= 2 => self.sum_fn(a, true),
+            ("NSum", 2) => self.nsum_fn(a, false),
+            ("NProduct", 2) => self.nsum_fn(a, true),
+            ("NIntegrate", n) if n >= 2 => self.nintegrate_fn(a),
+            ("FindRoot", n) if n >= 2 => self.findroot_fn(a),
             _ => self.calculus_more(name, a),
         }
     }
