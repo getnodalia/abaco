@@ -389,10 +389,33 @@ fn pair(e: &Expr) -> Option<(f64, f64)> {
 
 pub(crate) fn text_of(e: &Expr) -> String {
     match e {
-        Expr::Str(s) => s.clone(),
+        Expr::Str(s) => unbox(s),
         _ if e.is_head("Style") && !e.args().is_empty() => text_of(&e.args()[0]),
+        _ if e.is_head("Subscript") && e.args().len() == 2 => {
+            format!("{}_{}", text_of(&e.args()[0]), text_of(&e.args()[1]))
+        }
+        _ if (e.is_head("Row") || e.is_head("Tooltip")) && !e.args().is_empty() => {
+            let first = &e.args()[0];
+            if first.is_list() && e.is_head("Row") {
+                first.args().iter().map(text_of).collect::<String>()
+            } else {
+                text_of(first)
+            }
+        }
         other => other.input_form(),
     }
+}
+
+/// Typeset boxes that arrive as plain text (`"SubscriptBox[v, z]"`) become `v_z`, the form the
+/// drawing code sets with a lowered subscript.
+fn unbox(s: &str) -> String {
+    let t = s.trim();
+    if let Some(inner) = t.strip_prefix("SubscriptBox[").and_then(|r| r.strip_suffix(']')) {
+        if let Some((a, b)) = inner.split_once(',') {
+            return format!("{}_{}", a.trim().trim_matches('"'), b.trim().trim_matches('"'));
+        }
+    }
+    s.to_string()
 }
 
 #[derive(Clone)]
@@ -645,6 +668,25 @@ fn svg_color(c: [f64; 3]) -> String {
     format!("#{:02x}{:02x}{:02x}", b(c[0]), b(c[1]), b(c[2]))
 }
 
+/// A label as SVG text, a `base_sub` pair with its subscript lowered.
+pub fn svg_label(label: &str) -> String {
+    match split_subscript(label) {
+        Some((base, sub)) => format!(
+            "{}<tspan baseline-shift=\"sub\" font-size=\"70%\">{}</tspan>",
+            escape(base),
+            escape(sub)
+        ),
+        None => escape(label),
+    }
+}
+
+/// `v_z` as (`v`, `z`) when it is a single word with a subscript.
+pub fn split_subscript(label: &str) -> Option<(&str, &str)> {
+    let (a, b) = label.split_once('_')?;
+    let ok = |t: &str| !t.is_empty() && !t.contains(char::is_whitespace);
+    (ok(a) && ok(b) && !b.contains('_')).then_some((a, b))
+}
+
 fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -746,14 +788,14 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
             "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\">{}</text>\n",
             ml + pw / 2.0,
             height - 4.0,
-            escape(&g.x_label)
+            svg_label(&g.x_label)
         ));
     }
     if !g.y_label.is_empty() {
         s.push_str(&format!(
             "<text transform=\"translate(12 {:.2}) rotate(-90)\" text-anchor=\"middle\">{}</text>\n",
             mt + ph / 2.0,
-            escape(&g.y_label)
+            svg_label(&g.y_label)
         ));
     }
     s.push_str("<g clip-path=\"url(#plot)\">\n");
@@ -1072,8 +1114,37 @@ impl Kernel {
             "ParametricPlot" => self.parametric_plot(a),
             "ListPlot" | "ListLinePlot" => self.list_plot(a, name == "ListLinePlot"),
             "Plot3D" | "ParametricPlot3D" => self.graphics3d_fn(name, a),
+            "RevolutionPlot3D" => self.revolution_plot(a),
+            "Show" => self.show_fn(a),
             _ => Ok(None),
         }
+    }
+
+    /// `Show[g1, g2, ..., options]`: the pictures drawn on top of one another.
+    fn show_fn(&mut self, a: &[Expr]) -> Res<Option<Expr>> {
+        let pics: Vec<&Expr> = a
+            .iter()
+            .take_while(|g| g.is_head("Graphics") || g.is_head("Graphics3D"))
+            .collect();
+        if pics.is_empty() {
+            return Ok(None);
+        }
+        let mut opts = Vec::new();
+        for o in &a[pics.len()..] {
+            let o = self.eval(o)?;
+            if o.is_head("Rule") && o.args().len() == 2 {
+                opts.push(o);
+            } else {
+                return Ok(None);
+            }
+        }
+        if pics.iter().all(|g| g.is_head("Graphics3D")) {
+            return Ok(crate::graphics3d::show3d(&pics, &opts));
+        }
+        if !pics.iter().all(|g| g.is_head("Graphics")) {
+            return Ok(None);
+        }
+        Ok(show2d(&pics, &opts))
     }
 
     pub(crate) fn range_spec(&mut self, spec: &Expr) -> Res<Option<(String, f64, f64)>> {
@@ -1342,6 +1413,74 @@ impl Kernel {
 
 /// The `PlotStyle` of each of `n` curves: a list gives one style per curve, used in turn; a
 /// lone directive (or a list of plain directives, for a single curve) applies to all of them.
+/// Several `Graphics` drawn in one: the curves of each in turn (so a `Filling` or a legend of the
+/// first still counts its own), the options of the first, and the ranges that hold them all.
+fn show2d(pics: &[&Expr], opts: &[Expr]) -> Option<Expr> {
+    let mut body = Vec::new();
+    let mut xr: Option<(f64, f64)> = None;
+    let mut yr: Option<(f64, f64)> = None;
+    let mut have_range = true;
+    for g in pics {
+        let b = g.args().first()?;
+        if b.is_list() {
+            body.extend(b.args().iter().cloned());
+        } else {
+            body.push(b.clone());
+        }
+        let range = g
+            .args()
+            .iter()
+            .skip(1)
+            .find(|o| o.is_head("Rule") && o.args().first().and_then(|n| n.as_sym()) == Some("PlotRange"))
+            .and_then(|o| o.args().get(1));
+        match range.map(|r| r.args()) {
+            Some([x, y]) if x.is_list() && y.is_list() => {
+                let (x, y) = (pair(x)?, pair(y)?);
+                xr = Some(xr.map_or(x, |u| (u.0.min(x.0), u.1.max(x.1))));
+                yr = Some(yr.map_or(y, |u| (u.0.min(y.0), u.1.max(y.1))));
+            }
+            _ => have_range = false,
+        }
+    }
+    let mut args = vec![Expr::list(body)];
+    for o in pics.first()?.args().iter().skip(1) {
+        let name = o.args().first().and_then(|n| n.as_sym());
+        if o.is_head("Rule") && name != Some("PlotRange") {
+            args.push(o.clone());
+        }
+    }
+    if let (true, Some(x), Some(y)) = (have_range, xr, yr) {
+        args.push(rule("PlotRange", Expr::list(vec![pt(x), pt(y)])));
+    }
+    for o in opts {
+        let name = o.args().first().and_then(|n| n.as_sym());
+        let v = o.args().get(1)?;
+        // A range with `Automatic` in it keeps the one worked out.
+        if name == Some("PlotRange") {
+            let keep = |args: &mut Vec<Expr>| {
+                args.retain(|a| a.args().first().and_then(|n| n.as_sym()) != Some("PlotRange"));
+            };
+            match v.args() {
+                [x, y] if x.is_list() && y.is_list() && pair(x).is_some() && pair(y).is_some() => {
+                    keep(&mut args);
+                    args.push(o.clone());
+                }
+                [lo, hi] if lo.as_f64().is_some() && hi.as_f64().is_some() => {
+                    keep(&mut args);
+                    let x = xr.unwrap_or((0.0, 1.0));
+                    let y = (lo.as_f64()?, hi.as_f64()?);
+                    args.push(rule("PlotRange", Expr::list(vec![pt(x), pt(y)])));
+                }
+                _ => {}
+            }
+            continue;
+        }
+        args.retain(|a| a.args().first().and_then(|n| n.as_sym()) != name || !a.is_head("Rule"));
+        args.push(o.clone());
+    }
+    Some(Expr::app("Graphics", args))
+}
+
 fn plot_styles(opts: &[Expr], n: usize) -> Vec<Expr> {
     let Some(v) = opts
         .iter()

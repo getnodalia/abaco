@@ -55,3 +55,4 @@ mod sums;
 pub mod textual;
 mod transform;
 mod trig;
+mod vectorcalc;

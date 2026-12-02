@@ -272,7 +272,38 @@ impl Kernel {
         let ([f], [arg]) = (fs.as_slice(), args) else {
             return Ok(None);
         };
-        let (Some(f), true) = (f.as_sym(), d.is_head("Derivative")) else {
+        if !d.is_head("Derivative") {
+            return Ok(None);
+        }
+        // A pure function: differentiate its body in its one parameter.
+        if f.is_head("Function") {
+            let (Some(n), [params, body]) = (
+                d.args()
+                    .first()
+                    .and_then(|n| n.as_i64())
+                    .filter(|n| d.args().len() == 1 && (1..=20).contains(n)),
+                f.args(),
+            ) else {
+                return Ok(None);
+            };
+            let [v] = params.args() else {
+                return Ok(None);
+            };
+            if !params.is_list() {
+                return Ok(None);
+            }
+            let mut cur = body.clone();
+            for _ in 0..n {
+                let raw = crate::deriv::deriv(&cur, v)?;
+                cur = self.eval(&raw)?;
+            }
+            let out = match v.as_sym() {
+                Some(name) => cur.subst(name, arg),
+                None => return Ok(None),
+            };
+            return Ok(Some(self.eval(&out)?));
+        }
+        let Some(f) = f.as_sym() else {
             return Ok(None);
         };
         let Some(n) = d

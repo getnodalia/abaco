@@ -10,7 +10,7 @@ const SNIFF_BYTES: u64 = 64 * 1024;
 
 /// The extensions Open offers, for the file dialog.
 pub const OPENABLE: &[&str] = &[
-    "abaco", "nb", "wl", "wls", "m", "mat", "slx", "mdl", "json", "txt",
+    "abaco", "nb", "cdf", "wl", "wls", "m", "mat", "slx", "mdl", "json", "txt",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,7 +37,7 @@ pub fn kind_of(path: &Path) -> FileKind {
         .unwrap_or_default();
     match ext.as_str() {
         "abaco" => FileKind::Document,
-        "nb" | "wl" | "wls" => FileKind::Notebook,
+        "nb" | "cdf" | "wl" | "wls" => FileKind::Notebook,
         "m" => {
             if looks_like_wolfram(path) {
                 FileKind::Notebook

@@ -8,6 +8,9 @@ impl Kernel {
         if let Some(r) = self.transform_fn(name, a)? {
             return Ok(Some(r));
         }
+        if let Some(r) = self.vector_fn(name, a)? {
+            return Ok(Some(r));
+        }
         if let Some(r) = self.recur_fn(name, a)? {
             return Ok(Some(r));
         }

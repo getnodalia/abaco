@@ -172,6 +172,25 @@ impl Kernel {
         Ok(true)
     }
 
+    /// `DSolveValue[eqs, y, x]` is the function itself, `DSolveValue[eqs, y[x], x]` its value.
+    pub(crate) fn dsolve_value(&mut self, a: &[Expr]) -> Res<Option<Expr>> {
+        let Some(sol) = self.dsolve_fn(a)? else {
+            return Ok(None);
+        };
+        let mut values = Vec::new();
+        for rules in sol.args() {
+            let Some(v) = rules.args().first().and_then(|r| r.args().get(1)) else {
+                return Ok(None);
+            };
+            values.push(v.clone());
+        }
+        match values.len() {
+            0 => Ok(Some(Expr::list(Vec::new()))),
+            1 => Ok(values.pop()),
+            _ => Ok(Some(Expr::list(values))),
+        }
+    }
+
     pub(crate) fn dsolve_fn(&mut self, a: &[Expr]) -> Res<Option<Expr>> {
         let [eqs, target, x] = a else {
             return Ok(None);
@@ -382,10 +401,55 @@ impl Kernel {
         if order == 1 {
             return self.dsolve_linear_first(&coeffs, &g, x);
         }
+        if coeffs[0].is_zero() {
+            return self.dsolve_reduce(ode, y, x, order);
+        }
         if coeffs.iter().any(|k| contains_expr(k, x)) {
             return Ok(None);
         }
         self.dsolve_constant(&coeffs, &g, x)
+    }
+
+    /// The unknown itself is absent, so `u = y'` satisfies an equation of one order less (for
+    /// instance `y'' + y'/x == f`): solve that, then integrate once more.
+    fn dsolve_reduce(
+        &mut self,
+        ode: &Expr,
+        y: &str,
+        x: &Expr,
+        order: usize,
+    ) -> Res<Option<Vec<Expr>>> {
+        let mut shifted = ode.clone();
+        for k in 1..=order {
+            shifted = subst_all(&shifted, &Expr::sym(&slot(k)), &Expr::sym(&slot(k - 1)));
+        }
+        let Some(inner) = self.dsolve_general(&shifted, y, x, order - 1)? else {
+            return Ok(None);
+        };
+        let mut out = Vec::new();
+        for u in inner {
+            // `Integrate` takes `C[1]` for something that depends on `x`, so the constants go
+            // through it as plain symbols.
+            let mut consts = Vec::new();
+            collect_constants(&u, &mut consts);
+            let names: Vec<Expr> = (0..consts.len())
+                .map(|i| Expr::sym(&format!("dsolve$k{i}")))
+                .collect();
+            let mut plain = u.clone();
+            for (k, n) in consts.iter().zip(&names) {
+                plain = subst_all(&plain, k, n);
+            }
+            let mut i = self.ev("Integrate", vec![plain, x.clone()])?;
+            if contains_head(&i, "Integrate") {
+                return Ok(None);
+            }
+            for (k, n) in consts.iter().zip(&names) {
+                i = subst_all(&i, n, k);
+            }
+            let total = self.ev("Plus", vec![i, c(order as i64)])?;
+            out.push(self.ev("Expand", vec![total])?);
+        }
+        Ok(Some(out))
     }
 
     /// `a1 y' + a0 y + g == 0` by an integrating factor.

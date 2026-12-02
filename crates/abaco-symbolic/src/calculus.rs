@@ -27,6 +27,7 @@ impl Kernel {
             ("NIntegrate", n) if n >= 2 => self.nintegrate_fn(a),
             ("FindRoot", n) if n >= 2 => self.findroot_fn(a),
             ("DSolve", 3) => self.dsolve_fn(a),
+            ("DSolveValue", 3) => self.dsolve_value(a),
             _ => self.calculus_more(name, a),
         }
     }

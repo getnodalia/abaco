@@ -54,6 +54,44 @@ struct Problem {
     dim: usize,
 }
 
+/// Most components of a vector unknown.
+const MAX_VECTOR: usize = 16;
+
+/// Replace `r[t]` and `Derivative[k][r][t]` for the vector unknowns by lists of their component
+/// functions `r$1[t]`, `r$2[t]`, ...
+fn vector_subst(e: &Expr, vectors: &[(String, usize)]) -> Expr {
+    if let Some((name, k, arg)) = func_app(e) {
+        if let Some((_, w)) = vectors.iter().find(|(n, _)| n == name) {
+            return Expr::list(
+                (1..=*w)
+                    .map(|i| {
+                        let f = Expr::sym(&format!("{name}${i}"));
+                        let head = if k == 0 {
+                            f
+                        } else {
+                            Expr::App(
+                                Box::new(Expr::app("Derivative", vec![Expr::int(k as i64)])),
+                                vec![f],
+                            )
+                        };
+                        Expr::App(Box::new(head), vec![arg.clone()])
+                    })
+                    .collect(),
+            );
+        }
+    }
+    match e {
+        Expr::App(h, a) => Expr::App(
+            Box::new(match &**h {
+                Expr::Sym(_) => (**h).clone(),
+                other => vector_subst(other, vectors),
+            }),
+            a.iter().map(|x| vector_subst(x, vectors)).collect(),
+        ),
+        _ => e.clone(),
+    }
+}
+
 /// `(name, derivative order, argument)` of `y[x]` or `Derivative[k][y][x]`.
 fn func_app(e: &Expr) -> Option<(&str, usize, &Expr)> {
     let Expr::App(h, args) = e else {
@@ -408,7 +446,146 @@ impl Kernel {
         Ok(numeval(&v, &[]))
     }
 
+    /// `NDSolve` for an unknown whose initial value is a list (`r'[t] == f[r[t]], r[0] == {1, 2}`):
+    /// one scalar unknown per component, the equations threaded over them, and the answer put
+    /// back together as a function that returns the list.
+    fn ndsolve_vector(&mut self, a: &[Expr], as_rules: bool) -> Res<Option<Expr>> {
+        let tr = &a[2];
+        let Some(tname) = tr.args().first().and_then(Expr::as_sym).map(str::to_string) else {
+            return Ok(None);
+        };
+        let mut eq_items = Vec::new();
+        flatten_list(&a[0], &mut eq_items);
+        let mut vectors: Vec<(String, usize)> = Vec::new();
+        for it in &eq_items {
+            if !it.is_head_n("Equal", 2) {
+                continue;
+            }
+            for (f, v) in [(&it.args()[0], &it.args()[1]), (&it.args()[1], &it.args()[0])] {
+                let Some((name, _, arg)) = func_app(f) else {
+                    continue;
+                };
+                if arg.contains_sym(&tname) || vectors.iter().any(|(n, _)| n == name) {
+                    continue;
+                }
+                let v = self.eval(v)?;
+                if v.is_list() && (2..=MAX_VECTOR).contains(&v.args().len()) {
+                    vectors.push((name.to_string(), v.args().len()));
+                }
+            }
+        }
+        if vectors.is_empty() {
+            return Ok(None);
+        }
+        let mut eqs: Vec<Expr> = Vec::new();
+        for it in &eq_items {
+            if it.is_head("WhenEvent") {
+                return Err(Error::msg(
+                    "NDSolve: WhenEvent with a vector unknown is not supported",
+                ));
+            }
+            let m = vector_subst(it, &vectors);
+            if m.is_head_n("Equal", 2) {
+                let l = self.eval(&m.args()[0])?;
+                let r = self.eval(&m.args()[1])?;
+                let width = if l.is_list() {
+                    l.args().len()
+                } else if r.is_list() {
+                    r.args().len()
+                } else {
+                    0
+                };
+                if width > 0 {
+                    for i in 0..width {
+                        let pick = |e: &Expr| {
+                            if e.is_list() {
+                                e.args().get(i).cloned()
+                            } else {
+                                Some(e.clone())
+                            }
+                        };
+                        let (Some(li), Some(ri)) = (pick(&l), pick(&r)) else {
+                            return Err(Error::msg(
+                                "NDSolve: the two sides of a vector equation differ in length",
+                            ));
+                        };
+                        eqs.push(Expr::app("Equal", vec![li, ri]));
+                    }
+                    continue;
+                }
+                eqs.push(Expr::app("Equal", vec![l, r]));
+            } else {
+                eqs.push(m);
+            }
+        }
+        // The requested expressions; a bare vector name becomes its components.
+        let mut spec_in = Vec::new();
+        flatten_list(&a[1], &mut spec_in);
+        let mut flat: Vec<Expr> = Vec::new();
+        let mut widths: Vec<Option<usize>> = Vec::new();
+        for s in &spec_in {
+            match s.as_sym().and_then(|n| vectors.iter().find(|(v, _)| v == n)) {
+                Some((n, w)) => {
+                    for i in 1..=*w {
+                        flat.push(Expr::sym(&format!("{n}${i}")));
+                    }
+                    widths.push(Some(*w));
+                }
+                None => {
+                    flat.push(vector_subst(s, &vectors));
+                    widths.push(None);
+                }
+            }
+        }
+        let mut args = vec![Expr::list(eqs), Expr::list(flat), a[2].clone()];
+        args.extend(a[3..].iter().cloned());
+        let Some(solved) = self.ndsolve(&args, false)? else {
+            return Ok(None);
+        };
+        let values = solved.args().to_vec();
+        let mut at = 0;
+        let mut mapped: Vec<Expr> = Vec::new();
+        for w in &widths {
+            match w {
+                Some(w) => {
+                    let parts: Vec<Expr> = values
+                        .get(at..at + w)
+                        .map(<[Expr]>::to_vec)
+                        .unwrap_or_default();
+                    at += w;
+                    let x = Expr::sym("x$vec");
+                    let body = Expr::list(
+                        parts
+                            .into_iter()
+                            .map(|f| Expr::App(Box::new(f), vec![x.clone()]))
+                            .collect(),
+                    );
+                    mapped.push(Expr::app("Function", vec![Expr::list(vec![x]), body]));
+                }
+                None => {
+                    mapped.push(values.get(at).cloned().unwrap_or_else(Expr::null));
+                    at += 1;
+                }
+            }
+        }
+        if as_rules {
+            let rules: Vec<Expr> = spec_in
+                .iter()
+                .zip(mapped)
+                .map(|(s, v)| Expr::app("Rule", vec![s.clone(), v]))
+                .collect();
+            Ok(Some(Expr::list(vec![Expr::list(rules)])))
+        } else if !a[1].is_list() {
+            Ok(mapped.into_iter().next())
+        } else {
+            Ok(Some(Expr::list(mapped)))
+        }
+    }
+
     fn ndsolve(&mut self, a: &[Expr], as_rules: bool) -> Res<Option<Expr>> {
+        if let Some(r) = self.ndsolve_vector(a, as_rules)? {
+            return Ok(Some(r));
+        }
         // The independent variable and the span.
         let tr = &a[2];
         if !tr.is_list() || !(2..=3).contains(&tr.args().len()) {

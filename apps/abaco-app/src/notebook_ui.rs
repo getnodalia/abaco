@@ -499,6 +499,30 @@ fn manip_controls(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut 
     }
 }
 
+/// A picture label laid out as text; `v_z` has its `z` smaller and lowered.
+fn label_galley(painter: &egui::Painter, text: &str, ink: Color32) -> std::sync::Arc<egui::Galley> {
+    use egui::text::{LayoutJob, TextFormat};
+    let font = eng::label();
+    let mut job = LayoutJob::default();
+    match abaco_symbolic::graphics::split_subscript(text) {
+        Some((base, sub)) => {
+            job.append(base, 0.0, TextFormat::simple(font.clone(), ink));
+            let mut small = egui::FontId::new(font.size * 0.72, font.family.clone());
+            small.size = small.size.max(8.0);
+            job.append(
+                sub,
+                1.0,
+                TextFormat {
+                    valign: egui::Align::BOTTOM,
+                    ..TextFormat::simple(small, ink)
+                },
+            );
+        }
+        None => job.append(text, 0.0, TextFormat::simple(font, ink)),
+    }
+    painter.layout_job(job)
+}
+
 /// Draws a `Graphics` value: axes, grid and the shapes, the way the SVG export lays them out.
 fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
     let p = &look.palette;
@@ -577,21 +601,22 @@ fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
         );
     }
     if !g.x_label.is_empty() {
-        painter.text(
-            pos2(plot.center().x, outer.bottom() - 4.0),
-            Align2::CENTER_BOTTOM,
-            &g.x_label,
-            eng::label(),
-            color(p.text_secondary),
+        let galley = label_galley(&painter, &g.x_label, color(p.text_secondary));
+        let at = pos2(
+            plot.center().x - galley.size().x / 2.0,
+            outer.bottom() - 6.0 - galley.size().y,
         );
+        painter.galley(at, galley, color(p.text_secondary));
     }
     if !g.y_label.is_empty() {
-        painter.text(
-            pos2(outer.left() + 12.0, plot.center().y),
-            Align2::CENTER_CENTER,
-            &g.y_label,
-            eng::label(),
-            color(p.text_secondary),
+        // Turned a quarter to the left, centred on the plot, clear of the tick numbers.
+        let galley = label_galley(&painter, &g.y_label, color(p.text_secondary));
+        let size = galley.size();
+        let centre = pos2(outer.left() + 4.0 + size.y / 2.0, plot.center().y);
+        let at = pos2(centre.x - size.y / 2.0, centre.y + size.x / 2.0);
+        painter.add(
+            egui::epaint::TextShape::new(at, galley, color(p.text_secondary))
+                .with_angle(-std::f32::consts::FRAC_PI_2),
         );
     }
     let inside = painter.with_clip_rect(plot);
