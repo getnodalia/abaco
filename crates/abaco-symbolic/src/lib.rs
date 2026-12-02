@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+#![forbid(unsafe_code)]
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unimplemented,
+    clippy::todo,
+    clippy::unreachable
+)]
+//! Ábaco's computer algebra engine: exact integers and rationals, Wolfram-style symbolic
+//! expressions, and the Wolfram Language reader and printer.
+
+pub mod arith;
+pub mod bigint;
+pub mod error;
+pub mod expr;
+pub mod funcs;
+pub mod numtheory;
+pub mod parse;
+pub mod print;
+pub mod rational;
+pub mod stack;
