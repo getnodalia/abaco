@@ -340,6 +340,10 @@ pub fn pow(b: &Expr, e: &Expr) -> Res<Expr> {
     if let (Some(bq), true) = (b.as_q(), e.is_exact_number()) {
         return pow_exact(&bq, e);
     }
+    // Complex numbers: exact Gaussian integer powers, and machine-precision complex powers.
+    if let Some(r) = pow_complex(b, e)? {
+        return Ok(r);
+    }
     // Floating point.
     if let (Some(x), Some(y)) = (b.as_f64(), e.as_f64()) {
         if b.is_number() && e.is_number() {
@@ -352,6 +356,9 @@ pub fn pow(b: &Expr, e: &Expr) -> Res<Expr> {
                 });
             }
             // Negative base, non-integer exponent: principal value.
+            if y == 0.5 {
+                return Ok(cplx(0.0, (-x).sqrt()));
+            }
             let r = (-x).powf(y);
             let th = y * std::f64::consts::PI;
             return Ok(cplx(r * th.cos(), r * th.sin()));
@@ -389,6 +396,86 @@ pub fn pow(b: &Expr, e: &Expr) -> Res<Expr> {
         }
     }
     Ok(Expr::app("Power", vec![b.clone(), e.clone()]))
+}
+
+/// Powers where the base or the exponent is a non-real complex number.
+fn pow_complex(b: &Expr, e: &Expr) -> Res<Option<Expr>> {
+    let base_parts = if b.as_sym() == Some("E") {
+        Some((Expr::Real(std::f64::consts::E), Expr::int(0)))
+    } else {
+        complex_parts(b)
+    };
+    let (Some((bre, bim)), Some((ere, eim))) = (base_parts, complex_parts(e)) else {
+        return Ok(None);
+    };
+    let real = |x: &Expr| x.is_exact_number() && x.is_zero();
+    if real(&bim) && real(&eim) {
+        return Ok(None);
+    }
+    // Exact Gaussian number to an integer power.
+    if real(&eim)
+        && !matches!(bre, Expr::Real(_))
+        && !matches!(bim, Expr::Real(_))
+        && b.as_sym().is_none()
+    {
+        let Some(n) = ere.as_i64().filter(|n| n.abs() <= 4096) else {
+            return Ok(None);
+        };
+        let (mut accr, mut acci) = (Expr::int(1), Expr::int(0));
+        let (mut sr, mut si) = (bre.clone(), bim.clone());
+        let mut k = n.unsigned_abs();
+        while k > 0 {
+            if k & 1 == 1 {
+                let r = num_add(&num_mul(&accr, &sr)?, &neg_num(&num_mul(&acci, &si)?)?)?;
+                let i = num_add(&num_mul(&accr, &si)?, &num_mul(&acci, &sr)?)?;
+                (accr, acci) = (r, i);
+            }
+            k >>= 1;
+            if k > 0 {
+                let r = num_add(&num_mul(&sr, &sr)?, &neg_num(&num_mul(&si, &si)?)?)?;
+                let i = num_mul(&Expr::int(2), &num_mul(&sr, &si)?)?;
+                (sr, si) = (r, i);
+            }
+        }
+        if n < 0 {
+            let d = num_add(&num_mul(&accr, &accr)?, &num_mul(&acci, &acci)?)?;
+            let inv = |x: &Expr| -> Res<Expr> {
+                match (x.as_q(), d.as_q()) {
+                    (Some(a), Some(dd)) => Ok(Expr::from_q(a.div(&dd).ok_or(Error::Overflow)?)),
+                    _ => Ok(Expr::Real(f(x) / f(&d))),
+                }
+            };
+            return Ok(Some(make_complex(inv(&accr)?, neg_num(&inv(&acci)?)?)?));
+        }
+        return Ok(Some(make_complex(accr, acci)?));
+    }
+    // Machine precision.
+    let (Some((bz, b_inexact)), Some((ez, e_inexact))) = (
+        crate::cmath::cvalue(&make_complex_raw(&bre, &bim)),
+        crate::cmath::cvalue(&make_complex_raw(&ere, &eim)),
+    ) else {
+        return Ok(None);
+    };
+    // The exact base `E` becomes approximate only through an approximate exponent.
+    let inexact = (b_inexact && b.as_sym() != Some("E")) || e_inexact;
+    if !inexact {
+        return Ok(None);
+    }
+    Ok(crate::cmath::power(bz, ez).map(|(re, im)| cplx(re, im)))
+}
+
+fn make_complex_raw(re: &Expr, im: &Expr) -> Expr {
+    if im.is_exact_number() && im.is_zero() {
+        re.clone()
+    } else {
+        Expr::app(
+            "Plus",
+            vec![
+                re.clone(),
+                Expr::app("Times", vec![im.clone(), Expr::sym("I")]),
+            ],
+        )
+    }
 }
 
 /// `E^(r I Pi)` for rational `r` with a small denominator.

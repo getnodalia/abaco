@@ -257,6 +257,18 @@ pub fn elementary(name: &str, args: &[Expr]) -> Res<Option<Expr>> {
         }
         return Ok(None);
     }
+    // Approximate complex argument.
+    if let Some(((re, im), true)) = crate::cmath::cvalue(x) {
+        if im != 0.0 || !matches!(x, Expr::Real(_)) {
+            if let Some((r, i)) = crate::cmath::function(name, (re, im)) {
+                return Ok(Some(if i == 0.0 {
+                    Expr::Real(r)
+                } else {
+                    make_complex(Expr::Real(r), Expr::Real(i))?
+                }));
+            }
+        }
+    }
     match name {
         "Sin" | "Cos" | "Tan" | "Cot" | "Sec" | "Csc" => {
             if is_negative_coef(x) && !x.is_number() || (x.is_number() && x.is_negative_number()) {

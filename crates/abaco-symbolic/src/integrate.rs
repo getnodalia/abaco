@@ -80,7 +80,7 @@ fn uni_coeffs(e: &Expr, x: &Expr) -> Res<Option<Vec<Expr>>> {
 
 impl Kernel {
     /// `a x + b` with `a`, `b` free of `x`.
-    fn linear_in(&mut self, g: &Expr, x: &Expr) -> Res<Option<(Expr, Expr)>> {
+    pub(crate) fn linear_in(&mut self, g: &Expr, x: &Expr) -> Res<Option<(Expr, Expr)>> {
         if g == x {
             return Ok(Some((int(1), int(0))));
         }

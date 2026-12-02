@@ -796,6 +796,7 @@ impl Kernel {
             }
         }
         // Sqrt[2] is Power[2, 1/2]; the numeric version has a real exponent.
+        let e = &self.numeric_roots(e)?;
         let n = go(e);
         self.eval(&n)
     }
