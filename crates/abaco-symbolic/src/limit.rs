@@ -246,7 +246,8 @@ impl Kernel {
                 })
             }
             (
-                "Sin" | "Cos" | "Tan" | "ArcTan" | "ArcSin" | "Sinh" | "Cosh" | "Tanh" | "ArcSinh",
+                "Sin" | "Cos" | "Tan" | "ArcTan" | "ArcSin" | "Sinh" | "Cosh" | "Tanh" | "ArcSinh"
+                | "Erf",
                 1,
             ) => {
                 let Some(l) = self.lim_simple(&a[0], x, xl, d)? else {
@@ -275,7 +276,7 @@ impl Kernel {
                             Expr::rational(1, 2),
                             Expr::sym("Pi"),
                         ])?)),
-                        "Tanh" => Some(Lv::Fin(Expr::int(i64::from(s)))),
+                        "Tanh" | "Erf" => Some(Lv::Fin(Expr::int(i64::from(s)))),
                         "Sinh" | "ArcSinh" => Some(Lv::Inf(s)),
                         "Cosh" => Some(Lv::Inf(1)),
                         _ => None,

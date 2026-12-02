@@ -120,3 +120,101 @@ fn unknown_limits_stay_unevaluated() {
 fn series_order_is_bounded() {
     assert!(ev("Series[Sin[x], {x, 0, 100000}]").starts_with("ERR"));
 }
+
+#[test]
+fn indefinite_integrals() {
+    check(&[
+        ("Integrate[x^2, x]", "x^3/3"),
+        ("Integrate[3 x^2 + 2 x + 1, x]", "x + x^2 + x^3"),
+        ("Integrate[1/x, x]", "Log[x]"),
+        ("Integrate[Exp[2 x], x]", "E^(2*x)/2"),
+        ("Integrate[1/(x^2 + 1), x]", "ArcTan[x]"),
+        ("Integrate[1/(x^2 - 1), x]", "Log[-1 + x]/2 - Log[1 + x]/2"),
+        ("Integrate[x/(x^2 + 1), x]", "Log[1 + x^2]/2"),
+        (
+            "Integrate[1/((x + 1) (x + 2)), x]",
+            "Log[1 + x] - Log[2 + x]",
+        ),
+        ("Integrate[x Exp[x], x]", "E^x*(-1 + x)"),
+        ("Integrate[Log[x], x]", "x*(-1 + Log[x])"),
+        ("Integrate[Exp[x] Sin[x], x]", "(E^x*(-Cos[x] + Sin[x]))/2"),
+        ("Integrate[Sin[x]^2, x]", "x/2 - Sin[2*x]/4"),
+        ("Integrate[1/Sqrt[1 - x^2], x]", "ArcSin[x]"),
+        ("Integrate[2 x Exp[x^2], x]", "E^x^2"),
+        ("Integrate[Tan[x], x]", "-Log[Cos[x]]"),
+        ("Integrate[ArcTan[x], x]", "x*ArcTan[x] - Log[1 + x^2]/2"),
+        (
+            "Integrate[1/(x^2 + 1)^2, x]",
+            "x/(2*(1 + x^2)) + ArcTan[x]/2",
+        ),
+        ("Integrate[Sec[x]^2, x]", "Tan[x]"),
+        ("Integrate[Exp[-x^2], x]", "(Sqrt[Pi]*Erf[x])/2"),
+        ("Integrate[{x, x^2}, x]", "{x^2/2, x^3/3}"),
+    ]);
+}
+
+#[test]
+fn definite_integrals() {
+    check(&[
+        ("Integrate[x^2, {x, 0, 3}]", "9"),
+        ("Integrate[Sin[x], {x, 0, Pi}]", "2"),
+        ("Integrate[1/(1 + x^2), {x, 0, Infinity}]", "Pi/2"),
+        ("Integrate[Exp[-x^2], {x, -Infinity, Infinity}]", "Sqrt[Pi]"),
+        ("Integrate[Log[x], {x, 0, 1}]", "-1"),
+        ("Integrate[x Exp[-x], {x, 0, Infinity}]", "1"),
+        ("Integrate[x y, {x, 0, 1}, {y, 0, 2}]", "1"),
+        ("Integrate[1/Sqrt[x], {x, 0, 1}]", "2"),
+        ("Integrate[Sin[x]^2, {x, 0, 2 Pi}]", "Pi"),
+        ("Integrate[Exp[x], {x, a, b}]", "-E^a + E^b"),
+    ]);
+}
+
+// A divergent integral must not be given a finite value by subtracting antiderivatives.
+#[test]
+fn divergent_integrals_stay_unevaluated() {
+    assert_eq!(
+        ev("Integrate[1/x^2, {x, -1, 1}]"),
+        "Integrate[x^(-2), {x, -1, 1}]"
+    );
+}
+
+// Differentiate every antiderivative and compare with the integrand at a point.
+#[test]
+fn antiderivatives_differentiate_back() {
+    let fs = [
+        "x^5 - 3 x",
+        "1/(x^2 + 4)",
+        "1/(x^2 + 3 x + 5)",
+        "x^2/(x^2 + 1)",
+        "(2 x + 1)/(x^2 + x + 1)^2",
+        "(x + 3)/((x - 1)^2 (x + 2))",
+        "Sin[3 x] Cos[2 x]",
+        "Cos[x]^4",
+        "x^2 Cos[x]",
+        "x Exp[2 x]",
+        "Exp[x] Cos[2 x]",
+        "x Log[x]",
+        "Log[x]^2",
+        "Sqrt[1 + x]",
+        "x/Sqrt[x^2 + 4]",
+        "1/Sqrt[x^2 + 4 x + 9]",
+        "Cos[x] Exp[Sin[x]]",
+        "Tan[x]^2",
+        "x ArcTan[x]",
+        "1/(x Log[x])",
+        "Sinh[x] Cosh[x]",
+        "(x^2 + 1)/(x^4 + x^2 + 1)",
+    ];
+    for f in fs {
+        let src = format!("N[(D[Integrate[{f}, x], x] - ({f})) /. x -> 0.7]");
+        let got = ev(&src);
+        let v: f64 = got.replace("*^", "e").parse().unwrap_or(f64::NAN);
+        // `Integrate` may legitimately give up; it must never give a wrong answer.
+        let unevaluated = ev(&format!("Head[Integrate[{f}, x]]")) == "Integrate";
+        eprintln!("{f}: unevaluated={unevaluated}");
+        assert!(
+            unevaluated || v.abs() < 1e-8,
+            "{f}: D[Integrate] - f = {got}"
+        );
+    }
+}

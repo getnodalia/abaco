@@ -16,6 +16,7 @@ impl Kernel {
                 }
                 Ok(Some(cur))
             }
+            ("Integrate", n) if n >= 2 => self.integrate_fn(a),
             ("Limit", 2 | 3) => self.limit_fn(a),
             ("Series", 2) => self.series_fn(a),
             ("SeriesCoefficient", 2) => self.series_coefficient_fn(a),

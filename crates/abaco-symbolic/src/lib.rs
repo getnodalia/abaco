@@ -21,6 +21,7 @@ pub mod error;
 pub mod expr;
 mod factor;
 pub mod funcs;
+mod integrate;
 pub mod kernel;
 mod limit;
 pub mod lists;
