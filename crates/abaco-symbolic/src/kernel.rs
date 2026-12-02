@@ -57,7 +57,7 @@ enum Hold {
 fn hold_of(name: &str) -> Hold {
     match name {
         "Hold" | "HoldForm" | "SetDelayed" | "Function" | "Module" | "With" | "Block" | "Table"
-        | "Do" | "Sum" | "Product" | "While" | "For" | "Plot" | "Plot3D" | "ParametricPlot"
+        | "Do" | "Sum" | "Product" | "While" | "For" | "Plot" | "Plot3D" | "ParametricPlot" | "ParametricPlot3D"
         | "Clear" | "ClearAll" | "Unevaluated" | "Timing" | "AbsoluteTiming" | "Condition"
         | "NIntegrate" | "FindRoot" | "And" | "Or" | "CompoundExpression" | "Which" | "Switch"
         | "If" | "RuleDelayed" | "ReleaseHold" | "NSum" | "NProduct" | "Array" | "Quiet"

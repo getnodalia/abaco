@@ -25,6 +25,7 @@ mod extremum;
 mod factor;
 pub mod funcs;
 pub mod graphics;
+mod graphics3d;
 mod integrate;
 pub mod kernel;
 mod limit;

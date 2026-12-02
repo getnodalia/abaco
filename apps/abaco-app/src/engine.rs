@@ -71,6 +71,11 @@ pub enum Request {
         cells: Vec<CellSpec>,
         digits: usize,
     },
+    /// Puts these cells in place of the document's, keeping its file, settings and epoch: what
+    /// Undo and Redo send. The document counts as changed.
+    Restore {
+        cells: Vec<CellSpec>,
+    },
     Open {
         path: PathBuf,
     },
@@ -352,6 +357,10 @@ impl Backend {
                 self.new_document(cells, digits, notices);
                 return;
             }
+            Request::Restore { cells } => {
+                self.restore_document(cells, notices);
+                return;
+            }
             Request::Open { path } => {
                 match Document::open(&path) {
                     Ok(doc) => {
@@ -399,6 +408,26 @@ impl Backend {
             }
         }
         self.replace(doc, None);
+    }
+
+    /// Replaces the cells and keeps everything else about the document.
+    fn restore_document(&mut self, cells: Vec<CellSpec>, notices: &mut Vec<Notice>) {
+        let mut doc = Document::new();
+        if let Err(e) = doc.set_settings(self.doc.settings()) {
+            notices.push(Notice::Rejected(e.to_string()));
+        }
+        for cell in cells {
+            let added = match cell {
+                CellSpec::Math(source) => doc.push_math(source),
+                CellSpec::Text(markdown) => doc.push_text(markdown),
+            };
+            if let Err(e) = added {
+                notices.push(Notice::Rejected(e.to_string()));
+                break;
+            }
+        }
+        self.doc = doc;
+        self.revision += 1;
     }
 
     fn save(&mut self, path: Option<PathBuf>, notices: &mut Vec<Notice>) {

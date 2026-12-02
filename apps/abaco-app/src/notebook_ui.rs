@@ -472,6 +472,19 @@ fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
                     stroke,
                 ));
             }
+            Shape::Face(pts) => {
+                // A mesh, not an outlined polygon: an edge-on face of a surface would make the
+                // outline's anti-aliasing throw spikes across the picture.
+                let mut mesh = egui::Mesh::default();
+                for q in pts {
+                    mesh.colored_vertex(at(q), ink);
+                }
+                let n = u32::try_from(pts.len()).unwrap_or(0);
+                for i in 1..n.saturating_sub(1) {
+                    mesh.add_triangle(0, i, i + 1);
+                }
+                inside.add(egui::Shape::mesh(mesh));
+            }
             Shape::Circle { c, r, filled } => {
                 let radius = vec2(
                     (r / (x1 - x0)) as f32 * plot.width(),

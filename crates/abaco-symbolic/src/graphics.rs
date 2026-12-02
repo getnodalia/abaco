@@ -41,9 +41,21 @@ pub enum Shape {
     Line(Vec<(f64, f64)>),
     Points(Vec<(f64, f64)>),
     Polygon(Vec<(f64, f64)>),
-    Circle { c: (f64, f64), r: f64, filled: bool },
-    Rect { a: (f64, f64), b: (f64, f64) },
-    Text { s: String, at: (f64, f64) },
+    /// A polygon filled opaquely with the item's colour (the faces of a 3D surface).
+    Face(Vec<(f64, f64)>),
+    Circle {
+        c: (f64, f64),
+        r: f64,
+        filled: bool,
+    },
+    Rect {
+        a: (f64, f64),
+        b: (f64, f64),
+    },
+    Text {
+        s: String,
+        at: (f64, f64),
+    },
 }
 
 /// A shape with the colour and weight in force where it was written.
@@ -73,7 +85,7 @@ pub struct GraphicsData {
 /// A closed interval of the plane's axis.
 type Range = (f64, f64);
 
-fn color_of(e: &Expr) -> Option<[f64; 3]> {
+pub(crate) fn color_of(e: &Expr) -> Option<[f64; 3]> {
     match e.head_name() {
         Some("RGBColor") => {
             let a = e.args();
@@ -141,6 +153,9 @@ fn points_of(e: &Expr) -> Option<Vec<(f64, f64)>> {
 
 /// Read the primitives of a `Graphics[...]` expression. `None` for anything else.
 pub fn graphics_data(e: &Expr) -> Option<GraphicsData> {
+    if e.is_head("Graphics3D") {
+        return crate::graphics3d::graphics3d_data(e);
+    }
     if !e.is_head("Graphics") {
         return None;
     }
@@ -208,7 +223,7 @@ fn pair(e: &Expr) -> Option<(f64, f64)> {
     }
 }
 
-fn text_of(e: &Expr) -> String {
+pub(crate) fn text_of(e: &Expr) -> String {
     match e {
         Expr::Str(s) => s.clone(),
         other => other.input_form(),
@@ -333,7 +348,9 @@ fn bounds(items: &[Item]) -> ((f64, f64), (f64, f64)) {
     };
     for it in items {
         match &it.shape {
-            Shape::Line(p) | Shape::Points(p) | Shape::Polygon(p) => p.iter().for_each(|q| see(*q)),
+            Shape::Line(p) | Shape::Points(p) | Shape::Polygon(p) | Shape::Face(p) => {
+                p.iter().for_each(|q| see(*q));
+            }
             Shape::Circle { c, r, .. } => {
                 see((c.0 - r, c.1 - r));
                 see((c.0 + r, c.1 + r));
@@ -395,7 +412,7 @@ pub fn ticks(lo: f64, hi: f64, want: usize) -> Vec<f64> {
     out
 }
 
-fn tick_text(v: f64) -> String {
+pub(crate) fn tick_text(v: f64) -> String {
     let s = format!("{v:.6}");
     let s = s.trim_end_matches('0').trim_end_matches('.');
     if s.is_empty() || s == "-0" {
@@ -504,6 +521,10 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
                 "<polygon points=\"{}\" fill=\"{col}\" fill-opacity=\"0.5\" stroke=\"{col}\"/>\n",
                 path(p)
             )),
+            Shape::Face(p) => s.push_str(&format!(
+                "<polygon points=\"{}\" fill=\"{col}\" stroke=\"{col}\" stroke-width=\"0.5\" stroke-linejoin=\"round\"/>\n",
+                path(p)
+            )),
             Shape::Circle { c, r, filled } => s.push_str(&format!(
                 "<ellipse cx=\"{:.2}\" cy=\"{:.2}\" rx=\"{:.2}\" ry=\"{:.2}\" fill=\"{}\" stroke=\"{col}\" stroke-width=\"{sw:.2}\"/>\n",
                 sx(c.0),
@@ -533,7 +554,7 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
 
 // ---- building plots -------------------------------------------------------------------------
 
-fn rule(name: &str, v: Expr) -> Expr {
+pub(crate) fn rule(name: &str, v: Expr) -> Expr {
     Expr::app("Rule", vec![Expr::sym(name), v])
 }
 
@@ -541,12 +562,12 @@ fn rgb(c: [f64; 3]) -> Expr {
     Expr::app("RGBColor", c.iter().map(|v| Expr::Real(*v)).collect())
 }
 
-fn pt(p: (f64, f64)) -> Expr {
+pub(crate) fn pt(p: (f64, f64)) -> Expr {
     Expr::list(vec![Expr::Real(p.0), Expr::Real(p.1)])
 }
 
 /// The y values that set the automatic range: a trimmed span of the finite samples.
-fn auto_range(ys: &mut Vec<f64>) -> (f64, f64) {
+pub(crate) fn auto_range(ys: &mut Vec<f64>) -> (f64, f64) {
     ys.retain(|y| y.is_finite());
     if ys.is_empty() {
         return (-1.0, 1.0);
@@ -670,11 +691,12 @@ impl Kernel {
             "Plot" => self.plot(a),
             "ParametricPlot" => self.parametric_plot(a),
             "ListPlot" | "ListLinePlot" => self.list_plot(a, name == "ListLinePlot"),
+            "Plot3D" | "ParametricPlot3D" => self.graphics3d_fn(name, a),
             _ => Ok(None),
         }
     }
 
-    fn range_spec(&mut self, spec: &Expr) -> Res<Option<(String, f64, f64)>> {
+    pub(crate) fn range_spec(&mut self, spec: &Expr) -> Res<Option<(String, f64, f64)>> {
         let [v, lo, hi] = spec.args() else {
             return Ok(None);
         };
@@ -693,7 +715,7 @@ impl Kernel {
         }
     }
 
-    fn plot_options(&mut self, opts: &[Expr]) -> Res<Vec<Expr>> {
+    pub(crate) fn plot_options(&mut self, opts: &[Expr]) -> Res<Vec<Expr>> {
         let mut out = Vec::new();
         for o in opts {
             let o = self.eval(o)?;
