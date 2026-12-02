@@ -86,3 +86,24 @@ fn simplify() {
         ("PowerExpand[Sqrt[x y]]", "Sqrt[x]*Sqrt[y]"),
     ]);
 }
+
+#[test]
+fn derivatives() {
+    check(&[
+        ("D[x^3, x]", "3*x^2"),
+        ("D[Sin[x] Cos[x], x]", "Cos[x]^2 - Sin[x]^2"),
+        ("D[E^(2 x), x]", "2*E^(2*x)"),
+        ("D[Log[x^2 + 1], x]", "(2*x)/(1 + x^2)"),
+        ("D[x^x, x]", "x^x*(1 + Log[x])"),
+        ("D[Sqrt[1 - x^2], x]", "-(x/Sqrt[1 - x^2])"),
+        ("D[ArcTan[x], x]", "1/(1 + x^2)"),
+        ("D[x^2 y^3, y]", "3*x^2*y^2"),
+        ("D[x^4, {x, 2}]", "12*x^2"),
+        ("D[x^2 y, x, y]", "2*x"),
+        ("D[f[x], x]", "Derivative[1][f][x]"),
+        ("D[f[2 x], x]", "2*Derivative[1][f][2*x]"),
+        ("D[a, x]", "0"),
+        ("D[Tan[x], x]", "Sec[x]^2"),
+        ("D[{x^2, x^3}, x]", "{2*x, 3*x^2}"),
+    ]);
+}

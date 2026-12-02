@@ -391,6 +391,18 @@ impl P {
         } else {
             join(&num, self)
         };
+        // InputForm writes a product over a denominator as `(a*b)/c`; with a sign
+        // it is `(-a*b)/c`.
+        let wrap_top = self.style == Style::Input && !den.is_empty() && num.len() > 1;
+        let signed_top = wrap_top && neg;
+        let top = if signed_top {
+            format!("(-{top})")
+        } else if wrap_top {
+            format!("({top})")
+        } else {
+            top
+        };
+        let neg = neg && !signed_top;
         let body = if den.is_empty() {
             top
         } else if den.len() == 1 {
