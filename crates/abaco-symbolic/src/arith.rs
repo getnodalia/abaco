@@ -193,6 +193,21 @@ pub fn mul(args: Vec<Expr>) -> Res<Expr> {
                 factors.push(p);
             }
         }
+        // A machine real times an exact constant is a machine real: `0.5 Pi` is `1.5708`.
+        if let Expr::Real(c0) = coef {
+            let mut v = c0;
+            let before = factors.len();
+            factors.retain(|f| match crate::numeric::numeval(f, &[]) {
+                Some(x) if x.is_finite() && !f.is_number() => {
+                    v *= x;
+                    false
+                }
+                _ => true,
+            });
+            if factors.len() != before {
+                coef = Expr::Real(v);
+            }
+        }
         if !again {
             // -(a + b) distributes: only a lone -1 does, as in the Wolfram Language.
             if coef == Expr::int(-1) && factors.len() == 1 && factors[0].is_head("Plus") {

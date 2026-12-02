@@ -210,6 +210,112 @@ impl Kernel {
         Ok(Some(Expr::app("Graphics3D", args)))
     }
 
+    /// `RevolutionPlot3D[f, {t, a, b}]` turns the curve `z == f[t]` about the vertical axis, and
+    /// `RevolutionPlot3D[{r[t], z[t]}, {t, a, b}]` the curve `(r, z)`; a second range
+    /// `{phi, p0, p1}` limits the angle.
+    pub(crate) fn revolution_plot(&mut self, a: &[Expr]) -> Res<Option<Expr>> {
+        let [f, r1, rest @ ..] = a else {
+            return Ok(None);
+        };
+        let Some((t, t0, t1)) = self.range_spec(r1)? else {
+            return Ok(None);
+        };
+        let (angle, opts) = match rest.split_first() {
+            Some((r2, tail)) if r2.is_list() => (self.range_spec(r2)?, tail),
+            _ => (None, rest),
+        };
+        let opts = self.plot_options(opts)?;
+        let n = opts
+            .iter()
+            .find(|o| o.args().first().and_then(|n| n.as_sym()) == Some("PlotPoints"))
+            .and_then(|o| o.args().get(1))
+            .and_then(|n| n.as_f64())
+            .filter(|n| n.is_finite())
+            .map_or(DEFAULT_CELLS, |n| (n as usize).clamp(MIN_CELLS, MAX_CELLS));
+        let (p0, p1) = angle.map_or((0.0, std::f64::consts::TAU), |(_, p0, p1)| (p0, p1));
+        let sides = n.clamp(24, 48);
+        let (radius, height) = match (f.is_list(), f.args()) {
+            (true, [r, z]) => (r.clone(), z.clone()),
+            (true, _) => return Ok(None),
+            _ => (Expr::sym(&t), f.clone()),
+        };
+        // The profile, then the rings it makes.
+        let mut profile: Vec<Option<(f64, f64)>> = Vec::with_capacity(n + 1);
+        for i in 0..=n {
+            let u = t0 + (t1 - t0) * i as f64 / n as f64;
+            let at = [(t.as_str(), u)];
+            let rz = self.real_at(&radius, &at).zip(self.real_at(&height, &at));
+            profile.push(rz);
+        }
+        let mut zs: Vec<f64> = profile.iter().flatten().map(|p| p.1).collect();
+        if zs.is_empty() {
+            return Ok(None);
+        }
+        let auto = auto_range(&mut zs);
+        let zr = explicit_z(&opts, auto).unwrap_or(auto);
+        let reach = profile
+            .iter()
+            .flatten()
+            .fold(0.0_f64, |m, p| m.max(p.0.abs()));
+        if reach <= 0.0 {
+            return Ok(None);
+        }
+        let ring = |p: (f64, f64), k: usize| -> V3 {
+            let ph = p0 + (p1 - p0) * k as f64 / sides as f64;
+            [p.0 * ph.cos(), p.0 * ph.sin(), p.1]
+        };
+        let inside =
+            |p: &Option<(f64, f64)>| p.filter(|p| p.1 >= zr.0 - 1e-9 && p.1 <= zr.1 + 1e-9);
+        let mut prims: Vec<Expr> = Vec::new();
+        if let Some(style) = opts
+            .iter()
+            .find(|o| o.args().first().and_then(|n| n.as_sym()) == Some("PlotStyle"))
+            .and_then(|o| o.args().get(1))
+        {
+            prims.push(style.clone());
+        }
+        for i in 0..n {
+            let (Some(a), Some(b)) = (inside(&profile[i]), inside(&profile[i + 1])) else {
+                continue;
+            };
+            for k in 0..sides {
+                prims.push(Expr::app(
+                    "Polygon",
+                    vec![Expr::list(vec![
+                        p3(ring(a, k)),
+                        p3(ring(a, k + 1)),
+                        p3(ring(b, k + 1)),
+                        p3(ring(b, k)),
+                    ])],
+                ));
+            }
+        }
+        if prims.len() <= 1 {
+            return Ok(None);
+        }
+        let boxr = [(-reach, reach), (-reach, reach), zr];
+        let mut args = vec![
+            Expr::list(prims),
+            rule("Axes", Expr::boolean(true)),
+            rule(
+                "PlotRange",
+                Expr::list(boxr.iter().map(|r| pt(*r)).collect()),
+            ),
+        ];
+        let mut has_ratios = false;
+        for o in &opts {
+            let name = o.args().first().and_then(|n| n.as_sym());
+            if let Some("PlotLabel" | "ViewPoint" | "BoxRatios") = name {
+                has_ratios |= name == Some("BoxRatios");
+                args.push(o.clone());
+            }
+        }
+        if !has_ratios {
+            args.push(rule("BoxRatios", true_ratios(&boxr)));
+        }
+        Ok(Some(Expr::app("Graphics3D", args)))
+    }
+
     #[allow(clippy::type_complexity)]
     fn height_field(
         &mut self,
@@ -228,7 +334,8 @@ impl Kernel {
             }
         }
         let mut zs: Vec<f64> = grid.iter().flatten().map(|p| p[2]).collect();
-        let zr = explicit_z(opts).unwrap_or_else(|| auto_range(&mut zs));
+        let auto = auto_range(&mut zs);
+        let zr = explicit_z(opts, auto).unwrap_or(auto);
         if zs.is_empty() {
             return None;
         }
@@ -328,16 +435,23 @@ impl Kernel {
     }
 }
 
-fn explicit_z(opts: &[Expr]) -> Option<(f64, f64)> {
+/// The height range asked for in `PlotRange`; a bound left as `Automatic` is taken from `auto`.
+fn explicit_z(opts: &[Expr], auto: (f64, f64)) -> Option<(f64, f64)> {
     let o = opts
         .iter()
         .find(|o| o.args().first().and_then(|n| n.as_sym()) == Some("PlotRange"))?;
     let v = o.args().get(1)?;
-    match v.args() {
-        [a, b] if a.as_f64().is_some() => pair(&Expr::list(vec![a.clone(), b.clone()])),
-        [_, _, z] => pair(z),
-        _ => None,
-    }
+    let bound = |e: &Expr, a: f64| match e.as_sym() {
+        Some("Automatic" | "All") => Some(a),
+        _ => e.as_f64().filter(|x| x.is_finite()),
+    };
+    let (lo, hi) = match v.args() {
+        [a, b] if a.as_f64().is_some() => (a, b),
+        [_, _, z] if z.args().len() == 2 => (&z.args()[0], &z.args()[1]),
+        _ => return None,
+    };
+    let (lo, hi) = (bound(lo, auto.0)?, bound(hi, auto.1)?);
+    (lo < hi).then_some((lo, hi))
 }
 
 fn extent(points: &[V3]) -> Option<[(f64, f64); 3]> {
@@ -361,10 +475,43 @@ fn extent(points: &[V3]) -> Option<[(f64, f64); 3]> {
 
 // ---- projecting it -----------------------------------------------------------------------------
 
+/// The directives in force while primitives are read.
+#[derive(Clone, Copy, Default)]
+struct Style {
+    color: Option<[f64; 3]>,
+    opacity: Option<f64>,
+}
+
+impl Style {
+    /// Take in one directive; false when `e` is not one.
+    fn apply(&mut self, e: &Expr) -> bool {
+        if let Some(k) = color_of(e) {
+            self.color = Some(k);
+            return true;
+        }
+        match e.head_name() {
+            Some("Opacity") => {
+                if let Some(a) = e.args().first().and_then(|a| a.as_f64()) {
+                    self.opacity = Some(a.clamp(0.0, 1.0));
+                }
+                true
+            }
+            Some("Directive") => {
+                for x in e.args() {
+                    self.apply(x);
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
 enum Prim {
     Face {
         pts: Vec<V3>,
         color: Option<[f64; 3]>,
+        opacity: Option<f64>,
     },
     Line {
         pts: Vec<V3>,
@@ -376,20 +523,60 @@ enum Prim {
     },
 }
 
-fn collect(e: &Expr, color: Option<[f64; 3]>, out: &mut Vec<Prim>, depth: usize) {
+/// Sides of a tube.
+const TUBE_SIDES: usize = 28;
+
+/// The faces of an open tube of radius `r` along a polyline.
+fn tube_faces(path: &[V3], r: f64, st: Style, out: &mut Vec<Prim>) {
+    for w in path.windows(2) {
+        let (p, q) = (w[0], w[1]);
+        let Some(d) = norm(sub(q, p)) else {
+            continue;
+        };
+        let helper = if d[2].abs() < 0.9 {
+            [0.0, 0.0, 1.0]
+        } else {
+            [1.0, 0.0, 0.0]
+        };
+        let Some(u) = norm(cross(d, helper)) else {
+            continue;
+        };
+        let v = cross(d, u);
+        let ring = |c: V3, k: usize| -> V3 {
+            let t = std::f64::consts::TAU * k as f64 / TUBE_SIDES as f64;
+            let (cs, sn) = (t.cos() * r, t.sin() * r);
+            [
+                c[0] + cs * u[0] + sn * v[0],
+                c[1] + cs * u[1] + sn * v[1],
+                c[2] + cs * u[2] + sn * v[2],
+            ]
+        };
+        for k in 0..TUBE_SIDES {
+            if out.len() > MAX_PRIMS {
+                return;
+            }
+            out.push(Prim::Face {
+                pts: vec![ring(p, k), ring(p, k + 1), ring(q, k + 1), ring(q, k)],
+                color: Some(st.color.unwrap_or([0.66, 0.70, 0.77])),
+                opacity: st.opacity,
+            });
+        }
+    }
+}
+
+fn collect(e: &Expr, st: Style, out: &mut Vec<Prim>, depth: usize) {
     if depth > 50 || out.len() > MAX_PRIMS {
         return;
     }
-    if color_of(e).is_some() {
+    let mut probe = st;
+    if probe.apply(e) {
         return;
     }
     match e.head_name() {
         Some("List") => {
-            let mut c = color;
+            let mut c = st;
             for x in e.args() {
-                if let Some(k) = color_of(x) {
-                    c = Some(k);
-                } else {
+                if !c.apply(x) {
                     collect(x, c, out, depth + 1);
                 }
             }
@@ -397,19 +584,40 @@ fn collect(e: &Expr, color: Option<[f64; 3]>, out: &mut Vec<Prim>, depth: usize)
         Some("Polygon") => {
             if let Some(a) = e.args().first() {
                 if let Some(pts) = points3(a) {
-                    out.push(Prim::Face { pts, color });
+                    out.push(Prim::Face {
+                        pts,
+                        color: st.color,
+                        opacity: st.opacity,
+                    });
                 } else {
                     for q in a.args() {
                         if let Some(pts) = points3(q) {
-                            out.push(Prim::Face { pts, color });
+                            out.push(Prim::Face {
+                                pts,
+                                color: st.color,
+                                opacity: st.opacity,
+                            });
                         }
                     }
                 }
             }
         }
+        Some("Tube") => {
+            let [path, rest @ ..] = e.args() else {
+                return;
+            };
+            let r = match rest.first() {
+                Some(r) if r.is_list() => r.args().first().and_then(|x| x.as_f64()),
+                Some(r) => r.as_f64(),
+                None => None,
+            };
+            if let (Some(pts), Some(r)) = (points3(path), r.filter(|r| *r > 0.0 && r.is_finite())) {
+                tube_faces(&pts, r, st, out);
+            }
+        }
         Some("Line") => {
             if let Some(a) = e.args().first() {
-                let c = color.unwrap_or(PALETTE[0]);
+                let c = st.color.unwrap_or(PALETTE[0]);
                 if let Some(pts) = points3(a) {
                     out.push(Prim::Line { pts, color: c });
                 } else {
@@ -423,7 +631,7 @@ fn collect(e: &Expr, color: Option<[f64; 3]>, out: &mut Vec<Prim>, depth: usize)
         }
         Some("Point") => {
             if let Some(a) = e.args().first() {
-                let c = color.unwrap_or(PALETTE[0]);
+                let c = st.color.unwrap_or(PALETTE[0]);
                 if let Some(p) = point3(a) {
                     out.push(Prim::Points {
                         pts: vec![p],
@@ -438,12 +646,119 @@ fn collect(e: &Expr, color: Option<[f64; 3]>, out: &mut Vec<Prim>, depth: usize)
     }
 }
 
+/// The data box of a `Graphics3D`: its `PlotRange` when it has one, else what its primitives span.
+pub(crate) fn graphics3d_box(e: &Expr) -> Option<[(f64, f64); 3]> {
+    for o in e.args().iter().skip(1) {
+        if o.is_head("Rule") && o.args().first().and_then(|n| n.as_sym()) == Some("PlotRange") {
+            if let Some(v) = o.args().get(1) {
+                if let [x, y, z] = v.args() {
+                    if let (Some(x), Some(y), Some(z)) = (pair(x), pair(y), pair(z)) {
+                        return Some([x, y, z]);
+                    }
+                }
+            }
+        }
+    }
+    let mut prims = Vec::new();
+    collect(e.args().first()?, Style::default(), &mut prims, 0);
+    let mut all = Vec::new();
+    for p in &prims {
+        match p {
+            Prim::Face { pts, .. } | Prim::Line { pts, .. } | Prim::Points { pts, .. } => {
+                all.extend_from_slice(pts);
+            }
+        }
+    }
+    extent(&all)
+}
+
+/// The proportions that keep a box true to its data: the longest side is 1.
+fn true_ratios(b: &[(f64, f64); 3]) -> Expr {
+    let spans = [b[0].1 - b[0].0, b[1].1 - b[1].0, b[2].1 - b[2].0];
+    let big = spans.iter().cloned().fold(0.0, f64::max);
+    p3([0, 1, 2].map(|k| {
+        if big > 0.0 {
+            (spans[k] / big).clamp(0.15, 1.0)
+        } else {
+            1.0
+        }
+    }))
+}
+
+/// `Show` of several `Graphics3D`: the pictures drawn together in the box that holds them all,
+/// with the options of the first and then the ones given to `Show`.
+pub(crate) fn show3d(pics: &[&Expr], opts: &[Expr]) -> Option<Expr> {
+    let mut union: Option<[(f64, f64); 3]> = None;
+    for g in pics {
+        let b = graphics3d_box(g)?;
+        union = Some(match union {
+            None => b,
+            Some(u) => [0, 1, 2].map(|k| (u[k].0.min(b[k].0), u[k].1.max(b[k].1))),
+        });
+    }
+    let union = union?;
+    let bodies: Vec<Expr> = pics
+        .iter()
+        .filter_map(|g| g.args().first().cloned())
+        .collect();
+    let mut args = vec![
+        Expr::list(bodies),
+        rule("Axes", Expr::boolean(true)),
+        rule(
+            "PlotRange",
+            Expr::list(union.iter().map(|r| pt(*r)).collect()),
+        ),
+        rule("BoxRatios", true_ratios(&union)),
+    ];
+    let set = |args: &mut Vec<Expr>, o: &Expr| {
+        let name = o.args().first().and_then(|n| n.as_sym());
+        if name.is_none() {
+            return;
+        }
+        if let Some(slot) = args
+            .iter_mut()
+            .skip(1)
+            .find(|a| a.args().first().and_then(|n| n.as_sym()) == name)
+        {
+            *slot = o.clone();
+        } else {
+            args.push(o.clone());
+        }
+    };
+    for o in pics.first()?.args().iter().skip(1) {
+        let n = o.args().first().and_then(|n| n.as_sym());
+        if o.is_head("Rule") && !matches!(n, Some("PlotRange" | "BoxRatios" | "Axes")) {
+            set(&mut args, o);
+        }
+    }
+    for o in opts {
+        if o.is_head("Rule") {
+            if o.args().first().and_then(|n| n.as_sym()) == Some("PlotRange") {
+                // Only a full box of numbers replaces the union; `Automatic` keeps it.
+                if let Some(v) = o.args().get(1) {
+                    if let [x, y, z] = v.args() {
+                        if let (Some(x), Some(y), Some(z)) = (pair(x), pair(y), pair(z)) {
+                            set(
+                                &mut args,
+                                &rule("PlotRange", Expr::list(vec![pt(x), pt(y), pt(z)])),
+                            );
+                        }
+                    }
+                }
+                continue;
+            }
+            set(&mut args, o);
+        }
+    }
+    Some(Expr::app("Graphics3D", args))
+}
+
 /// Reads a `Graphics3D` expression into drawable shapes.
 pub(crate) fn graphics3d_data(e: &Expr) -> Option<GraphicsData> {
     let args = e.args();
     let body = args.first()?;
     let mut prims = Vec::new();
-    collect(body, None, &mut prims, 0);
+    collect(body, Style::default(), &mut prims, 0);
 
     let mut title = String::new();
     let mut range: Option<[(f64, f64); 3]> = None;
@@ -608,10 +923,16 @@ pub(crate) fn graphics3d_data(e: &Expr) -> Option<GraphicsData> {
         z: f64,
         shape: Vec<(f64, f64)>,
         color: [f64; 3],
+        opacity: Option<f64>,
     }
     let mut faces: Vec<Face> = Vec::new();
     for p in &prims {
-        if let Prim::Face { pts, color } = p {
+        if let Prim::Face {
+            pts,
+            color,
+            opacity,
+        } = p
+        {
             if pts.len() < 3 {
                 continue;
             }
@@ -632,6 +953,7 @@ pub(crate) fn graphics3d_data(e: &Expr) -> Option<GraphicsData> {
                 z: depth(centre),
                 shape: q.iter().map(|p| screen(*p)).collect(),
                 color: [base[0] * shade, base[1] * shade, base[2] * shade],
+                opacity: *opacity,
             });
         }
     }
@@ -642,7 +964,7 @@ pub(crate) fn graphics3d_data(e: &Expr) -> Option<GraphicsData> {
             color: f.color,
             thickness: 0.001,
             dash: false,
-            opacity: None,
+            opacity: f.opacity,
             point: None,
         });
     }

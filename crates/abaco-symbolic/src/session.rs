@@ -25,6 +25,82 @@ pub struct Output {
     /// The controls, when the value is a `Manipulate`: `text` and `graphics` are what the body
     /// gave at their starting positions, and `source` is the `Manipulate` itself.
     pub manip: Option<ManipView>,
+    /// The pages, when the value is a `TabView`: a label and what that page shows.
+    pub tabs: Vec<Tab>,
+    /// Set when the pages are the frames of a `ListAnimate`.
+    pub animation: Option<Animation>,
+}
+
+/// How a `ListAnimate` plays its frames.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Animation {
+    /// Frames per second.
+    pub rate: f64,
+    /// It starts playing (`AnimationRunning -> True`, the default).
+    pub running: bool,
+}
+
+/// One page of a `TabView`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Tab {
+    pub label: String,
+    pub text: String,
+    pub graphics: Option<GraphicsData>,
+}
+
+/// The playback settings of `ListAnimate[frames, rate, AnimationRunning -> ...]`.
+pub fn animation_of(value: &Expr) -> Option<Animation> {
+    if !value.is_head("ListAnimate") {
+        return None;
+    }
+    let rate = value
+        .args()
+        .get(1)
+        .and_then(Expr::as_f64)
+        .filter(|r| *r > 0.0 && r.is_finite())
+        .unwrap_or(10.0)
+        .min(60.0);
+    let running = !value.args().iter().any(|o| {
+        o.is_head_n("Rule", 2)
+            && o.args()[0].as_sym() == Some("AnimationRunning")
+            && o.args()[1].is_false()
+    });
+    Some(Animation { rate, running })
+}
+
+/// The pages of `TabView[{label -> content, ...}]`, or the frames of a `ListAnimate` (or of a plain
+/// list, labelled 1, 2, ...); empty for any other value.
+pub fn tabs_of(value: &Expr) -> Vec<Tab> {
+    /// More pages than any notebook has a use for.
+    const MAX_TABS: usize = 64;
+    if !value.is_head("TabView") && !value.is_head("ListAnimate") {
+        return Vec::new();
+    }
+    let Some(list) = value.args().first().filter(|l| l.is_list()) else {
+        return Vec::new();
+    };
+    list.args()
+        .iter()
+        .take(MAX_TABS)
+        .enumerate()
+        .map(|(i, item)| {
+            let (label, content) = if item.is_head_n("Rule", 2) {
+                let a = item.args();
+                let label = match &a[0] {
+                    Expr::Str(s) => s.clone(),
+                    other => other.display(),
+                };
+                (label, a[1].clone())
+            } else {
+                ((i + 1).to_string(), item.clone())
+            };
+            Tab {
+                label,
+                text: content.display(),
+                graphics: graphics_data(&content),
+            }
+        })
+        .collect()
 }
 
 /// A `Manipulate` result: what the window needs to draw its controls and ask for new frames.
@@ -51,6 +127,8 @@ pub fn evaluate_cell(kernel: &mut Kernel, src: &str) -> Result<Option<Output>, S
             source: String::new(),
             graphics: None,
             manip: None,
+            tabs: Vec::new(),
+            animation: None,
         })),
     }
 }
@@ -68,6 +146,8 @@ fn output_of(kernel: &mut Kernel, value: &Expr, printed: String) -> Output {
             source: value.input_form(),
             graphics: graphics_data(&first),
             manip: Some(ManipView { controls }),
+            tabs: Vec::new(),
+            animation: None,
         };
     }
     Output {
@@ -76,6 +156,8 @@ fn output_of(kernel: &mut Kernel, value: &Expr, printed: String) -> Output {
         source: value.input_form(),
         graphics: graphics_data(value),
         manip: None,
+        tabs: tabs_of(value),
+        animation: animation_of(value),
     }
 }
 
@@ -101,6 +183,8 @@ pub fn manipulate_frame(
         source: m.input_form(),
         graphics: graphics_data(&value),
         manip: None,
+        tabs: Vec::new(),
+        animation: None,
     })
 }
 

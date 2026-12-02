@@ -279,3 +279,27 @@ fn a_manipulate_cell_re_evaluates_when_its_control_moves() {
     rig.settle();
     assert_eq!(rig.text_of(id), "64", "the stale frame is asked for again");
 }
+
+#[test]
+fn a_cdf_opens_as_a_notebook_and_its_tab_view_keeps_its_pages() {
+    let mut rig = Rig::new();
+    let id = rig.add_input("TabView[{\"Uno\" -> Plot[x, {x, 0, 1}], \"Dos\" -> 2}]");
+    let job = rig.session.run_all();
+    rig.send(job);
+    rig.settle();
+    match &rig.session.cell(id).unwrap().result {
+        CellResult::Value(o) => {
+            assert_eq!(o.tabs.len(), 2);
+            assert_eq!(o.tabs[0].label, "Uno");
+            assert!(o.tabs[0].graphics.is_some());
+        }
+        other => panic!("{other:?}"),
+    }
+    // A `.cdf` is read and written like a `.nb`: cells, not one block of text.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("lesson.cdf");
+    let text = session::file_text(&path, &rig.session.to_notebook()).unwrap();
+    session::write_file(&path, &text).unwrap();
+    let nb = session::read_file(&path).unwrap();
+    assert!(nb.cells.iter().any(|c| c.text.contains("TabView")));
+}

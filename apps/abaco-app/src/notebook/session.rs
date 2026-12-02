@@ -487,6 +487,8 @@ impl Session {
                                 source: String::new(),
                                 graphics: None,
                                 manip: None,
+                                tabs: Vec::new(),
+                                animation: None,
                             }));
                         } else if let Ok(e) = abaco_symbolic::parse::parse(&c.text) {
                             let printed = match &last.result {
@@ -499,6 +501,8 @@ impl Session {
                                 source: c.text.clone(),
                                 graphics: abaco_symbolic::graphics::graphics_data(&e),
                                 manip: None,
+                                tabs: abaco_symbolic::session::tabs_of(&e),
+                                animation: abaco_symbolic::session::animation_of(&e),
                             }));
                         }
                     }
@@ -576,8 +580,9 @@ pub fn read_file(path: &Path) -> Result<Notebook, String> {
 }
 
 fn is_notebook(path: &Path) -> bool {
+    // A `.cdf` is a notebook in the same language, made to be read.
     path.extension()
-        .is_none_or(|e| e.eq_ignore_ascii_case(EXTENSION))
+        .is_none_or(|e| e.eq_ignore_ascii_case(EXTENSION) || e.eq_ignore_ascii_case("cdf"))
 }
 
 /// The text a file stores: a notebook for `.nb`, a package of the input cells for anything

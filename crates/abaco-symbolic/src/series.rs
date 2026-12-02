@@ -461,10 +461,41 @@ impl Kernel {
         Ok(None)
     }
 
+    /// `Series[f, spec1, spec2, ...]`: expanded in each variable in turn, and a list of
+    /// functions expanded one by one.
     pub(crate) fn series_fn(&mut self, a: &[Expr]) -> Res<Option<Expr>> {
-        let [f, spec] = a else {
+        let [f, specs @ ..] = a else {
             return Ok(None);
         };
+        if specs.is_empty() || specs.len() > 4 {
+            return Ok(None);
+        }
+        if f.is_list() {
+            let mut out = Vec::new();
+            for c in f.args() {
+                let mut call = vec![c.clone()];
+                call.extend(specs.iter().cloned());
+                out.push(self.eval(&Expr::app("Series", call))?);
+            }
+            return Ok(Some(Expr::list(out)));
+        }
+        if let Some((last, first)) = specs.split_last() {
+            if !first.is_empty() {
+                let mut cur = f.clone();
+                for spec in first {
+                    let s = self.eval(&Expr::app("Series", vec![cur.clone(), spec.clone()]))?;
+                    if s.is_head("Series") {
+                        return Ok(None);
+                    }
+                    cur = self.eval(&Expr::app("Normal", vec![s]))?;
+                }
+                return self.series_one(&cur, last);
+            }
+        }
+        self.series_one(f, &specs[0])
+    }
+
+    fn series_one(&mut self, f: &Expr, spec: &Expr) -> Res<Option<Expr>> {
         let Some((x, x0, n)) = series_spec(spec) else {
             return Ok(None);
         };

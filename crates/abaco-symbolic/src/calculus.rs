@@ -18,7 +18,7 @@ impl Kernel {
             }
             ("Integrate", n) if n >= 2 => self.integrate_fn(a),
             ("Limit", 2 | 3) => self.limit_fn(a),
-            ("Series", 2) => self.series_fn(a),
+            ("Series", n) if n >= 2 => self.series_fn(a),
             ("SeriesCoefficient", 2) => self.series_coefficient_fn(a),
             ("Sum", n) if n >= 2 => self.sum_fn(a, false),
             ("Product", n) if n >= 2 => self.sum_fn(a, true),
@@ -27,6 +27,7 @@ impl Kernel {
             ("NIntegrate", n) if n >= 2 => self.nintegrate_fn(a),
             ("FindRoot", n) if n >= 2 => self.findroot_fn(a),
             ("DSolve", 3) => self.dsolve_fn(a),
+            ("DSolveValue", 3) => self.dsolve_value(a),
             _ => self.calculus_more(name, a),
         }
     }
