@@ -48,6 +48,7 @@ dependencies = [
  "abaco-expr",
  "abaco-formats",
  "abaco-script",
+ "abaco-symbolic",
  "nodalia-units",
  "serde_json",
 ]

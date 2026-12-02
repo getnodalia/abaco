@@ -39,6 +39,7 @@ pub mod print;
 mod ratfun;
 pub mod rational;
 mod series;
+pub mod session;
 mod solve;
 pub mod stack;
 mod stubs;

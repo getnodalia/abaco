@@ -13,6 +13,7 @@
 //! ```text
 //! abaco eval '<expression>' [--json] [--digits N]
 //! abaco run <file.abaco> [--json] [--digits N]
+//! abaco wl <file.nb|.wl|.m | -> | --code '<source>' [--out result.nb] [--svg picture.svg]
 //! abaco units list [--json]
 //! abaco units convert '<quantity>' '<unit>' [--json] [--digits N]
 //! ```

@@ -393,7 +393,8 @@ pub fn write_notebook(nb: &Notebook) -> String {
 fn cell_source(c: &NbCell) -> String {
     let style = quote(&c.style);
     match c.kind() {
-        CellKind::Output => {
+        // A message is prose (an error's text), not an expression.
+        CellKind::Output if c.style != "Message" => {
             let boxes = parse::parse(&c.text).ok().map(|e| to_boxes(&e));
             match boxes {
                 Some(b) => format!("Cell[BoxData[{}], {style}]", box_text(&b)),
@@ -666,8 +667,10 @@ pub fn write_package(name: &str, statements: &[&str]) -> Res<String> {
     for st in statements {
         let parsed = parse::parse_program(st)?;
         for e in &parsed {
-            out.push_str(&e.input_form());
-            out.push_str(";\n");
+            let text = e.input_form();
+            out.push_str(&text);
+            // A statement already written with its `;` (a definition) keeps a single one.
+            out.push_str(if text.ends_with(';') { "\n" } else { ";\n" });
         }
     }
     out.push_str("\nEndPackage[];\n");
@@ -768,5 +771,25 @@ Cell[BoxData["ArcTan[x]"], "Output"]
         assert_eq!(out.last().map(|e| e.input_form()).as_deref(), Some("7"));
         assert!(write_package("bad name", &[]).is_err());
         assert!(write_package("Demo", &["f[x_] :="]).is_err());
+    }
+
+    #[test]
+    fn a_message_cell_is_written_as_prose_and_read_back() {
+        let nb = Notebook {
+            cells: vec![
+                NbCell::new("Input", "1 +* 2"),
+                NbCell::new("Message", "line 1, column 4: unexpected '*'"),
+            ],
+        };
+        let back = read_notebook(&write_notebook(&nb)).expect("reads");
+        assert_eq!(back, nb);
+    }
+
+    #[test]
+    fn a_package_statement_gets_one_semicolon() {
+        let text = write_package("P", &["f[x_] := x^2;", "f[3]"]).expect("writes");
+        assert!(text.contains("f[x_] := x^2;\n"), "{text}");
+        assert!(!text.contains(";;"), "{text}");
+        assert!(text.contains("f[3];\n"), "{text}");
     }
 }

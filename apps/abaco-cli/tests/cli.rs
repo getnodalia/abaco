@@ -557,3 +557,84 @@ fn sim_names_the_block_when_the_model_is_wrong() {
     assert_eq!(code(&abaco(&["sim", bad.to_str().unwrap()])), 2);
     assert_eq!(code(&abaco(&["sim", "does-not-exist.json"])), 2);
 }
+
+#[test]
+fn wl_evaluates_wolfram_statements_exactly() {
+    let o = abaco(&[
+        "wl",
+        "--code",
+        "Integrate[1/(x^2+1), x]; D[x^3, x]\nSolve[x^2 - 3 x + 2 == 0, x]\nSum[1/k^2, {k, 1, Infinity}]",
+    ]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert_eq!(
+        stdout(&o),
+        "Out[1]= 3 x^2\nOut[2]= {{x -> 1}, {x -> 2}}\nOut[3]= Pi^2/6\n"
+    );
+}
+
+#[test]
+fn wl_reports_a_bad_statement_and_stops() {
+    let o = abaco(&["wl", "--code", "1 + 1\n2 +* 3\n4"]);
+    assert_eq!(code(&o), 1);
+    assert_eq!(stdout(&o), "");
+    assert!(stderr(&o).contains("unexpected"), "{}", stderr(&o));
+    assert_eq!(code(&abaco(&["wl", "does-not-exist.wl"])), 2);
+}
+
+#[test]
+fn wl_runs_a_notebook_and_writes_it_back_with_results() {
+    let nb = temp_file(
+        "lesson.nb",
+        r#"Notebook[{
+Cell["Lesson", "Title"],
+Cell["Limit[Sin[x]/x, x -> 0]", "Input"],
+Cell["stale", "Output"],
+Cell["1 +* 2", "Input"],
+Cell["Plot[Sin[x], {x, 0, 6}]", "Input"]
+}]"#,
+    );
+    let out = nb.with_file_name("lesson-done.nb");
+    let svg = nb.with_file_name("lesson.svg");
+    let o = abaco(&[
+        "wl",
+        nb.to_str().unwrap(),
+        "--out",
+        out.to_str().unwrap(),
+        "--svg",
+        svg.to_str().unwrap(),
+    ]);
+    assert_eq!(code(&o), 1, "a cell failed");
+    assert!(stdout(&o).contains("Out[1]= 1"), "{}", stdout(&o));
+    assert!(stderr(&o).contains("1 of 3 cells had an error"));
+    let written = std::fs::read_to_string(&out).unwrap();
+    assert!(
+        written.contains("Cell[BoxData[\"1\"], \"Output\"]"),
+        "{written}"
+    );
+    assert!(!written.contains("stale"), "{written}");
+    assert!(std::fs::read_to_string(svg).unwrap().starts_with("<svg"));
+    // The result is a notebook again, which runs the same way.
+    let again = abaco(&["wl", out.to_str().unwrap()]);
+    assert!(stdout(&again).contains("Out[1]= 1"), "{}", stdout(&again));
+}
+
+#[test]
+fn convert_moves_between_notebooks_and_packages() {
+    let pkg = temp_file("Calc.wl", "f[x_] := x^2;\nf[3]\n");
+    let nb = pkg.with_file_name("Calc.nb");
+    let o = abaco(&["convert", pkg.to_str().unwrap(), nb.to_str().unwrap()]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let back = pkg.with_file_name("Calc2.wl");
+    let o = abaco(&["convert", nb.to_str().unwrap(), back.to_str().unwrap()]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let text = std::fs::read_to_string(&back).unwrap();
+    assert!(text.contains("BeginPackage[\"Calc2`\"]"), "{text}");
+    assert!(!text.contains(";;"), "{text}");
+    // The package's statements end in `;`, so running it shows nothing and fails on nothing.
+    let o = abaco(&["wl", back.to_str().unwrap()]);
+    assert_eq!((code(&o), stdout(&o)), (0, String::new()), "{}", stderr(&o));
+    // The notebook made from it runs its two cells in one session: the second uses the first.
+    let o = abaco(&["wl", nb.to_str().unwrap()]);
+    assert!(stdout(&o).contains("Out[2]= 9"), "{}", stdout(&o));
+    assert_eq!(code(&abaco(&["wl", "--code", "1", "--out", "x.nb"])), 2);
+}
