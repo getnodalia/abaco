@@ -399,6 +399,13 @@ impl P {
             format!("{}/({})", top, join(&den, self))
         };
         if neg {
+            // -(a*b), -(x/y): a sign in front of a compound product keeps its parentheses.
+            let parts = num
+                .iter()
+                .chain(den.iter())
+                .filter(|f| !f.is_number() && **f != Expr::sym("I"))
+                .count();
+            let body = if parts > 1 { format!("({body})") } else { body };
             self.paren(P_PLUS, ctx, format!("-{body}"))
         } else {
             self.paren(P_TIMES, ctx, body)

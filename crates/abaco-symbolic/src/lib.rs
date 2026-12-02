@@ -11,19 +11,24 @@
 //! Ábaco's computer algebra engine: exact integers and rationals, Wolfram-style symbolic
 //! expressions, and the Wolfram Language reader and printer.
 
+pub mod algebra;
 pub mod arith;
 pub mod bigint;
 pub mod builtins;
 pub mod error;
 pub mod expr;
+mod factor;
 pub mod funcs;
 pub mod kernel;
 pub mod lists;
 pub mod math;
 pub mod numtheory;
 pub mod parse;
+mod poly;
 pub mod print;
+mod ratfun;
 pub mod rational;
 pub mod stack;
 mod stubs;
 pub mod textual;
+mod trig;

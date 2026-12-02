@@ -314,6 +314,41 @@ pub fn canonical_cmp(a: &Expr, b: &Expr) -> Ordering {
         return canonical_cmp(&ea, &eb);
     }
     let (ra, rb) = (rank(a), rank(b));
+    if ra >= 2 && rb >= 2 && (is_seq(a) || is_seq(b)) {
+        // Sums and products compare as the sequence of their factors read from the last one,
+        // so that `(a + b) x` precedes `x (y + z)`, as in the Wolfram Language.
+        let (sa, sb) = (rev_seq(a), rev_seq(b));
+        for (p, q) in sa.iter().zip(sb.iter()) {
+            let c = canonical_cmp(p, q);
+            if c != Ordering::Equal {
+                return c;
+            }
+        }
+        let c = sa.len().cmp(&sb.len());
+        if c != Ordering::Equal {
+            return c;
+        }
+        if a.is_head("Times") && b.is_head("Times") {
+            // Same factors, different numeric coefficient: smaller coefficient first.
+            let coef = |e: &Expr| {
+                e.args()
+                    .first()
+                    .filter(|x| x.is_number())
+                    .cloned()
+                    .unwrap_or_else(|| Expr::int(1))
+            };
+            let c = cmp_numbers(&coef(a), &coef(b));
+            if c != Ordering::Equal {
+                return c;
+            }
+        }
+        return match (a, b) {
+            (Expr::App(ha, _), Expr::App(hb, _)) => canonical_cmp(ha, hb),
+            (Expr::App(..), _) => Ordering::Greater,
+            (_, Expr::App(..)) => Ordering::Less,
+            _ => Ordering::Equal,
+        };
+    }
     if ra != rb {
         return ra.cmp(&rb);
     }
@@ -322,6 +357,19 @@ pub fn canonical_cmp(a: &Expr, b: &Expr) -> Ordering {
         (Expr::Str(x), Expr::Str(y)) => x.cmp(y),
         (Expr::Sym(x), Expr::Sym(y)) => cmp_names(x, y),
         _ => cmp_apps(a, b),
+    }
+}
+
+fn is_seq(e: &Expr) -> bool {
+    e.is_head("Plus") || e.is_head("Times")
+}
+
+/// The factors of a sum or product (a lone leading number dropped), last first.
+fn rev_seq(e: &Expr) -> Vec<&Expr> {
+    if is_seq(e) {
+        strip_number(e.args()).iter().rev().collect()
+    } else {
+        vec![e]
     }
 }
 
