@@ -24,6 +24,9 @@ impl Kernel {
         if let Some(r) = self.calculus_fn(name, args)? {
             return Ok(Some(r));
         }
+        if let Some(r) = self.graphics_fn(name, args)? {
+            return Ok(Some(r));
+        }
         self.solve_fn(name, args)
     }
 }

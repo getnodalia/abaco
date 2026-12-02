@@ -1,0 +1,1021 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Two-dimensional graphics: `Plot`, `ListPlot`, `ListLinePlot` and `ParametricPlot` build a
+//! `Graphics[primitives, options]` expression; [`graphics_data`] reads such an expression (typed
+//! by hand or built by a plot) into drawable shapes, and [`to_svg`] draws them as SVG text.
+//!
+//! The sampling and the automatic plot range are this crate's own: curves are sampled on a grid
+//! and refined where they bend; points far outside the bulk of the curve are left out of the
+//! automatic range, so a pole does not squash the rest of the plot.
+
+use crate::error::Res;
+use crate::expr::Expr;
+use crate::kernel::Kernel;
+
+/// Samples on the first pass of a curve.
+const INITIAL_SAMPLES: usize = 121;
+/// Most points one curve may have after refinement.
+const MAX_POINTS: usize = 4_000;
+/// Deepest bisection of one interval.
+const MAX_REFINE: u32 = 7;
+/// Most curves one plot draws.
+const MAX_CURVES: usize = 64;
+/// Most points one data series may have.
+const MAX_SERIES_POINTS: usize = 200_000;
+
+/// Distinguishable curve colours (the Okabe-Ito palette, which is public and colour-blind safe).
+pub const PALETTE: [[f64; 3]; 7] = [
+    [0.0, 0.447, 0.698],
+    [0.902, 0.624, 0.0],
+    [0.0, 0.620, 0.451],
+    [0.835, 0.369, 0.0],
+    [0.800, 0.475, 0.655],
+    [0.337, 0.706, 0.914],
+    [0.941, 0.894, 0.259],
+];
+
+// ---- drawable form --------------------------------------------------------------------------
+
+/// One thing to draw.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Shape {
+    Line(Vec<(f64, f64)>),
+    Points(Vec<(f64, f64)>),
+    Polygon(Vec<(f64, f64)>),
+    Circle { c: (f64, f64), r: f64, filled: bool },
+    Rect { a: (f64, f64), b: (f64, f64) },
+    Text { s: String, at: (f64, f64) },
+}
+
+/// A shape with the colour and weight in force where it was written.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Item {
+    pub shape: Shape,
+    /// Red, green, blue in `0..=1`.
+    pub color: [f64; 3],
+    /// Line weight as a fraction of the plot's width.
+    pub thickness: f64,
+}
+
+/// A picture, ready to draw.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GraphicsData {
+    pub items: Vec<Item>,
+    pub x_range: (f64, f64),
+    pub y_range: (f64, f64),
+    pub axes: bool,
+    pub title: String,
+    pub x_label: String,
+    pub y_label: String,
+    /// Height over width, when the picture asks for one.
+    pub aspect: Option<f64>,
+}
+
+/// A closed interval of the plane's axis.
+type Range = (f64, f64);
+
+fn color_of(e: &Expr) -> Option<[f64; 3]> {
+    match e.head_name() {
+        Some("RGBColor") => {
+            let a = e.args();
+            let c = |i: usize| a.get(i).and_then(|x| x.as_f64());
+            Some([c(0)?, c(1)?, c(2)?])
+        }
+        Some("GrayLevel") => {
+            let g = e.args().first()?.as_f64()?;
+            Some([g, g, g])
+        }
+        Some("Hue") => {
+            let h = e.args().first()?.as_f64()?;
+            Some(hsv(h, 1.0, 1.0))
+        }
+        _ => match e.as_sym()? {
+            "Black" => Some([0.0, 0.0, 0.0]),
+            "White" => Some([1.0, 1.0, 1.0]),
+            "Gray" => Some([0.5, 0.5, 0.5]),
+            "Red" => Some([1.0, 0.0, 0.0]),
+            "Green" => Some([0.0, 1.0, 0.0]),
+            "Blue" => Some([0.0, 0.0, 1.0]),
+            "Cyan" => Some([0.0, 1.0, 1.0]),
+            "Magenta" => Some([1.0, 0.0, 1.0]),
+            "Yellow" => Some([1.0, 1.0, 0.0]),
+            "Orange" => Some([1.0, 0.5, 0.0]),
+            "Purple" => Some([0.5, 0.0, 0.5]),
+            "Brown" => Some([0.6, 0.4, 0.2]),
+            "Pink" => Some([1.0, 0.5, 0.5]),
+            _ => None,
+        },
+    }
+}
+
+fn hsv(h: f64, s: f64, v: f64) -> [f64; 3] {
+    let h = (h.rem_euclid(1.0)) * 6.0;
+    let i = h.floor();
+    let f = h - i;
+    let (p, q, t) = (v * (1.0 - s), v * (1.0 - s * f), v * (1.0 - s * (1.0 - f)));
+    match i as i64 {
+        0 => [v, t, p],
+        1 => [q, v, p],
+        2 => [p, v, t],
+        3 => [p, q, v],
+        4 => [t, p, v],
+        _ => [v, p, q],
+    }
+}
+
+fn point_of(e: &Expr) -> Option<(f64, f64)> {
+    match e.args() {
+        [x, y] if e.is_list() => {
+            let (x, y) = (x.as_f64()?, y.as_f64()?);
+            (x.is_finite() && y.is_finite()).then_some((x, y))
+        }
+        _ => None,
+    }
+}
+
+fn points_of(e: &Expr) -> Option<Vec<(f64, f64)>> {
+    if !e.is_list() || e.args().len() > MAX_SERIES_POINTS {
+        return None;
+    }
+    e.args().iter().map(point_of).collect()
+}
+
+/// Read the primitives of a `Graphics[...]` expression. `None` for anything else.
+pub fn graphics_data(e: &Expr) -> Option<GraphicsData> {
+    if !e.is_head("Graphics") {
+        return None;
+    }
+    let args = e.args();
+    let body = args.first()?;
+    let mut items = Vec::new();
+    let mut state = State {
+        color: [0.0, 0.0, 0.0],
+        thickness: 0.004,
+    };
+    walk(body, &mut state, &mut items, 0);
+    let mut data = GraphicsData {
+        items,
+        x_range: (0.0, 1.0),
+        y_range: (0.0, 1.0),
+        axes: false,
+        title: String::new(),
+        x_label: String::new(),
+        y_label: String::new(),
+        aspect: None,
+    };
+    let mut explicit: (Option<Range>, Option<Range>) = (None, None);
+    for o in &args[1..] {
+        if !o.is_head("Rule") || o.args().len() != 2 {
+            continue;
+        }
+        let (Some(name), v) = (o.args()[0].as_sym(), &o.args()[1]) else {
+            continue;
+        };
+        match name {
+            "Axes" => data.axes = v.is_true() || matches!(v.head_name(), Some("List")),
+            "PlotLabel" => data.title = text_of(v),
+            "AxesLabel" => {
+                if let [a, b] = v.args() {
+                    data.x_label = text_of(a);
+                    data.y_label = text_of(b);
+                }
+            }
+            "AspectRatio" => data.aspect = v.as_f64().filter(|r| *r > 0.0 && r.is_finite()),
+            "PlotRange" => match v.args() {
+                [x, y] if x.is_list() && y.is_list() => {
+                    explicit = (pair(x), pair(y));
+                }
+                [a, b] if a.as_f64().is_some() && b.as_f64().is_some() => {
+                    explicit.1 = pair(v);
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+    let fit = bounds(&data.items);
+    data.x_range = explicit.0.unwrap_or(fit.0);
+    data.y_range = explicit.1.unwrap_or(fit.1);
+    Some(data)
+}
+
+fn pair(e: &Expr) -> Option<(f64, f64)> {
+    match e.args() {
+        [a, b] => {
+            let (a, b) = (a.as_f64()?, b.as_f64()?);
+            (a.is_finite() && b.is_finite() && a < b).then_some((a, b))
+        }
+        _ => None,
+    }
+}
+
+fn text_of(e: &Expr) -> String {
+    match e {
+        Expr::Str(s) => s.clone(),
+        other => other.input_form(),
+    }
+}
+
+struct State {
+    color: [f64; 3],
+    thickness: f64,
+}
+
+fn walk(e: &Expr, st: &mut State, out: &mut Vec<Item>, depth: usize) {
+    if depth > 50 || out.len() > MAX_SERIES_POINTS {
+        return;
+    }
+    if let Some(c) = color_of(e) {
+        st.color = c;
+        return;
+    }
+    let push = |shape: Shape, st: &State, out: &mut Vec<Item>| {
+        out.push(Item {
+            shape,
+            color: st.color,
+            thickness: st.thickness,
+        });
+    };
+    match e.head_name() {
+        Some("List") => {
+            // Directives inside a list apply to the rest of that list only.
+            let mut inner = State {
+                color: st.color,
+                thickness: st.thickness,
+            };
+            for x in e.args() {
+                walk(x, &mut inner, out, depth + 1);
+            }
+        }
+        Some("Directive") => {
+            for x in e.args() {
+                walk(x, st, out, depth + 1);
+            }
+        }
+        Some("Thickness") => {
+            if let Some(t) = e.args().first().and_then(|t| t.as_f64()) {
+                st.thickness = t.clamp(0.0005, 0.05);
+            }
+        }
+        Some("Thick") => st.thickness = 0.008,
+        Some("Thin") => st.thickness = 0.002,
+        Some("Line") => {
+            if let Some(a) = e.args().first() {
+                match points_of(a) {
+                    Some(p) => push(Shape::Line(p), st, out),
+                    None => {
+                        // A list of lines.
+                        for l in a.args() {
+                            if let Some(p) = points_of(l) {
+                                push(Shape::Line(p), st, out);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Some("Point") => {
+            if let Some(a) = e.args().first() {
+                if let Some(p) = point_of(a) {
+                    push(Shape::Points(vec![p]), st, out);
+                } else if let Some(p) = points_of(a) {
+                    push(Shape::Points(p), st, out);
+                }
+            }
+        }
+        Some("Polygon") => {
+            if let Some(p) = e.args().first().and_then(points_of) {
+                push(Shape::Polygon(p), st, out);
+            }
+        }
+        Some(name @ ("Circle" | "Disk")) => {
+            if let Some(c) = e.args().first().and_then(point_of) {
+                let r = e.args().get(1).and_then(|r| r.as_f64()).unwrap_or(1.0);
+                if r.is_finite() && r > 0.0 {
+                    push(
+                        Shape::Circle {
+                            c,
+                            r,
+                            filled: name == "Disk",
+                        },
+                        st,
+                        out,
+                    );
+                }
+            }
+        }
+        Some("Rectangle") => {
+            let a = e.args().first().and_then(point_of);
+            let b = e
+                .args()
+                .get(1)
+                .and_then(point_of)
+                .or(a.map(|a| (a.0 + 1.0, a.1 + 1.0)));
+            if let (Some(a), Some(b)) = (a, b) {
+                push(Shape::Rect { a, b }, st, out);
+            }
+        }
+        Some("Text") => {
+            if let (Some(s), Some(at)) = (e.args().first(), e.args().get(1).and_then(point_of)) {
+                push(Shape::Text { s: text_of(s), at }, st, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn bounds(items: &[Item]) -> ((f64, f64), (f64, f64)) {
+    let (mut x0, mut x1, mut y0, mut y1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
+    let mut see = |p: (f64, f64)| {
+        x0 = x0.min(p.0);
+        x1 = x1.max(p.0);
+        y0 = y0.min(p.1);
+        y1 = y1.max(p.1);
+    };
+    for it in items {
+        match &it.shape {
+            Shape::Line(p) | Shape::Points(p) | Shape::Polygon(p) => p.iter().for_each(|q| see(*q)),
+            Shape::Circle { c, r, .. } => {
+                see((c.0 - r, c.1 - r));
+                see((c.0 + r, c.1 + r));
+            }
+            Shape::Rect { a, b } => {
+                see(*a);
+                see(*b);
+            }
+            Shape::Text { at, .. } => see(*at),
+        }
+    }
+    if x0 > x1 {
+        return ((0.0, 1.0), (0.0, 1.0));
+    }
+    (widen(x0, x1), widen(y0, y1))
+}
+
+fn widen(a: f64, b: f64) -> (f64, f64) {
+    if b - a < 1e-12 {
+        (a - 1.0, b + 1.0)
+    } else {
+        (a, b)
+    }
+}
+
+// ---- SVG ------------------------------------------------------------------------------------
+
+fn svg_color(c: [f64; 3]) -> String {
+    let b = |v: f64| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    format!("#{:02x}{:02x}{:02x}", b(c[0]), b(c[1]), b(c[2]))
+}
+
+fn escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+/// "Nice" tick values covering `[lo, hi]`.
+pub fn ticks(lo: f64, hi: f64, want: usize) -> Vec<f64> {
+    let span = hi - lo;
+    if !(span.is_finite() && span > 0.0) {
+        return Vec::new();
+    }
+    let raw = span / want.max(1) as f64;
+    let mag = 10f64.powf(raw.log10().floor());
+    let step = [1.0, 2.0, 5.0, 10.0]
+        .iter()
+        .map(|m| m * mag)
+        .find(|s| *s >= raw)
+        .unwrap_or(10.0 * mag);
+    let mut out = Vec::new();
+    let mut v = (lo / step).ceil() * step;
+    while v <= hi + step * 1e-9 && out.len() < 100 {
+        out.push(if v.abs() < step * 1e-9 { 0.0 } else { v });
+        v += step;
+    }
+    out
+}
+
+fn tick_text(v: f64) -> String {
+    let s = format!("{v:.6}");
+    let s = s.trim_end_matches('0').trim_end_matches('.');
+    if s.is_empty() || s == "-0" {
+        "0".into()
+    } else {
+        s.to_string()
+    }
+}
+
+/// Draw a picture as SVG text of the given width in pixels.
+pub fn to_svg(g: &GraphicsData, width: f64) -> String {
+    let width = width.clamp(100.0, 4000.0);
+    let aspect = g.aspect.unwrap_or(1.0 / 1.618_034).clamp(0.1, 10.0);
+    let height = width * aspect;
+    let (ml, mr, mt, mb) = (
+        46.0,
+        14.0,
+        if g.title.is_empty() { 12.0 } else { 28.0 },
+        34.0,
+    );
+    let (pw, ph) = (width - ml - mr, height - mt - mb);
+    let (x0, x1) = g.x_range;
+    let (y0, y1) = g.y_range;
+    let sx = |x: f64| ml + (x - x0) / (x1 - x0) * pw;
+    let sy = |y: f64| mt + ph - (y - y0) / (y1 - y0) * ph;
+    let mut s = String::new();
+    s.push_str(&format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width:.0}\" height=\"{height:.0}\" viewBox=\"0 0 {width:.0} {height:.0}\" font-family=\"sans-serif\" font-size=\"11\">\n"
+    ));
+    s.push_str(&format!(
+        "<rect width=\"{width:.0}\" height=\"{height:.0}\" fill=\"#ffffff\"/>\n<clipPath id=\"plot\"><rect x=\"{ml}\" y=\"{mt}\" width=\"{pw}\" height=\"{ph}\"/></clipPath>\n"
+    ));
+    if g.axes {
+        for t in ticks(x0, x1, 6) {
+            let x = sx(t);
+            s.push_str(&format!(
+                "<line x1=\"{x:.2}\" y1=\"{:.2}\" x2=\"{x:.2}\" y2=\"{:.2}\" stroke=\"#dddddd\"/><text x=\"{x:.2}\" y=\"{:.2}\" text-anchor=\"middle\" fill=\"#444444\">{}</text>\n",
+                mt, mt + ph, mt + ph + 14.0, escape(&tick_text(t))
+            ));
+        }
+        for t in ticks(y0, y1, 5) {
+            let y = sy(t);
+            s.push_str(&format!(
+                "<line x1=\"{ml}\" y1=\"{y:.2}\" x2=\"{:.2}\" y2=\"{y:.2}\" stroke=\"#dddddd\"/><text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"end\" fill=\"#444444\">{}</text>\n",
+                ml + pw, ml - 5.0, y + 4.0, escape(&tick_text(t))
+            ));
+        }
+        s.push_str(&format!(
+            "<rect x=\"{ml}\" y=\"{mt}\" width=\"{pw}\" height=\"{ph}\" fill=\"none\" stroke=\"#888888\"/>\n"
+        ));
+        if x0 < 0.0 && x1 > 0.0 {
+            s.push_str(&format!("<line x1=\"{0:.2}\" y1=\"{mt}\" x2=\"{0:.2}\" y2=\"{1:.2}\" stroke=\"#666666\"/>\n", sx(0.0), mt + ph));
+        }
+        if y0 < 0.0 && y1 > 0.0 {
+            s.push_str(&format!("<line x1=\"{ml}\" y1=\"{0:.2}\" x2=\"{1:.2}\" y2=\"{0:.2}\" stroke=\"#666666\"/>\n", sy(0.0), ml + pw));
+        }
+    }
+    if !g.title.is_empty() {
+        s.push_str(&format!(
+            "<text x=\"{:.2}\" y=\"18\" text-anchor=\"middle\" font-size=\"13\">{}</text>\n",
+            width / 2.0,
+            escape(&g.title)
+        ));
+    }
+    if !g.x_label.is_empty() {
+        s.push_str(&format!(
+            "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\">{}</text>\n",
+            ml + pw / 2.0,
+            height - 4.0,
+            escape(&g.x_label)
+        ));
+    }
+    if !g.y_label.is_empty() {
+        s.push_str(&format!(
+            "<text transform=\"translate(12 {:.2}) rotate(-90)\" text-anchor=\"middle\">{}</text>\n",
+            mt + ph / 2.0,
+            escape(&g.y_label)
+        ));
+    }
+    s.push_str("<g clip-path=\"url(#plot)\">\n");
+    for it in &g.items {
+        let col = svg_color(it.color);
+        let sw = (it.thickness * pw).max(0.5);
+        let path = |p: &[(f64, f64)]| {
+            p.iter()
+                .map(|q| format!("{:.2},{:.2}", sx(q.0), sy(q.1)))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        match &it.shape {
+            Shape::Line(p) => s.push_str(&format!(
+                "<polyline points=\"{}\" fill=\"none\" stroke=\"{col}\" stroke-width=\"{sw:.2}\" stroke-linejoin=\"round\"/>\n",
+                path(p)
+            )),
+            Shape::Points(p) => {
+                for q in p {
+                    s.push_str(&format!(
+                        "<circle cx=\"{:.2}\" cy=\"{:.2}\" r=\"{:.2}\" fill=\"{col}\"/>\n",
+                        sx(q.0),
+                        sy(q.1),
+                        (sw * 1.6).max(2.0)
+                    ));
+                }
+            }
+            Shape::Polygon(p) => s.push_str(&format!(
+                "<polygon points=\"{}\" fill=\"{col}\" fill-opacity=\"0.5\" stroke=\"{col}\"/>\n",
+                path(p)
+            )),
+            Shape::Circle { c, r, filled } => s.push_str(&format!(
+                "<ellipse cx=\"{:.2}\" cy=\"{:.2}\" rx=\"{:.2}\" ry=\"{:.2}\" fill=\"{}\" stroke=\"{col}\" stroke-width=\"{sw:.2}\"/>\n",
+                sx(c.0),
+                sy(c.1),
+                r / (x1 - x0) * pw,
+                r / (y1 - y0) * ph,
+                if *filled { col.as_str() } else { "none" }
+            )),
+            Shape::Rect { a, b } => s.push_str(&format!(
+                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{col}\" fill-opacity=\"0.5\" stroke=\"{col}\"/>\n",
+                sx(a.0.min(b.0)),
+                sy(a.1.max(b.1)),
+                (a.0 - b.0).abs() / (x1 - x0) * pw,
+                (a.1 - b.1).abs() / (y1 - y0) * ph
+            )),
+            Shape::Text { s: t, at } => s.push_str(&format!(
+                "<text x=\"{:.2}\" y=\"{:.2}\" text-anchor=\"middle\" fill=\"{col}\">{}</text>\n",
+                sx(at.0),
+                sy(at.1),
+                escape(t)
+            )),
+        }
+    }
+    s.push_str("</g>\n</svg>\n");
+    s
+}
+
+// ---- building plots -------------------------------------------------------------------------
+
+fn rule(name: &str, v: Expr) -> Expr {
+    Expr::app("Rule", vec![Expr::sym(name), v])
+}
+
+fn rgb(c: [f64; 3]) -> Expr {
+    Expr::app("RGBColor", c.iter().map(|v| Expr::Real(*v)).collect())
+}
+
+fn pt(p: (f64, f64)) -> Expr {
+    Expr::list(vec![Expr::Real(p.0), Expr::Real(p.1)])
+}
+
+/// The y values that set the automatic range: a trimmed span of the finite samples.
+fn auto_range(ys: &mut Vec<f64>) -> (f64, f64) {
+    ys.retain(|y| y.is_finite());
+    if ys.is_empty() {
+        return (-1.0, 1.0);
+    }
+    ys.sort_by(|a, b| a.total_cmp(b));
+    let n = ys.len();
+    let q = |f: f64| ys[((n - 1) as f64 * f).round() as usize];
+    let (lo_q, hi_q) = (q(0.02), q(0.98));
+    let span = hi_q - lo_q;
+    let (mut lo, mut hi) = (ys[0], ys[n - 1]);
+    if span > 0.0 {
+        lo = lo.max(lo_q - 2.0 * span);
+        hi = hi.min(hi_q + 2.0 * span);
+    }
+    if hi - lo < 1e-12 {
+        return (lo - 1.0, hi + 1.0);
+    }
+    let pad = 0.04 * (hi - lo);
+    (lo - pad, hi + pad)
+}
+
+impl Kernel {
+    /// The value of `f` with `x` set to `t`, as a real number when it is one.
+    fn plot_value(&mut self, f: &Expr, x: &str, t: f64) -> Option<f64> {
+        let e = f.subst(x, &Expr::Real(t));
+        let v = self.eval(&e).ok()?;
+        match v.as_f64() {
+            Some(y) if y.is_finite() => Some(y),
+            Some(_) => None,
+            None => {
+                let n = self.eval(&Expr::app("N", vec![v])).ok()?;
+                match crate::solve::complex_value(&n) {
+                    Some((re, im)) if im.abs() < 1e-9 * (1.0 + re.abs()) && re.is_finite() => {
+                        Some(re)
+                    }
+                    _ => None,
+                }
+            }
+        }
+    }
+
+    /// Sample `f` over `[a, b]`, refining where the curve bends; non-real values break the curve.
+    fn sample_curve(
+        &mut self,
+        f: &Expr,
+        x: &str,
+        a: f64,
+        b: f64,
+    ) -> (Vec<Option<(f64, f64)>>, Vec<f64>) {
+        let n = INITIAL_SAMPLES;
+        let mut pts: Vec<(f64, Option<f64>)> = (0..n)
+            .map(|i| {
+                let t = a + (b - a) * i as f64 / (n - 1) as f64;
+                (t, self.plot_value(f, x, t))
+            })
+            .collect();
+        let mut ys: Vec<f64> = pts.iter().filter_map(|p| p.1).collect();
+        let first_pass = ys.clone();
+        let (lo, hi) = auto_range(&mut ys);
+        let tol = 0.002 * (hi - lo);
+        let mut out: Vec<(f64, Option<f64>)> = Vec::with_capacity(n * 2);
+        let first = pts.remove(0);
+        out.push(first);
+        let mut prev = first;
+        for p in pts {
+            self.refine(f, x, prev, p, tol, 0, &mut out);
+            out.push(p);
+            prev = p;
+            if out.len() > MAX_POINTS {
+                break;
+            }
+        }
+        // A jump from far above the range to far below it is a pole: do not join the two sides.
+        let jump = 8.0 * (hi - lo);
+        let mut curve: Vec<Option<(f64, f64)>> = Vec::with_capacity(out.len());
+        let mut last: Option<f64> = None;
+        for (t, y) in out {
+            if let (Some(p), Some(q)) = (last, y) {
+                if p * q < 0.0 && (p - q).abs() > jump {
+                    curve.push(None);
+                }
+            }
+            last = y;
+            curve.push(y.map(|y| (t, y)));
+        }
+        (curve, first_pass)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn refine(
+        &mut self,
+        f: &Expr,
+        x: &str,
+        p: (f64, Option<f64>),
+        q: (f64, Option<f64>),
+        tol: f64,
+        depth: u32,
+        out: &mut Vec<(f64, Option<f64>)>,
+    ) {
+        if depth >= MAX_REFINE || out.len() > MAX_POINTS {
+            return;
+        }
+        let tm = 0.5 * (p.0 + q.0);
+        let m = (tm, self.plot_value(f, x, tm));
+        let needs = match (p.1, q.1, m.1) {
+            (Some(a), Some(b), Some(c)) => (c - 0.5 * (a + b)).abs() > tol,
+            (None, None, None) => false,
+            _ => true,
+        };
+        if !needs {
+            return;
+        }
+        self.refine(f, x, p, m, tol, depth + 1, out);
+        out.push(m);
+        self.refine(f, x, m, q, tol, depth + 1, out);
+    }
+
+    /// `Plot[f, {x, a, b}, options]` and `Plot[{f, g}, {x, a, b}]`.
+    pub(crate) fn graphics_fn(&mut self, name: &str, a: &[Expr]) -> Res<Option<Expr>> {
+        match name {
+            "Plot" => self.plot(a),
+            "ParametricPlot" => self.parametric_plot(a),
+            "ListPlot" | "ListLinePlot" => self.list_plot(a, name == "ListLinePlot"),
+            _ => Ok(None),
+        }
+    }
+
+    fn range_spec(&mut self, spec: &Expr) -> Res<Option<(String, f64, f64)>> {
+        let [v, lo, hi] = spec.args() else {
+            return Ok(None);
+        };
+        let Some(var) = v.as_sym() else {
+            return Ok(None);
+        };
+        let lo = self.eval(lo)?;
+        let lo = self.eval(&Expr::app("N", vec![lo]))?;
+        let hi = self.eval(hi)?;
+        let hi = self.eval(&Expr::app("N", vec![hi]))?;
+        match (lo.as_f64(), hi.as_f64()) {
+            (Some(lo), Some(hi)) if lo.is_finite() && hi.is_finite() && lo < hi => {
+                Ok(Some((var.to_string(), lo, hi)))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    fn plot_options(&mut self, opts: &[Expr]) -> Res<Vec<Expr>> {
+        let mut out = Vec::new();
+        for o in opts {
+            let o = self.eval(o)?;
+            if o.is_head("Rule") && o.args().len() == 2 {
+                out.push(o);
+            }
+        }
+        Ok(out)
+    }
+
+    fn assemble(
+        &mut self,
+        prims: Vec<Expr>,
+        ymax_hint: Option<(f64, f64)>,
+        xr: (f64, f64),
+        opts: &[Expr],
+        ys: &mut Vec<f64>,
+    ) -> Expr {
+        let auto = ymax_hint.unwrap_or_else(|| auto_range(ys));
+        let mut range = Expr::list(vec![pt(xr), pt(auto)]);
+        let mut extra = Vec::new();
+        for o in opts {
+            match o.args()[0].as_sym() {
+                Some("PlotRange") => {
+                    let v = &o.args()[1];
+                    if let [lo, hi] = v.args() {
+                        if let (Some(l), Some(h)) = (lo.as_f64(), hi.as_f64()) {
+                            range = Expr::list(vec![pt(xr), pt((l, h))]);
+                        } else if lo.is_list() && hi.is_list() {
+                            range = v.clone();
+                        }
+                    }
+                }
+                Some("PlotLabel" | "AxesLabel" | "AspectRatio") => extra.push(o.clone()),
+                _ => {}
+            }
+        }
+        let mut args = vec![
+            Expr::list(prims),
+            rule("Axes", Expr::boolean(true)),
+            rule("PlotRange", range),
+        ];
+        args.extend(extra);
+        Expr::app("Graphics", args)
+    }
+
+    fn plot(&mut self, a: &[Expr]) -> Res<Option<Expr>> {
+        let [f, spec, rest @ ..] = a else {
+            return Ok(None);
+        };
+        let Some((x, lo, hi)) = self.range_spec(spec)? else {
+            return Ok(None);
+        };
+        let opts = self.plot_options(rest)?;
+        let funcs: Vec<Expr> = if f.is_list() {
+            f.args().to_vec()
+        } else {
+            vec![f.clone()]
+        };
+        if funcs.is_empty() || funcs.len() > MAX_CURVES {
+            return Ok(None);
+        }
+        let mut prims = Vec::new();
+        let mut all_y = Vec::new();
+        for (i, fun) in funcs.iter().enumerate() {
+            let (samples, first_pass) = self.sample_curve(fun, &x, lo, hi);
+            if samples.iter().flatten().count() < 2 {
+                return Ok(None);
+            }
+            all_y.extend(first_pass);
+            prims.push(Expr::list(vec![
+                rgb(PALETTE[i % PALETTE.len()]),
+                Expr::app("Line", vec![Expr::list(break_at_gaps(&samples))]),
+            ]));
+        }
+        let mut ys = all_y;
+        Ok(Some(self.assemble(prims, None, (lo, hi), &opts, &mut ys)))
+    }
+
+    fn parametric_plot(&mut self, a: &[Expr]) -> Res<Option<Expr>> {
+        let [f, spec, rest @ ..] = a else {
+            return Ok(None);
+        };
+        let Some((t, lo, hi)) = self.range_spec(spec)? else {
+            return Ok(None);
+        };
+        let opts = self.plot_options(rest)?;
+        let curves: Vec<Expr> = match f.args() {
+            [first, ..] if first.is_list() => f.args().to_vec(),
+            _ => vec![f.clone()],
+        };
+        let mut prims = Vec::new();
+        let (mut xs, mut ys) = (Vec::new(), Vec::new());
+        for (i, c) in curves.iter().enumerate().take(MAX_CURVES) {
+            let [fx, fy] = c.args() else {
+                return Ok(None);
+            };
+            let n = 400;
+            let mut segs: Vec<Vec<(f64, f64)>> = vec![Vec::new()];
+            for k in 0..n {
+                let tv = lo + (hi - lo) * k as f64 / (n - 1) as f64;
+                match (self.plot_value(fx, &t, tv), self.plot_value(fy, &t, tv)) {
+                    (Some(x), Some(y)) => {
+                        xs.push(x);
+                        ys.push(y);
+                        if let Some(last) = segs.last_mut() {
+                            last.push((x, y));
+                        }
+                    }
+                    _ => segs.push(Vec::new()),
+                }
+            }
+            segs.retain(|s| s.len() > 1);
+            if segs.is_empty() {
+                return Ok(None);
+            }
+            let lines: Vec<Expr> = segs
+                .iter()
+                .map(|s| Expr::list(s.iter().map(|p| pt(*p)).collect()))
+                .collect();
+            prims.push(Expr::list(vec![
+                rgb(PALETTE[i % PALETTE.len()]),
+                Expr::app("Line", vec![Expr::list(lines)]),
+            ]));
+        }
+        let xr = auto_range(&mut xs);
+        let yr = auto_range(&mut ys);
+        let mut none = Vec::new();
+        let mut g = self.assemble(prims, Some(yr), xr, &opts, &mut none);
+        // The aspect of a parametric curve follows its data.
+        if let Expr::App(_, args) = &mut g {
+            if !args
+                .iter()
+                .any(|o| o.args().first().and_then(|n| n.as_sym()) == Some("AspectRatio"))
+            {
+                args.push(rule(
+                    "AspectRatio",
+                    Expr::Real(((yr.1 - yr.0) / (xr.1 - xr.0)).clamp(0.2, 5.0)),
+                ));
+            }
+        }
+        Ok(Some(g))
+    }
+
+    fn list_plot(&mut self, a: &[Expr], lines: bool) -> Res<Option<Expr>> {
+        let [data, rest @ ..] = a else {
+            return Ok(None);
+        };
+        let opts = self.plot_options(rest)?;
+        if !data.is_list() || data.args().is_empty() {
+            return Ok(None);
+        }
+        // One series of y values, one series of pairs, or several series.
+        let is_num = |e: &Expr| e.as_f64().is_some();
+        let series: Vec<Vec<(f64, f64)>> = if data.args().iter().all(is_num) {
+            vec![data
+                .args()
+                .iter()
+                .enumerate()
+                .filter_map(|(i, y)| Some(((i + 1) as f64, y.as_f64()?)))
+                .collect()]
+        } else if data.args().iter().all(|p| point_of(p).is_some()) {
+            vec![data.args().iter().filter_map(point_of).collect()]
+        } else {
+            let mut v = Vec::new();
+            for s in data.args() {
+                if !s.is_list() {
+                    return Ok(None);
+                }
+                if s.args().iter().all(is_num) {
+                    v.push(
+                        s.args()
+                            .iter()
+                            .enumerate()
+                            .filter_map(|(i, y)| Some(((i + 1) as f64, y.as_f64()?)))
+                            .collect(),
+                    );
+                } else if let Some(p) = points_of(s) {
+                    v.push(p);
+                } else {
+                    return Ok(None);
+                }
+            }
+            v
+        };
+        if series.is_empty() || series.len() > MAX_CURVES || series.iter().any(|s| s.is_empty()) {
+            return Ok(None);
+        }
+        let mut prims = Vec::new();
+        let (mut xs, mut ys) = (Vec::new(), Vec::new());
+        for (i, s) in series.iter().enumerate() {
+            xs.extend(s.iter().map(|p| p.0));
+            ys.extend(s.iter().map(|p| p.1));
+            let pts = Expr::list(s.iter().map(|p| pt(*p)).collect());
+            prims.push(Expr::list(vec![
+                rgb(PALETTE[i % PALETTE.len()]),
+                Expr::app(if lines { "Line" } else { "Point" }, vec![pts]),
+            ]));
+        }
+        let xr = widen_range(&xs);
+        let yr = widen_range(&ys);
+        let mut none = Vec::new();
+        Ok(Some(self.assemble(prims, Some(yr), xr, &opts, &mut none)))
+    }
+}
+
+fn widen_range(v: &[f64]) -> (f64, f64) {
+    let lo = v.iter().cloned().fold(f64::MAX, f64::min);
+    let hi = v.iter().cloned().fold(f64::MIN, f64::max);
+    let (lo, hi) = widen(lo, hi);
+    let pad = 0.05 * (hi - lo);
+    (lo - pad, hi + pad)
+}
+
+/// The points of a curve as one list; `Line[{{...}, {...}}]` lists of lists are not used, so
+/// the curve is split into pieces wherever the function had no real value.
+fn break_at_gaps(samples: &[Option<(f64, f64)>]) -> Vec<Expr> {
+    let mut pieces: Vec<Vec<(f64, f64)>> = vec![Vec::new()];
+    for s in samples {
+        match s {
+            Some(p) => {
+                if let Some(last) = pieces.last_mut() {
+                    last.push(*p);
+                }
+            }
+            None => pieces.push(Vec::new()),
+        }
+    }
+    pieces.retain(|p| p.len() > 1);
+    pieces
+        .into_iter()
+        .map(|p| Expr::list(p.into_iter().map(pt).collect()))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn plot(src: &str) -> GraphicsData {
+        let mut k = Kernel::new();
+        let e = k.eval_str(src).expect("evaluates");
+        graphics_data(&e).unwrap_or_else(|| panic!("not graphics: {}", e.input_form()))
+    }
+
+    #[test]
+    fn sine_plot_has_the_right_shape() {
+        let g = plot("Plot[Sin[x], {x, 0, 2 Pi}]");
+        assert_eq!(g.items.len(), 1);
+        assert!(
+            (g.x_range.0).abs() < 1e-12 && (g.x_range.1 - 2.0 * std::f64::consts::PI).abs() < 1e-9
+        );
+        assert!(g.y_range.0 < -1.0 && g.y_range.0 > -1.2);
+        let Shape::Line(p) = &g.items[0].shape else {
+            panic!("a line")
+        };
+        assert!(p.len() >= INITIAL_SAMPLES);
+        for (x, y) in p {
+            assert!((y - x.sin()).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn poles_break_the_curve_and_keep_the_range_sensible() {
+        let g = plot("Plot[Tan[x], {x, -Pi, Pi}]");
+        assert!(
+            g.y_range.1 < 100.0 && g.y_range.0 > -100.0,
+            "{:?}",
+            g.y_range
+        );
+        // Values with no real part (a square root of a negative number) leave a gap.
+        let g = plot("Plot[Sqrt[x], {x, -1, 4}]");
+        let Shape::Line(p) = &g.items[0].shape else {
+            panic!("a line")
+        };
+        assert!(p.iter().all(|q| q.0 >= -1e-9));
+    }
+
+    #[test]
+    fn several_functions_and_options() {
+        let g = plot("Plot[{x, x^2}, {x, 0, 1}, PlotRange -> {0, 2}, PlotLabel -> \"two\"]");
+        assert_eq!(g.items.len(), 2);
+        assert_ne!(g.items[0].color, g.items[1].color);
+        assert_eq!(g.y_range, (0.0, 2.0));
+        assert_eq!(g.title, "two");
+    }
+
+    #[test]
+    fn list_and_parametric_plots() {
+        let g = plot("ListPlot[{1, 4, 9, 16}]");
+        assert!(matches!(&g.items[0].shape, Shape::Points(p) if p.len() == 4));
+        let g = plot("ListLinePlot[{{0, 0}, {1, 2}, {2, 1}}]");
+        assert!(matches!(&g.items[0].shape, Shape::Line(p) if p.len() == 3));
+        let g = plot("ParametricPlot[{Cos[t], Sin[t]}, {t, 0, 2 Pi}]");
+        assert!(g.x_range.0 < -0.99 && g.x_range.1 > 0.99);
+        let g = plot("Graphics[{Red, Circle[{0, 0}, 1], Blue, Line[{{0, 0}, {1, 1}}]}]");
+        assert_eq!(g.items.len(), 2);
+        assert_eq!(g.items[0].color, [1.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn bad_plots_stay_unevaluated() {
+        let mut k = Kernel::new();
+        for src in [
+            "Plot[Sin[x], {x, 1, 0}]",
+            "Plot[Sin[x], x]",
+            "Plot[I x, {x, 0, 1}]",
+            "ListPlot[3]",
+            "ListPlot[{}]",
+        ] {
+            let e = k.eval_str(src).expect("evaluates");
+            assert!(graphics_data(&e).is_none(), "{src}");
+        }
+    }
+
+    #[test]
+    fn svg_is_well_formed() {
+        let g = plot("Plot[Sin[x], {x, 0, 2 Pi}, PlotLabel -> \"a < b\"]");
+        let svg = to_svg(&g, 400.0);
+        assert!(svg.starts_with("<svg"));
+        assert!(svg.trim_end().ends_with("</svg>"));
+        assert!(svg.contains("a &lt; b"));
+        assert_eq!(ticks(0.0, 10.0, 5), vec![0.0, 2.0, 4.0, 6.0, 8.0, 10.0]);
+    }
+}

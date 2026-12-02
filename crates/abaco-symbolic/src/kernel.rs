@@ -27,6 +27,8 @@ pub struct Kernel {
     pub output: Vec<String>,
     pub history: Vec<Expr>,
     steps: u64,
+    /// Set from another thread to stop the evaluation that is running.
+    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
     depth: usize,
     counter: u64,
     seed: u64,
@@ -84,6 +86,12 @@ impl Kernel {
             seed: 0x9E37_79B9_7F4A_7C15,
             ..Kernel::default()
         }
+    }
+
+    /// The flag that stops the running evaluation when set from another thread. It is cleared
+    /// by the caller before the next one starts.
+    pub fn cancel_flag(&self) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
+        self.cancel.clone()
     }
 
     pub fn steps_used(&self) -> u64 {
@@ -150,6 +158,9 @@ impl Kernel {
         self.steps += 1;
         if self.steps > MAX_STEPS {
             return Err(Error::Steps(MAX_STEPS));
+        }
+        if self.cancel.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(Error::msg("the evaluation was interrupted"));
         }
         if self.depth >= MAX_DEPTH {
             return Err(Error::Recursion(MAX_DEPTH));
@@ -433,6 +444,9 @@ impl Kernel {
         self.steps += 1;
         if self.steps > MAX_STEPS {
             return Err(Error::Steps(MAX_STEPS));
+        }
+        if self.cancel.load(std::sync::atomic::Ordering::Relaxed) {
+            return Err(Error::msg("the evaluation was interrupted"));
         }
         if self.depth >= MAX_DEPTH {
             return Err(Error::Recursion(MAX_DEPTH));

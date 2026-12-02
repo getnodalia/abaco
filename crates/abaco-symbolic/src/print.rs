@@ -171,6 +171,7 @@ impl P {
         };
         match (name, a.len()) {
             ("List", _) => format!("{{{}}}", self.args(a)),
+            ("Graphics", _) if self.style == Style::Display => "-Graphics-".to_string(),
             ("SeriesData", 6) if self.style == Style::Display => {
                 if let Some(text) = self.series_text(e, a, ctx) {
                     return text;
