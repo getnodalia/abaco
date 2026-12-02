@@ -16,6 +16,9 @@ impl Kernel {
                 }
                 Ok(Some(cur))
             }
+            ("Limit", 2 | 3) => self.limit_fn(a),
+            ("Series", 2) => self.series_fn(a),
+            ("SeriesCoefficient", 2) => self.series_coefficient_fn(a),
             _ => self.calculus_more(name, a),
         }
     }

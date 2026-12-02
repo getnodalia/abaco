@@ -167,6 +167,12 @@ impl P {
         };
         match (name, a.len()) {
             ("List", _) => format!("{{{}}}", self.args(a)),
+            ("SeriesData", 6) if self.style == Style::Display => {
+                if let Some(text) = self.series_text(e, a, ctx) {
+                    return text;
+                }
+                format!("SeriesData[{}]", self.args(a))
+            }
             ("Plus", n) if n >= 2 => self.plus(a, ctx),
             ("Times", n) if n >= 2 => self.times(a, ctx),
             ("Power", 2) => self.power(&a[0], &a[1], ctx),
@@ -422,6 +428,34 @@ impl P {
         } else {
             self.paren(P_TIMES, ctx, body)
         }
+    }
+
+    /// `1 + x/2 + O[x]^3`: the polynomial part followed by the order term.
+    fn series_text(&self, _e: &Expr, a: &[Expr], ctx: u32) -> Option<String> {
+        let normal = crate::series::series_normal(&Expr::app("SeriesData", a.to_vec())).ok()??;
+        let t = if a[1] == Expr::sym("Infinity") {
+            format!("O[1/{}]", self.print(&a[0], P_ATOM))
+        } else if a[1].is_zero() {
+            format!("O[{}]", self.print(&a[0], 0))
+        } else {
+            format!(
+                "O[{} - {}]",
+                self.print(&a[0], 0),
+                self.print(&a[1], P_PLUS + 1)
+            )
+        };
+        let nmax = self.print(&a[4], P_POWER);
+        let order = if a[4].as_i64() == Some(1) {
+            t
+        } else {
+            format!("{t}^{nmax}")
+        };
+        let body = if normal.is_zero() {
+            order
+        } else {
+            format!("{} + {order}", self.print(&normal, P_PLUS + 1))
+        };
+        Some(self.paren(P_PLUS, ctx, body))
     }
 
     fn power(&self, b: &Expr, x: &Expr, ctx: u32) -> String {

@@ -736,11 +736,8 @@ impl Kernel {
             ("LeafCount", 1) => Expr::int(a[0].leaf_count() as i64),
             ("FullForm", 1) => Expr::Str(a[0].full_form()),
             ("InputForm", 1) => Expr::Str(a[0].input_form()),
-            ("MatrixForm", 1)
-            | ("TableForm", 1)
-            | ("Short", 1)
-            | ("Shallow", 1)
-            | ("Normal", 1) => a[0].clone(),
+            ("MatrixForm", 1) | ("TableForm", 1) | ("Short", 1) | ("Shallow", 1) => a[0].clone(),
+            ("Normal", 1) => crate::series::series_normal(&a[0])?.unwrap_or_else(|| a[0].clone()),
             _ => return Ok(None),
         };
         Ok(Some(r))
