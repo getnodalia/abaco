@@ -51,10 +51,10 @@ struct Token {
 }
 
 const OPS: &[&str] = &[
-    "//.", "===", "=!=", "///", ">>>", "/.", "//", "/@", "@@", "->", ":>", ":=", "::", "/;", "==",
-    "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "++", "--", ";;", "<>", "*^", "=", "<",
-    ">", "+", "-", "*", "/", "^", "!", "&", "?", ".", ",", "(", ")", "[", "]", "{", "}", "@", "|",
-    ";", "%", ":", "'",
+    "<|", "|>", "//.", "===", "=!=", "///", ">>>", "/.", "//", "/@", "@@", "->", ":>", ":=", "::",
+    "/;", "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "++", "--", ";;", "<>", "*^",
+    "=", "<", ">", "+", "-", "*", "/", "^", "!", "&", "?", ".", ",", "(", ")", "[", "]", "{", "}",
+    "@", "|", ";", "%", ":", "'",
 ];
 
 /// The text a `\[Name]` stands for inside a string: operators become their ASCII source form
@@ -83,6 +83,23 @@ pub(crate) fn expand_named(s: &str) -> String {
 }
 
 fn named_char_in_string(name: &str) -> String {
+    if matches!(
+        name,
+        "NoBreak"
+            | "InvisibleSpace"
+            | "InvisibleComma"
+            | "InvisibleTimes"
+            | "ThinSpace"
+            | "MediumSpace"
+            | "ThickSpace"
+            | "VeryThinSpace"
+            | "NegativeThinSpace"
+            | "NegativeMediumSpace"
+            | "NegativeThickSpace"
+            | "Continuation"
+    ) {
+        return String::new();
+    }
     let op = match name {
         "Rule" => "->",
         "RuleDelayed" => ":>",
@@ -100,6 +117,11 @@ fn named_char_in_string(name: &str) -> String {
         "ExponentialE" => "E",
         "ImaginaryI" | "ImaginaryJ" => "I",
         "Degree" => "Degree",
+        "IndentingNewLine" | "NewLine" => "\n",
+        "Dash" => "–",
+        "LongDash" => "—",
+        "Bullet" => "•",
+        "Ellipsis" => "…",
         "Element" => "∈",
         "Sum" => "∑",
         "Integral" => "∫",
@@ -116,7 +138,50 @@ fn named_char_in_string(name: &str) -> String {
     }
 }
 
+/// `\[OAcute]`, `\[NTilde]`, `\[UDoubleDot]`...: a Latin letter with a mark, by its name.
+fn accented_letter(name: &str) -> Option<char> {
+    let (capital, name) = match name.strip_prefix("Capital") {
+        Some(rest) => (true, rest),
+        None => (false, name),
+    };
+    let mut chars = name.chars();
+    let base = chars.next()?;
+    let mark = chars.as_str();
+    let (lower, upper) = match (base.to_ascii_lowercase(), mark) {
+        ('a', "Acute") => ('á', 'Á'),
+        ('e', "Acute") => ('é', 'É'),
+        ('i', "Acute") => ('í', 'Í'),
+        ('o', "Acute") => ('ó', 'Ó'),
+        ('u', "Acute") => ('ú', 'Ú'),
+        ('y', "Acute") => ('ý', 'Ý'),
+        ('a', "Grave") => ('à', 'À'),
+        ('e', "Grave") => ('è', 'È'),
+        ('i', "Grave") => ('ì', 'Ì'),
+        ('o', "Grave") => ('ò', 'Ò'),
+        ('u', "Grave") => ('ù', 'Ù'),
+        ('a', "Hat") => ('â', 'Â'),
+        ('e', "Hat") => ('ê', 'Ê'),
+        ('i', "Hat") => ('î', 'Î'),
+        ('o', "Hat") => ('ô', 'Ô'),
+        ('u', "Hat") => ('û', 'Û'),
+        ('a', "DoubleDot") => ('ä', 'Ä'),
+        ('e', "DoubleDot") => ('ë', 'Ë'),
+        ('i', "DoubleDot") => ('ï', 'Ï'),
+        ('o', "DoubleDot") => ('ö', 'Ö'),
+        ('u', "DoubleDot") => ('ü', 'Ü'),
+        ('n', "Tilde") => ('ñ', 'Ñ'),
+        ('a', "Tilde") => ('ã', 'Ã'),
+        ('o', "Tilde") => ('õ', 'Õ'),
+        ('c', "Cedilla") => ('ç', 'Ç'),
+        _ => return None,
+    };
+    Some(if capital { upper } else { lower })
+}
+
 fn named_char(name: &str) -> String {
+    if let Some(c) = accented_letter(name) {
+        return c.to_string();
+    }
     match name {
         "Pi" => "Pi",
         "Infinity" => "Infinity",
@@ -275,6 +340,33 @@ impl<'a> Lexer<'a> {
                         self.bump();
                         out.push('\r');
                     }
+                    Some(kind @ ('.' | ':' | '|')) => {
+                        // `\.ba`, `\:00b0`, `\|01f600`: a character by its hexadecimal code.
+                        let n = match kind {
+                            '.' => 2,
+                            ':' => 4,
+                            _ => 6,
+                        };
+                        let hex: String = (1..=n)
+                            .map_while(|k| self.peek(k).filter(char::is_ascii_hexdigit))
+                            .collect();
+                        match u32::from_str_radix(&hex, 16)
+                            .ok()
+                            .filter(|_| hex.len() == n)
+                        {
+                            Some(code) => {
+                                for _ in 0..=n {
+                                    self.bump();
+                                }
+                                out.push(char::from_u32(code).unwrap_or('\u{fffd}'));
+                            }
+                            None => {
+                                self.bump();
+                                out.push('\\');
+                                out.push(kind);
+                            }
+                        }
+                    }
                     Some(c) => {
                         self.bump();
                         out.push('\\');
@@ -333,6 +425,29 @@ impl<'a> Lexer<'a> {
                 }
             }
         }
+        // A precision or accuracy mark (`3.14`, `2.5`20`, `1.2``3`): the number is a real and the
+        // mark is read and dropped, which is how a notebook from Mathematica writes its numbers.
+        if self.peek(0) == Some('`') && !s.is_empty() {
+            let after = if self.peek(1) == Some('`') { 2 } else { 1 };
+            let mut k = after;
+            if matches!(self.peek(k), Some('-') | Some('+')) {
+                k += 1;
+            }
+            let mark = self.peek(k).is_some_and(|c| c.is_ascii_digit() || c == '.');
+            let bare = after == 1
+                && !self
+                    .peek(1)
+                    .is_some_and(|c| Self::is_id_start(c) || c == '"');
+            if mark || bare {
+                real = true;
+                for _ in 0..k {
+                    self.bump();
+                }
+                while self.peek(0).is_some_and(|c| c.is_ascii_digit() || c == '.') {
+                    self.bump();
+                }
+            }
+        }
         if self.peek(0) == Some('*') && self.peek(1) == Some('^') {
             let mut k = 2;
             if matches!(self.peek(k), Some('-') | Some('+')) {
@@ -375,6 +490,21 @@ impl<'a> Lexer<'a> {
             };
             if out.len() > MAX_TOKENS {
                 return self.err("too many tokens");
+            }
+            // A backslash at the end of a line continues it, which is how a notebook wraps a
+            // long line outside a string.
+            if c == '\\' && matches!(self.peek(1), Some('\n')) {
+                self.bump();
+                self.bump();
+                space = true;
+                continue;
+            }
+            if c == '\\' && self.peek(1) == Some('\r') && self.peek(2) == Some('\n') {
+                self.bump();
+                self.bump();
+                self.bump();
+                space = true;
+                continue;
             }
             if c == '\n' {
                 self.bump();
@@ -487,8 +617,8 @@ impl<'a> Lexer<'a> {
                     self.bump();
                 }
                 match op {
-                    "(" | "[" | "{" => self.depth += 1,
-                    ")" | "]" | "}" => self.depth -= 1,
+                    "(" | "[" | "{" | "<|" => self.depth += 1,
+                    ")" | "]" | "}" | "|>" => self.depth -= 1,
                     _ => {}
                 }
                 Tok::Op(op)
@@ -973,6 +1103,10 @@ impl Parser {
             Tok::Op("{") => {
                 let items = self.parse_args("}")?;
                 Ok(Expr::list(items))
+            }
+            Tok::Op("<|") => {
+                let items = self.parse_args("|>")?;
+                Ok(Expr::app("Association", items))
             }
             Tok::Op("%") => Ok(Expr::app("Out", vec![])),
             Tok::Eof => {

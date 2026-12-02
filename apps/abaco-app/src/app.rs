@@ -28,6 +28,7 @@ use crate::blocks_ui::BlocksView;
 use crate::figure::FigureView;
 use crate::panels::UnitsState;
 use crate::{chrome, ui};
+use abaco_app::files::{self, FileKind};
 
 /// What waits for the person to decide about unsaved changes.
 #[derive(Clone, Debug, PartialEq)]
@@ -37,11 +38,10 @@ pub enum Pending {
     OpenDialog,
     Open(PathBuf),
     NewScript,
-    OpenScriptDialog,
     NewBlocks,
-    OpenBlocksDialog,
     NewNotebook,
-    OpenNotebookDialog,
+    /// A file that was picked, dropped or named: it opens in the workspace that reads it.
+    OpenFile(PathBuf),
     Quit,
 }
 
@@ -212,35 +212,17 @@ impl App {
     /// The first document: a file named on the command line, the one left open last time, the
     /// sample on the very first launch, else a blank page.
     fn start(&mut self, open: Vec<PathBuf>) {
-        let (notebooks, open): (Vec<PathBuf>, Vec<PathBuf>) = open.into_iter().partition(|p| {
-            p.extension().is_some_and(|e| {
-                ["nb", "wl", "wls"]
-                    .iter()
-                    .any(|x| e.eq_ignore_ascii_case(x))
-            })
-        });
-        if let Some(path) = notebooks.into_iter().find(|p| p.is_file()) {
-            match nb::read_file(&path) {
-                Ok(book) => self.open_notebook(path, book),
-                Err(e) => self.toast(trf("Could not open the notebook: {}", &[&e])),
+        let given = open.into_iter().find(|p| p.is_file());
+        if let Some(path) = given {
+            let document = files::kind_of(&path) == FileKind::Document;
+            self.open_file(path);
+            if !document {
+                self.msg(Msg::NewBlank);
             }
+            return;
         }
-        let (scripts, documents): (Vec<PathBuf>, Vec<PathBuf>) = open.into_iter().partition(|p| {
-            p.extension()
-                .is_some_and(|e| e.eq_ignore_ascii_case(script::EXTENSION))
-        });
-        if let Some(path) = scripts.into_iter().find(|p| p.is_file()) {
-            match script::read_script(&path) {
-                Ok(text) => {
-                    self.script.open(path, text);
-                    self.set_workspace(Workspace::Script);
-                }
-                Err(e) => self.toast(read_error_text(&e)),
-            }
-        }
-        let given = documents.into_iter().find(|p| p.is_file());
         let last = self.settings.last_file.clone().filter(|p| p.is_file());
-        if let Some(path) = given.or(last) {
+        if let Some(path) = last {
             self.msg(Msg::Open(path));
         } else if !self.settings.sample_shown {
             self.settings.sample_shown = true;
@@ -358,11 +340,7 @@ impl App {
         while let Ok(done) = self.rx.try_recv() {
             self.dialog_open = false;
             match done {
-                Dialog::Open(Some(path)) => {
-                    self.home = false;
-                    self.set_workspace(Workspace::Document);
-                    self.msg(Msg::Open(path));
-                }
+                Dialog::Open(Some(path)) => self.guard(Pending::OpenFile(path)),
                 Dialog::SaveAs(Some(path)) => self.msg(Msg::Save(Some(with_extension(&path)))),
                 Dialog::Open(None) | Dialog::SaveAs(None) | Dialog::ScriptSaveAs(None) => {
                     self.after_save = None;
@@ -505,24 +483,6 @@ impl App {
         }
     }
 
-    fn pick_open_script(&mut self) {
-        if self.dialog_open {
-            return;
-        }
-        let title = tr("Open a script");
-        let filter = tr("Scripts");
-        self.dialog("open-script", move || {
-            let picked = pollster::block_on(
-                rfd::AsyncFileDialog::new()
-                    .set_title(title)
-                    .add_filter(filter, &[script::EXTENSION, "txt"])
-                    .pick_file(),
-            )
-            .map(|f| f.path().to_path_buf());
-            Dialog::ScriptOpened(picked.map(|path| script::read_script(&path).map(|t| (path, t))))
-        });
-    }
-
     fn pick_save_script(&mut self) {
         if self.dialog_open {
             return;
@@ -640,24 +600,6 @@ impl App {
             Some(path) => self.write_notebook(path),
             None => self.pick_save_notebook(),
         }
-    }
-
-    fn pick_open_notebook(&mut self) {
-        if self.dialog_open {
-            return;
-        }
-        let title = tr("Open a notebook");
-        let filter = tr("Wolfram Language notebooks and packages");
-        self.dialog("open-notebook", move || {
-            let picked = pollster::block_on(
-                rfd::AsyncFileDialog::new()
-                    .set_title(title)
-                    .add_filter(filter, &["nb", "wl", "wls", "m"])
-                    .pick_file(),
-            )
-            .map(|f| f.path().to_path_buf());
-            Dialog::NotebookOpened(picked.map(|path| nb::read_file(&path).map(|b| (path, b))))
-        });
     }
 
     fn pick_save_notebook(&mut self) {
@@ -899,24 +841,6 @@ impl App {
         }
     }
 
-    fn pick_open_blocks(&mut self) {
-        if self.dialog_open {
-            return;
-        }
-        let title = tr("Open a diagram");
-        let filter = tr("Block diagrams");
-        self.dialog("open-diagram", move || {
-            let picked = pollster::block_on(
-                rfd::AsyncFileDialog::new()
-                    .set_title(title)
-                    .add_filter(filter, &[blocks::EXTENSION, "slx", "mdl"])
-                    .pick_file(),
-            )
-            .map(|f| f.path().to_path_buf());
-            Dialog::BlocksOpened(picked.map(|path| blocks::read_diagram(&path).map(|t| (path, t))))
-        });
-    }
-
     fn pick_save_blocks(&mut self) {
         if self.dialog_open {
             return;
@@ -1014,6 +938,82 @@ impl App {
 
     // --- Files --------------------------------------------------------------------------------
 
+    /// Opens `path` in the workspace that reads it: a document, a notebook or package, a script,
+    /// a block diagram or Simulink model, or the variables of a MAT-file.
+    fn open_file(&mut self, path: PathBuf) {
+        match files::kind_of(&path) {
+            FileKind::Document => {
+                self.home = false;
+                self.set_workspace(Workspace::Document);
+                self.msg(Msg::Open(path));
+            }
+            FileKind::Notebook => self.dialog("open-notebook", move || {
+                Dialog::NotebookOpened(Some(nb::read_file(&path).map(|book| (path, book))))
+            }),
+            FileKind::Script => self.dialog("open-script", move || {
+                Dialog::ScriptOpened(Some(script::read_script(&path).map(|text| (path, text))))
+            }),
+            FileKind::Blocks => self.dialog("open-diagram", move || {
+                Dialog::BlocksOpened(Some(blocks::read_diagram(&path).map(|text| (path, text))))
+            }),
+            FileKind::Variables => {
+                self.home = false;
+                self.set_workspace(Workspace::Script);
+                let quoted = path.to_string_lossy().replace('\'', "''");
+                if let Some(job) = self.script.run_text(&format!("load('{quoted}')")) {
+                    self.script_send(job);
+                }
+            }
+            FileKind::Unsupported => self.toast(trf(
+                "Ábaco cannot open this kind of file: {}",
+                &[&path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default()],
+            )),
+        }
+    }
+
+    /// Files dropped on the window open like ones picked; a hint shows while one is over it.
+    fn drop_files(&mut self, ctx: &egui::Context) {
+        let (dropped, hovering) = ctx.input(|i| {
+            (
+                i.raw
+                    .dropped_files
+                    .iter()
+                    .map(|f| f.path().to_path_buf())
+                    .filter(|p| !p.as_os_str().is_empty())
+                    .collect::<Vec<_>>(),
+                !i.raw.hovered_files.is_empty(),
+            )
+        });
+        if hovering {
+            let visuals = &ctx.global_style().visuals;
+            let painter = ctx.layer_painter(egui::LayerId::new(
+                egui::Order::Foreground,
+                egui::Id::unique("drop-hint"),
+            ));
+            let rect = ctx.content_rect();
+            painter.rect_filled(rect, 0.0, visuals.window_fill.gamma_multiply(0.85));
+            painter.rect_stroke(
+                rect.shrink(12.0),
+                12.0,
+                egui::Stroke::new(2.0, visuals.selection.bg_fill),
+                egui::StrokeKind::Inside,
+            );
+            painter.text(
+                rect.center(),
+                egui::Align2::CENTER_CENTER,
+                tr("Drop a file to open it"),
+                egui::FontId::proportional(20.0),
+                visuals.strong_text_color(),
+            );
+        }
+        if let Some(path) = dropped.into_iter().next() {
+            self.guard(Pending::OpenFile(path));
+        }
+    }
+
     fn pick_open(&mut self) {
         if self.dialog_open {
             return;
@@ -1021,15 +1021,15 @@ impl App {
         self.dialog_open = true;
         let tx = self.tx.clone();
         let ctx = self.ctx.clone();
-        let title = tr("Open a document");
-        let filter = tr("Ábaco documents");
+        let title = tr("Open a file");
+        let filter = tr("Documents, notebooks, scripts and diagrams");
         let spawned = std::thread::Builder::new()
             .name("open-dialog".into())
             .spawn(move || {
                 let picked = pollster::block_on(
                     rfd::AsyncFileDialog::new()
                         .set_title(title)
-                        .add_filter(filter, &[abaco_app::EXTENSION])
+                        .add_filter(filter, files::OPENABLE)
                         .pick_file(),
                 )
                 .map(|f| f.path().to_path_buf());
@@ -1096,12 +1096,19 @@ impl App {
     /// What `pending` would throw away is not saved.
     fn unsaved(&self, pending: &Pending) -> bool {
         match pending {
-            Pending::NewBlank | Pending::Sample | Pending::OpenDialog | Pending::Open(_) => {
-                self.wb.dirty
-            }
-            Pending::NewScript | Pending::OpenScriptDialog => self.script.dirty,
-            Pending::NewBlocks | Pending::OpenBlocksDialog => self.blocks.dirty,
-            Pending::NewNotebook | Pending::OpenNotebookDialog => self.notebook.dirty,
+            Pending::NewBlank | Pending::Sample | Pending::Open(_) => self.wb.dirty,
+            // The dialog only picks; what the pick would replace is asked about after it.
+            Pending::OpenDialog => false,
+            Pending::OpenFile(path) => match files::kind_of(path) {
+                FileKind::Document => self.wb.dirty,
+                FileKind::Notebook => self.notebook.dirty,
+                FileKind::Script | FileKind::Variables => self.script.dirty,
+                FileKind::Blocks => self.blocks.dirty,
+                FileKind::Unsupported => false,
+            },
+            Pending::NewScript => self.script.dirty,
+            Pending::NewBlocks => self.blocks.dirty,
+            Pending::NewNotebook => self.notebook.dirty,
             Pending::Quit => {
                 self.wb.dirty || self.script.dirty || self.blocks.dirty || self.notebook.dirty
             }
@@ -1112,7 +1119,10 @@ impl App {
     /// first when both are).
     fn script_is_unsaved_for(&self, pending: &Pending) -> bool {
         match pending {
-            Pending::NewScript | Pending::OpenScriptDialog => true,
+            Pending::NewScript => true,
+            Pending::OpenFile(path) => {
+                matches!(files::kind_of(path), FileKind::Script | FileKind::Variables)
+            }
             Pending::Quit => !self.wb.dirty && self.script.dirty,
             _ => false,
         }
@@ -1122,7 +1132,8 @@ impl App {
     /// script's come first).
     fn blocks_is_unsaved_for(&self, pending: &Pending) -> bool {
         match pending {
-            Pending::NewBlocks | Pending::OpenBlocksDialog => true,
+            Pending::NewBlocks => true,
+            Pending::OpenFile(path) => files::kind_of(path) == FileKind::Blocks,
             Pending::Quit => !self.wb.dirty && !self.script.dirty && self.blocks.dirty,
             _ => false,
         }
@@ -1131,7 +1142,8 @@ impl App {
     /// Whether the unsaved work `pending` would lose is the notebook's (the others come first).
     fn notebook_is_unsaved_for(&self, pending: &Pending) -> bool {
         match pending {
-            Pending::NewNotebook | Pending::OpenNotebookDialog => true,
+            Pending::NewNotebook => true,
+            Pending::OpenFile(path) => files::kind_of(path) == FileKind::Notebook,
             Pending::Quit => {
                 !self.wb.dirty && !self.script.dirty && !self.blocks.dirty && self.notebook.dirty
             }
@@ -1182,21 +1194,19 @@ impl App {
                 self.home = false;
                 self.set_workspace(Workspace::Script);
             }
-            Pending::OpenScriptDialog => self.pick_open_script(),
             Pending::NewBlocks => {
                 self.blocks.new_diagram();
                 self.blocks_view.fit_next = true;
                 self.home = false;
                 self.set_workspace(Workspace::Blocks);
             }
-            Pending::OpenBlocksDialog => self.pick_open_blocks(),
             Pending::NewNotebook => {
                 self.notebook = NbSession::new();
                 self.notebook_send(NbJob::Reset);
                 self.home = false;
                 self.set_workspace(Workspace::Notebook);
             }
-            Pending::OpenNotebookDialog => self.pick_open_notebook(),
+            Pending::OpenFile(path) => self.open_file(path),
             Pending::Quit => {
                 self.quit_ok = true;
                 self.ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -1231,7 +1241,6 @@ impl App {
         let cell = self.notebook.selected;
         match cmd {
             Cmd::NewBlank if notebooking => self.guard(Pending::NewNotebook),
-            Cmd::Open if notebooking => self.guard(Pending::OpenNotebookDialog),
             Cmd::Save if notebooking => self.save_notebook(),
             Cmd::SaveAs if notebooking => self.pick_save_notebook(),
             Cmd::AddMath if notebooking => {
@@ -1273,11 +1282,9 @@ impl App {
                 }
             }
             Cmd::NewBlank if diagrams => self.guard(Pending::NewBlocks),
-            Cmd::Open if diagrams => self.guard(Pending::OpenBlocksDialog),
             Cmd::Save if diagrams => self.save_blocks(),
             Cmd::SaveAs if diagrams => self.pick_save_blocks(),
             Cmd::NewBlank if scripting => self.guard(Pending::NewScript),
-            Cmd::Open if scripting => self.guard(Pending::OpenScriptDialog),
             Cmd::Save if scripting => self.save_script(),
             Cmd::SaveAs if scripting => self.pick_save_script(),
             Cmd::NewBlank => self.guard(Pending::NewBlank),
@@ -1509,6 +1516,7 @@ impl eframe::App for App {
         }
 
         self.shortcuts(&ctx);
+        self.drop_files(&ctx);
         ui::show(ui, self);
 
         #[cfg(target_os = "linux")]
