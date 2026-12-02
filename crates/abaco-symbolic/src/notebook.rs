@@ -118,6 +118,7 @@ fn walk_cell(c: &Expr, out: &mut Vec<NbCell>, depth: usize) -> Res<()> {
         }
         return Ok(());
     }
+    // The empty bar a slide show puts above its first cell is not content.
     let style = c
         .args()
         .iter()
@@ -127,6 +128,9 @@ fn walk_cell(c: &Expr, out: &mut Vec<NbCell>, depth: usize) -> Res<()> {
             _ => None,
         })
         .unwrap_or_else(|| "Input".to_string());
+    if style == "SlideShowNavigationBar" {
+        return Ok(());
+    }
     let text = if matches!(
         style.as_str(),
         "Input" | "Code" | "Output" | "Print" | "Message"
@@ -143,7 +147,29 @@ fn walk_cell(c: &Expr, out: &mut Vec<NbCell>, depth: usize) -> Res<()> {
 pub fn boxes_to_source(e: &Expr) -> String {
     let mut out = String::new();
     source_of(e, &mut out, 0);
-    out
+    squeeze_blank_lines(&out)
+}
+
+/// Drop the empty lines a `\[IndentingNewLine]` leaves beside a real line break, except
+/// inside a string literal.
+fn squeeze_blank_lines(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_string = false;
+    let mut escaped = false;
+    for c in text.chars() {
+        if in_string {
+            escaped = c == '\\' && !escaped;
+            if c == '"' && !escaped {
+                in_string = false;
+            }
+        } else if c == '"' {
+            in_string = true;
+        } else if c == '\n' && out.ends_with('\n') {
+            continue;
+        }
+        out.push(c);
+    }
+    out.trim_matches('\n').to_string()
 }
 
 fn is_word_char(c: char) -> bool {
@@ -280,6 +306,31 @@ fn source_of(e: &Expr, out: &mut String, depth: usize) {
                     glue(out, &format!("{{{}}}", rows.join(", ")));
                 }
             }
+            // Output boxes that stand for a picture or a live control, not for an expression.
+            Some("GraphicsBox") => glue(out, "-Graphics-"),
+            Some("Graphics3DBox") => glue(out, "-Graphics3D-"),
+            Some("DynamicModuleBox" | "DynamicBox" | "PaneSelectorBox" | "OpenerBox") => {
+                if e.input_form().contains("Manipulate`") {
+                    glue(out, "-Manipulate-");
+                } else {
+                    glue(out, "-Dynamic-");
+                }
+            }
+            // `InterpretationBox[display, value]`: the value is what the cell holds.
+            Some("InterpretationBox") if args.len() >= 2 && !args[1].is_head("Cell") => {
+                match args[1].head_name() {
+                    Some(
+                        h @ ("InterpolatingFunction"
+                        | "CompressedData"
+                        | "SparseArray"
+                        | "NumericArray"
+                        | "Image"
+                        | "Sound"
+                        | "Dataset"),
+                    ) => glue(out, &format!("-{h}-")),
+                    _ => glue(out, &args[1].input_form()),
+                }
+            }
             Some(
                 "StyleBox" | "TagBox" | "FormBox" | "InterpretationBox" | "TooltipBox" | "PanelBox"
                 | "ButtonBox" | "AdjustmentBox" | "ItemBox" | "ErrorBox",
@@ -333,6 +384,13 @@ fn text_of(e: &Expr, out: &mut String, depth: usize) {
             Some("TextData") | Some("List") | Some("RowBox") => {
                 for a in args {
                     text_of(a, out, depth + 1);
+                }
+            }
+            // A formula set inside a sentence.
+            Some("Cell") => {
+                if let Some(a) = args.first() {
+                    let src = boxes_to_source(a);
+                    out.push_str(&src);
                 }
             }
             Some("BoxData" | "StyleBox" | "TagBox" | "FormBox" | "ButtonBox") => {

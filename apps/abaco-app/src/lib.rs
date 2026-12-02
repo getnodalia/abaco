@@ -29,6 +29,7 @@ pub mod blocks;
 pub mod catalog;
 pub mod commands;
 pub mod engine;
+pub mod files;
 pub mod highlight;
 pub mod i18n;
 pub mod icon;
