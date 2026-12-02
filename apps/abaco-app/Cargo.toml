@@ -23,6 +23,7 @@ abaco-doc = { path = "../../crates/abaco-doc" }
 abaco-formats = { path = "../../crates/abaco-formats" }
 abaco-expr = { path = "../../crates/abaco-expr" }
 abaco-script = { path = "../../crates/abaco-script" }
+abaco-symbolic = { path = "../../crates/abaco-symbolic" }
 nodalia-units = { path = "../../crates/nodalia-units" }
 eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "system_fonts", "wayland", "x11"] }
 egui = "0.37"

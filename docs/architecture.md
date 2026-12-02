@@ -11,6 +11,10 @@ nodalia-units  nodalia-numerics      shared engines, no app dependencies
         |         abaco-formats ------+         MAT-files, .mdl, .slx: DEFLATE, ZIP, HDF5, XML
         \\            |            /
           abaco-cli   abaco-app              front ends
+
+abaco-symbolic                           the Wolfram Language engine: exact algebra, calculus,
+                                         equations, plots, .nb and .wl files; no workspace
+                                         dependencies, used by abaco-cli and abaco-app
 ```
 
 Rules:

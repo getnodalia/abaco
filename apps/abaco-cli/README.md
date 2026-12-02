@@ -11,7 +11,13 @@ abaco units list                           # the units and constants that are kn
 abaco units convert '1 atm' kPa            # 101.325 kPa
 abaco sim plant.slx --vars params.mat      # simulate a Simulink model (or Ábaco Blocks JSON, .mdl)
 abaco convert plant.slx plant.mdl          # .json, .mdl and .slx in any direction; .mat to .mat
+abaco wl --code 'Integrate[Sin[x]^2, x]'   # Wolfram Language with Ábaco's own symbolic engine
+abaco wl lesson.nb --out done.nb --svg p.svg   # run a notebook; write results and the first plot
+abaco convert lesson.nb lesson.wl          # a notebook's input cells as a package, and back
 ```
+
+`abaco wl` runs a `.nb` notebook or a `.wl` / `.m` package; `docs/symbolic.md` lists what the
+engine covers and what it does not.
 
 `abaco convert` and `abaco sim` accept `--vars file.mat` (variables used by block parameters),
 `--lenient` (drop blocks with no equivalent, with a warning, instead of failing) and, for MAT-files,

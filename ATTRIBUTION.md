@@ -14,11 +14,16 @@ Every asset in this repository, with its author, source and licence. Code is `MI
 | `docs/images/abaco-document-dark.png` | README screenshot: the same document, dark theme | Nodalia contributors | Screenshot of the running app on an original sample document, taken for this README | `MIT OR Apache-2.0`; no third-party content |
 | `docs/images/abaco-script-dark.png` | README screenshot: the Ábaco Script workspace with a damped-oscillation plot, dark theme | Nodalia contributors | Screenshot of the running app on an original sample document, taken for this README | `MIT OR Apache-2.0`; no third-party content |
 | `docs/images/abaco-blocks-dark.png` | README screenshot: the block-diagram workspace with a servo model, dark theme | Nodalia contributors | Screenshot of the running app on an original sample document, taken for this README | `MIT OR Apache-2.0`; no third-party content |
+| `docs/images/abaco-notebook-dark.png` | README screenshot: the notebook workspace with a damped-oscillator example (`examples/oscillator.wl`), dark theme | Nodalia contributors | Screenshot of the running app on an original sample notebook, taken for this README | `MIT OR Apache-2.0`; no third-party content |
+| `docs/images/abaco-notebook-light.png` | README screenshot: the same notebook, light theme | Nodalia contributors | Screenshot of the running app on an original sample notebook, taken for this README | `MIT OR Apache-2.0`; no third-party content |
 | `docs/images/abaco-blocks-light.png` | README screenshot: the block-diagram workspace with a servo model, light theme | Nodalia contributors | Screenshot of the running app on an original sample document, taken for this README | `MIT OR Apache-2.0`; no third-party content |
 
 Sora is by the Sora Project Authors, [OFL-1.1](https://openfontlicense.org), taken from
 [nodalia-design](https://github.com/getnodalia/nodalia-design) (`packages/fonts/sora`). Only its
 letter outlines appear, inside the DMG background; no font file is committed or shipped.
+
+Plots in the notebook use the Okabe–Ito colour-blind-safe palette (Masataka Okabe and Kei Ito),
+published as a set of seven colour values; no file is bundled.
 
 No other asset files are committed. Interface icons, colours and the window controls are drawn by
 `nodalia-theme`, from [nodalia-design](https://github.com/getnodalia/nodalia-design) (MIT).

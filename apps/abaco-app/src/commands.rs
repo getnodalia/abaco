@@ -40,6 +40,11 @@ pub enum Cmd {
     DeleteBlock,
     BlocksExample,
     ExportSimulink,
+    ShowNotebook,
+    RunNotebook,
+    StopNotebook,
+    ResetNotebook,
+    ExportPicture,
     CommandSearch,
     Preferences,
     KeyboardShortcuts,
@@ -54,16 +59,18 @@ pub enum Category {
     View,
     Script,
     Blocks,
+    Notebook,
     Help,
 }
 
 impl Category {
-    pub const ALL: [Category; 6] = [
+    pub const ALL: [Category; 7] = [
         Category::File,
         Category::Cells,
         Category::View,
         Category::Script,
         Category::Blocks,
+        Category::Notebook,
         Category::Help,
     ];
 
@@ -74,6 +81,7 @@ impl Category {
             Category::View => "View",
             Category::Script => "Script",
             Category::Blocks => "Blocks",
+            Category::Notebook => "Notebook",
             Category::Help => "Help",
         }
     }
@@ -93,7 +101,7 @@ const fn shortcut(command: bool, shift: bool, alt: bool, key: Key) -> Option<Key
 }
 
 impl Cmd {
-    pub const ALL: [Cmd; 36] = [
+    pub const ALL: [Cmd; 41] = [
         Cmd::NewBlank,
         Cmd::OpenSample,
         Cmd::Open,
@@ -126,6 +134,11 @@ impl Cmd {
         Cmd::DeleteBlock,
         Cmd::BlocksExample,
         Cmd::ExportSimulink,
+        Cmd::ShowNotebook,
+        Cmd::RunNotebook,
+        Cmd::StopNotebook,
+        Cmd::ResetNotebook,
+        Cmd::ExportPicture,
         Cmd::CommandSearch,
         Cmd::Preferences,
         Cmd::KeyboardShortcuts,
@@ -167,6 +180,11 @@ impl Cmd {
             Cmd::DeleteBlock => "blocks.delete",
             Cmd::BlocksExample => "blocks.example",
             Cmd::ExportSimulink => "blocks.export-simulink",
+            Cmd::ShowNotebook => "view.notebook",
+            Cmd::RunNotebook => "notebook.run",
+            Cmd::StopNotebook => "notebook.stop",
+            Cmd::ResetNotebook => "notebook.reset",
+            Cmd::ExportPicture => "notebook.export-picture",
             Cmd::CommandSearch => "app.search",
             Cmd::Preferences => "app.preferences",
             Cmd::KeyboardShortcuts => "app.shortcuts",
@@ -213,6 +231,11 @@ impl Cmd {
             Cmd::DeleteBlock => "Delete the selection",
             Cmd::BlocksExample => "Open the example diagram",
             Cmd::ExportSimulink => "Export as a Simulink model…",
+            Cmd::ShowNotebook => "Wolfram Language notebook",
+            Cmd::RunNotebook => "Evaluate the notebook",
+            Cmd::StopNotebook => "Stop the evaluation",
+            Cmd::ResetNotebook => "Forget all definitions",
+            Cmd::ExportPicture => "Save the picture as SVG…",
             Cmd::CommandSearch => "Search commands",
             Cmd::Preferences => "Preferences",
             Cmd::KeyboardShortcuts => "Keyboard shortcuts",
@@ -243,6 +266,7 @@ impl Cmd {
             | Cmd::ShowDocument
             | Cmd::ShowScript
             | Cmd::ShowBlocks
+            | Cmd::ShowNotebook
             | Cmd::ToggleWorkspacePanel
             | Cmd::ToggleFiguresPanel => Category::View,
             Cmd::RunScript
@@ -255,6 +279,9 @@ impl Cmd {
             | Cmd::DeleteBlock
             | Cmd::BlocksExample
             | Cmd::ExportSimulink => Category::Blocks,
+            Cmd::RunNotebook | Cmd::StopNotebook | Cmd::ResetNotebook | Cmd::ExportPicture => {
+                Category::Notebook
+            }
             Cmd::CommandSearch | Cmd::Preferences | Cmd::KeyboardShortcuts | Cmd::About => {
                 Category::Help
             }
@@ -296,6 +323,11 @@ impl Cmd {
             Cmd::DeleteBlock => "delete",
             Cmd::BlocksExample => "book",
             Cmd::ExportSimulink => "save-as",
+            Cmd::ShowNotebook => "book",
+            Cmd::RunNotebook => "run",
+            Cmd::StopNotebook => "stop",
+            Cmd::ResetNotebook => "eraser",
+            Cmd::ExportPicture => "chart",
             Cmd::CommandSearch => "search",
             Cmd::Preferences => "settings",
             Cmd::KeyboardShortcuts => "keyboard",
@@ -325,6 +357,9 @@ impl Cmd {
             Cmd::ShowBlocks => shortcut(true, true, false, Key::L),
             Cmd::RunBlocks => shortcut(false, false, false, Key::F6),
             Cmd::StopBlocks => shortcut(false, true, false, Key::F6),
+            Cmd::ShowNotebook => shortcut(true, true, false, Key::K),
+            Cmd::RunNotebook => shortcut(false, false, false, Key::F7),
+            Cmd::StopNotebook => shortcut(false, true, false, Key::F7),
             Cmd::StopScript => shortcut(true, false, false, Key::Period),
             Cmd::CommandSearch => shortcut(true, false, false, Key::K),
             Cmd::Preferences => shortcut(true, false, false, Key::Comma),

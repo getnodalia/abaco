@@ -6,6 +6,7 @@
 use abaco_app::blocks::engine::Job as BlocksJob;
 use abaco_app::commands::Cmd;
 use abaco_app::i18n::tr;
+use abaco_app::notebook::engine::Job as NbJob;
 use abaco_app::script::engine::Job;
 use abaco_app::workbook::Msg;
 use egui::{pos2, vec2, Id, Rect, Sense, Ui, UiBuilder};
@@ -16,7 +17,7 @@ use nodalia_theme::for_egui::color;
 use nodalia_theme::Mode;
 
 use crate::app::App;
-use crate::{blocks_ui, cells, chrome, overlays, panels, script_ui};
+use crate::{blocks_ui, cells, chrome, notebook_ui, overlays, panels, script_ui};
 
 const RIBBON_H: f32 = 84.0;
 const MIN_CENTER: f32 = 420.0;
@@ -41,8 +42,10 @@ pub fn show(ui: &mut Ui, app: &mut App) {
     let mut msgs: Vec<Msg> = Vec::new();
     let mut jobs: Vec<Job> = Vec::new();
     let mut block_jobs: Vec<BlocksJob> = Vec::new();
+    let mut nb_jobs: Vec<NbJob> = Vec::new();
     let scripting = app.script_mode() && !app.home;
     let diagrams = app.blocks_mode() && !app.home;
+    let notebooking = app.notebook_mode() && !app.home;
     let gap = layout::GAP;
 
     let title = Rect::from_min_size(full.min, vec2(full.width(), layout::TITLE_BAR));
@@ -53,7 +56,9 @@ pub fn show(ui: &mut Ui, app: &mut App) {
         pos2(full.right() - gap, title.bottom() + RIBBON_H),
     );
     island(ui, &look, ribbon, "ribbon", |ui| {
-        if app.blocks_mode() {
+        if app.notebook_mode() {
+            notebook_ribbon(ui, &look, app, &mut cmds)
+        } else if app.blocks_mode() {
             blocks_ribbon(ui, &look, app, &mut cmds)
         } else if app.script_mode() {
             script_ribbon(ui, &look, app, &mut cmds)
@@ -71,7 +76,12 @@ pub fn show(ui: &mut Ui, app: &mut App) {
         pos2(full.right() - gap, status.top()),
     );
 
-    if diagrams {
+    if notebooking {
+        let mut out = notebook_ui::Out::default();
+        notebook_ui::body(ui, &look, app, body, &mut out);
+        nb_jobs.append(&mut out.jobs);
+        cmds.append(&mut out.cmds);
+    } else if diagrams {
         let mut out = blocks_ui::Out::default();
         blocks_ui::body(ui, &look, app, body, &mut out);
         block_jobs.append(&mut out.jobs);
@@ -89,7 +99,9 @@ pub fn show(ui: &mut Ui, app: &mut App) {
     }
 
     ui.scope_builder(UiBuilder::new().max_rect(status), |ui| {
-        if diagrams {
+        if notebooking {
+            notebook_ui::status(ui, &look, app);
+        } else if diagrams {
             blocks_ui::status(ui, &look, app);
         } else if scripting {
             script_ui::status(ui, &look, app);
@@ -111,6 +123,9 @@ pub fn show(ui: &mut Ui, app: &mut App) {
     }
     for job in block_jobs {
         app.blocks_send(job);
+    }
+    for job in nb_jobs {
+        app.notebook_send(job);
     }
     for cmd in cmds {
         app.run(cmd);
@@ -263,6 +278,7 @@ fn ribbon_tools(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
             tool(ui, Cmd::ShowDocument, true, cmds, true);
             tool(ui, Cmd::ShowScript, true, cmds, false);
             tool(ui, Cmd::ShowBlocks, true, cmds, false);
+            tool(ui, Cmd::ShowNotebook, true, cmds, false);
         });
     });
 }
@@ -319,6 +335,7 @@ fn script_ribbon(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
             tool(ui, Cmd::ShowDocument, true, cmds, false);
             tool(ui, Cmd::ShowScript, true, cmds, true);
             tool(ui, Cmd::ShowBlocks, true, cmds, false);
+            tool(ui, Cmd::ShowNotebook, true, cmds, false);
         });
     });
 }
@@ -382,6 +399,62 @@ fn blocks_ribbon(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
             tool(ui, Cmd::ShowDocument, true, cmds, false);
             tool(ui, Cmd::ShowScript, true, cmds, false);
             tool(ui, Cmd::ShowBlocks, true, cmds, true);
+            tool(ui, Cmd::ShowNotebook, true, cmds, false);
+        });
+    });
+}
+
+/// The ribbon of the Wolfram Language notebook workspace.
+fn notebook_ribbon(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
+    let tool = |ui: &mut Ui, cmd: Cmd, enabled: bool, cmds: &mut Vec<Cmd>, active: bool| {
+        let name = cmd.icon().unwrap_or("more");
+        let label = if cmd == Cmd::AddMath {
+            tr("Code")
+        } else {
+            short_label(cmd)
+        };
+        let response = ui
+            .add_enabled_ui(enabled, |ui| {
+                eng::ribbon_tool(ui, look, name, label, active)
+            })
+            .inner;
+        let hint = match cmd.shortcut_label(cfg!(target_os = "macos")) {
+            Some(s) => format!("{}  {s}", cmd.translated()),
+            None => cmd.translated().to_owned(),
+        };
+        if response.on_hover_text(hint).clicked() && enabled {
+            cmds.push(cmd);
+        }
+    };
+    let running = app.notebook.running;
+    let has_cell = app.notebook.selected.is_some();
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        eng::ribbon_group(ui, look, tr("Notebook"), |ui| {
+            for cmd in [Cmd::NewBlank, Cmd::Open, Cmd::Save] {
+                tool(ui, cmd, true, cmds, false);
+            }
+            tool(ui, Cmd::ExportPicture, true, cmds, false);
+        });
+        eng::ribbon_group(ui, look, tr("Evaluate"), |ui| {
+            tool(ui, Cmd::EvaluateAndAdd, has_cell, cmds, false);
+            tool(ui, Cmd::RunNotebook, !running, cmds, false);
+            tool(ui, Cmd::StopNotebook, running, cmds, false);
+            tool(ui, Cmd::ResetNotebook, !running, cmds, false);
+        });
+        eng::ribbon_group(ui, look, tr("Cells"), |ui| {
+            tool(ui, Cmd::AddMath, true, cmds, false);
+            tool(ui, Cmd::AddText, true, cmds, false);
+            tool(ui, Cmd::Duplicate, has_cell, cmds, false);
+            tool(ui, Cmd::DeleteCell, has_cell, cmds, false);
+            tool(ui, Cmd::MoveUp, has_cell, cmds, false);
+            tool(ui, Cmd::MoveDown, has_cell, cmds, false);
+        });
+        eng::ribbon_group(ui, look, tr("Workspace"), |ui| {
+            tool(ui, Cmd::ShowDocument, true, cmds, false);
+            tool(ui, Cmd::ShowScript, true, cmds, false);
+            tool(ui, Cmd::ShowBlocks, true, cmds, false);
+            tool(ui, Cmd::ShowNotebook, true, cmds, true);
         });
     });
 }
@@ -405,6 +478,12 @@ fn short_label(cmd: Cmd) -> &'static str {
         Cmd::ShowDocument => tr("Document"),
         Cmd::ShowScript => tr("Script"),
         Cmd::ShowBlocks => tr("Blocks"),
+        Cmd::ShowNotebook => tr("Notebook"),
+        Cmd::RunNotebook => tr("Evaluate"),
+        Cmd::StopNotebook => tr("Stop"),
+        Cmd::ResetNotebook => tr("Reset"),
+        Cmd::ExportPicture => tr("Picture"),
+        Cmd::EvaluateAndAdd => tr("Run cell"),
         Cmd::RunBlocks => tr("Run"),
         Cmd::StopBlocks => tr("Stop"),
         Cmd::DeleteBlock => tr("Delete"),
@@ -509,11 +588,33 @@ fn title_bar(
         Some(TitleAction::Search) => cmds.push(Cmd::CommandSearch),
         Some(TitleAction::Undo) | Some(TitleAction::Redo) | None => {}
     }
-    title_menus(ui, look, app.script_mode(), app.blocks_mode(), cmds);
+    title_menus(
+        ui,
+        look,
+        Kind {
+            scripting: app.script_mode(),
+            diagrams: app.blocks_mode(),
+            notebook: app.notebook_mode(),
+        },
+        cmds,
+    );
 }
 
 /// The File menu and the hamburger menu, opened from the title bar.
-fn title_menus(ui: &mut Ui, look: &Look, scripting: bool, diagrams: bool, cmds: &mut Vec<Cmd>) {
+/// Which workspace the File menu words itself for.
+#[derive(Clone, Copy)]
+struct Kind {
+    scripting: bool,
+    diagrams: bool,
+    notebook: bool,
+}
+
+fn title_menus(ui: &mut Ui, look: &Look, kind: Kind, cmds: &mut Vec<Cmd>) {
+    let Kind {
+        scripting,
+        diagrams,
+        notebook,
+    } = kind;
     let ctx = ui.ctx().clone();
     let at = |id: Id| {
         ctx.data(|d| d.get_temp::<egui::Pos2>(id.with("at")))
@@ -531,6 +632,10 @@ fn title_menus(ui: &mut Ui, look: &Look, scripting: bool, diagrams: bool, cmds: 
     let item = |ui: &mut Ui, cmd: Cmd, cmds: &mut Vec<Cmd>| {
         let shortcut = cmd.shortcut_label(mac);
         let label = match (scripting, cmd) {
+            _ if notebook && cmd == Cmd::NewBlank => tr("New notebook"),
+            _ if notebook && cmd == Cmd::Open => tr("Open a notebook…"),
+            _ if notebook && cmd == Cmd::Save => tr("Save the notebook"),
+            _ if notebook && cmd == Cmd::SaveAs => tr("Save the notebook as…"),
             _ if diagrams && cmd == Cmd::NewBlank => tr("New diagram"),
             _ if diagrams && cmd == Cmd::Open => tr("Open a diagram…"),
             _ if diagrams && cmd == Cmd::Save => tr("Save the diagram"),

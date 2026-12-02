@@ -1,0 +1,102 @@
+# Ábaco Symbolic: the Wolfram Language engine
+
+`abaco-symbolic` is Ábaco's computer algebra system, written from scratch in Rust: exact arithmetic
+with arbitrary-size integers and rationals, simplification, calculus, equation solving, plots and
+the notebook and package file formats of the Wolfram Language. It needs no Wolfram software and
+calls no other program.
+
+You meet it in three places:
+
+* the **Notebook** workspace of the app (`Ctrl+Shift+K`): cells of code and text, `Shift+Enter`
+  to run one and move on, `F7` to evaluate the whole notebook, `Shift+F7` to stop;
+* the `abaco wl` command (`abaco help wl`): runs a `.nb` notebook or a `.wl` / `.m` package;
+* the library, for other Nodalia applications.
+
+## What it can do
+
+| Area | Functions |
+|---|---|
+| Exact arithmetic | integers and rationals of any size, `Sqrt`, `Pi`, `E`, `I`, `Infinity`; `N` for machine-precision numbers |
+| Algebra | `Expand`, `Factor` (over the rationals), `Simplify`, `FullSimplify`, `Together`, `Cancel`, `Apart`, `Collect`, `Coefficient`, `TrigExpand`, `TrigReduce`, `PolynomialQuotient` and friends |
+| Calculus | `D`, `Integrate` (indefinite and definite, improper limits), `Limit`, `Series`, `Normal`, `Sum`, `Product`, `NIntegrate`, `NSum`, `NProduct` |
+| Equations | `Solve` (polynomial, rational, radical, exponential, logarithmic and simple trigonometric equations, and linear and polynomial systems), `NSolve`, `Roots`, `Reduce` (basic cases), `FindRoot`, `DSolve` (first-order separable, linear, homogeneous, and second-order linear with constant coefficients, with initial conditions) |
+| Linear algebra | `Det`, `Inverse`, `LinearSolve`, `MatrixPower`, `Dot`, `Transpose`, `Tr`, `RowReduce`, `NullSpace`, `MatrixRank`, `CharacteristicPolynomial`, `Eigenvalues` (up to 8 × 8, each repeated by its multiplicity) |
+| Number theory | `Prime`, `PrimeQ`, `FactorInteger`, `Divisors`, `GCD`, `LCM`, `Mod`, `Binomial`, `Factorial`, `Gamma`, `Zeta` at exact arguments |
+| Programming | `Module`, `Block`, `If`, `Which`, `Switch`, `Do`, `For`, `While`, `Table`, `Map`, `Apply`, `Fold`, `Nest`, `Select`, `Cases`, pure functions (`#`, `&`), patterns and rules (`/.`, `:=`), `Print` |
+| Graphics | `Plot`, `ParametricPlot`, `ListPlot`, `ListLinePlot`, `Graphics` with `Line`, `Point`, `Circle`, `Disk`, `Rectangle`, `Polygon` and `Text`; options `PlotRange`, `PlotLabel`, `AxesLabel`, `AspectRatio` |
+| Files | `.nb` notebooks and `.wl` / `.m` packages, read and written; `abaco convert` turns one into the other |
+
+Results follow the Wolfram Language's output conventions: `2 x + Sin[x]`, `{{x -> 1}, {x -> 2}}`,
+`C[1]` for the constants of a `DSolve` answer, `ConditionalExpression` where a result holds only
+for some values, `-Graphics-` for a picture.
+
+## Examples
+
+```console
+$ abaco wl --code 'Integrate[Sin[x]^2, x]'
+Out[1]= x/2 - Sin[2 x]/4
+$ abaco wl --code 'DSolve[y'"''"'[x] + y[x] == 0, y[x], x]'
+Out[1]= {{y[x] -> C[1] Cos[x] + C[2] Sin[x]}}
+$ abaco wl --code 'Eigenvalues[{{1, 2}, {3, 4}}]'
+Out[1]= {(5 + Sqrt[33])/2, -(-5 + Sqrt[33])/2}
+$ abaco wl examples/oscillator.wl --svg oscillator.svg
+```
+
+`examples/calculus.wl` and `examples/oscillator.wl` are packages you can open in the app, run from
+the command line, or convert to a notebook with `abaco convert examples/oscillator.wl osc.nb`.
+
+## Files
+
+* **Notebooks (`.nb`)**: input, text, title, section and subsection cells; results are stored as
+  box expressions the reader parses back. The reader accepts the common forms (`Cell[...]`,
+  `Notebook[{...}]`, string and `BoxData` cells, `RowBox`, `SuperscriptBox`, `FractionBox`,
+  `SqrtBox`). Grouping (`CellGroupData`) is read but flattened.
+* **Packages (`.wl`, `.m`)**: statements separated by newlines or `;`, `(* comments *)`,
+  `BeginPackage` / `Begin` blocks. A statement that ends in `;` prints nothing.
+
+## Limits: read this before trusting a result
+
+Nothing here has been compared with Wolfram Mathematica or the Wolfram Engine, which are not
+available to this project. The behaviour comes from the public documentation of the language and
+from mathematics: every integral, derivative, limit, series and solution in the tests is checked
+by differentiating back, substituting back, or against a closed form, and the tests say so. Where
+the two programs could differ in a way that is not mathematically wrong (the order of terms, the
+numbering of constants `C[k]`, the exact range of a plot, how a notebook file is laid out), Ábaco
+makes no claim to match.
+
+* **Numbers.** `N` gives machine precision (about 16 digits); `N[x, n]` with more digits is
+  accepted and still returns machine precision. `NIntegrate` checks divergence on the outermost
+  integral only and is accurate to about 1e-7 at endpoint singularities (`NProduct`: about 1e-8).
+* **A subset of the language.** What is not listed above may be missing or return unevaluated,
+  which is shown as the same expression, never as a wrong value. Known gaps: Laplace and Fourier
+  transforms, `Minimize`/`FindMinimum`, `RSolve`, `Eliminate`, `Dt`, `Interpolation`, `Fit`,
+  `Assuming` and `Refine` (assumptions are ignored by `Simplify`), `Plot3D` and other 3-D or
+  density graphics, `Manipulate`, string patterns, `Export` and `Import` from the kernel.
+* **Factoring** is over the rationals and capped (multivariate polynomials up to degree 24);
+  `Apart` works over the rationals with single-variable denominators.
+* **`Integrate`** has no Risch implementation: it uses substitution, parts, partial fractions,
+  tables, and trigonometric and radical rules, and returns the integral unevaluated when none
+  applies. It can fail on integrals Mathematica solves.
+* **`Limit`** uses Laurent series, L'Hôpital's rule for `0/0`, `∞/∞` and `0·∞`, and the option
+  `Direction`; each answer is checked numerically, and some limits come back unevaluated.
+* **`Series`** works in one variable and gives up on essential singularities and logarithmic terms.
+* **`Sum`** has closed forms for polynomial, geometric, telescoping and common zeta-type sums;
+  a geometric sum whose ratio may leave the convergence disc is returned as a
+  `ConditionalExpression`.
+* **`Solve`** has no `ProductLog` (Lambert) solutions, no mixed trigonometric equations, no
+  polynomials of degree above 400, nothing beyond a single level of radicals, and no `Integers`
+  domain. Periodic families (`ArcSin` and friends) carry `C[1]` in a `ConditionalExpression`.
+* **`DSolve`** takes one equation, not systems; separable and linear first-order equations,
+  homogeneous ones and second-order linear equations with constant coefficients (and a right-hand
+  side for those). No Bernoulli, exact, Euler or variable-coefficient equations of order two or
+  more; no singular constant solutions for separable equations.
+* **`Eigenvalues`** needs the characteristic polynomial's roots in closed form; otherwise the
+  expression stays unevaluated. `RowReduce`, `NullSpace` and `MatrixRank` take exact rational
+  matrices only.
+* **Graphics** are 2-D. The app draws them on the CPU with egui; a concave polygon is filled
+  approximately.
+* **Notebook files** written by Ábaco have not been opened in Mathematica. They use plain input
+  strings, and boxes only for outputs.
+* **Bounds.** Input size, nesting depth, the number of evaluation steps, the size of integers,
+  list length and matrix size are all capped; a run that goes past a cap fails with a message and
+  `Stop` or `Shift+F7` ends one that is only slow.

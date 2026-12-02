@@ -13,7 +13,8 @@ functional, functional, validated (against analytic or published references), pr
 | CLI | Functional on Linux; not tested on macOS or Windows |
 | egui app with NDL | Partially functional: cells, results and errors in place, units panel, open and save, a script workspace (editor, command window with history, variable browser, figures), a block-diagram workspace (library, canvas, inspector, plots), English and Spanish; Linux only so far; no undo in the document |
 | Plots | Recorded by the language (`plot`, `surf`, `hist`, …) and drawn in the app (2-D with ticks, grid, legend and log axes; 3-D surfaces and curves with an orbit camera); no export to PNG/SVG yet; drawn on the CPU-side of egui, checked by eye in a software-rendered window, not against reference images |
-| Symbolic computation | Planned |
+| Symbolic computation (Wolfram Language: `abaco-symbolic`, `abaco wl`, the notebook workspace) | Functional as a subset, with its own big integers and rationals: algebra, `D`, `Integrate`, `Limit`, `Series`, `Sum`, `Solve`, `DSolve`, linear algebra, 2-D plots; checked by substituting back and differentiating back, fuzzed for panics, not compared with Mathematica; machine-precision `N` only; no Laplace/Fourier transforms, `Minimize`, `RSolve`, 3-D plots or assumptions (`docs/symbolic.md`) |
+| Wolfram file formats | Functional: `.nb` notebooks and `.wl`/`.m` packages read and written (results kept; cell grouping flattened); no `.nb` written here has been opened in Mathematica |
 | Linear systems with sparse matrices, implicit ODE solvers | Planned (needed for stiff and large problems) |
 | Statistics, distributions, special functions | Functional in Ábaco Script (moments, quantiles, moving windows, normal/t/χ²/F/binomial/Poisson, incomplete gamma and beta); regression beyond `polyfit` planned |
 | Interpolation | Functional (`interp1`, `interp2`, splines, PCHIP, piecewise polynomials) |
@@ -32,15 +33,17 @@ MATLAB and Simulink coverage is being built in increments (each ends in a pull r
 1. **Language and base library** (done): Ábaco Script, its interpreter, the function library, the
    `abaco script` and `abaco repl` commands.
 2. **Scientific library**: signals and FFT, filters, control systems, optimisation, interpolation,
-   statistics, the ODE/DAE suite and file I/O (done); symbolic basics still open.
+   statistics, the ODE/DAE suite and file I/O (done).
 3. **App** (script workspace done: command window, variable browser, script editor, 2-D and 3-D plot
    drawing, English and Spanish; undo and redo in the document and figure export still open).
 4. **Block diagrams**: a Simulink-style modeller with its own solvers (engine, `abaco sim` and the
    graphical editor in the app done; undo, subsystem drill-down and multi-selection still open).
-5. **Files**: MAT-files, Simulink models and `.m` files (done); symbolic computation still open.
+5. **Files**: MAT-files, Simulink models and `.m` files (done).
+6. **Wolfram Language** (0.4.0): the symbolic engine, notebooks and packages, `abaco wl` and the
+   notebook workspace (done); next: Laplace and Fourier transforms, `Minimize`, `RSolve`, `Dt`,
+   assumptions, 3-D plots, systems of differential equations, arbitrary-precision `N`.
 
-Also: selection of several cells, drag to reorder, running on macOS and Windows; symbolic
-differentiation and simplification.
+Also: selection of several cells, drag to reorder, running on macOS and Windows.
 
 ## Known limitations
 

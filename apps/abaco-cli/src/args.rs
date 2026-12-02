@@ -30,6 +30,8 @@ pub enum Command {
     Run(String, Options),
     /// `abaco script <file>` or `abaco script --code <source>`.
     Script(ScriptSource, Options),
+    /// `abaco wl <file.nb|.wl|.m>` or `abaco wl --code <source>`.
+    Wolfram(WolframArgs, Options),
     /// `abaco sim <model>`.
     Sim(SimArgs, Options),
     /// `abaco convert <in> <out>`.
@@ -42,6 +44,17 @@ pub enum Command {
     UnitsList(Options),
     /// `abaco units convert <quantity> <unit>`.
     UnitsConvert(String, String, Options),
+}
+
+/// What `abaco wl` was asked to run.
+#[derive(Debug, PartialEq, Clone)]
+pub struct WolframArgs {
+    /// A notebook (`.nb`), a package (`.wl`, `.m`), `-` for standard input, or `--code` text.
+    pub source: ScriptSource,
+    /// `--out FILE.nb`: write the evaluated notebook there.
+    pub out: Option<String>,
+    /// `--svg FILE`: write the first picture produced there.
+    pub svg: Option<String>,
 }
 
 /// What `abaco sim` was asked to run.
@@ -84,10 +97,11 @@ pub enum ScriptSource {
     Code(String),
 }
 
-const COMMANDS: [&str; 9] = [
+const COMMANDS: [&str; 10] = [
     "eval",
     "run",
     "script",
+    "wl",
     "sim",
     "convert",
     "repl",
@@ -109,6 +123,8 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
     let mut vars: Option<String> = None;
     let mut lenient = false;
     let mut mat_version: Option<String> = None;
+    let mut out_file: Option<String> = None;
+    let mut svg: Option<String> = None;
     let mut it = argv.iter();
     while let Some(a) = it.next() {
         if only_positional {
@@ -140,6 +156,20 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                 csv = Some(
                     it.next()
                         .ok_or_else(|| "`--csv` needs a file name".to_string())?
+                        .clone(),
+                );
+            }
+            "--out" => {
+                out_file = Some(
+                    it.next()
+                        .ok_or_else(|| "`--out` needs a file name".to_string())?
+                        .clone(),
+                );
+            }
+            "--svg" => {
+                svg = Some(
+                    it.next()
+                        .ok_or_else(|| "`--svg` needs a file name".to_string())?
                         .clone(),
                 );
             }
@@ -228,6 +258,32 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                     .into(),
             ),
         },
+        Some("wl") => {
+            let source = match (code, rest.next()) {
+                (Some(src), None) => ScriptSource::Code(src),
+                (Some(_), Some(_)) => return Err("`wl` takes a file or --code, not both".into()),
+                (None, Some(file)) => {
+                    if rest.next().is_some() {
+                        return Err("`wl` takes one file".into());
+                    }
+                    ScriptSource::File(file.clone())
+                }
+                (None, None) => {
+                    return Err(
+                        "`wl` needs a notebook or package (or `-` for standard input) or --code '<source>', for example: abaco wl analysis.nb"
+                            .into(),
+                    )
+                }
+            };
+            Ok(Parsed::Command(Command::Wolfram(
+                WolframArgs {
+                    source,
+                    out: out_file,
+                    svg,
+                },
+                opts,
+            )))
+        }
         Some("sim") => {
             let file = rest
                 .next()
@@ -342,6 +398,7 @@ USAGE
     abaco eval '<expression>' [--json] [--digits N]
     abaco run <file.abaco> [--json] [--digits N]
     abaco script <file.m | -> | --code '<source>'
+    abaco wl <file.nb|.wl|.m | -> | --code '<source>' [--out result.nb] [--svg picture.svg]
     abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
     abaco convert <in> <out> [--vars v.mat] [--lenient] [--mat-version 4|6|7|7.3]
     abaco repl
@@ -392,6 +449,26 @@ standard output, warnings to standard error. `-` reads the script from standard 
 
 On an error the message, line and column go to standard error and the exit code is 1."
             .to_string(),
+        Some("wl") => "\
+abaco wl <file.nb | file.wl | file.m | -> [--out result.nb] [--svg picture.svg]
+abaco wl --code '<source>' [--svg picture.svg]
+
+Runs Wolfram Language with Ábaco's own symbolic engine (it needs no Wolfram software): exact
+arithmetic, Simplify, D, Integrate, Solve, DSolve, Limit, Series, Sum, plots and the rest of
+the subset `docs/symbolic.md` lists.
+
+    .wl, .m, -   a package or script: each statement runs in order and its value is printed
+                 as `Out[n]= ...` (a statement that ends in `;` prints nothing)
+    .nb          a notebook: every Input cell runs in order in one session; each result is
+                 printed, and --out writes the notebook with fresh Output cells
+
+--svg writes the first Graphics value produced. The exit code is 1 when a statement or cell
+fails (the message and position go to standard error), 2 when a file cannot be read or written.
+
+    abaco wl --code 'Integrate[1/(x^2+1), x]'
+    abaco wl lesson.nb --out lesson-evaluated.nb
+    abaco wl --code 'Plot[Sin[x], {x, 0, 6 Pi}]' --svg sine.svg"
+            .to_string(),
         Some("sim") => "\
 abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
 
@@ -414,6 +491,7 @@ abaco convert <in> <out> [--vars v.mat] [--lenient] [--mat-version 4|6|7|7.3]
 Converts a file; the extensions say the formats.
 
     models      .json (Ábaco Blocks), .mdl and .slx (Simulink), in any direction
+    Wolfram     .nb (notebook) to .wl (package) and back; .m is read as a package here
     MAT-files   .mat to .mat: re-written at the level --mat-version names, value for value
 
     abaco convert plant.slx plant.mdl
@@ -568,6 +646,37 @@ mod tests {
             )))
         );
         assert_eq!(p(&["repl"]), Ok(Parsed::Command(Command::Repl)));
+    }
+
+    #[test]
+    fn parses_the_wolfram_command() {
+        assert_eq!(
+            p(&["wl", "a.nb", "--out", "b.nb", "--svg", "c.svg"]),
+            Ok(Parsed::Command(Command::Wolfram(
+                WolframArgs {
+                    source: ScriptSource::File("a.nb".into()),
+                    out: Some("b.nb".into()),
+                    svg: Some("c.svg".into()),
+                },
+                Options::default()
+            )))
+        );
+        assert_eq!(
+            p(&["wl", "--code", "1+1"]),
+            Ok(Parsed::Command(Command::Wolfram(
+                WolframArgs {
+                    source: ScriptSource::Code("1+1".into()),
+                    out: None,
+                    svg: None,
+                },
+                Options::default()
+            )))
+        );
+        assert!(p(&["wl"]).is_err());
+        assert!(p(&["wl", "a.wl", "b.wl"]).is_err());
+        assert!(p(&["wl", "a.wl", "--code", "x"]).is_err());
+        assert!(p(&["wl", "a.nb", "--out"]).is_err());
+        assert_eq!(p(&["wl", "--help"]), Ok(Parsed::Help(Some("wl"))));
     }
 
     #[test]

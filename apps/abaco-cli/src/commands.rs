@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What each command does.
 
-use crate::args::{Command, ConvertArgs, Options, ScriptSource, SimArgs};
+use crate::args::{Command, ConvertArgs, Options, ScriptSource, SimArgs, WolframArgs};
 use crate::{err, out};
 use abaco_blocks::{Model, SimResult};
 use abaco_doc::{error_json, CellError, CellKind, Document, DEFAULT_SIGNIFICANT_DIGITS};
@@ -16,6 +16,7 @@ pub fn run(cmd: &Command) -> ExitCode {
         Command::Eval(expr, o) => eval(expr, *o),
         Command::Run(file, o) => run_file(file, *o),
         Command::Script(src, o) => script(src, *o),
+        Command::Wolfram(a, o) => wolfram(a, *o),
         Command::Sim(a, o) => sim(a, *o),
         Command::Convert(a, o) => convert(a, *o),
         Command::Repl => repl(),
@@ -504,9 +505,17 @@ fn convert(a: &ConvertArgs, o: Options) -> ExitCode {
                 Err(e) => return fail(format!("{}: {e}", a.output)),
             }
         }
+        ("nb", "wl" | "m") => match nb_to_package(&a.input, &a.output) {
+            Ok((text, n)) => (text.into_bytes(), Vec::new(), format!("{n} statements")),
+            Err(e) => return fail(e),
+        },
+        ("wl" | "m", "nb") => match package_to_nb(&a.input) {
+            Ok((text, n)) => (text.into_bytes(), Vec::new(), format!("{n} cells")),
+            Err(e) => return fail(e),
+        },
         (f, t) => {
             return fail(format!(
-                "cannot convert `.{f}` to `.{t}`; models (.json, .mdl, .slx) convert among themselves and .mat to .mat"
+                "cannot convert `.{f}` to `.{t}`; models (.json, .mdl, .slx) convert among themselves, .mat to .mat and Wolfram .nb to .wl and back"
             ))
         }
     };
@@ -531,6 +540,188 @@ fn convert(a: &ConvertArgs, o: Options) -> ExitCode {
         ));
     }
     ExitCode::SUCCESS
+}
+
+fn read_text(path: &str) -> Result<String, String> {
+    let bytes = read_file(path)?;
+    String::from_utf8(bytes).map_err(|_| format!("`{path}` is not UTF-8 text"))
+}
+
+/// A notebook's `Input` cells as a Wolfram package, named after the output file.
+fn nb_to_package(input: &str, output: &str) -> Result<(String, usize), String> {
+    let nb = abaco_symbolic::notebook::read_notebook(&read_text(input)?)
+        .map_err(|e| format!("{input}: {e}"))?;
+    let name: String = std::path::Path::new(output)
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default()
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .collect();
+    let name = if name.is_empty() {
+        "Notebook".to_string()
+    } else {
+        name
+    };
+    let sources: Vec<&str> = nb
+        .cells
+        .iter()
+        .filter(|c| c.kind() == abaco_symbolic::notebook::CellKind::Input)
+        .map(|c| c.text.as_str())
+        .collect();
+    let text = abaco_symbolic::notebook::write_package(&name, &sources)
+        .map_err(|e| format!("{input}: {e}"))?;
+    Ok((text, sources.len()))
+}
+
+/// A package's statements as the `Input` cells of a notebook (nothing is evaluated).
+fn package_to_nb(input: &str) -> Result<(String, usize), String> {
+    use abaco_symbolic::notebook::{write_notebook, NbCell, Notebook};
+    let statements = abaco_symbolic::notebook::read_package(&read_text(input)?)
+        .map_err(|e| format!("{input}: {e}"))?;
+    let cells: Vec<NbCell> = statements
+        .iter()
+        .map(|e| NbCell::new("Input", &e.input_form()))
+        .collect();
+    let n = cells.len();
+    Ok((write_notebook(&Notebook { cells }), n))
+}
+
+fn write_text(path: &str, text: &str) -> Result<(), String> {
+    std::fs::write(path, text).map_err(|e| format!("cannot write `{path}`: {e}"))
+}
+
+fn write_svg(path: &str, g: Option<&abaco_symbolic::graphics::GraphicsData>) -> Result<(), String> {
+    match g {
+        Some(g) => write_text(path, &abaco_symbolic::graphics::to_svg(g, 640.0)),
+        None => Err("nothing produced a picture, so there is no SVG to write".to_string()),
+    }
+}
+
+fn wolfram(a: &WolframArgs, _o: Options) -> ExitCode {
+    let text = match read_script(&a.source) {
+        Ok(t) => t,
+        Err(e) => {
+            err(&format!("error: {e}"));
+            return ExitCode::from(2);
+        }
+    };
+    let is_notebook = matches!(&a.source, ScriptSource::File(n) if extension(n) == "nb");
+    if a.out.is_some() && !is_notebook {
+        err("error: `--out` writes an evaluated notebook, so the input must be a .nb file");
+        return ExitCode::from(2);
+    }
+    let mut kernel = abaco_symbolic::kernel::Kernel::new();
+    let (code, picture) = if is_notebook {
+        run_notebook(&mut kernel, &text, a)
+    } else {
+        run_statements(&mut kernel, &text)
+    };
+    let picture = match picture {
+        Ok(p) => p,
+        Err(code) => return code,
+    };
+    if let Some(path) = &a.svg {
+        if let Err(e) = write_svg(path, picture.as_ref()) {
+            err(&format!("error: {e}"));
+            return ExitCode::from(2);
+        }
+    }
+    code
+}
+
+type Picture = Option<abaco_symbolic::graphics::GraphicsData>;
+
+fn run_statements(
+    kernel: &mut abaco_symbolic::kernel::Kernel,
+    text: &str,
+) -> (ExitCode, Result<Picture, ExitCode>) {
+    let statements = match abaco_symbolic::notebook::read_package(text) {
+        Ok(s) => s,
+        Err(e) => {
+            err(&format!("error: {e}"));
+            return (ExitCode::from(1), Ok(None));
+        }
+    };
+    let mut picture = None;
+    let mut shown = 0usize;
+    for statement in &statements {
+        kernel.output.clear();
+        let value = kernel.eval_top(statement);
+        for line in kernel.output.drain(..) {
+            out(&line);
+        }
+        match value {
+            Ok(v) if v.as_sym() == Some("Null") => {}
+            Ok(v) => {
+                shown += 1;
+                out(&format!("Out[{shown}]= {}", v.display()));
+                if picture.is_none() {
+                    picture = abaco_symbolic::graphics::graphics_data(&v);
+                }
+            }
+            Err(e) => {
+                err(&format!(
+                    "error: {e}\n  in: {}",
+                    first_line(&statement.input_form())
+                ));
+                return (ExitCode::from(1), Ok(picture));
+            }
+        }
+    }
+    (ExitCode::SUCCESS, Ok(picture))
+}
+
+fn run_notebook(
+    kernel: &mut abaco_symbolic::kernel::Kernel,
+    text: &str,
+    a: &WolframArgs,
+) -> (ExitCode, Result<Picture, ExitCode>) {
+    let nb = match abaco_symbolic::notebook::read_notebook(text) {
+        Ok(nb) => nb,
+        Err(e) => {
+            err(&format!("error: {e}"));
+            return (ExitCode::from(2), Err(ExitCode::from(2)));
+        }
+    };
+    let done = abaco_symbolic::session::evaluate_notebook(kernel, &nb);
+    use abaco_symbolic::notebook::CellKind;
+    let mut n = 0;
+    for cell in &done.notebook.cells {
+        match (cell.kind(), cell.style.as_str()) {
+            (CellKind::Input, _) => {
+                n += 1;
+                out(&format!("In[{n}]:= {}", cell.text));
+            }
+            (CellKind::Output, "Message") => err(&format!("  error in cell {n}: {}", cell.text)),
+            (CellKind::Output, "Print") => out(&cell.text),
+            (CellKind::Output, _) => {
+                let shown = abaco_symbolic::parse::parse(&cell.text)
+                    .map_or_else(|_| cell.text.clone(), |e| e.display());
+                out(&format!("Out[{n}]= {shown}"));
+            }
+            _ => {}
+        }
+    }
+    if let Some(path) = &a.out {
+        let written = abaco_symbolic::notebook::write_notebook(&done.notebook);
+        if let Err(e) = write_text(path, &written) {
+            err(&format!("error: {e}"));
+            return (ExitCode::from(2), Err(ExitCode::from(2)));
+        }
+    }
+    if done.errors > 0 {
+        err(&format!(
+            "{} of {} cells had an error",
+            done.errors, done.cells_run
+        ));
+    }
+    let code = if done.errors > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    };
+    (code, Ok(done.first_graphics))
 }
 
 fn sim(a: &SimArgs, o: Options) -> ExitCode {
