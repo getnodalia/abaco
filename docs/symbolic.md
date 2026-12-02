@@ -23,7 +23,10 @@ You meet it in three places:
 | Linear algebra | `Det`, `Inverse`, `LinearSolve`, `MatrixPower`, `Dot`, `Transpose`, `Tr`, `RowReduce`, `NullSpace`, `MatrixRank`, `CharacteristicPolynomial`, `Eigenvalues` (up to 8 × 8, each repeated by its multiplicity) |
 | Number theory | `Prime`, `PrimeQ`, `FactorInteger`, `Divisors`, `GCD`, `LCM`, `Mod`, `Binomial`, `Factorial`, `Gamma`, `Zeta` at exact arguments |
 | Programming | `Module`, `Block`, `If`, `Which`, `Switch`, `Do`, `For`, `While`, `Table`, `Map`, `Apply`, `Fold`, `Nest`, `Select`, `Cases`, pure functions (`#`, `&`), patterns and rules (`/.`, `:=`), `Print` |
-| Graphics | `Plot`, `ParametricPlot`, `ListPlot`, `ListLinePlot`, `Graphics` with `Line`, `Point`, `Circle`, `Disk`, `Rectangle`, `Polygon` and `Text`; options `PlotRange`, `PlotLabel`, `AxesLabel`, `AspectRatio` |
+| Numerical differential equations | `NDSolve`, `NDSolveValue` (systems and higher-order equations, with `WhenEvent`: `"StopIntegration"`, state resets and side effects), `ParametricNDSolveValue`, `InterpolatingFunction` (called and differentiated), `Interpolation`, `FindMinimum`, `FindMaximum`, `FindArgMin`, `FindArgMax`, `FindMinValue`, `FindMaxValue` (BFGS, polished by Newton on the exact derivative for one variable) |
+| Special functions | `EllipticK`, `EllipticE` for real parameters (arithmetic–geometric mean, about 1e-13) |
+| Interactive | `Manipulate` with `{u, lo, hi}`, `{u, lo, hi, step}`, `{{u, init, "label"}, ...}`, lists of choices, `Slider`, `Animator`, `Trigger`, `AnimationRate`; the notebook draws sliders and re-evaluates the body as they move |
+| Graphics | `Plot`, `ParametricPlot`, `ListPlot`, `ListLinePlot`, `Graphics` with `Line`, `Point`, `Circle`, `Disk`, `Rectangle`, `Polygon`, `Text` (with alignment), `Arrow` (with arrowheads), `Opacity`, `Thick`, `Dashed`; options `PlotRange` (including `{0, All}`), `PlotLabel`, `AxesLabel`, `AspectRatio`, `PlotStyle`, `PlotLegends`, `Filling`, `Epilog`, `Ticks` |
 | Files | `.nb` notebooks and `.wl` / `.m` packages, read and written; `abaco convert` turns one into the other |
 
 Results follow the Wolfram Language's output conventions: `2 x + Sin[x]`, `{{x -> 1}, {x -> 2}}`,

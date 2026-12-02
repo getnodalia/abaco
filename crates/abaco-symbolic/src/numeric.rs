@@ -24,6 +24,13 @@ pub fn numeval(e: &Expr, vars: &[(&str, f64)]) -> Option<f64> {
                 const_f64(e)
             }
             Expr::App(h, a) => {
+                if !matches!(**h, Expr::Sym(_)) {
+                    // `f[x]` and `Derivative[n][f][x]` for an interpolating function `f`.
+                    let [x] = a.as_slice() else {
+                        return None;
+                    };
+                    return crate::ifun::eval_head(h, go(x, vars, depth + 1)?);
+                }
                 let name = h.as_sym()?;
                 let mut v = Vec::with_capacity(a.len());
                 for x in a {

@@ -152,7 +152,7 @@ impl Kernel {
             (
                 "Sin" | "Cos" | "Tan" | "Cot" | "Sec" | "Csc" | "ArcSin" | "ArcCos" | "ArcTan"
                 | "Sinh" | "Cosh" | "Tanh" | "ArcSinh" | "ArcCosh" | "ArcTanh" | "Log" | "Gamma"
-                | "Erf" | "Erfc",
+                | "Erf" | "Erfc" | "EllipticK" | "EllipticE",
                 _,
             ) => {
                 return elementary(name, a);
@@ -164,6 +164,41 @@ impl Kernel {
                 Some(s) if a[0].is_number() || a[0].is_constant() => Expr::int(s as i64),
                 _ => return Ok(None),
             },
+            ("Round" | "Floor" | "Ceiling", 2) => {
+                // `Round[x, a]` is the multiple of `a` nearest to `x`.
+                if let (Some(q), Some(m)) = (a[0].as_q(), a[1].as_q()) {
+                    if m.is_zero() {
+                        return Ok(None);
+                    }
+                    let k = rounding(name, &q.div(&m).ok_or(Error::Overflow)?)
+                        .ok_or(Error::Overflow)?;
+                    return Ok(Some(mul(vec![Expr::Int(k), a[1].clone()])?));
+                }
+                let (Some(x), Some(m)) = (
+                    const_f64(&a[0]).filter(|_| a[0].is_number() || a[0].is_constant()),
+                    const_f64(&a[1]).filter(|_| a[1].is_number() || a[1].is_constant()),
+                ) else {
+                    return Ok(None);
+                };
+                if !x.is_finite() || !m.is_finite() || m == 0.0 {
+                    return Ok(None);
+                }
+                let r = x / m;
+                let k = match name {
+                    "Floor" => r.floor(),
+                    "Ceiling" => r.ceil(),
+                    _ => {
+                        let f = r.floor();
+                        let d = r - f;
+                        if d > 0.5 || (d == 0.5 && f % 2.0 != 0.0) {
+                            f + 1.0
+                        } else {
+                            f
+                        }
+                    }
+                };
+                Expr::Real(k * m)
+            }
             ("Floor" | "Ceiling" | "Round" | "IntegerPart", 1) => {
                 if let Some(q) = a[0].as_q() {
                     Expr::Int(rounding(name, &q).ok_or(Error::Overflow)?)

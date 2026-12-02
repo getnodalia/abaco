@@ -246,3 +246,36 @@ fn hostile_files_are_refused_with_a_message() {
     assert!(session::read_file(&junk).is_err());
     assert!(session::read_file(&dir.path().join("missing.nb")).is_err());
 }
+
+#[test]
+fn a_manipulate_cell_re_evaluates_when_its_control_moves() {
+    let mut rig = Rig::new();
+    let id = rig.session.cells[0].id;
+    rig.session.cell_mut(id).unwrap().text = "Manipulate[i^2, {i, 1, 9, 1}]".into();
+    let job = rig.session.run_cell(id);
+    rig.send(job);
+    rig.settle();
+    assert_eq!(rig.text_of(id), "1");
+    let m = rig
+        .session
+        .cell_mut(id)
+        .unwrap()
+        .manip
+        .as_mut()
+        .expect("controls");
+    m.values[0] = 7.0;
+    let job = rig.session.manip_changed(id);
+    assert!(job.is_some(), "a moved control asks for a frame");
+    rig.send(job);
+    // Moving again while the frame is on its way only remembers it.
+    rig.session
+        .cell_mut(id)
+        .unwrap()
+        .manip
+        .as_mut()
+        .unwrap()
+        .values[0] = 8.0;
+    assert!(rig.session.manip_changed(id).is_none());
+    rig.settle();
+    assert_eq!(rig.text_of(id), "64", "the stale frame is asked for again");
+}

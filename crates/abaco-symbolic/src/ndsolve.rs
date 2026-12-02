@@ -1,0 +1,881 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! `NDSolve`, `NDSolveValue` and `ParametricNDSolveValue`: numerical solution of ordinary
+//! differential equations, with `WhenEvent` for events.
+//!
+//! The equations are turned into a first-order system. Every unknown `y` of highest derivative
+//! order `m` becomes `m` state components (`y`, `y'`, ..., `y^(m-1)`); the highest derivatives
+//! are solved from the equations at every right-hand-side evaluation by Newton's method, which
+//! is exact in one step when they enter linearly, as they do in nearly every ODE. The system is
+//! integrated by the Dormand–Prince pair of `nodalia-numerics` with dense output, and the
+//! solution is returned as `InterpolatingFunction` objects (cubic Hermite through the accepted
+//! steps, using the derivatives of the system, so the interpolation error stays below the
+//! solver's own).
+//!
+//! `WhenEvent[condition, action]` is located on the solver's continuous extension. The action is
+//! evaluated by the kernel with the time and the state substituted: `"StopIntegration"` ends the
+//! run, rules such as `y[t] -> -0.9 y[t]` reset the state, anything else (`AppendTo[list, t]`,
+//! `period = t`) runs for its effect. The integration then restarts from the event.
+
+use crate::error::{Error, Res};
+use crate::expr::Expr;
+use crate::ifun::IFun;
+use crate::kernel::Kernel;
+use crate::numeric::numeval;
+use nodalia_numerics::ivp;
+
+const MAX_RESTARTS: usize = 200_000;
+const MAX_STATE: usize = 400;
+/// The span used for `{t, t0, Infinity}`: the run is expected to end at a `"StopIntegration"`.
+const INFINITE_SPAN: f64 = 1e4;
+
+struct Unknown {
+    name: String,
+    /// The order of the highest derivative; the state holds the orders below it.
+    order: usize,
+    discrete: bool,
+    /// Symbol names standing for `y`, `y'`, ... up to and including `order`.
+    syms: Vec<String>,
+    /// The first state component of this unknown.
+    offset: usize,
+}
+
+struct Event {
+    /// Zero-crossing function, over the state symbols and the time.
+    g: Expr,
+    direction: i8,
+    action: Expr,
+}
+
+struct Problem {
+    t: String,
+    unknowns: Vec<Unknown>,
+    residuals: Vec<Expr>,
+    events: Vec<Event>,
+    dim: usize,
+}
+
+/// `(name, derivative order, argument)` of `y[x]` or `Derivative[k][y][x]`.
+fn func_app(e: &Expr) -> Option<(&str, usize, &Expr)> {
+    let Expr::App(h, args) = e else {
+        return None;
+    };
+    let [arg] = args.as_slice() else {
+        return None;
+    };
+    match &**h {
+        Expr::Sym(n) => Some((n, 0, arg)),
+        Expr::App(d, fs) if d.is_head("Derivative") && fs.len() == 1 && d.args().len() == 1 => {
+            let k = usize::try_from(d.args()[0].as_i64()?)
+                .ok()
+                .filter(|k| *k <= 20)?;
+            Some((fs[0].as_sym()?, k, arg))
+        }
+        _ => None,
+    }
+}
+
+/// The names `f` of the applications `f[t]` and `Derivative[k][f][t]` in `e`.
+fn collect_unknowns(e: &Expr, t: &str, out: &mut Vec<String>) {
+    if let Some((name, _, arg)) = func_app(e) {
+        if arg.as_sym() == Some(t) && !out.iter().any(|n| n == name) {
+            out.push(name.to_string());
+        }
+    }
+    if let Expr::App(h, a) = e {
+        if !matches!(**h, Expr::Sym(_)) {
+            collect_unknowns(h, t, out);
+        }
+        for x in a {
+            collect_unknowns(x, t, out);
+        }
+    }
+}
+
+fn flatten_list(e: &Expr, out: &mut Vec<Expr>) {
+    if e.is_list() {
+        for x in e.args() {
+            flatten_list(x, out);
+        }
+    } else {
+        out.push(e.clone());
+    }
+}
+
+impl Problem {
+    fn unknown(&self, name: &str) -> Option<usize> {
+        self.unknowns.iter().position(|u| u.name == name)
+    }
+
+    /// Replace `y[t]` and `Derivative[k][y][t]` by the symbols that stand for them.
+    fn symbolise(&self, e: &Expr) -> Res<Expr> {
+        if let Some((name, k, arg)) = func_app(e) {
+            if let Some(u) = self.unknown(name) {
+                if arg.as_sym() == Some(self.t.as_str()) {
+                    return match self.unknowns[u].syms.get(k) {
+                        Some(s) => Ok(Expr::sym(s)),
+                        None => Err(Error::msg(format!(
+                            "NDSolve: the derivative of order {k} of {name} cannot be used here"
+                        ))),
+                    };
+                }
+            }
+        }
+        match e {
+            Expr::App(h, a) => {
+                let h2 = match &**h {
+                    Expr::Sym(_) => (**h).clone(),
+                    other => self.symbolise(other)?,
+                };
+                let mut args = Vec::with_capacity(a.len());
+                for x in a {
+                    args.push(self.symbolise(x)?);
+                }
+                Ok(Expr::App(Box::new(h2), args))
+            }
+            _ => Ok(e.clone()),
+        }
+    }
+
+    /// The orders of every unknown that occur in `e`.
+    fn scan_orders(&self, e: &Expr, orders: &mut [usize]) {
+        if let Some((name, k, arg)) = func_app(e) {
+            if let Some(u) = self.unknown(name) {
+                if arg.contains_sym(&self.t) {
+                    if let Some(o) = orders.get_mut(u) {
+                        *o = (*o).max(k);
+                    }
+                    return;
+                }
+            }
+        }
+        if let Expr::App(h, a) = e {
+            if !matches!(**h, Expr::Sym(_)) {
+                self.scan_orders(h, orders);
+            }
+            for x in a {
+                self.scan_orders(x, orders);
+            }
+        }
+    }
+}
+
+/// Solves `A h = -F` by Gaussian elimination with partial pivoting.
+fn solve_linear(a: &mut [Vec<f64>], b: &mut [f64]) -> Option<()> {
+    let n = b.len();
+    for c in 0..n {
+        let p = (c..n).max_by(|&i, &j| a[i][c].abs().total_cmp(&a[j][c].abs()))?;
+        if a[p][c].abs().partial_cmp(&1e-300) != Some(std::cmp::Ordering::Greater) {
+            return None;
+        }
+        a.swap(c, p);
+        b.swap(c, p);
+        for r in c + 1..n {
+            let f = a[r][c] / a[c][c];
+            if f != 0.0 {
+                let pivot_row: Vec<f64> = a[c][c..n].to_vec();
+                for (x, v) in a[r][c..n].iter_mut().zip(pivot_row) {
+                    *x -= f * v;
+                }
+                b[r] -= f * b[c];
+            }
+        }
+    }
+    for c in (0..n).rev() {
+        let mut s = b[c];
+        for k in c + 1..n {
+            s -= a[c][k] * b[k];
+        }
+        b[c] = s / a[c][c];
+    }
+    Some(())
+}
+
+/// The right-hand side of the first-order system and the event functions.
+struct Rhs<'p> {
+    p: &'p Problem,
+    /// The last solved highest derivatives, the starting point of the next Newton solve.
+    h: Vec<f64>,
+    /// The event that just fired, its time: its function is held at zero there.
+    fired: Option<(f64, usize)>,
+}
+
+impl<'p> Rhs<'p> {
+    fn new(p: &'p Problem) -> Rhs<'p> {
+        let n = p.unknowns.iter().filter(|u| !u.discrete).count();
+        Rhs {
+            p,
+            h: vec![0.0; n],
+            fired: None,
+        }
+    }
+
+    /// The values bound to the symbols, for a state and highest derivatives `h`.
+    fn bindings<'a>(&'a self, t: f64, y: &[f64], h: &[f64]) -> Vec<(&'a str, f64)> {
+        let mut v: Vec<(&str, f64)> = Vec::with_capacity(y.len() + h.len() + 1);
+        v.push((self.p.t.as_str(), t));
+        let mut hi = 0;
+        for u in &self.p.unknowns {
+            for k in 0..u.order {
+                v.push((
+                    u.syms[k].as_str(),
+                    y.get(u.offset + k).copied().unwrap_or(f64::NAN),
+                ));
+            }
+            if u.discrete {
+                v.push((u.syms[u.order].as_str(), 0.0));
+            } else {
+                v.push((
+                    u.syms[u.order].as_str(),
+                    h.get(hi).copied().unwrap_or(f64::NAN),
+                ));
+                hi += 1;
+            }
+        }
+        v
+    }
+
+    fn residual(&self, t: f64, y: &[f64], h: &[f64], out: &mut [f64]) -> bool {
+        let vars = self.bindings(t, y, h);
+        for (o, r) in out.iter_mut().zip(&self.p.residuals) {
+            match numeval(r, &vars) {
+                Some(v) if v.is_finite() => *o = v,
+                _ => return false,
+            }
+        }
+        true
+    }
+
+    /// Solve the equations for the highest derivatives at `(t, y)`.
+    fn solve_h(&mut self, t: f64, y: &[f64]) -> Option<Vec<f64>> {
+        let n = self.h.len();
+        let mut h = self.h.clone();
+        if n == 0 {
+            return Some(h);
+        }
+        let mut f0 = vec![0.0; n];
+        let mut f1 = vec![0.0; n];
+        for _ in 0..30 {
+            if !self.residual(t, y, &h, &mut f0) {
+                return None;
+            }
+            let mut a = vec![vec![0.0; n]; n];
+            for j in 0..n {
+                let step = 1.0 + 1e-3 * h[j].abs();
+                let mut hj = h.clone();
+                hj[j] += step;
+                if !self.residual(t, y, &hj, &mut f1) {
+                    return None;
+                }
+                for i in 0..n {
+                    a[i][j] = (f1[i] - f0[i]) / step;
+                }
+            }
+            let mut d: Vec<f64> = f0.iter().map(|v| -v).collect();
+            solve_linear(&mut a, &mut d)?;
+            let mut moved = 0.0f64;
+            for j in 0..n {
+                h[j] += d[j];
+                moved = moved.max(d[j].abs() / (1.0 + h[j].abs()));
+            }
+            if !h.iter().all(|v| v.is_finite()) {
+                return None;
+            }
+            if moved < 1e-13 {
+                break;
+            }
+            // A linear system is solved exactly by one step: the next residual is round-off.
+            if self.residual(t, y, &h, &mut f0) {
+                let scale = f0.iter().map(|v| v.abs()).fold(0.0, f64::max);
+                let ref_scale = d.iter().map(|v| v.abs()).fold(1.0, f64::max);
+                if scale <= 1e-12 * ref_scale {
+                    break;
+                }
+            }
+        }
+        self.h = h.clone();
+        Some(h)
+    }
+
+    /// `dy/dt` for the state `y`.
+    fn derivative(&mut self, t: f64, y: &[f64], dy: &mut [f64]) -> bool {
+        let Some(h) = self.solve_h(t, y) else {
+            return false;
+        };
+        let mut hi = 0;
+        for u in &self.p.unknowns {
+            for k in 0..u.order {
+                let target = u.offset + k;
+                dy[target] = if k + 1 < u.order {
+                    y.get(u.offset + k + 1).copied().unwrap_or(f64::NAN)
+                } else if u.discrete {
+                    0.0
+                } else {
+                    h.get(hi).copied().unwrap_or(f64::NAN)
+                };
+            }
+            if !u.discrete {
+                hi += 1;
+            }
+        }
+        true
+    }
+
+    fn event_values(&mut self, t: f64, y: &[f64]) -> Vec<f64> {
+        let n = self.p.events.len();
+        let Some(h) = self.solve_h(t, y) else {
+            return vec![f64::NAN; n];
+        };
+        let mut out = Vec::with_capacity(n);
+        {
+            let vars = self.bindings(t, y, &h);
+            for ev in &self.p.events {
+                out.push(numeval(&ev.g, &vars).unwrap_or(f64::NAN));
+            }
+        }
+        if let Some((te, i)) = self.fired {
+            if t == te {
+                if let Some(g) = out.get_mut(i) {
+                    if g.abs() < 1e-7 {
+                        *g = 0.0;
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
+type EventFn<'a> = dyn FnMut(f64, &[f64]) -> Vec<f64> + 'a;
+
+enum Outcome {
+    Continue,
+    Stop,
+}
+
+impl Kernel {
+    pub(crate) fn ndsolve_fn(&mut self, name: &str, a: &[Expr]) -> Res<Option<Expr>> {
+        match name {
+            "NDSolve" | "NDSolveValue" if a.len() >= 3 => self.ndsolve(a, name == "NDSolve"),
+            "ParametricNDSolveValue" if a.len() >= 4 => {
+                if !a[3].is_list() {
+                    return Ok(None);
+                }
+                Ok(Some(Expr::app(
+                    "ParametricFunction",
+                    vec![
+                        a[0].clone(),
+                        a[1].clone(),
+                        a[2].clone(),
+                        a[3].clone(),
+                        Expr::list(a[4..].to_vec()),
+                    ],
+                )))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    /// `per[amp]` for `per = ParametricNDSolveValue[eqs, expr, {t, t0, t1}, {amp}]`.
+    pub(crate) fn apply_parametric(&mut self, head: &Expr, args: &[Expr]) -> Res<Option<Expr>> {
+        let [eqs, spec, trange, params, opts] = head.args() else {
+            return Ok(None);
+        };
+        if !params.is_list() || params.args().len() != args.len() {
+            return Ok(None);
+        }
+        let mut eqs = eqs.clone();
+        let mut trange = trange.clone();
+        let mut spec = spec.clone();
+        for (p, v) in params.args().iter().zip(args) {
+            let Some(p) = p.as_sym() else {
+                return Ok(None);
+            };
+            eqs = eqs.subst(p, v);
+            trange = trange.subst(p, v);
+            spec = spec.subst(p, v);
+        }
+        // A stale value of a symbol set by an event must not survive a run that never fires it.
+        if let Some(s) = spec.as_sym() {
+            self.own.remove(s);
+        }
+        let mut call = vec![eqs, spec, trange];
+        call.extend(opts.args().iter().cloned());
+        Ok(Some(self.eval(&Expr::app("NDSolveValue", call))?))
+    }
+
+    fn num_arg(&mut self, e: &Expr) -> Res<Option<f64>> {
+        let v = self.eval(&Expr::app("N", vec![e.clone()]))?;
+        Ok(numeval(&v, &[]))
+    }
+
+    fn ndsolve(&mut self, a: &[Expr], as_rules: bool) -> Res<Option<Expr>> {
+        // The independent variable and the span.
+        let tr = &a[2];
+        if !tr.is_list() || !(2..=3).contains(&tr.args().len()) {
+            return Ok(None);
+        }
+        let Some(tname) = tr.args()[0].as_sym().map(str::to_string) else {
+            return Ok(None);
+        };
+        // The unknowns are the functions of the time variable that the equations mention.
+        let mut spec_items = Vec::new();
+        flatten_list(&a[1], &mut spec_items);
+        let mut eq_items = Vec::new();
+        flatten_list(&a[0], &mut eq_items);
+        let mut names: Vec<String> = Vec::new();
+        for it in &eq_items {
+            if !it.is_head("WhenEvent") {
+                collect_unknowns(it, &tname, &mut names);
+            }
+        }
+        // Options.
+        let mut discrete: Vec<String> = Vec::new();
+        let mut max_step: Option<f64> = None;
+        for o in &a[3..] {
+            if o.is_head_n("Rule", 2) {
+                match o.args()[0].as_sym() {
+                    Some("DiscreteVariables") => {
+                        let mut items = Vec::new();
+                        flatten_list(&o.args()[1], &mut items);
+                        for d in items {
+                            if let Some((n, _, _)) = func_app(&d) {
+                                discrete.push(n.to_string());
+                            } else if let Some(n) = d.as_sym() {
+                                discrete.push(n.to_string());
+                            }
+                        }
+                    }
+                    Some("MaxStepSize") => {
+                        max_step = self.num_arg(&o.args()[1])?.filter(|v| *v > 0.0)
+                    }
+                    _ => {}
+                }
+            }
+        }
+        // Equations, initial conditions and events.
+        let items = eq_items;
+        let mut p = Problem {
+            t: tname.clone(),
+            unknowns: Vec::new(),
+            residuals: Vec::new(),
+            events: Vec::new(),
+            dim: 0,
+        };
+        for d in &discrete {
+            if !names.contains(d) {
+                names.push(d.clone());
+            }
+        }
+        for n in &names {
+            p.unknowns.push(Unknown {
+                name: n.clone(),
+                order: 1,
+                discrete: discrete.contains(n),
+                syms: Vec::new(),
+                offset: 0,
+            });
+        }
+        if p.unknowns.is_empty() {
+            return Ok(None);
+        }
+        let mut ics: Vec<(usize, usize, f64, f64)> = Vec::new(); // (unknown, order, time, value)
+        let mut dynamic: Vec<Expr> = Vec::new();
+        let mut when: Vec<(Expr, Expr)> = Vec::new();
+        for it in &items {
+            if it.is_head("WhenEvent") && it.args().len() >= 2 {
+                when.push((it.args()[0].clone(), it.args()[1].clone()));
+                continue;
+            }
+            if !it.is_head_n("Equal", 2) {
+                if matches!(it.as_sym(), Some("True")) {
+                    continue;
+                }
+                return Err(Error::msg(format!(
+                    "NDSolve: {} is not an equation",
+                    it.input_form()
+                )));
+            }
+            let (l, r) = (&it.args()[0], &it.args()[1]);
+            let ic =
+                |k: &mut Kernel, f: &Expr, v: &Expr| -> Res<Option<(usize, usize, f64, f64)>> {
+                    let Some((n, ord, arg)) = func_app(f) else {
+                        return Ok(None);
+                    };
+                    let Some(u) = p.unknown(n) else {
+                        return Ok(None);
+                    };
+                    if arg.contains_sym(&p.t) {
+                        return Ok(None);
+                    }
+                    let (Some(tv), Some(val)) = (k.num_arg(arg)?, k.num_arg(v)?) else {
+                        return Ok(None);
+                    };
+                    Ok(Some((u, ord, tv, val)))
+                };
+            if let Some(i) = ic(self, l, r)? {
+                ics.push(i);
+            } else if let Some(i) = ic(self, r, l)? {
+                ics.push(i);
+            } else {
+                dynamic.push(it.clone());
+            }
+        }
+        // Orders.
+        let mut orders = vec![0usize; p.unknowns.len()];
+        for eq in &dynamic {
+            p.scan_orders(eq, &mut orders);
+        }
+        for (u, o) in orders.iter().enumerate() {
+            if p.unknowns[u].discrete {
+                p.unknowns[u].order = 1;
+            } else if *o == 0 {
+                return Err(Error::msg(format!(
+                    "NDSolve: {} appears without a derivative; algebraic and differential-algebraic equations are not supported",
+                    p.unknowns[u].name
+                )));
+            } else {
+                p.unknowns[u].order = *o;
+            }
+        }
+        let mut off = 0;
+        for u in p.unknowns.iter_mut() {
+            u.offset = off;
+            off += u.order;
+            u.syms = (0..=u.order).map(|k| format!("{}$ND{k}", u.name)).collect();
+        }
+        p.dim = off;
+        if p.dim == 0 || p.dim > MAX_STATE {
+            return Err(Error::msg(
+                "NDSolve: the system has no unknowns or is too large",
+            ));
+        }
+        let free: Vec<usize> = (0..p.unknowns.len())
+            .filter(|u| !p.unknowns[*u].discrete)
+            .collect();
+        if dynamic.len() != free.len() {
+            return Err(Error::msg(format!(
+                "NDSolve: {} differential equations for {} unknown functions",
+                dynamic.len(),
+                free.len()
+            )));
+        }
+        for eq in &dynamic {
+            let diff = crate::arith::sub(&eq.args()[0], &eq.args()[1])?;
+            p.residuals.push(p.symbolise(&diff)?);
+        }
+        // Events.
+        for (cond, action) in when {
+            let (g, dir) = match (cond.head_name(), cond.args()) {
+                (Some("Equal"), [l, r]) => (crate::arith::sub(l, r)?, 0),
+                (Some("Less" | "LessEqual"), [l, r]) => (crate::arith::sub(l, r)?, -1),
+                (Some("Greater" | "GreaterEqual"), [l, r]) => (crate::arith::sub(l, r)?, 1),
+                _ => {
+                    return Err(Error::msg(
+                        "NDSolve: an event must be an equation or an inequality",
+                    ))
+                }
+            };
+            p.events.push(Event {
+                g: p.symbolise(&g)?,
+                direction: dir,
+                action,
+            });
+        }
+        // Span and initial state.
+        let t0 = match tr.args().get(2) {
+            Some(_) => self.num_arg(&tr.args()[1])?,
+            None => ics.first().map(|i| i.2),
+        };
+        let t1 = self.num_arg(tr.args().last().unwrap_or(&Expr::int(0)))?;
+        let (Some(t0), Some(mut t1)) = (t0, t1) else {
+            return Ok(None);
+        };
+        if t1.is_nan() || t0.is_nan() || t0.is_infinite() {
+            return Err(Error::msg("NDSolve: the time span must be real numbers"));
+        }
+        let infinite = t1.is_infinite() && t1 > t0;
+        if infinite {
+            t1 = t0 + INFINITE_SPAN;
+        }
+        if t1.partial_cmp(&t0) != Some(std::cmp::Ordering::Greater) {
+            return Err(Error::msg("NDSolve: the end time must be after the start"));
+        }
+        let mut state = vec![f64::NAN; p.dim];
+        for (u, ord, tv, val) in &ics {
+            if (tv - t0).abs() > 1e-9 * (1.0 + t0.abs()) {
+                return Err(Error::msg(
+                    "NDSolve: initial conditions must be given at the start time",
+                ));
+            }
+            let un = &p.unknowns[*u];
+            if *ord < un.order {
+                state[un.offset + ord] = *val;
+            }
+        }
+        for u in &p.unknowns {
+            for k in 0..u.order {
+                if state[u.offset + k].is_nan() {
+                    return Err(Error::msg(format!(
+                        "NDSolve: no initial condition for the derivative of order {k} of {}",
+                        u.name
+                    )));
+                }
+            }
+        }
+        let span = t1 - t0;
+        let max_step = max_step.unwrap_or(if infinite { 0.05 } else { span / 400.0 });
+
+        // Integrate, segment by segment, between events.
+        let cancel = self.cancel_flag();
+        let mut rhs = Rhs::new(&p);
+        let mut nodes_t: Vec<f64> = Vec::new();
+        let mut nodes_y: Vec<Vec<f64>> = Vec::new();
+        let mut nodes_d: Vec<Vec<f64>> = Vec::new();
+        let mut t_cur = t0;
+        let mut restarts = 0usize;
+        loop {
+            let specs: Vec<ivp::EventSpec> = p
+                .events
+                .iter()
+                .map(|e| ivp::EventSpec {
+                    terminal: true,
+                    direction: e.direction,
+                })
+                .collect();
+            let opts = ivp::Options {
+                rtol: 1e-9,
+                atol: 1e-11,
+                max_step,
+                max_steps: if infinite { 400_000 } else { 2_000_000 },
+                cancel: Some(&cancel),
+                ..ivp::Options::default()
+            };
+            let sol = {
+                let rhs_cell = std::cell::RefCell::new(&mut rhs);
+                let mut f = |t: f64, y: &[f64], dy: &mut [f64]| {
+                    if !rhs_cell.borrow_mut().derivative(t, y, dy) {
+                        dy.iter_mut().for_each(|v| *v = f64::NAN);
+                    }
+                };
+                let mut g = |t: f64, y: &[f64]| rhs_cell.borrow_mut().event_values(t, y);
+                let ev: Option<(&mut EventFn<'_>, &[ivp::EventSpec])> = if specs.is_empty() {
+                    None
+                } else {
+                    Some((&mut g, specs.as_slice()))
+                };
+                ivp::solve(&mut f, ev, (t_cur, t1), &state, None, &opts)
+            };
+            let sol = sol.map_err(|e| Error::msg(format!("NDSolve: {e}")))?;
+            for (t, y) in sol.t.iter().zip(&sol.y) {
+                let mut dy = vec![0.0; p.dim];
+                if !rhs.derivative(*t, y, &mut dy) {
+                    return Err(Error::msg(
+                        "NDSolve: the equations could not be solved for the highest derivatives (singular or not real)",
+                    ));
+                }
+                // A restart repeats the last row of the previous segment: keep one copy of a
+                // row that did not change.
+                if nodes_t.last() == Some(t) && nodes_y.last() == Some(y) {
+                    continue;
+                }
+                nodes_t.push(*t);
+                nodes_y.push(y.clone());
+                nodes_d.push(dy);
+            }
+            if !sol.stopped {
+                break;
+            }
+            let Some(hit) = sol.events.last() else {
+                break;
+            };
+            restarts += 1;
+            if restarts > MAX_RESTARTS {
+                return Err(Error::msg("NDSolve: too many events"));
+            }
+            let (new_state, outcome) =
+                self.run_event_action(&p, hit.index, hit.t, &hit.y, &mut rhs)?;
+            state = new_state;
+            t_cur = hit.t;
+            rhs.fired = Some((hit.t, hit.index));
+            if matches!(outcome, Outcome::Stop) {
+                break;
+            }
+            if t_cur >= t1 {
+                break;
+            }
+        }
+        if infinite && nodes_t.last().is_some_and(|t| *t >= t1) {
+            return Err(Error::msg(
+                "NDSolve: the integration did not reach a \"StopIntegration\" event",
+            ));
+        }
+        if nodes_t.len() < 2 {
+            return Err(Error::msg(
+                "NDSolve: the solution has fewer than two points",
+            ));
+        }
+        // One interpolating function per unknown.
+        let mut funs: Vec<Expr> = Vec::new();
+        for u in &p.unknowns {
+            let f = IFun::new(
+                nodes_t.clone(),
+                nodes_y.iter().map(|y| y[u.offset]).collect(),
+                nodes_d.iter().map(|d| d[u.offset]).collect(),
+            )?;
+            funs.push(f.to_expr());
+        }
+        // The answer, in the form the caller asked for.
+        let mut mapped = Vec::new();
+        for s in &spec_items {
+            let m = self.map_solution(s, &p, &funs);
+            mapped.push((s.clone(), self.eval(&m)?));
+        }
+        let single = !a[1].is_list();
+        if as_rules {
+            let rules: Vec<Expr> = mapped
+                .into_iter()
+                .map(|(s, v)| Expr::app("Rule", vec![s, v]))
+                .collect();
+            Ok(Some(Expr::list(vec![Expr::list(rules)])))
+        } else if single {
+            Ok(mapped.into_iter().next().map(|(_, v)| v))
+        } else {
+            Ok(Some(Expr::list(
+                mapped.into_iter().map(|(_, v)| v).collect(),
+            )))
+        }
+    }
+
+    /// Replace the unknowns in the requested expression by their interpolating functions.
+    fn map_solution(&self, e: &Expr, p: &Problem, funs: &[Expr]) -> Expr {
+        if let Some((name, k, arg)) = func_app(e) {
+            if let Some(u) = p.unknown(name) {
+                let head = if k == 0 {
+                    funs[u].clone()
+                } else {
+                    Expr::App(
+                        Box::new(Expr::app("Derivative", vec![Expr::int(k as i64)])),
+                        vec![funs[u].clone()],
+                    )
+                };
+                return Expr::App(Box::new(head), vec![arg.clone()]);
+            }
+        }
+        match e {
+            Expr::Sym(n) => match p.unknown(n) {
+                Some(u) => funs[u].clone(),
+                None => e.clone(),
+            },
+            Expr::App(h, a) => Expr::App(
+                Box::new(match &**h {
+                    Expr::Sym(_) => (**h).clone(),
+                    other => self.map_solution(other, p, funs),
+                }),
+                a.iter().map(|x| self.map_solution(x, p, funs)).collect(),
+            ),
+            _ => e.clone(),
+        }
+    }
+
+    /// Run the action of event `idx` at time `t` and state `y`; the new state and what to do.
+    fn run_event_action(
+        &mut self,
+        p: &Problem,
+        idx: usize,
+        t: f64,
+        y: &[f64],
+        rhs: &mut Rhs<'_>,
+    ) -> Res<(Vec<f64>, Outcome)> {
+        let Some(ev) = p.events.get(idx) else {
+            return Ok((y.to_vec(), Outcome::Continue));
+        };
+        let h = rhs
+            .solve_h(t, y)
+            .ok_or_else(|| Error::msg("NDSolve: cannot evaluate the state at the event"))?;
+        let mut state = y.to_vec();
+        let mut outcome = Outcome::Continue;
+        // The values of y, y', ... at the event, by symbol.
+        let mut values: Vec<(String, f64)> = Vec::new();
+        {
+            let vars = rhs.bindings(t, y, &h);
+            for (n, v) in vars {
+                values.push((n.to_string(), v));
+            }
+        }
+        let substituted = substitute_state(&ev.action, p, &values, t);
+        let result = self.eval(&substituted)?;
+        let mut results = Vec::new();
+        flatten_list(&result, &mut results);
+        for r in results {
+            match &r {
+                Expr::Str(s) if s == "StopIntegration" => outcome = Outcome::Stop,
+                Expr::Str(_) => {}
+                _ if r.is_head_n("Rule", 2) || r.is_head_n("RuleDelayed", 2) => {
+                    let lhs = &r.args()[0];
+                    let Some((name, k, _)) = func_app(lhs) else {
+                        continue;
+                    };
+                    let Some(u) = p.unknown(name) else {
+                        continue;
+                    };
+                    let un = &p.unknowns[u];
+                    if k >= un.order {
+                        return Err(Error::msg(
+                            "NDSolve: an event can only reset the state, not its highest derivative",
+                        ));
+                    }
+                    let Some(v) = self.num_arg(&r.args()[1])? else {
+                        return Err(Error::msg(
+                            "NDSolve: the reset value of an event is not a real number",
+                        ));
+                    };
+                    state[un.offset + k] = v;
+                }
+                _ => {}
+            }
+        }
+        // Whatever the action did, the next derivative must be solved afresh.
+        rhs.h = h;
+        Ok((state, outcome))
+    }
+}
+
+/// Put the numeric time and state into an event action. The left-hand side of a rule that
+/// names a state function is kept, since it says which variable is reset.
+fn substitute_state(e: &Expr, p: &Problem, values: &[(String, f64)], t: f64) -> Expr {
+    if let Some((name, k, arg)) = func_app(e) {
+        if let Some(u) = p.unknown(name) {
+            if arg.as_sym() == Some(p.t.as_str()) {
+                if let Some(sym) = p.unknowns[u].syms.get(k) {
+                    if let Some((_, v)) = values.iter().find(|(n, _)| n == sym) {
+                        return Expr::Real(*v);
+                    }
+                }
+            }
+        }
+    }
+    match e {
+        Expr::Sym(s) if *s == p.t => Expr::Real(t),
+        Expr::App(h, a) => {
+            let keep_lhs = (e.is_head_n("Rule", 2) || e.is_head_n("RuleDelayed", 2))
+                && func_app(&a[0]).is_some_and(|(n, _, _)| p.unknown(n).is_some());
+            let args: Vec<Expr> = a
+                .iter()
+                .enumerate()
+                .map(|(i, x)| {
+                    if keep_lhs && i == 0 {
+                        x.clone()
+                    } else {
+                        substitute_state(x, p, values, t)
+                    }
+                })
+                .collect();
+            let head = match &**h {
+                Expr::Sym(_) => (**h).clone(),
+                other => substitute_state(other, p, values, t),
+            };
+            Expr::App(Box::new(head), args)
+        }
+        _ => e.clone(),
+    }
+}

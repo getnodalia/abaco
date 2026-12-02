@@ -238,6 +238,7 @@ pub const SPANISH: &[(&str, &str)] = &[
     ("Picture", "Imagen"),
     ("Pid", "PID"),
     ("Planck constant", "constante de Planck"),
+    ("Play", "Reproducir"),
     ("Plots", "Gráficas"),
     ("Poles", "Polos"),
     ("Ports", "Puertos"),

@@ -536,6 +536,9 @@ pub(crate) fn graphics3d_data(e: &Expr) -> Option<GraphicsData> {
                     shape: Shape::Line(vec![screen(p), screen(q)]),
                     color: gray,
                     thickness: 0.0016,
+                    dash: false,
+                    opacity: None,
+                    point: None,
                 });
             }
         }
@@ -546,9 +549,13 @@ pub(crate) fn graphics3d_data(e: &Expr) -> Option<GraphicsData> {
             shape: Shape::Text {
                 s,
                 at: (x + outward.0, y + outward.1),
+                align: (0.0, 0.0),
             },
             color: gray,
             thickness: 0.002,
+            dash: false,
+            opacity: None,
+            point: None,
         });
     };
     let near = |a: V3, b: V3| depth(a) + depth(b);
@@ -634,6 +641,9 @@ pub(crate) fn graphics3d_data(e: &Expr) -> Option<GraphicsData> {
             shape: Shape::Face(f.shape),
             color: f.color,
             thickness: 0.001,
+            dash: false,
+            opacity: None,
+            point: None,
         });
     }
     for p in &prims {
@@ -642,11 +652,17 @@ pub(crate) fn graphics3d_data(e: &Expr) -> Option<GraphicsData> {
                 shape: Shape::Line(pts.iter().map(|p| screen(norm_pt(*p))).collect()),
                 color: *color,
                 thickness: 0.004,
+                dash: false,
+                opacity: None,
+                point: None,
             }),
             Prim::Points { pts, color } => items.push(Item {
                 shape: Shape::Points(pts.iter().map(|p| screen(norm_pt(*p))).collect()),
                 color: *color,
                 thickness: 0.004,
+                dash: false,
+                opacity: None,
+                point: None,
             }),
             Prim::Face { .. } => {}
         }
@@ -686,10 +702,12 @@ pub(crate) fn graphics3d_data(e: &Expr) -> Option<GraphicsData> {
         x_range: (cx - wx / 2.0, cx + wx / 2.0),
         y_range: (cy - wy / 2.0, cy + wy / 2.0),
         axes: false,
+        ticks: true,
         title,
         x_label: String::new(),
         y_label: String::new(),
         aspect: Some(0.8),
+        legend: Vec::new(),
     })
 }
 

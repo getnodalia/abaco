@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use abaco_symbolic::kernel::Kernel;
-use abaco_symbolic::session::{evaluate_cell, Output};
+use abaco_symbolic::session::{evaluate_cell, manipulate_frame, Output};
 
 /// What the window asks for.
 #[derive(Debug)]
@@ -20,6 +20,13 @@ pub enum Job {
     Run { cell: u64, source: String },
     /// Forget every definition.
     Reset,
+    /// A new frame of a `Manipulate` (`source`, as its cell showed it) with the controls at
+    /// `values`.
+    Frame {
+        cell: u64,
+        source: String,
+        values: Vec<f64>,
+    },
 }
 
 /// What the kernel answers.
@@ -29,6 +36,11 @@ pub enum Reply {
     Finished(Box<Finished>),
     /// The definitions were forgotten.
     Reset,
+    /// A frame of a `Manipulate`, or why there is none.
+    Frame {
+        cell: u64,
+        result: Result<Box<Output>, String>,
+    },
 }
 
 #[derive(Debug)]
@@ -127,6 +139,19 @@ fn handle(kernel: &mut Kernel, cancel: &AtomicBool, job: Job) -> Reply {
                 result,
                 millis: u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX),
             }))
+        }
+        Job::Frame {
+            cell,
+            source,
+            values,
+        } => {
+            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                manipulate_frame(kernel, &source, &values)
+            }));
+            let result = outcome
+                .unwrap_or_else(|_| Err("Something went wrong inside the kernel.".to_owned()))
+                .map(Box::new);
+            Reply::Frame { cell, result }
         }
         Job::Reset => {
             kernel.own.clear();

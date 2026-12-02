@@ -172,6 +172,12 @@ impl P {
         match (name, a.len()) {
             ("List", _) => format!("{{{}}}", self.args(a)),
             ("Graphics", _) if self.style == Style::Display => "-Graphics-".to_string(),
+            ("InterpolatingFunction", 4) if self.style == Style::Display => {
+                format!("InterpolatingFunction[{}, <>]", self.print(&a[0], 0))
+            }
+            ("ParametricFunction", _) if self.style == Style::Display => {
+                "ParametricFunction[<>]".to_string()
+            }
             ("SeriesData", 6) if self.style == Style::Display => {
                 if let Some(text) = self.series_text(e, a, ctx) {
                     return text;

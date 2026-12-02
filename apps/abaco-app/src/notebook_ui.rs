@@ -8,8 +8,9 @@ use std::time::Duration;
 use abaco_app::commands::Cmd;
 use abaco_app::i18n::{tr, trf};
 use abaco_app::notebook::engine::Job;
-use abaco_app::notebook::session::{Cell, CellResult, Session, STYLES};
+use abaco_app::notebook::session::{CellResult, Session, STYLES};
 use abaco_symbolic::graphics::{ticks, GraphicsData, Shape};
+use abaco_symbolic::manipulate::ControlKind;
 use egui::{
     pos2, vec2, Align, Align2, Color32, CornerRadius, FontId, Frame, Id, Key, Layout, Margin,
     Modifiers, Pos2, Rect, RichText, Sense, Stroke, Ui,
@@ -39,6 +40,11 @@ pub struct Out {
 pub fn body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, out: &mut Out) {
     let lost = app.notebook_lost;
     let session = &mut app.notebook;
+    // Controls that are playing advance with the clock.
+    out.jobs.extend(session.play(ui.input(|i| i.stable_dt)));
+    if session.playing() {
+        ui.ctx().request_repaint();
+    }
     island(ui, look, body, "notebook", |ui| {
         egui::ScrollArea::vertical()
             .id_salt("notebook-scroll")
@@ -164,23 +170,25 @@ fn card(
         ))
         .corner_radius(CornerRadius::same(10))
         .inner_margin(Margin::symmetric(10, 8));
+    // The card's own click area is registered before its contents, so the buttons, sliders and
+    // text inside sit on top of it and get their clicks; it is the size the card had last frame.
+    let area_id = edit_id.with("card");
+    let last: Option<Rect> = ui.data(|d| d.get_temp(area_id));
+    if let Some(r) = last {
+        if ui.interact(r, area_id, Sense::click()).clicked() {
+            s.selected = Some(id);
+        }
+    }
     let shown = frame.show(ui, |ui| {
         ui.set_width(width - 22.0);
         if selected {
             header(ui, look, s, id, out);
         }
         editor(ui, look, s, id, edit_id, out);
-        if let Some(cell) = s.cell(id) {
-            result(ui, look, cell);
-        }
+        result(ui, look, s, id, out);
     });
     let rect = shown.response.rect;
-    if ui
-        .interact(rect, edit_id.with("card"), Sense::click())
-        .clicked()
-    {
-        s.selected = Some(id);
-    }
+    ui.data_mut(|d| d.insert_temp(area_id, rect));
     Some(rect)
 }
 
@@ -288,8 +296,9 @@ fn editor(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, edit_id: Id, out: 
 }
 
 /// What a cell produced, under its input.
-fn result(ui: &mut Ui, look: &Look, cell: &Cell) {
+fn result(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut Out) {
     let p = &look.palette;
+    let Some(cell) = s.cell(id) else { return };
     let note = |ui: &mut Ui, text: &str, ink: Color32| {
         ui.add_space(4.0);
         ui.label(RichText::new(text).font(eng::body()).color(ink));
@@ -322,7 +331,26 @@ fn result(ui: &mut Ui, look: &Look, cell: &Cell) {
                     .selectable(true),
                 );
             }
-            if let Some(g) = &output.graphics {
+            if output.manip.is_some() {
+                // The controls change the cell, so they are drawn once `cell` is let go.
+                let (graphics, text) = (output.graphics.clone(), output.text.clone());
+                manip_controls(ui, look, s, id, out);
+                match graphics {
+                    Some(g) => picture(ui, look, &g),
+                    None if !text.is_empty() => {
+                        let text: String = text.chars().take(MAX_RESULT_CHARS).collect();
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(text)
+                                    .font(eng::value_font())
+                                    .color(color(p.text_primary)),
+                            )
+                            .selectable(true),
+                        );
+                    }
+                    None => {}
+                }
+            } else if let Some(g) = &output.graphics {
                 picture(ui, look, g);
             } else if !output.text.is_empty() {
                 let text: String = output.text.chars().take(MAX_RESULT_CHARS).collect();
@@ -356,6 +384,121 @@ fn tick_label(v: f64) -> String {
     }
 }
 
+/// The controls of a `Manipulate`: a slider (with a play button when it animates) or a menu for
+/// each, above the picture. A change asks the kernel for a new frame.
+fn manip_controls(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut Out) {
+    let p = &look.palette;
+    let Some(cell) = s.cell(id) else { return };
+    let (CellResult::Value(output), Some(state)) = (&cell.result, &cell.manip) else {
+        return;
+    };
+    let Some(view) = &output.manip else { return };
+    let controls = view.controls.clone();
+    let mut values = state.values.clone();
+    let mut playing = state.playing;
+    if controls.is_empty() || values.len() != controls.len() {
+        return;
+    }
+    let mut changed = false;
+    Frame::NONE
+        .fill(color(p.control_field_bg))
+        .corner_radius(CornerRadius::same(8))
+        .inner_margin(Margin::symmetric(10, 6))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            for (i, c) in controls.iter().enumerate() {
+                ui.horizontal(|ui| {
+                    let label_width = 96.0;
+                    if !c.label.is_empty() {
+                        ui.add_sized(
+                            [label_width, 20.0],
+                            egui::Label::new(
+                                RichText::new(&c.label)
+                                    .font(eng::label())
+                                    .color(color(p.text_secondary)),
+                            )
+                            .truncate(),
+                        );
+                    }
+                    if c.animate {
+                        let on = playing == Some(i);
+                        let (icon, tip) = if on {
+                            ("stop", tr("Stop"))
+                        } else {
+                            ("run", tr("Play"))
+                        };
+                        if icon_button(ui, look, icon, tip, 24.0, on).clicked() {
+                            playing = if on { None } else { Some(i) };
+                            if let (false, Some(v), ControlKind::Range { lo, hi, .. }) =
+                                (on, values.get_mut(i), &c.kind)
+                            {
+                                if *v >= hi - 1e-9 * (hi - lo) {
+                                    *v = *lo;
+                                    changed = true;
+                                }
+                            }
+                        }
+                    }
+                    match &c.kind {
+                        ControlKind::Range { lo, hi, step } => {
+                            ui.spacing_mut().slider_width =
+                                (ui.available_width() - 90.0).clamp(120.0, 460.0);
+                            let Some(v) = values.get_mut(i) else { return };
+                            let mut slider = egui::Slider::new(v, *lo..=*hi)
+                                .clamping(egui::SliderClamping::Always);
+                            if let Some(step) = step {
+                                slider = slider.step_by(*step);
+                            }
+                            if c.integer {
+                                slider = slider.integer();
+                            }
+                            let moved = ui.add(slider);
+                            if moved.changed() {
+                                changed = true;
+                                // Taking hold of a playing slider stops the animation.
+                                if playing == Some(i) && (moved.dragged() || moved.has_focus()) {
+                                    playing = None;
+                                }
+                            }
+                        }
+                        ControlKind::Choice(items) => {
+                            let Some(v) = values.get_mut(i) else { return };
+                            let mut at = (*v).round().max(0.0) as usize;
+                            let shown = items.get(at).map_or("", |c| c.0.as_str()).to_owned();
+                            egui::ComboBox::from_id_salt(("nb-manip", id, i))
+                                .selected_text(shown)
+                                .show_ui(ui, |ui| {
+                                    for (k, (name, _)) in items.iter().enumerate() {
+                                        if ui.selectable_label(at == k, name).clicked() {
+                                            at = k;
+                                        }
+                                    }
+                                });
+                            if at as f64 != *v {
+                                *v = at as f64;
+                                changed = true;
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    ui.add_space(6.0);
+    if let Some(m) = s.cell_mut(id).and_then(|c| c.manip.as_mut()) {
+        m.values = values;
+        m.playing = playing;
+    }
+    if playing.is_some() {
+        // The next frame is the first step of the animation.
+        ui.ctx().request_repaint();
+    }
+    if changed {
+        if let Some(job) = s.manip_changed(id) {
+            out.jobs.push(job);
+        }
+    }
+}
+
 /// Draws a `Graphics` value: axes, grid and the shapes, the way the SVG export lays them out.
 fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
     let p = &look.palette;
@@ -383,7 +526,7 @@ fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
     let sy = |y: f64| plot.bottom() - ((y - y0) / (y1 - y0)) as f32 * plot.height();
     let at = |q: &(f64, f64)| pos2(sx(q.0), sy(q.1));
     let grid = Stroke::new(1.0, color(p.border_subtle));
-    if g.axes {
+    if g.axes && g.ticks {
         for t in ticks(x0, x1, 6) {
             let x = sx(t);
             painter.line_segment([pos2(x, plot.top()), pos2(x, plot.bottom())], grid);
@@ -406,6 +549,8 @@ fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
                 color(p.text_secondary),
             );
         }
+    }
+    if g.axes {
         painter.rect_stroke(
             plot,
             0.0,
@@ -451,26 +596,66 @@ fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
     }
     let inside = painter.with_clip_rect(plot);
     for item in &g.items {
-        let ink = rgb(item.color);
+        // Pure black (the default ink) would vanish on a dark window: use the text colour.
+        let mut ink = if item.color.iter().all(|c| *c < 0.04) {
+            color(p.text_primary)
+        } else {
+            rgb(item.color)
+        };
+        if let Some(o) = item.opacity {
+            ink = ink.gamma_multiply(o as f32);
+        }
         let weight = (item.thickness as f32 * plot.width()).clamp(1.2, 8.0);
         let stroke = Stroke::new(weight, ink);
         match &item.shape {
             Shape::Line(pts) => {
                 let pts: Vec<Pos2> = pts.iter().map(at).collect();
-                inside.add(egui::Shape::line(pts, stroke));
+                if item.dash {
+                    inside.extend(egui::Shape::dashed_line(
+                        &pts,
+                        stroke,
+                        weight * 3.0 + 3.0,
+                        weight * 2.0 + 3.0,
+                    ));
+                } else {
+                    inside.add(egui::Shape::line(pts, stroke));
+                }
             }
             Shape::Points(pts) => {
+                let radius = item.point.map_or((weight * 1.6).max(2.5), |r| {
+                    (r as f32 * plot.width()).max(2.0)
+                });
                 for q in pts {
-                    inside.circle_filled(at(q), (weight * 1.6).max(2.5), ink);
+                    inside.circle_filled(at(q), radius, ink);
                 }
             }
             Shape::Polygon(pts) => {
                 let pts: Vec<Pos2> = pts.iter().map(at).collect();
-                inside.add(egui::Shape::convex_polygon(
-                    pts,
-                    ink.gamma_multiply(0.5),
-                    stroke,
-                ));
+                let fill = match item.opacity {
+                    Some(_) => ink,
+                    None => ink.gamma_multiply(0.5),
+                };
+                inside.add(egui::Shape::convex_polygon(pts, fill, stroke));
+            }
+            Shape::Fill { top, base } => {
+                // Strips between the curve and the baseline: correct for any curve shape.
+                let fill = match item.opacity {
+                    Some(_) => ink,
+                    None => ink.gamma_multiply(0.5),
+                };
+                let mut mesh = egui::Mesh::default();
+                let floor = sy(*base);
+                for pair in top.windows(2) {
+                    let (a, b) = (at(&pair[0]), at(&pair[1]));
+                    let i = u32::try_from(mesh.vertices.len()).unwrap_or(0);
+                    mesh.colored_vertex(a, fill);
+                    mesh.colored_vertex(b, fill);
+                    mesh.colored_vertex(pos2(b.x, floor), fill);
+                    mesh.colored_vertex(pos2(a.x, floor), fill);
+                    mesh.add_triangle(i, i + 1, i + 2);
+                    mesh.add_triangle(i, i + 2, i + 3);
+                }
+                inside.add(egui::Shape::mesh(mesh));
             }
             Shape::Face(pts) => {
                 // A mesh, not an outlined polygon: an edge-on face of a surface would make the
@@ -501,18 +686,102 @@ fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
             }
             Shape::Rect { a, b } => {
                 let r = Rect::from_two_pos(at(a), at(b));
-                inside.rect(
-                    r,
-                    0.0,
-                    ink.gamma_multiply(0.5),
-                    stroke,
-                    egui::StrokeKind::Middle,
-                );
+                let fill = match item.opacity {
+                    Some(_) => ink,
+                    None => ink.gamma_multiply(0.5),
+                };
+                inside.rect(r, 0.0, fill, stroke, egui::StrokeKind::Middle);
             }
-            Shape::Text { s, at: pos } => {
-                inside.text(at(pos), Align2::CENTER_CENTER, s, eng::body(), ink);
+            Shape::Arrow { from, to, heads } => {
+                let (p, q) = (at(from), at(to));
+                inside.line_segment([p, q], stroke);
+                for (tip, tail, size) in [(q, p, heads.1), (p, q, heads.0)] {
+                    let Some(size) = size else { continue };
+                    if let Some(h) = abaco_symbolic::graphics::arrow_head(
+                        (f64::from(tip.x), f64::from(tip.y)),
+                        (f64::from(tail.x), f64::from(tail.y)),
+                        size * f64::from(plot.width()),
+                    ) {
+                        let corner = |v: (f64, f64)| pos2(v.0 as f32, v.1 as f32);
+                        inside.add(egui::Shape::convex_polygon(
+                            vec![corner(h[0]), corner(h[1]), corner(h[2])],
+                            ink,
+                            Stroke::NONE,
+                        ));
+                    }
+                }
+            }
+            Shape::Text { s, at: pos, align } => {
+                // The offset says where the point sits in the text: `{0, -1}` is its bottom.
+                let anchor = Align2([
+                    if align.0 < -0.5 {
+                        Align::Min
+                    } else if align.0 > 0.5 {
+                        Align::Max
+                    } else {
+                        Align::Center
+                    },
+                    if align.1 < -0.5 {
+                        Align::Max
+                    } else if align.1 > 0.5 {
+                        Align::Min
+                    } else {
+                        Align::Center
+                    },
+                ]);
+                inside.text(at(pos), anchor, s, eng::body(), ink);
             }
         }
+    }
+    if !g.legend.is_empty() {
+        legend(&painter, look, plot, g);
+    }
+}
+
+/// The legend box in the top-right corner of the plot.
+fn legend(painter: &egui::Painter, look: &Look, plot: Rect, g: &GraphicsData) {
+    let p = &look.palette;
+    let row = 18.0;
+    let widest = g
+        .legend
+        .iter()
+        .map(|l| painter.layout_no_wrap(l.label.clone(), eng::label(), color(p.text_primary)))
+        .map(|galley| galley.size().x)
+        .fold(0.0_f32, f32::max);
+    let width = (46.0 + widest).min(plot.width() * 0.9);
+    let height = row * g.legend.len() as f32 + 8.0;
+    let boxr = Rect::from_min_size(
+        pos2(plot.right() - width - 8.0, plot.top() + 8.0),
+        vec2(width, height),
+    );
+    painter.rect(
+        boxr,
+        CornerRadius::same(6),
+        color(p.control_field_bg).gamma_multiply(0.92),
+        Stroke::new(1.0, color(p.border_default)),
+        egui::StrokeKind::Inside,
+    );
+    for (i, entry) in g.legend.iter().enumerate() {
+        let y = boxr.top() + 4.0 + row * (i as f32 + 0.5);
+        let ink = if entry.color.iter().all(|c| *c < 0.04) {
+            color(p.text_primary)
+        } else {
+            rgb(entry.color)
+        };
+        let stroke = Stroke::new(2.4, ink);
+        let (a, b) = (pos2(boxr.left() + 8.0, y), pos2(boxr.left() + 26.0, y));
+        if entry.dash {
+            painter.extend(egui::Shape::dashed_line(&[a, b], stroke, 5.0, 3.0));
+        } else {
+            painter.line_segment([a, b], stroke);
+        }
+        painter.text(
+            pos2(boxr.left() + 32.0, y),
+            Align2::LEFT_CENTER,
+            &entry.label,
+            eng::label(),
+            color(p.text_primary),
+        );
     }
 }
 
