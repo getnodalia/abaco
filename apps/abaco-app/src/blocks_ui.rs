@@ -591,12 +591,19 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
     }
     if s.model.blocks.is_empty() {
         painter.text(
-            rect.center(),
+            rect.center() - vec2(0.0, 6.0),
             Align2::CENTER_CENTER,
             tr("Add blocks from the library on the left, then drag from an output to an input."),
             eng::body(),
             color(p.text_tertiary),
         );
+        let slot = Rect::from_center_size(rect.center() + vec2(0.0, 44.0), vec2(240.0, 34.0));
+        let mut button = ui.new_child(egui::UiBuilder::new().max_rect(slot));
+        button.vertical_centered(|ui| {
+            if widgets::secondary_button(ui, look, tr("Open the example diagram")).clicked() {
+                out.cmds.push(Cmd::BlocksExample);
+            }
+        });
     }
     // Delete removes the selection, unless a text field is being typed in.
     let typing = ui.ctx().egui_wants_keyboard_input();

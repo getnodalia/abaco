@@ -21,7 +21,7 @@ fn modal(
     look: &Look,
     id: &'static str,
     width: f32,
-    top: bool,
+    top: Option<f32>,
     add: impl FnOnce(&mut Ui),
 ) -> bool {
     let p = &look.palette;
@@ -29,11 +29,11 @@ fn modal(
         .inner_margin(16)
         .stroke(egui::Stroke::new(1.0, color(p.border_subtle)));
     let mut modal = egui::Modal::new(Id::unique(id)).frame(frame);
-    if top {
+    if let Some(offset) = top {
         modal = modal.area(
             egui::Area::new(Id::unique(id))
                 .kind(egui::UiKind::Modal)
-                .anchor(Align2::CENTER_TOP, vec2(0.0, 96.0))
+                .anchor(Align2::CENTER_TOP, vec2(0.0, offset))
                 .order(egui::Order::Foreground),
         );
     }
@@ -42,6 +42,12 @@ fn modal(
         add(ui);
     });
     response.should_close()
+}
+
+/// Where a tall dialog starts: an area centred on the screen is only offered half of it, so a long
+/// list would scroll inside a dialog that has room to grow.
+fn tall_top(ctx: &egui::Context) -> f32 {
+    (ctx.content_rect().height() * 0.1).max(24.0)
 }
 
 pub fn show(ctx: &egui::Context, app: &mut App, look: &Look) {
@@ -106,7 +112,7 @@ fn search(ctx: &egui::Context, app: &mut App, look: &Look, mut query: String) ->
     } else {
         None
     };
-    let dismissed = modal(ctx, look, "abaco-search", 560.0, true, |ui| {
+    let dismissed = modal(ctx, look, "abaco-search", 560.0, Some(96.0), |ui| {
         crate::widgets::field(look).show(ui, |ui| {
             let response = ui.add(
                 egui::TextEdit::singleline(&mut query)
@@ -185,74 +191,85 @@ fn search(ctx: &egui::Context, app: &mut App, look: &Look, mut query: String) ->
 fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
     let mut changed = false;
     let mut closed = false;
-    let dismissed = modal(ctx, look, "abaco-preferences", 520.0, false, |ui| {
-        closed = heading(ui, look, tr("Preferences"), "prefs");
-        egui::ScrollArea::vertical()
-            .id_salt("prefs-scroll")
-            .max_height((ui.ctx().content_rect().height() - 180.0).max(200.0))
-            .show(ui, |ui| {
-                let s = &mut app.settings;
-                section(ui, look, tr("Appearance"));
-                ui.horizontal(|ui| {
-                    for (a, label) in [
-                        (Appearance::System, tr("System")),
-                        (Appearance::Light, tr("Light")),
-                        (Appearance::Dark, tr("Dark")),
-                    ] {
-                        if ui.selectable_label(s.appearance == a, label).clicked() {
-                            s.appearance = a;
-                            changed = true;
+    let dismissed = modal(
+        ctx,
+        look,
+        "abaco-preferences",
+        520.0,
+        Some(tall_top(ctx)),
+        |ui| {
+            ui.set_max_height(
+                (ui.ctx().content_rect().height() - 2.0 * tall_top(ui.ctx()) - 40.0).max(240.0),
+            );
+            closed = heading(ui, look, tr("Preferences"), "prefs");
+            egui::ScrollArea::vertical()
+                .id_salt("prefs-scroll")
+                .auto_shrink([false, true])
+                .max_height(ui.available_height().max(200.0))
+                .show(ui, |ui| {
+                    let s = &mut app.settings;
+                    section(ui, look, tr("Appearance"));
+                    ui.horizontal(|ui| {
+                        for (a, label) in [
+                            (Appearance::System, tr("System")),
+                            (Appearance::Light, tr("Light")),
+                            (Appearance::Dark, tr("Dark")),
+                        ] {
+                            if ui.selectable_label(s.appearance == a, label).clicked() {
+                                s.appearance = a;
+                                changed = true;
+                            }
                         }
-                    }
-                });
-                changed |= ui
-                    .checkbox(&mut s.high_contrast, tr("High contrast"))
-                    .changed();
-                changed |= ui
-                    .checkbox(&mut s.reduced_motion, tr("Reduce motion"))
-                    .changed();
-                if crate::chrome::NDL_CONTROLS_POSSIBLE {
+                    });
                     changed |= ui
-                        .checkbox(
-                            &mut s.native_window_controls,
-                            tr("Use the desktop's own window buttons"),
-                        )
+                        .checkbox(&mut s.high_contrast, tr("High contrast"))
                         .changed();
-                }
+                    changed |= ui
+                        .checkbox(&mut s.reduced_motion, tr("Reduce motion"))
+                        .changed();
+                    if crate::chrome::NDL_CONTROLS_POSSIBLE {
+                        changed |= ui
+                            .checkbox(
+                                &mut s.native_window_controls,
+                                tr("Use the desktop's own window buttons"),
+                            )
+                            .changed();
+                    }
 
-                section(ui, look, tr("Language"));
-                ui.horizontal(|ui| {
-                    for (code, label) in
-                        [("auto", tr("System")), ("es", "Español"), ("en", "English")]
-                    {
-                        if ui.selectable_label(s.language == code, label).clicked() {
-                            s.language = code.to_owned();
-                            i18n::set(Lang::from_setting(code));
-                            changed = true;
+                    section(ui, look, tr("Language"));
+                    ui.horizontal(|ui| {
+                        for (code, label) in
+                            [("auto", tr("System")), ("es", "Español"), ("en", "English")]
+                        {
+                            if ui.selectable_label(s.language == code, label).clicked() {
+                                s.language = code.to_owned();
+                                i18n::set(Lang::from_setting(code));
+                                changed = true;
+                            }
                         }
-                    }
-                });
+                    });
 
-                section(ui, look, tr("Numbers"));
-                ui.horizontal(|ui| {
-                    ui.label(tr("Significant digits in a new document"));
-                    changed |= ui
-                        .add(
-                            egui::DragValue::new(&mut s.significant_digits)
-                                .range(1..=17)
-                                .speed(0.1),
-                        )
-                        .changed();
+                    section(ui, look, tr("Numbers"));
+                    ui.horizontal(|ui| {
+                        ui.label(tr("Significant digits in a new document"));
+                        changed |= ui
+                            .add(
+                                egui::DragValue::new(&mut s.significant_digits)
+                                    .range(1..=17)
+                                    .speed(0.1),
+                            )
+                            .changed();
+                    });
+                    ui.label(
+                        RichText::new(tr(
+                            "A document keeps the number of digits it was saved with.",
+                        ))
+                        .font(eng::caption())
+                        .color(color(look.palette.text_tertiary)),
+                    );
                 });
-                ui.label(
-                    RichText::new(tr(
-                        "A document keeps the number of digits it was saved with.",
-                    ))
-                    .font(eng::caption())
-                    .color(color(look.palette.text_tertiary)),
-                );
-            });
-    });
+        },
+    );
     if changed {
         app.save_settings();
     }
@@ -269,59 +286,69 @@ fn shortcuts(ctx: &egui::Context, look: &Look, mut filter: String) -> Shown {
     let mac = cfg!(target_os = "macos");
     let p = look.palette;
     let mut closed = false;
-    let dismissed = modal(ctx, look, "abaco-shortcuts", 560.0, false, |ui| {
-        closed = heading(ui, look, tr("Keyboard shortcuts"), "keys");
-        ui.add_space(8.0);
-        crate::widgets::field(look).show(ui, |ui| {
-            ui.add(
-                egui::TextEdit::singleline(&mut filter)
-                    .frame(egui::Frame::NONE)
-                    .font(eng::body())
-                    .hint_text(tr("Filter commands…"))
-                    .align(Align2::LEFT_CENTER)
-                    .desired_width(f32::INFINITY),
+    let dismissed = modal(
+        ctx,
+        look,
+        "abaco-shortcuts",
+        560.0,
+        Some(tall_top(ctx)),
+        |ui| {
+            ui.set_max_height(
+                (ui.ctx().content_rect().height() - 2.0 * tall_top(ui.ctx()) - 40.0).max(240.0),
             );
-        });
-        ui.add_space(8.0);
-        let needle = filter.to_lowercase();
-        egui::ScrollArea::vertical()
-            .id_salt("keys-scroll")
-            .max_height((ui.ctx().content_rect().height() - 220.0).max(200.0))
-            .show(ui, |ui| {
-                for category in Category::ALL {
-                    let rows: Vec<Cmd> = Cmd::ALL
-                        .iter()
-                        .copied()
-                        .filter(|c| c.category() == category)
-                        .filter(|c| {
-                            needle.is_empty() || c.translated().to_lowercase().contains(&needle)
-                        })
-                        .collect();
-                    if rows.is_empty() {
-                        continue;
-                    }
-                    section(ui, look, tr(category.label()));
-                    for cmd in rows {
-                        ui.horizontal(|ui| {
-                            ui.label(
-                                RichText::new(cmd.translated())
-                                    .font(eng::body())
-                                    .color(color(p.text_primary)),
-                            );
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if let Some(s) = cmd.shortcut_label(mac) {
-                                    ui.label(
-                                        RichText::new(s)
-                                            .font(eng::value_font())
-                                            .color(color(p.text_secondary)),
-                                    );
-                                }
-                            });
-                        });
-                    }
-                }
+            closed = heading(ui, look, tr("Keyboard shortcuts"), "keys");
+            ui.add_space(8.0);
+            crate::widgets::field(look).show(ui, |ui| {
+                ui.add(
+                    egui::TextEdit::singleline(&mut filter)
+                        .frame(egui::Frame::NONE)
+                        .font(eng::body())
+                        .hint_text(tr("Filter commands…"))
+                        .align(Align2::LEFT_CENTER)
+                        .desired_width(f32::INFINITY),
+                );
             });
-    });
+            ui.add_space(8.0);
+            let needle = filter.to_lowercase();
+            egui::ScrollArea::vertical()
+                .id_salt("keys-scroll")
+                .max_height((ui.ctx().content_rect().height() - 220.0).max(200.0))
+                .show(ui, |ui| {
+                    for category in Category::ALL {
+                        let rows: Vec<Cmd> = Cmd::ALL
+                            .iter()
+                            .copied()
+                            .filter(|c| c.category() == category)
+                            .filter(|c| {
+                                needle.is_empty() || c.translated().to_lowercase().contains(&needle)
+                            })
+                            .collect();
+                        if rows.is_empty() {
+                            continue;
+                        }
+                        section(ui, look, tr(category.label()));
+                        for cmd in rows {
+                            ui.horizontal(|ui| {
+                                ui.label(
+                                    RichText::new(cmd.translated())
+                                        .font(eng::body())
+                                        .color(color(p.text_primary)),
+                                );
+                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                    if let Some(s) = cmd.shortcut_label(mac) {
+                                        ui.label(
+                                            RichText::new(s)
+                                                .font(eng::value_font())
+                                                .color(color(p.text_secondary)),
+                                        );
+                                    }
+                                });
+                            });
+                        }
+                    }
+                });
+        },
+    );
     if closed || dismissed {
         (Overlay::None, true)
     } else {
@@ -368,7 +395,7 @@ fn about_window(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
         look,
         "abaco-about",
         about::measures::WIDTH,
-        false,
+        None,
         |ui| {
             closed = heading(ui, look, tr("About Ábaco"), "about");
             let page = about::page(ui, &creator(look), &info, |ui, rect| {
@@ -396,7 +423,7 @@ fn about_window(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
 fn confirm(ctx: &egui::Context, app: &mut App, look: &Look, pending: Pending) -> Shown {
     let name = app.unsaved_name(&pending);
     let mut answer: Option<u8> = None;
-    let dismissed = modal(ctx, look, "abaco-confirm", 440.0, false, |ui| {
+    let dismissed = modal(ctx, look, "abaco-confirm", 440.0, None, |ui| {
         if heading(ui, look, tr("Save your changes?"), "confirm") {
             answer = Some(2);
         }

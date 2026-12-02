@@ -431,6 +431,21 @@ pub fn status(ui: &mut Ui, look: &Look, wb: &Workbook, settings: &Settings, lost
     );
 }
 
+/// The status bar on Home: nothing is being edited, so nothing about a document.
+pub fn home_status(ui: &mut Ui, look: &Look) {
+    eng::status_bar(
+        ui,
+        |ui| {
+            eng::status_value(
+                ui,
+                look,
+                &format!("{} {}", abaco_app::NAME, env!("CARGO_PKG_VERSION")),
+            );
+        },
+        |_| {},
+    );
+}
+
 // --- Home ---------------------------------------------------------------------------------------
 
 /// What Home asked for.
@@ -439,6 +454,8 @@ pub enum HomeAction {
     Sample,
     Open,
     Recent(std::path::PathBuf),
+    /// Start in another workspace.
+    Show(Cmd),
 }
 
 pub fn home(
@@ -480,7 +497,7 @@ pub fn home(
                 StartCard {
                     icon: "open",
                     name: tr("Open…"),
-                    detail: tr("A document from your computer"),
+                    detail: tr("From your computer"),
                 },
             ];
             match eng::start_cards(ui, look, &cards) {
@@ -488,6 +505,32 @@ pub fn home(
                 Some(1) => action = Some(HomeAction::Sample),
                 Some(2) => action = Some(HomeAction::Open),
                 _ => {}
+            }
+            ui.add_space(22.0);
+            ui.label(
+                RichText::new(tr("Workspaces"))
+                    .font(eng::panel_title())
+                    .color(color(look.palette.text_primary)),
+            );
+            ui.add_space(8.0);
+            let spaces = [
+                (Cmd::ShowDocument, tr("Document"), tr("Cells with units")),
+                (Cmd::ShowScript, tr("Script"), tr("Matrices and plots")),
+                (Cmd::ShowBlocks, tr("Blocks"), tr("Simulate a model")),
+                (Cmd::ShowNotebook, tr("Notebook"), tr("Symbolic maths")),
+            ];
+            let space_cards: Vec<StartCard> = spaces
+                .iter()
+                .map(|(cmd, name, detail)| StartCard {
+                    icon: cmd.icon().unwrap_or("more"),
+                    name,
+                    detail,
+                })
+                .collect();
+            if let Some(i) = eng::start_cards(ui, look, &space_cards) {
+                if let Some((cmd, _, _)) = spaces.get(i) {
+                    action = Some(HomeAction::Show(*cmd));
+                }
             }
             ui.add_space(22.0);
             ui.label(
@@ -543,6 +586,7 @@ pub fn pending_of(action: HomeAction) -> Pending {
         HomeAction::Sample => Pending::Sample,
         HomeAction::Open => Pending::OpenDialog,
         HomeAction::Recent(path) => Pending::Open(path),
+        HomeAction::Show(_) => Pending::NewBlank,
     }
 }
 
