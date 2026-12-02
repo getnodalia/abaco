@@ -56,7 +56,9 @@ pub fn show(ui: &mut Ui, app: &mut App) {
         pos2(full.right() - gap, title.bottom() + RIBBON_H),
     );
     island(ui, &look, ribbon, "ribbon", |ui| {
-        if app.notebook_mode() {
+        if app.home {
+            home_ribbon(ui, &look, &mut cmds)
+        } else if app.notebook_mode() {
             notebook_ribbon(ui, &look, app, &mut cmds)
         } else if app.blocks_mode() {
             blocks_ribbon(ui, &look, app, &mut cmds)
@@ -99,7 +101,9 @@ pub fn show(ui: &mut Ui, app: &mut App) {
     }
 
     ui.scope_builder(UiBuilder::new().max_rect(status), |ui| {
-        if notebooking {
+        if app.home {
+            panels::home_status(ui, &look);
+        } else if notebooking {
             notebook_ui::status(ui, &look, app);
         } else if diagrams {
             blocks_ui::status(ui, &look, app);
@@ -190,9 +194,13 @@ fn document_body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, msgs: &mut
     island(ui, look, center, "document", |ui| {
         if app.home {
             let icon = app.icon(&ctx);
-            if let Some(action) = panels::home(ui, look, icon, &app.settings) {
-                app.home = false;
-                app.guard(panels::pending_of(action));
+            match panels::home(ui, look, icon, &app.settings) {
+                Some(panels::HomeAction::Show(cmd)) => app.run(cmd),
+                Some(action) => {
+                    app.home = false;
+                    app.guard(panels::pending_of(action));
+                }
+                None => {}
             }
         } else {
             egui::ScrollArea::vertical()
@@ -279,6 +287,27 @@ fn ribbon_tools(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
             tool(ui, Cmd::ShowScript, true, cmds, false);
             tool(ui, Cmd::ShowBlocks, true, cmds, false);
             tool(ui, Cmd::ShowNotebook, true, cmds, false);
+        });
+    });
+}
+
+/// The ribbon on Home: nothing is open, so the only tools are the ways in.
+fn home_ribbon(ui: &mut Ui, look: &Look, cmds: &mut Vec<Cmd>) {
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        eng::ribbon_group(ui, look, tr("Workspace"), |ui| {
+            for cmd in [
+                Cmd::ShowDocument,
+                Cmd::ShowScript,
+                Cmd::ShowBlocks,
+                Cmd::ShowNotebook,
+            ] {
+                let name = cmd.icon().unwrap_or("more");
+                let response = eng::ribbon_tool(ui, look, name, short_label(cmd), false);
+                if response.on_hover_text(cmd.translated()).clicked() {
+                    cmds.push(cmd);
+                }
+            }
         });
     });
 }
