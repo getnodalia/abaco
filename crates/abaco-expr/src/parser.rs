@@ -326,7 +326,10 @@ impl Parser<'_> {
                 let mut err = ExprError::from(e.clone());
                 err.span = Some(match &e {
                     nodalia_units::UnitError::Syntax { pos, .. } => {
-                        Span::new(start + pos, start + pos + 1)
+                        // The error can sit just past the unit text (`1 to (`): keep the
+                        // span inside the source.
+                        let end = self.src.len();
+                        Span::new((start + pos).min(end), (start + pos + 1).min(end))
                     }
                     _ => span,
                 });
