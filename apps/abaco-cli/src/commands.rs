@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What each command does.
 
-use crate::args::{Command, ConvertArgs, Options, ScriptSource, SimArgs, WolframArgs};
+use crate::args::{Command, ConvertArgs, FigureOut, Options, ScriptSource, SimArgs, WolframArgs};
 use crate::{err, out};
 use abaco_blocks::{Model, SimResult};
 use abaco_doc::{error_json, CellError, CellKind, Document, DEFAULT_SIGNIFICANT_DIGITS};
@@ -15,7 +15,7 @@ pub fn run(cmd: &Command) -> ExitCode {
     match cmd {
         Command::Eval(expr, o) => eval(expr, *o),
         Command::Run(file, o) => run_file(file, *o),
-        Command::Script(src, o) => script(src, *o),
+        Command::Script(src, o, out) => script(src, *o, out.as_ref()),
         Command::Wolfram(a, o) => wolfram(a, *o),
         Command::Sim(a, o) => sim(a, *o),
         Command::Convert(a, o) => convert(a, *o),
@@ -273,7 +273,45 @@ fn read_script(src: &ScriptSource) -> Result<String, String> {
     }
 }
 
-fn script(src: &ScriptSource, _o: Options) -> ExitCode {
+/// The file for figure `n`: the name as given when there is one figure, else with its number.
+fn figure_path(path: &str, n: usize, only: bool) -> String {
+    if only {
+        return path.to_owned();
+    }
+    match path.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() && !ext.contains(['/', '\\']) => {
+            format!("{stem}-{n}.{ext}")
+        }
+        _ => format!("{path}-{n}"),
+    }
+}
+
+/// Writes every figure the script drew, reporting what was written to standard error.
+fn write_figures(interp: &Interp, out: &FigureOut) -> Result<(), String> {
+    let drawn: Vec<&(usize, abaco_script::plot::Figure)> = interp
+        .figures
+        .list
+        .iter()
+        .filter(|(_, f)| {
+            f.axes
+                .iter()
+                .any(|a| !a.series.is_empty() || !a.surfaces.is_empty())
+        })
+        .collect();
+    if drawn.is_empty() {
+        return Err("the script drew no figure, so there is nothing to write to SVG".into());
+    }
+    let only = drawn.len() == 1;
+    for (n, figure) in drawn {
+        let path = figure_path(&out.path, *n, only);
+        let svg = abaco_script::svg::figure_svg(figure, out.width, out.height);
+        std::fs::write(&path, svg).map_err(|e| format!("cannot write `{path}`: {e}"))?;
+        err(&format!("wrote {path}"));
+    }
+    Ok(())
+}
+
+fn script(src: &ScriptSource, _o: Options, figures: Option<&FigureOut>) -> ExitCode {
     let text = match read_script(src) {
         Ok(t) => t,
         Err(e) => {
@@ -281,6 +319,7 @@ fn script(src: &ScriptSource, _o: Options) -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    let figures = figures.cloned();
     let worker = std::thread::Builder::new()
         .stack_size(SCRIPT_STACK)
         .spawn(move || {
@@ -288,7 +327,13 @@ fn script(src: &ScriptSource, _o: Options) -> ExitCode {
             let result = interp.run(&text);
             flush_events(&mut interp);
             match result {
-                Ok(()) => ExitCode::SUCCESS,
+                Ok(()) => match figures.as_ref().map(|f| write_figures(&interp, f)) {
+                    Some(Err(e)) => {
+                        err(&format!("error: {e}"));
+                        ExitCode::from(1)
+                    }
+                    _ => ExitCode::SUCCESS,
+                },
                 Err(e) => {
                     err(&e.render(&text));
                     ExitCode::from(1)

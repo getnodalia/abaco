@@ -4,8 +4,8 @@
 //! [`abaco_app::script::plot`], and this paints the result with theme colours.
 
 use abaco_app::script::plot::{
-    grid_cell, is_3d, log_ticks, nice_ticks, ranges, ranges_3d, tick_text, unit, Camera, Dash, Hue,
-    LineSpec, Marker, Range,
+    cycle_slot, grid_cell, is_3d, log_ticks, nice_ticks, ranges, ranges_3d, tick_text, unit,
+    Camera, Dash, Hue, LineSpec, Marker, Range,
 };
 use abaco_script::plot::{Axes, Figure, Kind, Series};
 use egui::epaint::TextShape;
@@ -175,10 +175,10 @@ fn thin(len: usize) -> usize {
     len.div_ceil(MAX_POINTS).max(1)
 }
 
-fn stroke_for(look: &Look, spec: &LineSpec, index: usize) -> Stroke {
+fn stroke_for(look: &Look, spec: &LineSpec, slot: usize) -> Stroke {
     let ink = spec
         .hue
-        .map_or_else(|| cycle(look, index), |h| hue_color(look, h));
+        .map_or_else(|| cycle(look, slot), |h| hue_color(look, h));
     Stroke::new(1.75, ink)
 }
 
@@ -406,7 +406,14 @@ fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
     }
     let zero = if axes.ylog { None } else { map.at(rx.lo, 0.0) };
     for (i, s) in axes.series.iter().enumerate() {
-        series(painter, look, &map, s, i, zero.map(|z| z.y));
+        series(
+            painter,
+            look,
+            &map,
+            s,
+            cycle_slot(axes, i),
+            zero.map(|z| z.y),
+        );
     }
 }
 
@@ -603,7 +610,7 @@ fn legend(painter: &Painter, look: &Look, rect: Rect, axes: &Axes) {
     for (row, ((i, s), galley)) in entries.iter().zip(galleys).enumerate() {
         let y = box_rect.top() + 13.0 + row as f32 * 18.0;
         let spec = LineSpec::parse(&s.spec);
-        let ink = stroke_for(look, &spec, *i).color;
+        let ink = stroke_for(look, &spec, cycle_slot(axes, *i)).color;
         painter.line_segment(
             [
                 pos2(box_rect.left() + 7.0, y),
@@ -759,7 +766,7 @@ fn draw_3d(painter: &Painter, look: &Look, rect: Rect, axes: &Axes, camera: Came
     }
     for (i, s) in axes.series.iter().enumerate() {
         let spec = LineSpec::parse(&s.spec);
-        let stroke = stroke_for(look, &spec, i);
+        let stroke = stroke_for(look, &spec, cycle_slot(axes, i));
         let n = s.x.len().min(s.y.len()).min(s.z.len());
         let pts: Vec<Pos2> = (0..n)
             .step_by(thin(n))

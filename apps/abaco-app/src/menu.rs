@@ -47,6 +47,9 @@ pub fn tree() -> Vec<(&'static str, Vec<Entry>)> {
         (
             tr("Cells"),
             items(&[
+                some(Undo),
+                some(Redo),
+                None,
                 some(AddMath),
                 some(AddText),
                 None,
@@ -87,6 +90,8 @@ pub fn tree() -> Vec<(&'static str, Vec<Entry>)> {
                 some(ClearWorkspace),
                 some(ClearCommandWindow),
                 some(CloseFigures),
+                None,
+                some(ExportFigure),
             ]),
         ),
         (

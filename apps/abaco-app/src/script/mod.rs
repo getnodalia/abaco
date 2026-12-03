@@ -4,5 +4,8 @@
 //! drawing a figure ([`plot`]).
 
 pub mod engine;
-pub mod plot;
 pub mod session;
+
+/// The arithmetic of drawing a figure lives with the interpreter, so the command line can draw
+/// figures too.
+pub use abaco_script::plotmath as plot;

@@ -228,6 +228,7 @@ pub fn island(ui: &mut Ui, look: &Look, rect: Rect, id: &str, add: impl FnOnce(&
 
 fn ribbon_tools(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
     let selected = app.wb.selected.is_some();
+    let (can_undo, can_redo) = (app.wb.can_undo(), app.wb.can_redo());
     let tool = |ui: &mut Ui, cmd: Cmd, enabled: bool, cmds: &mut Vec<Cmd>, active: bool| {
         let name = cmd.icon().unwrap_or("more");
         let text = short_label(cmd);
@@ -248,6 +249,10 @@ fn ribbon_tools(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
             for cmd in [Cmd::NewBlank, Cmd::Open, Cmd::Save, Cmd::OpenSample] {
                 tool(ui, cmd, true, cmds, false);
             }
+        });
+        eng::ribbon_group(ui, look, tr("Edit"), |ui| {
+            tool(ui, Cmd::Undo, can_undo, cmds, false);
+            tool(ui, Cmd::Redo, can_redo, cmds, false);
         });
         eng::ribbon_group(ui, look, tr("Cells"), |ui| {
             tool(ui, Cmd::AddMath, true, cmds, false);
@@ -330,6 +335,7 @@ fn script_ribbon(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
         }
     };
     let running = app.script.running;
+    let has_figure = !app.script.figures.list.is_empty();
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         eng::ribbon_group(ui, look, tr("Script"), |ui| {
@@ -343,6 +349,9 @@ fn script_ribbon(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
             tool(ui, Cmd::ClearWorkspace, true, cmds, false);
             tool(ui, Cmd::ClearCommandWindow, true, cmds, false);
             tool(ui, Cmd::CloseFigures, true, cmds, false);
+        });
+        eng::ribbon_group(ui, look, tr("Figure"), |ui| {
+            tool(ui, Cmd::ExportFigure, has_figure, cmds, false);
         });
         eng::ribbon_group(ui, look, tr("View"), |ui| {
             tool(
@@ -495,6 +504,8 @@ fn short_label(cmd: Cmd) -> &'static str {
         Cmd::Open => tr("Open"),
         Cmd::Save => tr("Save"),
         Cmd::OpenSample => tr("Example"),
+        Cmd::Undo => tr("Undo"),
+        Cmd::Redo => tr("Redo"),
         Cmd::AddMath => tr("Maths"),
         Cmd::AddText => tr("Text"),
         Cmd::Duplicate => tr("Duplicate"),
@@ -523,6 +534,7 @@ fn short_label(cmd: Cmd) -> &'static str {
         Cmd::ClearWorkspace => tr("Variables"),
         Cmd::ClearCommandWindow => tr("Window"),
         Cmd::CloseFigures => tr("Close all"),
+        Cmd::ExportFigure => tr("SVG"),
         Cmd::ToggleWorkspacePanel => tr("Workspace"),
         Cmd::ToggleFiguresPanel => tr("Figures"),
         other => other.translated(),
@@ -556,6 +568,7 @@ fn title_bar(
         modified: app.title_modified(),
     }];
     let icon = app.icon(&ctx);
+    let documenting = !app.script_mode() && !app.blocks_mode() && !app.notebook_mode() && !app.home;
     let title = TitleBar {
         app: abaco_app::NAME,
         icon: Some(icon),
@@ -572,7 +585,11 @@ fn title_bar(
             search: tr("Search commands"),
             menu: tr("Main menu"),
         },
-        quick_access: &[TitleAction::Save],
+        quick_access: if documenting {
+            &[TitleAction::Save, TitleAction::Undo, TitleAction::Redo]
+        } else {
+            &[TitleAction::Save]
+        },
         controls_width,
         leading_width,
     };
@@ -615,7 +632,9 @@ fn title_bar(
         }
         Some(TitleAction::Document(_)) => app.home = false,
         Some(TitleAction::Search) => cmds.push(Cmd::CommandSearch),
-        Some(TitleAction::Undo) | Some(TitleAction::Redo) | None => {}
+        Some(TitleAction::Undo) => cmds.push(Cmd::Undo),
+        Some(TitleAction::Redo) => cmds.push(Cmd::Redo),
+        None => {}
     }
     title_menus(
         ui,

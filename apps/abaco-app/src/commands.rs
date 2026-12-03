@@ -14,6 +14,8 @@ pub enum Cmd {
     Save,
     SaveAs,
     Quit,
+    Undo,
+    Redo,
     AddMath,
     AddText,
     EvaluateAndAdd,
@@ -34,6 +36,7 @@ pub enum Cmd {
     ClearWorkspace,
     ClearCommandWindow,
     CloseFigures,
+    ExportFigure,
     ShowBlocks,
     RunBlocks,
     StopBlocks,
@@ -101,13 +104,15 @@ const fn shortcut(command: bool, shift: bool, alt: bool, key: Key) -> Option<Key
 }
 
 impl Cmd {
-    pub const ALL: [Cmd; 41] = [
+    pub const ALL: [Cmd; 44] = [
         Cmd::NewBlank,
         Cmd::OpenSample,
         Cmd::Open,
         Cmd::Save,
         Cmd::SaveAs,
         Cmd::Quit,
+        Cmd::Undo,
+        Cmd::Redo,
         Cmd::AddMath,
         Cmd::AddText,
         Cmd::EvaluateAndAdd,
@@ -128,6 +133,7 @@ impl Cmd {
         Cmd::ClearWorkspace,
         Cmd::ClearCommandWindow,
         Cmd::CloseFigures,
+        Cmd::ExportFigure,
         Cmd::ShowBlocks,
         Cmd::RunBlocks,
         Cmd::StopBlocks,
@@ -157,6 +163,8 @@ impl Cmd {
             Cmd::AddMath => "cell.add-math",
             Cmd::AddText => "cell.add-text",
             Cmd::EvaluateAndAdd => "cell.evaluate-and-add",
+            Cmd::Undo => "edit.undo",
+            Cmd::Redo => "edit.redo",
             Cmd::Duplicate => "cell.duplicate",
             Cmd::DeleteCell => "cell.delete",
             Cmd::MoveUp => "cell.move-up",
@@ -174,6 +182,7 @@ impl Cmd {
             Cmd::ClearWorkspace => "script.clear-workspace",
             Cmd::ClearCommandWindow => "script.clear-window",
             Cmd::CloseFigures => "script.close-figures",
+            Cmd::ExportFigure => "script.export-figure",
             Cmd::ShowBlocks => "view.blocks",
             Cmd::RunBlocks => "blocks.run",
             Cmd::StopBlocks => "blocks.stop",
@@ -208,6 +217,8 @@ impl Cmd {
             Cmd::AddMath => "Add a maths cell",
             Cmd::AddText => "Add a text cell",
             Cmd::EvaluateAndAdd => "Evaluate and add a cell",
+            Cmd::Undo => "Undo",
+            Cmd::Redo => "Redo",
             Cmd::Duplicate => "Duplicate the cell",
             Cmd::DeleteCell => "Delete the cell",
             Cmd::MoveUp => "Move the cell up",
@@ -225,6 +236,7 @@ impl Cmd {
             Cmd::ClearWorkspace => "Clear the variables",
             Cmd::ClearCommandWindow => "Clear the command window",
             Cmd::CloseFigures => "Close all figures",
+            Cmd::ExportFigure => "Save the figure as SVG…",
             Cmd::ShowBlocks => "Block diagrams",
             Cmd::RunBlocks => "Run the simulation",
             Cmd::StopBlocks => "Stop the simulation",
@@ -252,7 +264,9 @@ impl Cmd {
             Cmd::NewBlank | Cmd::OpenSample | Cmd::Open | Cmd::Save | Cmd::SaveAs | Cmd::Quit => {
                 Category::File
             }
-            Cmd::AddMath
+            Cmd::Undo
+            | Cmd::Redo
+            | Cmd::AddMath
             | Cmd::AddText
             | Cmd::EvaluateAndAdd
             | Cmd::Duplicate
@@ -273,7 +287,8 @@ impl Cmd {
             | Cmd::StopScript
             | Cmd::ClearWorkspace
             | Cmd::ClearCommandWindow
-            | Cmd::CloseFigures => Category::Script,
+            | Cmd::CloseFigures
+            | Cmd::ExportFigure => Category::Script,
             Cmd::RunBlocks
             | Cmd::StopBlocks
             | Cmd::DeleteBlock
@@ -300,6 +315,8 @@ impl Cmd {
             Cmd::AddMath => "calculator",
             Cmd::AddText => "text",
             Cmd::EvaluateAndAdd => "run",
+            Cmd::Undo => "undo",
+            Cmd::Redo => "redo",
             Cmd::Duplicate => "copy",
             Cmd::DeleteCell => "delete",
             Cmd::MoveUp => "move-up",
@@ -317,6 +334,7 @@ impl Cmd {
             Cmd::ClearWorkspace => "eraser",
             Cmd::ClearCommandWindow => "brush-remove",
             Cmd::CloseFigures => "window-close",
+            Cmd::ExportFigure => "save-as",
             Cmd::ShowBlocks => "blocks",
             Cmd::RunBlocks => "run",
             Cmd::StopBlocks => "stop",
@@ -342,6 +360,8 @@ impl Cmd {
             Cmd::Save => shortcut(true, false, false, Key::S),
             Cmd::SaveAs => shortcut(true, true, false, Key::S),
             Cmd::Quit => shortcut(true, false, false, Key::Q),
+            Cmd::Undo => shortcut(true, false, false, Key::Z),
+            Cmd::Redo => shortcut(true, true, false, Key::Z),
             Cmd::AddMath => shortcut(true, true, false, Key::M),
             Cmd::AddText => shortcut(true, true, false, Key::T),
             Cmd::EvaluateAndAdd => shortcut(true, false, false, Key::Enter),
