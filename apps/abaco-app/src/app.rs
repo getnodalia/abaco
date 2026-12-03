@@ -1604,7 +1604,7 @@ impl eframe::App for App {
         #[cfg(target_os = "linux")]
         if let Some(menu) = &self.menu {
             for id in menu.take() {
-                if let Some(cmd) = Cmd::from_id(id) {
+                if let Some(cmd) = Cmd::from_id(&id) {
                     self.run(cmd);
                 }
             }
