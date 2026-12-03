@@ -10,5 +10,5 @@ Terminal=false
 StartupNotify=true
 StartupWMClass=dev.danielmiguelt.Abaco
 Categories=Science;Math;Education;
-MimeType=application/x-abaco;
+MimeType=application/x-abaco;text/x-matlab;application/x-matlab-data;application/x-simulink-model;application/x-simulink-mdl;application/mathematica;application/vnd.wolfram.cdf;application/vnd.wolfram.wl;
 Keywords=mathematics;maths;calculator;units;engineering;numerics;

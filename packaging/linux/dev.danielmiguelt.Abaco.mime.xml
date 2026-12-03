@@ -6,4 +6,45 @@
     <icon name="dev.danielmiguelt.Abaco"/>
     <glob pattern="*.abaco"/>
   </mime-type>
+  <mime-type type="text/x-matlab">
+    <comment>MATLAB script</comment>
+    <comment xml:lang="es">Script de MATLAB</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.m"/>
+  </mime-type>
+  <mime-type type="application/x-matlab-data">
+    <comment>MATLAB data file</comment>
+    <comment xml:lang="es">Archivo de datos de MATLAB</comment>
+    <glob pattern="*.mat"/>
+  </mime-type>
+  <mime-type type="application/x-simulink-model">
+    <comment>Simulink model</comment>
+    <comment xml:lang="es">Modelo de Simulink</comment>
+    <sub-class-of type="application/zip"/>
+    <glob pattern="*.slx"/>
+  </mime-type>
+  <mime-type type="application/x-simulink-mdl">
+    <comment>Simulink model (text)</comment>
+    <comment xml:lang="es">Modelo de Simulink (texto)</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.mdl"/>
+  </mime-type>
+  <mime-type type="application/mathematica">
+    <comment>Wolfram notebook</comment>
+    <comment xml:lang="es">Cuaderno de Wolfram</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.nb"/>
+  </mime-type>
+  <mime-type type="application/vnd.wolfram.cdf">
+    <comment>Wolfram CDF document</comment>
+    <comment xml:lang="es">Documento CDF de Wolfram</comment>
+    <glob pattern="*.cdf"/>
+  </mime-type>
+  <mime-type type="application/vnd.wolfram.wl">
+    <comment>Wolfram Language package</comment>
+    <comment xml:lang="es">Paquete de Wolfram Language</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.wl"/>
+    <glob pattern="*.wls"/>
+  </mime-type>
 </mime-info>

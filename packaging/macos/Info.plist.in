@@ -52,9 +52,125 @@
   <key>NSHumanReadableCopyright</key>
   <string>Copyright © the Ábaco authors. MIT OR Apache-2.0.</string>
 
-  <!-- No CFBundleDocumentTypes: the app takes files on its command line and from its own Open
-       dialog, but does not yet answer the Apple event Finder sends for a double-click, so it must
-       not claim to be the handler. Add them together with that event handler. -->
+  <!-- Own format (Owner) and the files Ábaco imports (Alternate: offered under Open With, never
+       taking the default from the program the person already uses). The open-documents Apple event
+       is answered by nodalia-open. -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Ábaco document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Owner</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>dev.danielmiguelt.Abaco.document</string>
+      </array>
+      <key>CFBundleTypeIconFile</key>
+      <string>Abaco</string>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>MATLAB script</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>m</string>
+      </array>
+      <key>CFBundleTypeIconFile</key>
+      <string>Abaco</string>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>MATLAB data file</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>mat</string>
+      </array>
+      <key>CFBundleTypeIconFile</key>
+      <string>Abaco</string>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Simulink model</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>slx</string>
+      </array>
+      <key>CFBundleTypeIconFile</key>
+      <string>Abaco</string>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Simulink model (text)</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>mdl</string>
+      </array>
+      <key>CFBundleTypeIconFile</key>
+      <string>Abaco</string>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Wolfram notebook</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>nb</string>
+      </array>
+      <key>CFBundleTypeIconFile</key>
+      <string>Abaco</string>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Wolfram CDF document</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>cdf</string>
+      </array>
+      <key>CFBundleTypeIconFile</key>
+      <string>Abaco</string>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Wolfram Language package</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>wl</string>
+        <string>wls</string>
+      </array>
+      <key>CFBundleTypeIconFile</key>
+      <string>Abaco</string>
+    </dict>
+  </array>
 
   <!-- .abaco: a JSON file, declared as a document so Finder gives it Ábaco's icon and a name. -->
   <key>UTExportedTypeDeclarations</key>

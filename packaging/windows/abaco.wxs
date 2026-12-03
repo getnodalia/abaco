@@ -56,10 +56,55 @@
           </Extension>
         </ProgId>
 
+        <!-- .m: MATLAB script; offered under Open with, never made the default. -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.Script" Value="MATLAB script" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.Script\DefaultIcon" Value="[#AbacoIconIco]"  Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.Script\shell\open\command" Value="&quot;[#AbacoExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.m\OpenWithProgids" Name="Abaco.Script" Value="" Type="string" />
+        <!-- .mat: MATLAB data file; offered under Open with, never made the default. -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.MatData" Value="MATLAB data file" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.MatData\DefaultIcon" Value="[#AbacoIconIco]"  Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.MatData\shell\open\command" Value="&quot;[#AbacoExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.mat\OpenWithProgids" Name="Abaco.MatData" Value="" Type="string" />
+        <!-- .slx: Simulink model; offered under Open with, never made the default. -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.SimulinkModel" Value="Simulink model" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.SimulinkModel\DefaultIcon" Value="[#AbacoIconIco]"  Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.SimulinkModel\shell\open\command" Value="&quot;[#AbacoExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.slx\OpenWithProgids" Name="Abaco.SimulinkModel" Value="" Type="string" />
+        <!-- .mdl: Simulink model (text); offered under Open with, never made the default. -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.SimulinkText" Value="Simulink model (text)" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.SimulinkText\DefaultIcon" Value="[#AbacoIconIco]"  Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.SimulinkText\shell\open\command" Value="&quot;[#AbacoExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.mdl\OpenWithProgids" Name="Abaco.SimulinkText" Value="" Type="string" />
+        <!-- .nb: Wolfram notebook; offered under Open with, never made the default. -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.Notebook" Value="Wolfram notebook" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.Notebook\DefaultIcon" Value="[#AbacoIconIco]"  Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.Notebook\shell\open\command" Value="&quot;[#AbacoExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.nb\OpenWithProgids" Name="Abaco.Notebook" Value="" Type="string" />
+        <!-- .cdf: Wolfram CDF document; offered under Open with, never made the default. -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.Cdf" Value="Wolfram CDF document" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.Cdf\DefaultIcon" Value="[#AbacoIconIco]"  Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.Cdf\shell\open\command" Value="&quot;[#AbacoExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.cdf\OpenWithProgids" Name="Abaco.Cdf" Value="" Type="string" />
+        <!-- .wl, .wls: Wolfram Language package; offered under Open with, never made the default. -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.WolframLanguage" Value="Wolfram Language package" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.WolframLanguage\DefaultIcon" Value="[#AbacoIconIco]"  Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Abaco.WolframLanguage\shell\open\command" Value="&quot;[#AbacoExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.wl\OpenWithProgids" Name="Abaco.WolframLanguage" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.wls\OpenWithProgids" Name="Abaco.WolframLanguage" Value="" Type="string" />
+
         <!-- "Open with" app list and the Run dialog (Win+R "abaco"). -->
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe" Name="FriendlyAppName" Value="Ábaco" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\shell\open\command" Value="&quot;[#AbacoExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".abaco" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".m" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".mat" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".slx" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".mdl" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".nb" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".cdf" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".wl" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".wls" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\abaco.exe" Value="[#AbacoExe]" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Abaco" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
       </Component>

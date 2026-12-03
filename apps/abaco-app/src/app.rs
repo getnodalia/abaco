@@ -142,6 +142,9 @@ pub struct App {
     menu: Option<crate::linux_menu::GlobalMenu>,
     ctx: egui::Context,
     icon: Option<egui::TextureHandle>,
+    /// Documents that reach Ábaco from the file manager after it started (Finder, Open With, a
+    /// second launch with a file).
+    opener: nodalia_open::Opener,
 }
 
 pub fn mode_for(dark: bool, high_contrast: bool) -> Mode {
@@ -154,9 +157,16 @@ pub fn mode_for(dark: bool, high_contrast: bool) -> Mode {
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>, settings: Settings, open: Vec<PathBuf>) -> App {
+    pub fn new(
+        cc: &eframe::CreationContext<'_>,
+        settings: Settings,
+        open: Vec<PathBuf>,
+        opener: nodalia_open::Opener,
+    ) -> App {
         i18n::set(Lang::from_setting(&settings.language));
         let ctx = cc.egui_ctx.clone();
+        let wake = ctx.clone();
+        opener.set_wake(move || wake.request_repaint());
         eng::install_fonts(&ctx);
         let (tx, rx) = channel();
         let wake = ctx.clone();
@@ -200,6 +210,7 @@ impl App {
             ),
             ctx,
             icon: None,
+            opener,
             settings,
         };
         let ctx = app.ctx.clone();
@@ -975,6 +986,18 @@ impl App {
     }
 
     /// Files dropped on the window open like ones picked; a hint shows while one is over it.
+    /// Opens what the file manager handed over since the last frame, and brings the window
+    /// forward. Like a dropped file, it asks about unsaved work first.
+    fn open_from_file_manager(&mut self, ctx: &egui::Context) {
+        let Some(path) = self.opener.take_files().into_iter().next() else {
+            return;
+        };
+        // Focus alone is ignored while the window is minimized.
+        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        self.guard(Pending::OpenFile(path));
+    }
+
     fn drop_files(&mut self, ctx: &egui::Context) {
         let (dropped, hovering) = ctx.input(|i| {
             (
@@ -1517,6 +1540,7 @@ impl eframe::App for App {
 
         self.shortcuts(&ctx);
         self.drop_files(&ctx);
+        self.open_from_file_manager(&ctx);
         ui::show(ui, self);
 
         #[cfg(target_os = "linux")]
