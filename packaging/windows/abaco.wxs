@@ -17,7 +17,7 @@
     <!-- Shared native setup UI, including install/uninstall completion. -->
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="CraftSuiteFolder" Name="Nodalia">
+      <Directory Id="NodaliaSuiteFolder" Name="Nodalia">
         <Directory Id="INSTALLFOLDER" Name="Abaco" />
       </Directory>
     </StandardDirectory>
@@ -25,10 +25,10 @@
 
     <Feature Id="Main" Title="Ábaco" Level="1">
       <ComponentGroupRef Id="AbacoFiles" />
-      <ComponentGroupRef Id="CraftInstallerSettings" />
+      <ComponentGroupRef Id="NodaliaInstallerSettings" />
     </Feature>
     <!-- Shared full UI; app installation policy remains below. -->
-    <UIRef Id="CraftInstallerUI" />
+    <UIRef Id="NodaliaInstallerUI" />
   </Package>
 
   <Fragment>
