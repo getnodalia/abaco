@@ -3,7 +3,7 @@
 //! `r--o`, round tick values, the range an axes covers and the projection of 3-D data. The
 //! window's figure panel uses these and only paints.
 
-use abaco_script::plot::{Axes, Kind};
+use crate::plot::{Axes, Kind};
 
 /// A colour named by a `plot` specification. The window maps each to a theme token.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -107,6 +107,16 @@ impl LineSpec {
         }
         out
     }
+}
+
+/// Which colour of the cycle series `index` of `axes` takes: one that names its own colour
+/// (`r--`) does not use a place up, so a series after it never repeats that colour.
+pub fn cycle_slot(axes: &Axes, index: usize) -> usize {
+    axes.series
+        .iter()
+        .take(index)
+        .filter(|s| LineSpec::parse(&s.spec).hue.is_none())
+        .count()
 }
 
 /// Round values to label an axis from `lo` to `hi`, about `target` of them.
@@ -348,7 +358,25 @@ pub fn grid_cell(index: usize, cols: usize) -> (usize, usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use abaco_script::plot::Series;
+    use crate::plot::Series;
+
+    #[test]
+    fn a_series_that_names_its_colour_does_not_use_up_a_place_in_the_cycle() {
+        let mut named = series(Kind::Line, &[0.0], &[0.0]);
+        named.spec = "r--".into();
+        let plain = series(Kind::Line, &[0.0], &[0.0]);
+        let axes = Axes {
+            series: vec![named, plain.clone(), plain],
+            ..Axes::default()
+        };
+        assert_eq!(cycle_slot(&axes, 0), 0);
+        assert_eq!(
+            cycle_slot(&axes, 1),
+            0,
+            "the first plain series starts the cycle"
+        );
+        assert_eq!(cycle_slot(&axes, 2), 1);
+    }
 
     fn series(kind: Kind, x: &[f64], y: &[f64]) -> Series {
         Series {

@@ -16,6 +16,8 @@ pub mod linalg;
 pub mod ops;
 pub mod parser;
 pub mod plot;
+pub mod plotmath;
+pub mod svg;
 pub mod value;
 
 pub use error::{Error, Result, Span};

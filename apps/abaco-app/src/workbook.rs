@@ -86,6 +86,10 @@ pub enum Msg {
     NewBlank,
     /// The sample document.
     NewSample,
+    /// Takes back the last change to the cells (typing in one cell counts as one change).
+    Undo,
+    /// Puts back what Undo took.
+    Redo,
     Open(PathBuf),
     /// Save to this path, or to the document's own when `None`.
     Save(Option<PathBuf>),
@@ -114,7 +118,24 @@ pub struct Workbook {
     pub notices: Vec<Notice>,
     /// What to focus when the engine reports the cell the last add created.
     want_focus_on_created: bool,
+    /// The cells as they were before each change, newest last.
+    undo: Vec<Vec<CellSpec>>,
+    /// What Undo took out, newest last; any new change empties it.
+    redo: Vec<Vec<CellSpec>>,
+    /// The cells as they were when the last message had been dealt with: what a change that
+    /// has already reached the buffers (typing) was a change from.
+    last: Vec<CellSpec>,
+    /// The cell whose typing is the latest change, so that a run of keystrokes is one step.
+    typing: Option<CellId>,
+    /// Where the selection goes when the engine reports the cells an Undo or Redo put back.
+    reselect: Option<usize>,
+    /// The next reply carries cells put back by Undo or Redo: their text is the engine's, not
+    /// what is in the buffers (the engine numbers the cells from the start again).
+    restoring: bool,
 }
+
+/// How many changes can be taken back.
+const MAX_HISTORY: usize = 200;
 
 impl Default for Workbook {
     fn default() -> Workbook {
@@ -144,10 +165,17 @@ impl Workbook {
             busy: false,
             notices: Vec::new(),
             want_focus_on_created: false,
+            undo: Vec::new(),
+            redo: Vec::new(),
+            last: Vec::new(),
+            typing: None,
+            reselect: None,
+            restoring: false,
         };
         wb.take_scalars(s);
         wb.cells = s.cells.iter().map(fresh).collect();
         wb.selected = wb.cells.first().map(|c| c.id);
+        wb.last = wb.specs();
         wb
     }
 
@@ -192,9 +220,95 @@ impl Workbook {
         (math, self.cells.len() - math)
     }
 
+    /// The cells as they would be written to a new document.
+    fn specs(&self) -> Vec<CellSpec> {
+        self.cells
+            .iter()
+            .map(|c| match c.kind {
+                Kind::Math => CellSpec::Math(c.buffer.clone()),
+                Kind::Text => CellSpec::Text(c.buffer.clone()),
+            })
+            .collect()
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    /// Keeps `before` as a step to go back to.
+    fn remember(&mut self, before: Vec<CellSpec>) {
+        if self.undo.len() >= MAX_HISTORY {
+            self.undo.remove(0);
+        }
+        self.undo.push(before);
+        self.redo.clear();
+    }
+
+    /// Puts `cells` in place of the document's, keeping the selection by position.
+    fn put_back(&mut self, cells: Vec<CellSpec>) -> Vec<Request> {
+        self.typing = None;
+        self.reselect = self.selected.and_then(|id| self.position(id));
+        self.restoring = true;
+        vec![Request::Restore { cells }]
+    }
+
     /// Applies what the person did and returns what the engine must be asked.
     pub fn update(&mut self, msg: Msg) -> Vec<Request> {
         match msg {
+            Msg::Undo => {
+                let Some(previous) = self.undo.pop() else {
+                    return Vec::new();
+                };
+                self.redo.push(self.specs());
+                return self.put_back(previous);
+            }
+            Msg::Redo => {
+                let Some(next) = self.redo.pop() else {
+                    return Vec::new();
+                };
+                self.undo.push(self.specs());
+                return self.put_back(next);
+            }
+            _ => {}
+        }
+        let before = self.last.clone();
+        let typed = match &msg {
+            Msg::Edited(id) => Some(*id),
+            _ => None,
+        };
+        let changes = matches!(
+            msg,
+            Msg::Edited(_)
+                | Msg::AddMath { .. }
+                | Msg::AddText { .. }
+                | Msg::EvaluateAndAdd
+                | Msg::Remove(_)
+                | Msg::MoveUp(_)
+                | Msg::MoveDown(_)
+                | Msg::Duplicate(_)
+                | Msg::InsertIntoSelected(_)
+        );
+        let requests = self.change(msg);
+        if changes && !requests.is_empty() {
+            // A run of typing in one cell is a single step.
+            if typed.is_none() || typed != self.typing {
+                self.remember(before);
+            } else {
+                self.redo.clear();
+            }
+            self.typing = typed;
+        }
+        self.last = self.specs();
+        requests
+    }
+
+    fn change(&mut self, msg: Msg) -> Vec<Request> {
+        match msg {
+            Msg::Undo | Msg::Redo => Vec::new(),
             Msg::Edited(id) => match self.cell(id) {
                 Some(c) if c.kind == Kind::Math => vec![Request::SetSource {
                     id,
@@ -329,8 +443,12 @@ impl Workbook {
             *self = Workbook::from_snapshot(&snapshot);
             self.notices = keep_notices;
         } else {
-            let mut old: HashMap<CellId, CellState> =
-                self.cells.drain(..).map(|c| (c.id, c)).collect();
+            let mut old: HashMap<CellId, CellState> = if std::mem::take(&mut self.restoring) {
+                self.cells.clear();
+                HashMap::new()
+            } else {
+                self.cells.drain(..).map(|c| (c.id, c)).collect()
+            };
             self.cells = snapshot
                 .cells
                 .iter()
@@ -345,6 +463,12 @@ impl Workbook {
                 })
                 .collect();
             self.take_scalars(&snapshot);
+            if let Some(at) = self.reselect.take() {
+                let last = self.cells.len().saturating_sub(1);
+                self.selected = self.cells.get(at.min(last)).map(|c| c.id);
+                self.focus = self.selected;
+                self.reveal = self.selected;
+            }
             if self.selected.is_none_or(|id| self.position(id).is_none()) {
                 self.selected = self.cells.first().map(|c| c.id);
             }
@@ -358,6 +482,7 @@ impl Workbook {
             }
         }
         self.notices.extend(notices);
+        self.last = self.specs();
     }
 }
 
@@ -629,5 +754,143 @@ mod tests {
         ] {
             assert!(wb.update(msg).is_empty());
         }
+    }
+
+    fn buffers(rig: &Rig) -> Vec<String> {
+        rig.wb.cells.iter().map(|c| c.buffer.clone()).collect()
+    }
+
+    #[test]
+    fn a_run_of_typing_is_one_step_to_take_back() {
+        let mut rig = Rig::new();
+        rig.msg(Msg::AddMath { after: None });
+        let id = rig.wb.cells[0].id;
+        for text in ["1", "12", "12 + 3"] {
+            rig.type_in(id, text);
+        }
+        assert_eq!(buffers(&rig), ["12 + 3"]);
+        rig.msg(Msg::Undo);
+        assert_eq!(buffers(&rig), [""], "all the typing goes at once");
+        rig.msg(Msg::Undo);
+        assert!(rig.wb.cells.is_empty(), "then the added cell");
+        assert!(!rig.wb.can_undo() && rig.wb.can_redo());
+        rig.msg(Msg::Redo);
+        rig.msg(Msg::Redo);
+        assert_eq!(buffers(&rig), ["12 + 3"]);
+        assert!(!rig.wb.can_redo());
+    }
+
+    #[test]
+    fn typing_in_another_cell_starts_a_new_step() {
+        let mut rig = Rig::new();
+        rig.msg(Msg::AddMath { after: None });
+        rig.msg(Msg::AddMath { after: None });
+        let (a, b) = (rig.wb.cells[0].id, rig.wb.cells[1].id);
+        rig.type_in(a, "1");
+        rig.type_in(b, "2");
+        rig.type_in(a, "3");
+        rig.msg(Msg::Undo);
+        assert_eq!(buffers(&rig), ["1", "2"]);
+        rig.msg(Msg::Undo);
+        assert_eq!(buffers(&rig), ["1", ""]);
+    }
+
+    #[test]
+    fn a_new_change_after_an_undo_ends_the_redo_line() {
+        let mut rig = Rig::new();
+        rig.msg(Msg::AddMath { after: None });
+        let id = rig.wb.cells[0].id;
+        rig.type_in(id, "1");
+        rig.msg(Msg::Undo);
+        assert!(rig.wb.can_redo());
+        let id = rig.wb.cells[0].id;
+        rig.type_in(id, "2");
+        assert!(!rig.wb.can_redo());
+        rig.msg(Msg::Redo);
+        assert_eq!(buffers(&rig), ["2"], "nothing to redo changes nothing");
+    }
+
+    #[test]
+    fn removing_a_cell_can_be_taken_back_with_its_text_and_place() {
+        let mut rig = Rig::new();
+        for _ in 0..3 {
+            rig.msg(Msg::AddMath { after: None });
+        }
+        for (i, text) in ["a = 1", "b = 2", "c = 3"].iter().enumerate() {
+            let id = rig.wb.cells[i].id;
+            rig.type_in(id, text);
+        }
+        let middle = rig.wb.cells[1].id;
+        rig.msg(Msg::Select(middle));
+        rig.msg(Msg::Remove(middle));
+        assert_eq!(buffers(&rig), ["a = 1", "c = 3"]);
+        rig.msg(Msg::Undo);
+        assert_eq!(buffers(&rig), ["a = 1", "b = 2", "c = 3"]);
+        assert!(rig.wb.dirty, "an undone change is still a change to save");
+        assert_eq!(
+            rig.wb.selected.and_then(|id| rig.wb.position(id)),
+            Some(1),
+            "the selection stays where it was"
+        );
+        assert_eq!(rig.wb.focus, rig.wb.selected);
+        assert!(matches!(
+            &rig.wb.cells[2].outcome,
+            Outcome::Ok { value: Some(v), .. } if v.text == "3"
+        ));
+    }
+
+    #[test]
+    fn moving_cells_and_inserting_a_unit_are_steps_too() {
+        let mut rig = Rig::new();
+        rig.msg(Msg::AddMath { after: None });
+        rig.msg(Msg::AddMath { after: None });
+        let (a, b) = (rig.wb.cells[0].id, rig.wb.cells[1].id);
+        rig.type_in(a, "1");
+        rig.type_in(b, "2");
+        rig.msg(Msg::MoveUp(b));
+        assert_eq!(buffers(&rig), ["2", "1"]);
+        rig.msg(Msg::Undo);
+        assert_eq!(buffers(&rig), ["1", "2"]);
+        rig.msg(Msg::Select(a));
+        rig.msg(Msg::InsertIntoSelected("kg".into()));
+        assert_eq!(buffers(&rig), ["1 kg", "2"]);
+        rig.msg(Msg::Undo);
+        assert_eq!(buffers(&rig), ["1", "2"]);
+    }
+
+    #[test]
+    fn undo_and_redo_with_nothing_to_do_ask_for_nothing() {
+        let mut wb = Workbook::new();
+        assert!(wb.update(Msg::Undo).is_empty());
+        assert!(wb.update(Msg::Redo).is_empty());
+        assert!(!wb.can_undo() && !wb.can_redo());
+    }
+
+    #[test]
+    fn a_new_document_starts_with_no_history() {
+        let mut rig = Rig::new();
+        rig.msg(Msg::AddMath { after: None });
+        assert!(rig.wb.can_undo());
+        rig.msg(Msg::NewBlank);
+        assert!(!rig.wb.can_undo() && !rig.wb.can_redo());
+    }
+
+    #[test]
+    fn the_history_is_bounded() {
+        let mut rig = Rig::new();
+        rig.msg(Msg::AddMath { after: None });
+        let mut steps = 0;
+        while steps < MAX_HISTORY + 20 {
+            let id = rig.wb.cells[0].id;
+            rig.msg(Msg::Duplicate(id));
+            steps += 1;
+            if rig.wb.cells.len() >= 60 {
+                // Keep the document small: drop the copy again (also a step).
+                let last = rig.wb.cells[rig.wb.cells.len() - 1].id;
+                rig.msg(Msg::Remove(last));
+                steps += 1;
+            }
+        }
+        assert!(rig.wb.undo.len() <= MAX_HISTORY);
     }
 }

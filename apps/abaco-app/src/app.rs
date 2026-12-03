@@ -636,6 +636,46 @@ impl App {
         });
     }
 
+    /// Saves the figure on show in the script panel as an SVG file.
+    fn pick_export_figure(&mut self) {
+        if self.dialog_open {
+            return;
+        }
+        let current = self.script.figure;
+        let svg = self
+            .script
+            .figures
+            .list
+            .iter()
+            .find(|(n, _)| *n == current)
+            .map(|(_, f)| abaco_script::svg::figure_svg(f, 900, 600));
+        let Some(svg) = svg else {
+            self.toast(tr("There is no figure to save. Try plot(1:10)."));
+            return;
+        };
+        let title = tr("Save the figure");
+        let filter = tr("SVG pictures");
+        self.dialog("save-figure-dialog", move || {
+            let picked = pollster::block_on(
+                rfd::AsyncFileDialog::new()
+                    .set_title(title)
+                    .set_file_name("figure.svg")
+                    .add_filter(filter, &["svg"])
+                    .save_file(),
+            )
+            .map(|f| f.path().to_path_buf());
+            Dialog::PictureSaved(picked.map(|path| {
+                let path = if path.extension().is_some() {
+                    path
+                } else {
+                    path.with_extension("svg")
+                };
+                let result = nb::write_file(&path, &svg).map_err(|e| e.to_string());
+                (path, result)
+            }))
+        });
+    }
+
     /// Saves the picture the selected cell shows as an SVG file.
     fn pick_export_picture(&mut self) {
         if self.dialog_open {
@@ -1263,6 +1303,10 @@ impl App {
         let notebooking = self.notebook_mode() && !self.home;
         let cell = self.notebook.selected;
         match cmd {
+            // Undo and Redo are the document's: the other workspaces keep their own text fields' history.
+            Cmd::Undo | Cmd::Redo if scripting || diagrams || notebooking => {}
+            Cmd::Undo => self.msg(Msg::Undo),
+            Cmd::Redo => self.msg(Msg::Redo),
             Cmd::NewBlank if notebooking => self.guard(Pending::NewNotebook),
             Cmd::Save if notebooking => self.save_notebook(),
             Cmd::SaveAs if notebooking => self.pick_save_notebook(),
@@ -1435,6 +1479,7 @@ impl App {
             Cmd::ClearWorkspace => self.script_send(Job::ClearVariables),
             Cmd::ClearCommandWindow => self.script.clear_window(),
             Cmd::CloseFigures => self.script_send(Job::CloseFigures),
+            Cmd::ExportFigure => self.pick_export_figure(),
             Cmd::CommandSearch => self.overlay = Overlay::Search(String::new()),
             Cmd::Preferences => self.overlay = Overlay::Preferences,
             Cmd::KeyboardShortcuts => self.overlay = Overlay::Shortcuts(String::new()),
@@ -1458,6 +1503,7 @@ impl App {
             .iter()
             .filter(|c| !(self.script_mode() && !self.home && c.category() == Category::Cells))
             .filter(|c| !(self.blocks_mode() && !self.home && c.category() == Category::Cells))
+            .filter(|c| !(self.notebook_mode() && !self.home && matches!(c, Cmd::Undo | Cmd::Redo)))
             .filter_map(|c| c.shortcut().map(|s| (*c, s)))
             .collect();
         table.sort_by_key(|(_, s)| {

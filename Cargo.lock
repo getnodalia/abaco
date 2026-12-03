@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "abaco-app"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "abaco-blocks",
  "abaco-doc",
@@ -31,7 +31,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-blocks"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "abaco-formats",
  "nodalia-numerics",
@@ -43,7 +43,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-cli"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "abaco-blocks",
  "abaco-doc",
@@ -57,7 +57,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-doc"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "abaco-expr",
  "nodalia-units",
@@ -69,7 +69,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-expr"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "nodalia-numerics",
  "nodalia-units",
@@ -81,7 +81,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-formats"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "proptest",
  "thiserror 2.0.21",
@@ -89,7 +89,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-script"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "abaco-formats",
  "nodalia-numerics",
@@ -100,7 +100,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-symbolic"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "nodalia-numerics",
  "proptest",
@@ -1875,7 +1875,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-numerics"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "num-complex",
  "proptest",
@@ -1903,7 +1903,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-units"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "proptest",
  "thiserror 2.0.21",

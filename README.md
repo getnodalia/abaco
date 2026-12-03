@@ -99,8 +99,14 @@ written for Nodalia.
   workspace (`Ctrl+Shift+L`) and a notebook workspace (`Ctrl+Shift+K`). Evaluation and simulation
   run on threads of their own, so typing never waits. English and Spanish, light and dark, and the menu exported to the top bar on Linux.
 
-What does not exist yet is in [`ROADMAP.md`](ROADMAP.md): undo and redo in the app, exporting
-figures, Laplace transforms and 3-D plots in the notebook, integer and N-d arrays and low-level
+- **Undo and redo** in the document (`Ctrl+Z`, `Ctrl+Shift+Z`): a run of typing in one cell is one
+  step, and so is adding, deleting, moving or duplicating a cell.
+- **Figures as SVG**: `abaco script file.m --svg figure.svg` (`--size 800x520`) writes what a script
+  drew, and the script workspace has a *Figure ▸ SVG* button. 2-D axes are drawn in full; 3-D axes are
+  not exported yet.
+
+What does not exist yet is in [`ROADMAP.md`](ROADMAP.md): undo and redo in the block editor and
+script workspace, PNG export of figures, 3-D figures in SVG, Laplace transforms and 3-D plots in the notebook, integer and N-d arrays and low-level
 file handles in scripts.
 
 ## Download
@@ -157,7 +163,7 @@ Out[1]= x/2 - Sin[2 x]/4
 | Area | State |
 |---|---|
 | Engines (units, expressions, documents, numerics, Script, Blocks, Symbolic) | Working, tested against analytic or published values and fuzzed for panics |
-| Desktop app | Working; run on Linux only so far; no undo in the document or the block editor |
+| Desktop app | Working; run on Linux only so far; undo and redo in the document, none yet in the block editor |
 | App icon | Done: portrait of Carl Friedrich Gauss |
 | Nodalia interface | Done: Nodalia theme and icons, rounded islands, main menu, Nodalia window controls on Linux |
 | Global menu | Done on Linux (D-Bus), in the top bar of the shell |

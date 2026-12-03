@@ -28,8 +28,8 @@ pub enum Command {
     Eval(String, Options),
     /// `abaco run <file>`.
     Run(String, Options),
-    /// `abaco script <file>` or `abaco script --code <source>`.
-    Script(ScriptSource, Options),
+    /// `abaco script <file>` or `abaco script --code <source>`, optionally writing its figures.
+    Script(ScriptSource, Options, Option<FigureOut>),
     /// `abaco wl <file.nb|.wl|.m>` or `abaco wl --code <source>`.
     Wolfram(WolframArgs, Options),
     /// `abaco sim <model>`.
@@ -44,6 +44,15 @@ pub enum Command {
     UnitsList(Options),
     /// `abaco units convert <quantity> <unit>`.
     UnitsConvert(String, String, Options),
+}
+
+/// Where `abaco script --svg` writes the figures a script drew, and how big.
+#[derive(Debug, PartialEq, Eq, Clone)]
+pub struct FigureOut {
+    /// The file; with several figures each gets its number before the extension.
+    pub path: String,
+    pub width: u32,
+    pub height: u32,
 }
 
 /// What `abaco wl` was asked to run.
@@ -110,6 +119,40 @@ const COMMANDS: [&str; 10] = [
     "help",
 ];
 
+/// Reads `800x500`.
+fn picture_size(v: &str) -> Result<(u32, u32), String> {
+    let bad = || format!("`--size` needs WIDTHxHEIGHT in pixels, for example 800x500, got `{v}`");
+    let (w, h) = v.split_once(['x', 'X']).ok_or_else(bad)?;
+    let (w, h) = (
+        w.trim().parse::<u32>().map_err(|_| bad())?,
+        h.trim().parse::<u32>().map_err(|_| bad())?,
+    );
+    let range = abaco_script::svg::MIN_SIZE..=abaco_script::svg::MAX_SIZE;
+    if !range.contains(&w) || !range.contains(&h) {
+        return Err(format!(
+            "`--size` must be between {} and {} pixels on each side, got `{v}`",
+            range.start(),
+            range.end()
+        ));
+    }
+    Ok((w, h))
+}
+
+fn figure_out(path: Option<String>, size: Option<(u32, u32)>) -> Result<Option<FigureOut>, String> {
+    match (path, size) {
+        (Some(path), size) => {
+            let (width, height) = size.unwrap_or((800, 520));
+            Ok(Some(FigureOut {
+                path,
+                width,
+                height,
+            }))
+        }
+        (None, Some(_)) => Err("`--size` goes with `--svg FILE`".into()),
+        (None, None) => Ok(None),
+    }
+}
+
 /// Parses the arguments after the program name.
 pub fn parse(argv: &[String]) -> Result<Parsed, String> {
     let mut opts = Options::default();
@@ -125,6 +168,7 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
     let mut mat_version: Option<String> = None;
     let mut out_file: Option<String> = None;
     let mut svg: Option<String> = None;
+    let mut size: Option<(u32, u32)> = None;
     let mut it = argv.iter();
     while let Some(a) = it.next() {
         if only_positional {
@@ -172,6 +216,12 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                         .ok_or_else(|| "`--svg` needs a file name".to_string())?
                         .clone(),
                 );
+            }
+            "--size" => {
+                let v = it.next().ok_or_else(|| {
+                    "`--size` needs the picture size, for example: --size 800x500".to_string()
+                })?;
+                size = Some(picture_size(v)?);
             }
             "--lenient" => lenient = true,
             "--vars" => {
@@ -242,6 +292,7 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
             (Some(src), None) => Ok(Parsed::Command(Command::Script(
                 ScriptSource::Code(src),
                 opts,
+                figure_out(svg.take(), size)?,
             ))),
             (Some(_), Some(_)) => Err("`script` takes a file or --code, not both".into()),
             (None, Some(file)) => {
@@ -251,6 +302,7 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                 Ok(Parsed::Command(Command::Script(
                     ScriptSource::File(file.clone()),
                     opts,
+                    figure_out(svg.take(), size)?,
                 )))
             }
             (None, None) => Err(
@@ -397,7 +449,7 @@ abaco: evaluate maths with units from the command line
 USAGE
     abaco eval '<expression>' [--json] [--digits N]
     abaco run <file.abaco> [--json] [--digits N]
-    abaco script <file.m | -> | --code '<source>'
+    abaco script <file.m | -> | --code '<source>' [--svg figure.svg]
     abaco wl <file.nb|.wl|.m | -> | --code '<source>' [--out result.nb] [--svg picture.svg]
     abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
     abaco convert <in> <out> [--vars v.mat] [--lenient] [--mat-version 4|6|7|7.3]
@@ -438,14 +490,19 @@ fails prints its error with the line and column inside the cell. The exit code i
 cell has an error. With --json the whole report is printed as JSON."
             .to_string(),
         Some("script") => "\
-abaco script <file | -> 
-abaco script --code '<source>'
+abaco script <file | -> [--svg figure.svg [--size 800x500]]
+abaco script --code '<source>' [--svg figure.svg [--size 800x500]]
 
 Runs a script in Ábaco Script, the matrix language: variables, matrices, functions, loops,
 cells, structs and the numerical library (`abaco functions` lists it). Printed output goes to
 standard output, warnings to standard error. `-` reads the script from standard input.
 
+With --svg FILE the figures the script drew are written as SVG (--size WIDTHxHEIGHT, 800x520 by
+default): one figure goes to FILE, several to FILE with the figure number before the extension
+(`figure-2.svg`). 3-D axes are not drawn in SVG; their cell says so.
+
     abaco script --code 'A = [4 -2; 1 1]; disp(eig(A))'
+    abaco script --code 'x = 0:0.1:6; plot(x, sin(x)); grid on' --svg sine.svg
 
 On an error the message, line and column go to standard error and the exit code is 1."
             .to_string(),
@@ -635,16 +692,33 @@ mod tests {
             p(&["script", "a.m"]),
             Ok(Parsed::Command(Command::Script(
                 ScriptSource::File("a.m".into()),
-                Options::default()
+                Options::default(),
+                None
             )))
         );
         assert_eq!(
             p(&["script", "--code", "x = 1"]),
             Ok(Parsed::Command(Command::Script(
                 ScriptSource::Code("x = 1".into()),
-                Options::default()
+                Options::default(),
+                None
             )))
         );
+        assert_eq!(
+            p(&["script", "a.m", "--svg", "f.svg", "--size", "640x400"]),
+            Ok(Parsed::Command(Command::Script(
+                ScriptSource::File("a.m".into()),
+                Options::default(),
+                Some(FigureOut {
+                    path: "f.svg".into(),
+                    width: 640,
+                    height: 400
+                })
+            )))
+        );
+        assert!(p(&["script", "a.m", "--size", "640x400"]).is_err());
+        assert!(p(&["script", "a.m", "--svg", "f.svg", "--size", "10x10"]).is_err());
+        assert!(p(&["script", "a.m", "--svg", "f.svg", "--size", "wide"]).is_err());
         assert_eq!(p(&["repl"]), Ok(Parsed::Command(Command::Repl)));
     }
 
