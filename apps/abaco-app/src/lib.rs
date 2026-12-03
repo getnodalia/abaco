@@ -44,5 +44,14 @@ pub mod workbook;
 pub const NAME: &str = "Ábaco";
 /// The application id (desktop file, D-Bus names, window class).
 pub const APP_ID: &str = "dev.danielmiguelt.Abaco";
+/// Ábaco as the in-app updater knows it: updates come only from Ábaco's own releases, and the
+/// macOS bundle is the one the DMG ships.
+pub const UPDATE_APP: nodalia_update::App = nodalia_update::App {
+    name: "Ábaco",
+    repo: "getnodalia/abaco",
+    bundle: "Abaco.app",
+    version: env!("CARGO_PKG_VERSION"),
+    edition: None,
+};
 /// The file extension of a maths document.
 pub const EXTENSION: &str = "abaco";

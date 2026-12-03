@@ -109,6 +109,8 @@ pub struct App {
     /// The worker thread is gone: edits are not evaluated any more.
     pub engine_lost: bool,
     pub overlay: Overlay,
+    /// The update check and the windows that offer and install a new release.
+    updates: crate::updates::Updates,
     /// Home (start cards and recent documents) covers the document.
     pub home: bool,
     pub toasts: Vec<Toast>,
@@ -182,6 +184,7 @@ impl App {
             engine_lost: engine.is_none(),
             engine,
             overlay: Overlay::None,
+            updates: crate::updates::Updates::new(),
             home: false,
             toasts: Vec::new(),
             units: UnitsState::default(),
@@ -1483,6 +1486,7 @@ impl App {
             Cmd::CommandSearch => self.overlay = Overlay::Search(String::new()),
             Cmd::Preferences => self.overlay = Overlay::Preferences,
             Cmd::KeyboardShortcuts => self.overlay = Overlay::Shortcuts(String::new()),
+            Cmd::CheckForUpdates => self.updates.check_now(),
             Cmd::About => self.overlay = Overlay::About,
         }
     }
@@ -1495,7 +1499,7 @@ impl App {
 
     /// Runs the commands whose shortcut was pressed this frame.
     fn shortcuts(&mut self, ctx: &egui::Context) {
-        if self.overlay != Overlay::None {
+        if self.overlay != Overlay::None || self.updates.is_open() {
             return;
         }
         // Most specific first: egui matches a shortcut even when Shift or Alt are also held.
@@ -1588,6 +1592,14 @@ impl eframe::App for App {
         self.drop_files(&ctx);
         self.open_from_file_manager(&ctx);
         ui::show(ui, self);
+        // An install waits until nothing is unsaved and no dialog is open.
+        let safe_to_close = !(self.wb.dirty
+            || self.script.dirty
+            || self.blocks.dirty
+            || self.notebook.dirty
+            || self.dialog_open
+            || self.overlay != Overlay::None);
+        self.updates.frame(&ctx, safe_to_close);
 
         #[cfg(target_os = "linux")]
         if let Some(menu) = &self.menu {

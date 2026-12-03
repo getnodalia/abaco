@@ -41,6 +41,7 @@ pub const SPANISH: &[(&str, &str)] = &[
     ("Cells", "Celdas"),
     ("Cells with units", "Celdas con unidades"),
     ("Cells: {}", "Celdas: {}"),
+    ("Check for updates…", "Buscar actualizaciones…"),
     ("Chirp", "Barrido de frecuencia"),
     ("Clear", "Limpiar"),
     ("Clear the command window", "Limpiar la ventana de comandos"),

@@ -30,6 +30,7 @@ mod overlays;
 mod panels;
 mod script_ui;
 mod ui;
+mod updates;
 mod widgets;
 
 use std::path::PathBuf;
