@@ -340,6 +340,32 @@ impl<'a> Lexer<'a> {
         }
     }
 
+    /// A `\:xxxx` or `\|xxxxxx` escape at the cursor (the cursor moves past it), as a character.
+    fn code_escape(&mut self) -> Option<char> {
+        if self.peek(0) != Some('\\') {
+            return None;
+        }
+        let n = match self.peek(1)? {
+            ':' => 4,
+            '|' => 6,
+            _ => return None,
+        };
+        let hex: String = (2..2 + n)
+            .map_while(|k| self.peek(k).filter(char::is_ascii_hexdigit))
+            .collect();
+        if hex.len() != n {
+            return None;
+        }
+        let ch = char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?;
+        if !(ch.is_alphabetic() || ch == '$') {
+            return None;
+        }
+        for _ in 0..2 + n {
+            self.bump();
+        }
+        Some(ch)
+    }
+
     fn string(&mut self) -> Result<String, ParseError> {
         self.bump();
         let mut out = String::new();
@@ -591,6 +617,20 @@ impl<'a> Lexer<'a> {
                     "Element" => Tok::Op("\\Element"),
                     _ => self.ident_rest(named_char(&raw))?,
                 }
+            } else if let Some(ch) = self.code_escape() {
+                // `\:03b8` outside a string: a character of a symbol, by its code.
+                let mut name = ch.to_string();
+                while let Some(d) = self.peek(0) {
+                    if Self::is_id_char(d) {
+                        name.push(d);
+                        self.bump();
+                    } else if let Some(e) = self.code_escape() {
+                        name.push(e);
+                    } else {
+                        break;
+                    }
+                }
+                self.ident_rest(name)?
             } else if Self::is_id_start(c) || c == '_' {
                 match c {
                     'π' => {
@@ -615,6 +655,8 @@ impl<'a> Lexer<'a> {
                                         break;
                                     }
                                     name.push_str(&self.named()?);
+                                } else if let Some(e) = self.code_escape() {
+                                    name.push(e);
                                 } else {
                                     break;
                                 }

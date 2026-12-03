@@ -550,6 +550,7 @@ pub const SPANISH: &[(&str, &str)] = &[
     ("{} cell", "{} celda"),
     ("{} cells", "{} celdas"),
     ("{} has changes that are not saved.", "{} tiene cambios sin guardar."),
+    ("{} is only defined in a cell further down. Run that cell first, then this one again.", "{} solo se define en una celda más abajo. Ejecuta primero esa celda y luego esta otra vez."),
     ("{} lines to ports that no longer exist were removed.", "Se quitaron {} líneas hacia puertos que ya no existen."),
     ("{} output {} → {} input {}", "{} salida {} → {} entrada {}"),
     ("{} significant digits", "{} cifras significativas"),

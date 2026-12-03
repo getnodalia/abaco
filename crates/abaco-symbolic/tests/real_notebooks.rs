@@ -103,10 +103,15 @@ Cell[BoxData[TagBox[StyleBox[DynamicModuleBox[{x = 1}, DynamicBox[Manipulate`Man
 }]"#;
     let nb = read_notebook(src).unwrap();
     let texts: Vec<&str> = nb.cells.iter().map(|c| c.text.as_str()).collect();
-    assert_eq!(nb.cells.len(), 5, "{texts:?}");
-    assert_eq!(texts[0], "Un título");
-    assert_eq!(texts[1], "Masa m/s^2 – listo");
-    assert_eq!(texts[2], "a=1\nb");
-    assert_eq!(texts[3], "-InterpolatingFunction-");
-    assert_eq!(texts[4], "-Manipulate-");
+    // The empty slide-show bar is kept (so a save hands it back) but it is not content.
+    assert_eq!(nb.cells.len(), 6, "{texts:?}");
+    assert_eq!(
+        nb.cells[0].kind(),
+        abaco_symbolic::notebook::CellKind::Hidden
+    );
+    assert_eq!(texts[1], "Un título");
+    assert_eq!(texts[2], "Masa m/s^2 – listo");
+    assert_eq!(texts[3], "a=1\nb");
+    assert_eq!(texts[4], "-InterpolatingFunction-");
+    assert_eq!(texts[5], "-Manipulate-");
 }

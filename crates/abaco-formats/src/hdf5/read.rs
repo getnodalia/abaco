@@ -82,6 +82,37 @@ fn r16(b: &[u8], i: usize) -> u16 {
     u16::from_le_bytes([at(b, i), at(b, i + 1)])
 }
 
+/// A data layout message in the version 3 form the reader works with. Versions 1 and 2, which
+/// older writers (MATLAB 7.4 among them) use, put the class after the dimensionality, then five
+/// reserved bytes, the address, and the dimensions as 4-byte sizes.
+fn normalise_layout(layout: Vec<u8>, total: usize) -> Vec<u8> {
+    let version = at(&layout, 0);
+    if version >= 3 {
+        return layout;
+    }
+    let (nd, class) = (at(&layout, 1), at(&layout, 2));
+    let addr = r64(&layout, 8);
+    match class {
+        // Contiguous: version 3 says where and how much.
+        1 => {
+            let mut v = vec![3, 1];
+            v.extend_from_slice(&addr.to_le_bytes());
+            v.extend_from_slice(&(total as u64).to_le_bytes());
+            v
+        }
+        // Chunked: the same fields, in version 3's order.
+        2 => {
+            let mut v = vec![3, 2, nd];
+            v.extend_from_slice(&addr.to_le_bytes());
+            for i in 0..usize::from(nd) {
+                v.extend_from_slice(&r32(&layout, 16 + 4 * i).to_le_bytes());
+            }
+            v
+        }
+        _ => layout,
+    }
+}
+
 fn cstr(b: &[u8]) -> String {
     let end = b.iter().position(|&x| x == 0).unwrap_or(b.len());
     String::from_utf8_lossy(b.get(..end).unwrap_or(&[])).into_owned()
@@ -444,6 +475,7 @@ impl<'a> File<'a> {
             .filter(|&n| n.saturating_mul(dtype.size().max(1)) <= MAX_BYTES)
             .map_or_else(|| limit("a dataset is too large"), Ok)?;
         let total = n * dtype.size();
+        let layout = normalise_layout(layout, total);
         let raw = match (at(&layout, 0), at(&layout, 1)) {
             (3, 0) => {
                 let sz = usize::from(r16(&layout, 2));

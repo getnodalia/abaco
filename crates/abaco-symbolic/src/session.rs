@@ -236,7 +236,10 @@ pub fn evaluate_notebook(kernel: &mut Kernel, nb: &Notebook) -> Evaluated {
         }
     }
     Evaluated {
-        notebook: Notebook { cells },
+        notebook: Notebook {
+            cells,
+            options: nb.options.clone(),
+        },
         cells_run,
         errors,
         first_graphics,
@@ -281,6 +284,7 @@ mod tests {
                 NbCell::new("Input", "Plot[Sin[x], {x, 0, 6}]"),
                 NbCell::new("Text", "end"),
             ],
+            ..Notebook::default()
         };
         let r = evaluate_notebook(&mut Kernel::new(), &nb);
         assert_eq!((r.cells_run, r.errors), (3, 1));

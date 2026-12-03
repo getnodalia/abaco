@@ -193,7 +193,13 @@ fn matrix(payload: &[u8], cx: &mut Ctx, depth: usize) -> Result<(String, MatValu
     let (_, ndata, p) = element(payload, pos, cx)?;
     pos = p;
     let name = text_bytes(ndata);
-    let total = numel(&dims)?;
+    // The dimensions of a function handle or an object are a reference to the file's hidden
+    // object store (`3708264448 x 1 x 1`), not a size, so only real arrays are measured.
+    let total = if (16..=18).contains(&class) {
+        0
+    } else {
+        numel(&dims)?
+    };
     let value = match class {
         MX_CELL => {
             let mut items = Vec::with_capacity(total.min(1 << 16));
@@ -256,6 +262,12 @@ fn matrix(payload: &[u8], cx: &mut Ctx, depth: usize) -> Result<(String, MatValu
                 MI_UINT8 | MI_INT8 => d.iter().map(|&b| u16::from(b)).collect(),
                 _ => return unsupported(format!("character data of MAT type {ty}")),
             };
+            // A writer may leave out the characters of a short array (a 1 x 1 char with no data
+            // at all): the missing ones are NUL, as MATLAB reads them.
+            let mut data = data;
+            if ty != MI_UTF8 && data.len() < total {
+                data.resize(total, 0);
+            }
             if ty != MI_UTF8 {
                 check_dims(&dims, data.len())?;
             }
@@ -287,6 +299,13 @@ fn matrix(payload: &[u8], cx: &mut Ctx, depth: usize) -> Result<(String, MatValu
                 .min(nzmax.max(row_idx.len()));
             let (rty, rdata, p) = element(payload, pos, cx)?;
             pos = p;
+            // Some writers store a sparse logical matrix's values one byte each under a wider
+            // type tag (one 0 or 1 per stored value, `rdata.len() == nnz`); read them as bytes.
+            let rty = if logical && rdata.len() == nnz && rty != MI_UINT8 && rty != MI_INT8 {
+                MI_UINT8
+            } else {
+                rty
+            };
             let mut re = numbers(rty, rdata, cx)?;
             re.truncate(nnz);
             let im = if complex {

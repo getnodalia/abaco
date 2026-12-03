@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
 use abaco_symbolic::manipulate::ControlKind;
-use abaco_symbolic::notebook::{CellKind, NbCell, Notebook};
+use abaco_symbolic::notebook::{CellKind, NbCell, Notebook, RawCell};
 use abaco_symbolic::session::Output;
 
 use super::engine::{Finished, Job, Reply};
@@ -54,6 +54,21 @@ pub struct Cell {
     pub number: Option<usize>,
     /// The controls of the cell's `Manipulate`, when its value is one.
     pub manip: Option<ManipState>,
+    /// The cell as the file it came from had it.
+    pub raw: Option<RawCell>,
+    /// Hidden cells the file had just above this one.
+    pub before: Vec<RawCell>,
+    /// What the file held under the cell, until its result changes.
+    pub kept: Kept,
+}
+
+/// The result cells a file carried under an input, and the ones Ábaco would write for that
+/// result as it was opened. While the two still agree the file's own cells are written back
+/// (graphics, boxes and options intact); once the cell is run again, the new result is written.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Kept {
+    pub outputs: Vec<RawCell>,
+    pub shown: Vec<NbCell>,
 }
 
 /// Where the controls of a `Manipulate` are, and what it is waiting for.
@@ -91,6 +106,12 @@ pub struct Session {
     pub running: bool,
     /// How long the last cell took, in milliseconds.
     pub last_millis: Option<u64>,
+    /// The notebook's own options, as the file had them.
+    pub options: Vec<String>,
+    /// Cells the file had that show nowhere, before any cell (and result cells that came first).
+    lead: Vec<RawCell>,
+    /// Hidden cells the file had after the last cell.
+    tail: Vec<RawCell>,
     next_id: u64,
     executions: usize,
     running_cell: Option<u64>,
@@ -132,6 +153,28 @@ impl Session {
         self.cells.iter_mut().find(|c| c.id == id)
     }
 
+    /// When cell `id` failed because it names something that only a *later* input cell defines
+    /// (`tint` used before its `tint = 5;` further down), the name. The cell's error says the
+    /// name has no value; this says why, and what to do about it.
+    pub fn defined_later(&self, id: u64) -> Option<String> {
+        let at = self.position(id)?;
+        let CellResult::Failed(message) = &self.cells.get(at)?.result else {
+            return None;
+        };
+        let later: Vec<String> = self
+            .cells
+            .iter()
+            .skip(at + 1)
+            .filter(|c| c.is_input())
+            .flat_map(|c| assigned_names(&c.text))
+            .collect();
+        // Names the cell itself defines are not the problem.
+        let own = assigned_names(&self.cells.get(at)?.text);
+        words(message)
+            .into_iter()
+            .find(|w| later.contains(w) && !own.contains(w))
+    }
+
     fn insert(&mut self, after: Option<u64>, style: &str, text: &str) -> u64 {
         let id = self.fresh_id();
         let cell = Cell {
@@ -141,6 +184,9 @@ impl Session {
             result: CellResult::None,
             number: None,
             manip: None,
+            raw: None,
+            before: Vec::new(),
+            kept: Kept::default(),
         };
         let at = after
             .and_then(|a| self.position(a))
@@ -469,51 +515,82 @@ impl Session {
 
     /// Replaces the notebook with one that was opened.
     pub fn open(&mut self, path: PathBuf, nb: Notebook) {
-        let mut s = Session::default();
+        let mut s = Session {
+            options: nb.options.clone(),
+            ..Session::default()
+        };
+        let mut hidden: Vec<RawCell> = Vec::new();
         for c in nb.cells {
             if s.cells.len() >= MAX_CELLS {
                 break;
             }
             match c.kind() {
+                CellKind::Hidden => {
+                    hidden.extend(c.raw.clone());
+                }
                 CellKind::Output => {
-                    // A result the file carried belongs to the input above it.
-                    if let Some(last) = s.cells.last_mut().filter(|l| l.is_input()) {
-                        if c.style == "Message" {
-                            last.result = CellResult::Failed(c.text.clone());
-                        } else if c.style == "Print" {
-                            last.result = CellResult::Value(Box::new(Output {
-                                printed: c.text.clone(),
-                                text: String::new(),
-                                source: String::new(),
-                                graphics: None,
-                                manip: None,
-                                tabs: Vec::new(),
-                                animation: None,
-                            }));
-                        } else if let Ok(e) = abaco_symbolic::parse::parse(&c.text) {
-                            let printed = match &last.result {
-                                CellResult::Value(o) => o.printed.clone(),
-                                _ => String::new(),
-                            };
-                            last.result = CellResult::Value(Box::new(Output {
-                                printed,
-                                text: e.display(),
-                                source: c.text.clone(),
-                                graphics: abaco_symbolic::graphics::graphics_data(&e),
-                                manip: None,
-                                tabs: abaco_symbolic::session::tabs_of(&e),
-                                animation: abaco_symbolic::session::animation_of(&e),
-                            }));
-                        }
+                    let raw = c.raw.clone().unwrap_or_else(|| RawCell {
+                        style: c.style.clone(),
+                        text: c.text.clone(),
+                        src: String::new(),
+                    });
+                    // A result the file carried belongs to the cell above it.
+                    let Some(last) = s.cells.last_mut() else {
+                        s.lead.push(raw);
+                        continue;
+                    };
+                    if raw.src.is_empty() {
+                        // Not from a file: nothing to hand back, only the result to show.
+                    } else {
+                        last.kept.outputs.push(raw);
+                    }
+                    if !last.is_input() {
+                        continue;
+                    }
+                    if c.style == "Message" {
+                        last.result = CellResult::Failed(c.text.clone());
+                    } else if c.style == "Print" {
+                        last.result = CellResult::Value(Box::new(Output {
+                            printed: c.text.clone(),
+                            text: String::new(),
+                            source: String::new(),
+                            graphics: None,
+                            manip: None,
+                            tabs: Vec::new(),
+                            animation: None,
+                        }));
+                    } else if let Ok(e) = abaco_symbolic::parse::parse(&c.text) {
+                        let printed = match &last.result {
+                            CellResult::Value(o) => o.printed.clone(),
+                            _ => String::new(),
+                        };
+                        last.result = CellResult::Value(Box::new(Output {
+                            printed,
+                            text: e.display(),
+                            source: c.text.clone(),
+                            graphics: abaco_symbolic::graphics::graphics_data(&e),
+                            manip: None,
+                            tabs: abaco_symbolic::session::tabs_of(&e),
+                            animation: abaco_symbolic::session::animation_of(&e),
+                        }));
                     }
                 }
                 _ => {
-                    s.insert(None, &c.style, &c.text);
+                    let raw = c.raw.clone();
+                    let id = s.insert(None, &c.style, &c.text);
+                    if let Some(cell) = s.cell_mut(id) {
+                        cell.raw = raw;
+                        cell.before = std::mem::take(&mut hidden);
+                    }
                 }
             }
         }
+        s.tail = hidden;
         if s.cells.is_empty() {
             s.insert(None, "Input", "");
+        }
+        for c in &mut s.cells {
+            c.kept.shown = result_cells(&c.result);
         }
         s.next_id = s.cells.len() as u64 + 1;
         s.selected = s.cells.first().map(|c| c.id);
@@ -525,30 +602,141 @@ impl Session {
     /// The notebook as a file stores it: each input followed by its result.
     pub fn to_notebook(&self) -> Notebook {
         let mut cells = Vec::with_capacity(self.cells.len());
+        for raw in &self.lead {
+            cells.push(NbCell::new(&raw.style, &raw.text).with_raw(raw.clone()));
+        }
         for c in &self.cells {
-            cells.push(NbCell::new(&c.style, &c.text));
-            match &c.result {
-                CellResult::Value(o) => {
-                    if !o.printed.is_empty() {
-                        cells.push(NbCell::new("Print", &o.printed));
-                    }
-                    if !o.source.is_empty() {
-                        cells.push(NbCell::new("Output", &o.source));
-                    }
+            for raw in &c.before {
+                cells.push(NbCell::new(&raw.style, &raw.text).with_raw(raw.clone()));
+            }
+            let mut cell = NbCell::new(&c.style, &c.text);
+            cell.raw = c.raw.clone();
+            cells.push(cell);
+            let now = result_cells(&c.result);
+            if now == c.kept.shown && !c.kept.outputs.is_empty() {
+                // The result is the one the file had: hand the file's own cells back.
+                for raw in &c.kept.outputs {
+                    cells.push(NbCell::new(&raw.style, &raw.text).with_raw(raw.clone()));
                 }
-                CellResult::Failed(m) if m != "Stopped" => {
-                    cells.push(NbCell::new("Message", m));
-                }
-                _ => {}
+            } else {
+                cells.extend(now);
             }
         }
-        Notebook { cells }
+        for raw in &self.tail {
+            cells.push(NbCell::new(&raw.style, &raw.text).with_raw(raw.clone()));
+        }
+        Notebook {
+            cells,
+            options: self.options.clone(),
+        }
     }
 
     /// The notebook was saved to `path`.
     pub fn saved(&mut self, path: PathBuf) {
         self.path = Some(path);
         self.dirty = false;
+    }
+}
+
+/// The result cells that follow an input in a file: what it printed, its value, or its error.
+fn result_cells(result: &CellResult) -> Vec<NbCell> {
+    let mut out = Vec::new();
+    match result {
+        CellResult::Value(o) => {
+            if !o.printed.is_empty() {
+                out.push(NbCell::new("Print", &o.printed));
+            }
+            if !o.source.is_empty() {
+                out.push(NbCell::new("Output", &o.source));
+            }
+        }
+        CellResult::Failed(m) if m != "Stopped" => out.push(NbCell::new("Message", m)),
+        _ => {}
+    }
+    out
+}
+
+/// The identifiers of `text`, in order (`[A-Za-z$][A-Za-z0-9$]*`).
+fn words(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    for ch in text.chars().chain(std::iter::once(' ')) {
+        let ok = if cur.is_empty() {
+            ch.is_ascii_alphabetic() || ch == '$'
+        } else {
+            ch.is_ascii_alphanumeric() || ch == '$'
+        };
+        if ok {
+            cur.push(ch);
+        } else {
+            if !cur.is_empty() {
+                out.push(std::mem::take(&mut cur));
+            }
+            // A digit run starts no identifier, but must not leak into the next one.
+            if ch.is_ascii_digit() {
+                continue;
+            }
+        }
+    }
+    out
+}
+
+/// The names a piece of Wolfram code assigns with `=` or `:=` (not `==`, `=!=`, `===`).
+fn assigned_names(text: &str) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        let starts = (c.is_ascii_alphabetic() || c == '$')
+            && (i == 0 || !(chars[i - 1].is_ascii_alphanumeric() || chars[i - 1] == '$'));
+        if !starts {
+            i += 1;
+            continue;
+        }
+        let mut j = i;
+        while chars
+            .get(j)
+            .is_some_and(|c| c.is_ascii_alphanumeric() || *c == '$')
+        {
+            j += 1;
+        }
+        let name: String = chars[i..j].iter().collect();
+        let mut k = j;
+        while chars.get(k).is_some_and(|c| c.is_whitespace()) {
+            k += 1;
+        }
+        let rest = (chars.get(k), chars.get(k + 1));
+        let assigns = match rest {
+            (Some('='), next) => !matches!(next, Some('=') | Some('!')),
+            (Some(':'), Some('=')) => true,
+            _ => false,
+        };
+        if assigns && !out.contains(&name) {
+            out.push(name);
+        }
+        i = j;
+    }
+    out
+}
+
+/// The text of a file: UTF-8 (a byte order mark is dropped), or else Latin-1, which is what
+/// notebooks and packages saved by older programs used for accented letters. Binary data is
+/// refused.
+fn decode_text(bytes: Vec<u8>) -> Result<String, String> {
+    let bytes = match bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
+        Some(rest) => rest.to_vec(),
+        None => bytes,
+    };
+    match String::from_utf8(bytes) {
+        Ok(text) => Ok(text),
+        Err(e) => {
+            let bytes = e.into_bytes();
+            if bytes.contains(&0) {
+                return Err("the file is not text".to_owned());
+            }
+            Ok(bytes.iter().map(|&b| b as char).collect())
+        }
     }
 }
 
@@ -564,7 +752,7 @@ pub fn read_file(path: &Path) -> Result<Notebook, String> {
     if bytes.len() as u64 > MAX_FILE_BYTES {
         return Err("the file is too large".to_owned());
     }
-    let text = String::from_utf8(bytes).map_err(|_| "the file is not text".to_owned())?;
+    let text = decode_text(bytes)?;
     if is_notebook(path) {
         abaco_symbolic::notebook::read_notebook(&text).map_err(|e| e.to_string())
     } else {
@@ -575,11 +763,12 @@ pub fn read_file(path: &Path) -> Result<Notebook, String> {
                 .iter()
                 .map(|e| NbCell::new("Input", &e.input_form()))
                 .collect(),
+            options: Vec::new(),
         })
     }
 }
 
-fn is_notebook(path: &Path) -> bool {
+pub fn is_notebook(path: &Path) -> bool {
     // A `.cdf` is a notebook in the same language, made to be read.
     path.extension()
         .is_none_or(|e| e.eq_ignore_ascii_case(EXTENSION) || e.eq_ignore_ascii_case("cdf"))

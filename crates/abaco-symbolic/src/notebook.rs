@@ -33,29 +33,63 @@ pub enum CellKind {
     Text,
     /// A heading (`Title`, `Chapter`, `Section`, `Subsection`...).
     Heading,
+    /// A cell that is not content (the bar a slide show puts above its first cell). It is kept so
+    /// the notebook can be written back whole, and shown nowhere.
+    Hidden,
+}
+
+/// A cell exactly as the file had it: what was read, and the text it was written as. A cell
+/// whose style and text still match is written back as `src`, so its boxes, graphics and cell
+/// options (`CellChangeTimes`, `CellLabel`, `Background`...) survive a save untouched.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RawCell {
+    pub style: String,
+    pub text: String,
+    /// The cell expression, printed.
+    pub src: String,
 }
 
 /// One cell of a notebook.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct NbCell {
     /// The style name, as in the file (`"Input"`, `"Output"`, `"Section"`...).
     pub style: String,
     /// The cell's content: source text for code and results, plain text otherwise.
     pub text: String,
+    /// The cell as read from a file, when it came from one.
+    pub raw: Option<RawCell>,
 }
+
+/// Two cells are the same when they say the same thing; where they were read from does not
+/// matter.
+impl PartialEq for NbCell {
+    fn eq(&self, other: &NbCell) -> bool {
+        self.style == other.style && self.text == other.text
+    }
+}
+
+impl Eq for NbCell {}
 
 impl NbCell {
     pub fn new(style: &str, text: &str) -> NbCell {
         NbCell {
             style: style.to_string(),
             text: text.to_string(),
+            raw: None,
         }
+    }
+
+    /// The same cell, remembering the file's own text for it.
+    pub fn with_raw(mut self, raw: RawCell) -> NbCell {
+        self.raw = Some(raw);
+        self
     }
 
     pub fn kind(&self) -> CellKind {
         match self.style.as_str() {
             "Input" | "Code" => CellKind::Input,
             "Output" | "Print" | "Message" => CellKind::Output,
+            "SlideShowNavigationBar" => CellKind::Hidden,
             "Title" | "Subtitle" | "Subsubtitle" | "Chapter" | "Subchapter" | "Section"
             | "Subsection" | "Subsubsection" | "Subsubsubsection" => CellKind::Heading,
             _ => CellKind::Text,
@@ -67,6 +101,10 @@ impl NbCell {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Notebook {
     pub cells: Vec<NbCell>,
+    /// The notebook's own options as the file had them (`WindowSize -> {...}`,
+    /// `StyleDefinitions -> "Default.nb"`, `FrontEndVersion -> ...`), printed. Empty for a
+    /// notebook that did not come from a file.
+    pub options: Vec<String>,
 }
 
 // ---- reading --------------------------------------------------------------------------------
@@ -85,6 +123,7 @@ pub fn read_notebook(src: &str) -> Res<Notebook> {
     let Some(list) = nb.args().first() else {
         return Ok(Notebook::default());
     };
+    let options: Vec<String> = nb.args().iter().skip(1).map(box_text).collect();
     let mut cells = Vec::new();
     match list.head_name() {
         Some("List") => {
@@ -94,7 +133,7 @@ pub fn read_notebook(src: &str) -> Res<Notebook> {
         }
         _ => walk_cell(list, &mut cells, 0)?,
     }
-    Ok(Notebook { cells })
+    Ok(Notebook { cells, options })
 }
 
 fn walk_cell(c: &Expr, out: &mut Vec<NbCell>, depth: usize) -> Res<()> {
@@ -118,7 +157,6 @@ fn walk_cell(c: &Expr, out: &mut Vec<NbCell>, depth: usize) -> Res<()> {
         }
         return Ok(());
     }
-    // The empty bar a slide show puts above its first cell is not content.
     let style = c
         .args()
         .iter()
@@ -128,10 +166,9 @@ fn walk_cell(c: &Expr, out: &mut Vec<NbCell>, depth: usize) -> Res<()> {
             _ => None,
         })
         .unwrap_or_else(|| "Input".to_string());
-    if style == "SlideShowNavigationBar" {
-        return Ok(());
-    }
-    let text = if matches!(
+    let text = if style == "SlideShowNavigationBar" {
+        String::new()
+    } else if matches!(
         style.as_str(),
         "Input" | "Code" | "Output" | "Print" | "Message"
     ) {
@@ -139,7 +176,12 @@ fn walk_cell(c: &Expr, out: &mut Vec<NbCell>, depth: usize) -> Res<()> {
     } else {
         boxes_to_text(content)
     };
-    out.push(NbCell { style, text });
+    let raw = RawCell {
+        style: style.clone(),
+        text: text.clone(),
+        src: box_text(c),
+    };
+    out.push(NbCell::new(&style, &text).with_raw(raw));
     Ok(())
 }
 
@@ -442,13 +484,25 @@ pub fn write_notebook(nb: &Notebook) -> String {
             ));
         }
     }
+    let options = if nb.options.is_empty() {
+        "WindowSize -> {700, 770},\nStyleDefinitions -> \"Default.nb\"".to_owned()
+    } else {
+        nb.options.join(",\n")
+    };
     format!(
-        "{HEADER}Notebook[{{\n{}\n}},\nWindowSize -> {{700, 770}},\nStyleDefinitions -> \"Default.nb\"]\n",
+        "{HEADER}Notebook[{{\n{}\n}},\n{options}]\n",
         body.join(",\n")
     )
 }
 
 fn cell_source(c: &NbCell) -> String {
+    if let Some(raw) = c
+        .raw
+        .as_ref()
+        .filter(|r| r.style == c.style && r.text == c.text)
+    {
+        return raw.src.clone();
+    }
     let style = quote(&c.style);
     match c.kind() {
         // A message or printed text is prose, not an expression.
@@ -477,6 +531,16 @@ fn quote(s: &str) -> String {
             // A backslash that starts a named character is kept, so `\[Rule]` stays one.
             '\\' if chars.get(i + 1) == Some(&'[') => out.push('\\'),
             '\\' => out.push_str("\\\\"),
+            // A notebook is ASCII: any other character is written by its code, as
+            // Mathematica does, so no editor or encoding setting can change it.
+            c if !c.is_ascii() => {
+                let code = c as u32;
+                if code <= 0xFFFF {
+                    out.push_str(&format!("\\:{code:04x}"));
+                } else {
+                    out.push_str(&format!("\\|{code:06x}"));
+                }
+            }
             c => out.push(c),
         }
     }
@@ -488,8 +552,13 @@ fn quote(s: &str) -> String {
 fn box_text(e: &Expr) -> String {
     match e {
         Expr::Str(s) => quote(s),
-        Expr::App(_, args) => {
-            let head = e.head_name().unwrap_or("List");
+        Expr::App(h, args) => {
+            // A head that is itself an application (`f[a][b]`, `Function[..][x]`) is printed
+            // whole; only a plain `List` head takes the braces.
+            let head = match h.as_sym() {
+                Some(name) => ascii_only(name),
+                None => box_text(h),
+            };
             let inner: Vec<String> = args.iter().map(box_text).collect();
             if head == "List" {
                 format!("{{{}}}", inner.join(", "))
@@ -497,8 +566,25 @@ fn box_text(e: &Expr) -> String {
                 format!("{head}[{}]", inner.join(", "))
             }
         }
-        other => other.input_form(),
+        other => ascii_only(&other.input_form()),
     }
+}
+
+/// `text` with every character outside ASCII written by its code (`\:03b8`), which Mathematica
+/// reads back as the same character in a symbol name just as in a string.
+fn ascii_only(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        let code = c as u32;
+        if c.is_ascii() {
+            out.push(c);
+        } else if code <= 0xFFFF {
+            out.push_str(&format!("\\:{code:04x}"));
+        } else {
+            out.push_str(&format!("\\|{code:06x}"));
+        }
+    }
+    out
 }
 
 /// Turn an expression into boxes.
@@ -768,6 +854,7 @@ Cell[BoxData["ArcTan[x]"], "Output"]
                 NbCell::new("Input", "Solve[x^2 == 4, x]"),
                 NbCell::new("Output", "{{x -> -2}, {x -> 2}}"),
             ],
+            ..Notebook::default()
         };
         let text = write_notebook(&nb);
         let back = read_notebook(&text).expect("reads back");
@@ -838,9 +925,10 @@ Cell[BoxData["ArcTan[x]"], "Output"]
                 NbCell::new("Input", "1 +* 2"),
                 NbCell::new("Message", "line 1, column 4: unexpected '*'"),
             ],
+            ..Notebook::default()
         };
         let back = read_notebook(&write_notebook(&nb)).expect("reads");
-        assert_eq!(back, nb);
+        assert_eq!(back.cells, nb.cells);
     }
 
     #[test]

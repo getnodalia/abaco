@@ -99,8 +99,14 @@ makes no claim to match.
   matrices only.
 * **Graphics** are 2-D. The app draws them on the CPU with egui; a concave polygon is filled
   approximately.
-* **Notebook files** written by Ábaco have not been opened in Mathematica. They use plain input
-  strings, and boxes only for outputs.
+* **Notebook files.** A notebook opened from a file and saved again hands back every cell as the
+  file had it (boxes, graphics, cell options, hidden slide-show cells) and the notebook's own
+  options; only a cell whose text you changed, or whose result you ran again, is written afresh,
+  as a plain input string (outputs as boxes). Cell groups are rewritten as one group per input and
+  its results, so a closed group opens. The file written is ASCII, as Mathematica writes it. This
+  was checked by parsing the file before and after a save and comparing the expressions cell by
+  cell on four notebooks and `.cdf` files Mathematica wrote; Ábaco has not been opened in
+  Mathematica itself.
 * **Bounds.** Input size, nesting depth, the number of evaluation steps, the size of integers,
   list length and matrix size are all capped; a run that goes past a cap fails with a message and
   `Stop` or `Shift+F7` ends one that is only slow.

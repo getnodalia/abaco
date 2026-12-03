@@ -303,3 +303,256 @@ fn a_cdf_opens_as_a_notebook_and_its_tab_view_keeps_its_pages() {
     let nb = session::read_file(&path).unwrap();
     assert!(nb.cells.iter().any(|c| c.text.contains("TabView")));
 }
+
+#[test]
+fn a_cell_that_needs_a_name_defined_further_down_says_so() {
+    let mut rig = Rig::new();
+    let first = rig.session.cells[0].id;
+    rig.session.cell_mut(first).unwrap().text = "ParametricPlot[{t, t}, {s, 0, tint}]".into();
+    let second = rig.add_input("tint = 5;");
+    let job = rig.session.run_all();
+    rig.send(job);
+    rig.settle();
+    assert!(matches!(
+        rig.session.cell(first).unwrap().result,
+        CellResult::Failed(_)
+    ));
+    assert_eq!(rig.session.defined_later(first).as_deref(), Some("tint"));
+    // Once the later cell has run, a second pass resolves it and no hint is left.
+    let job = rig.session.run_cell(first);
+    rig.send(job);
+    rig.settle();
+    assert!(rig.session.defined_later(first).is_none());
+    // A comparison is not a definition, and a cell's own assignment is not "further down".
+    rig.session.cell_mut(second).unwrap().text = "tint == 5".into();
+    rig.session.cell_mut(first).unwrap().result = CellResult::Failed("tint has no value".into());
+    assert!(rig.session.defined_later(first).is_none());
+}
+
+/// Opening a notebook and saving it unchanged hands every cell back exactly as the file had
+/// it, and nothing is lost on the way: this checks it on every `.nb` and `.cdf` of a folder
+/// (`ABACO_NB_CORPUS`), which holds files Ábaco did not write. Skipped when it is not set.
+#[test]
+fn real_notebooks_survive_open_and_save_unchanged() {
+    let Some(dir) = std::env::var_os("ABACO_NB_CORPUS") else {
+        eprintln!("skipped: ABACO_NB_CORPUS is not set");
+        return;
+    };
+    let mut checked = 0;
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if !session::is_notebook(&path) {
+            continue;
+        }
+        let original = session::read_file(&path).unwrap();
+        let mut s = Session::new();
+        s.open(path.clone(), original.clone());
+        let text = session::file_text(&path, &s.to_notebook()).unwrap();
+        if let Some((i, ch)) = text.char_indices().find(|(_, c)| !c.is_ascii()) {
+            let from = text[..i].char_indices().rev().nth(60).map_or(0, |(k, _)| k);
+            panic!(
+                "{path:?}: not ASCII: {ch:?} in {}",
+                &text[from..i + ch.len_utf8()]
+            );
+        }
+        let again = abaco_symbolic::notebook::read_notebook(&text).unwrap();
+        assert_eq!(
+            again.cells.len(),
+            original.cells.len(),
+            "{path:?}: cell count"
+        );
+        for (i, (a, b)) in original.cells.iter().zip(&again.cells).enumerate() {
+            assert_eq!(a, b, "{path:?}: cell {i} changed");
+            assert_eq!(
+                a.raw.as_ref().map(|r| &r.src),
+                b.raw.as_ref().map(|r| &r.src),
+                "{path:?}: cell {i} is not as the file had it"
+            );
+        }
+        assert_eq!(again.options, original.options, "{path:?}: options");
+        // The strongest check there is without Mathematica: the expressions the two files
+        // parse to are equal, cell for cell, and so are the notebook's options.
+        let before = std::fs::read(&path).unwrap();
+        let before = String::from_utf8_lossy(&before);
+        let (cells_a, opts_a) = leaves(&before);
+        let (cells_b, opts_b) = leaves(&text);
+        assert_eq!(cells_a.len(), cells_b.len(), "{path:?}: leaf cells");
+        for (i, (a, b)) in cells_a.iter().zip(&cells_b).enumerate() {
+            if a != b {
+                let (x, y) = (a.input_form(), b.input_form());
+                let at = x.chars().zip(y.chars()).take_while(|(p, q)| p == q).count();
+                let from = at.saturating_sub(80);
+                let cut = |s: &str| s.chars().skip(from).take(200).collect::<String>();
+                panic!(
+                    "{path:?}: cell {i} parses differently after a save at {at}:\n{}\n{}",
+                    cut(&x),
+                    cut(&y)
+                );
+            }
+        }
+        assert!(opts_a == opts_b, "{path:?}: options parse differently");
+        checked += 1;
+    }
+    assert!(checked > 0, "no notebook in the folder");
+}
+
+/// The cells of a notebook file as expressions, groups flattened, and its options.
+fn leaves(
+    src: &str,
+) -> (
+    Vec<abaco_symbolic::expr::Expr>,
+    Vec<abaco_symbolic::expr::Expr>,
+) {
+    use abaco_symbolic::expr::Expr;
+    fn walk(e: &Expr, out: &mut Vec<Expr>) {
+        if !e.is_head("Cell") {
+            return;
+        }
+        match e.args().first() {
+            Some(g) if g.is_head("CellGroupData") => {
+                if let Some(list) = g.args().first() {
+                    for c in list.args() {
+                        walk(c, out);
+                    }
+                }
+            }
+            _ => out.push(e.clone()),
+        }
+    }
+    let stmts = abaco_symbolic::parse::parse_program(src).unwrap();
+    let nb = stmts.iter().find(|s| s.is_head("Notebook")).unwrap();
+    let mut cells = Vec::new();
+    match nb.args().first() {
+        Some(l) if l.is_head("List") => l.args().iter().for_each(|c| walk(c, &mut cells)),
+        Some(c) => walk(c, &mut cells),
+        None => {}
+    }
+    (cells, nb.args().iter().skip(1).cloned().collect())
+}
+
+/// A notebook as Mathematica writes it: options, cell options, groups, a slide-show bar, boxes,
+/// a result with graphics, a symbol with a non-ASCII name, a head that is an application.
+const MADE_BY_MATHEMATICA: &str = r#"(* Content-type: application/vnd.wolfram.mathematica *)
+Notebook[{
+Cell[BoxData[
+ RowBox[{"SlideShowNavigationBar", " "}]], "SlideShowNavigationBar",
+ CellChangeTimes->{3.9*^9}],
+Cell[CellGroupData[{
+Cell["Pendulum", "Section",
+ CellChangeTimes->{{3.1*^9, 3.2*^9}}],
+Cell[BoxData[
+ RowBox[{"\[Theta]s", "=", "0.25`"}]], "Input",
+ CellLabel->"In[1]:=",
+ Background->RGBColor[0.9, 0.95, 1.]],
+Cell[BoxData["0.25`"], "Output",
+ CellLabel->"Out[1]=",
+ CellChangeTimes->{3.3*^9}],
+Cell[BoxData[
+ RowBox[{"2", " ", "\[Theta]s"}]], "Input"],
+Cell[BoxData[
+ GraphicsBox[{PointBox[{0.5, 1.5}]}]], "Output"]
+}, Open  ]],
+Cell["Closing words \[Alpha] \:00e9", "Text"]
+},
+WindowSize->{700, 770},
+FrontEndVersion->"13.3 for Linux x86 (64-bit) (July 24, 2023)",
+StyleDefinitions->"Default.nb"]
+"#;
+
+fn open_text(text: &str) -> Session {
+    let nb = abaco_symbolic::notebook::read_notebook(text).unwrap();
+    let mut s = Session::new();
+    s.open(std::path::PathBuf::from("made.nb"), nb);
+    s
+}
+
+fn saved(s: &Session) -> abaco_symbolic::notebook::Notebook {
+    let text = session::file_text(std::path::Path::new("x.nb"), &s.to_notebook()).unwrap();
+    assert!(text.is_ascii());
+    abaco_symbolic::notebook::read_notebook(&text).unwrap()
+}
+
+#[test]
+fn a_notebook_saved_unchanged_keeps_every_cell_option_and_hidden_cell() {
+    let s = open_text(MADE_BY_MATHEMATICA);
+    let before = abaco_symbolic::notebook::read_notebook(MADE_BY_MATHEMATICA).unwrap();
+    let after = saved(&s);
+    assert_eq!(after.cells.len(), before.cells.len());
+    for (a, b) in before.cells.iter().zip(&after.cells) {
+        assert_eq!(
+            a.raw.as_ref().map(|r| &r.src),
+            b.raw.as_ref().map(|r| &r.src)
+        );
+    }
+    assert_eq!(after.options, before.options);
+    // Cell options and the file's own result cells (the graphics) are still there.
+    let all: String = after
+        .cells
+        .iter()
+        .filter_map(|c| c.raw.as_ref())
+        .map(|r| r.src.as_str())
+        .collect();
+    assert!(all.contains("CellChangeTimes") && all.contains("GraphicsBox"));
+    assert!(
+        all.contains("FrontEndVersion")
+            || after.options.iter().any(|o| o.contains("FrontEndVersion"))
+    );
+    assert!(all.contains("Background"));
+}
+
+#[test]
+fn editing_one_cell_rewrites_that_cell_and_leaves_the_rest_as_it_was() {
+    let mut s = open_text(MADE_BY_MATHEMATICA);
+    let before = abaco_symbolic::notebook::read_notebook(MADE_BY_MATHEMATICA).unwrap();
+    let input = s.cells.iter().find(|c| c.is_input()).unwrap().id;
+    s.cell_mut(input).unwrap().text = "x = 41 + 1".into();
+    let after = saved(&s);
+    assert_eq!(after.cells.len(), before.cells.len());
+    let changed: Vec<usize> = (0..before.cells.len())
+        .filter(|&i| {
+            before.cells[i].raw.as_ref().map(|r| &r.src)
+                != after.cells[i].raw.as_ref().map(|r| &r.src)
+        })
+        .collect();
+    assert_eq!(
+        changed.len(),
+        1,
+        "only the edited cell changes: {changed:?}"
+    );
+    assert!(after.cells[changed[0]].text.contains("41"));
+}
+
+#[test]
+fn running_a_cell_again_replaces_the_result_the_file_had() {
+    let mut rig = Rig::new();
+    let nb = abaco_symbolic::notebook::read_notebook(MADE_BY_MATHEMATICA).unwrap();
+    rig.session.open(std::path::PathBuf::from("made.nb"), nb);
+    let input = rig.session.cells.iter().find(|c| c.is_input()).unwrap().id;
+    rig.session.cell_mut(input).unwrap().text = "6 * 7".into();
+    let job = rig.session.run_cell(input);
+    rig.send(job);
+    rig.settle();
+    let after = saved(&rig.session);
+    let outputs: Vec<&str> = after
+        .cells
+        .iter()
+        .filter(|c| c.style == "Output")
+        .map(|c| c.text.as_str())
+        .collect();
+    assert!(outputs.contains(&"42"), "{outputs:?}");
+    assert!(!outputs.contains(&"0.25`") && !outputs.contains(&"0.25"));
+}
+
+#[test]
+fn a_notebook_in_latin_1_opens_with_its_accents() {
+    let dir = std::env::temp_dir().join(format!("abaco-latin1-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("old.nb");
+    let mut bytes = b"Notebook[{Cell[\"Caf".to_vec();
+    bytes.push(0xE9);
+    bytes.extend_from_slice(b"\", \"Text\"]}]");
+    std::fs::write(&path, bytes).unwrap();
+    let nb = session::read_file(&path).unwrap();
+    assert_eq!(nb.cells[0].text, "Café");
+    std::fs::remove_dir_all(&dir).ok();
+}
