@@ -584,7 +584,13 @@ fn package_to_nb(input: &str) -> Result<(String, usize), String> {
         .map(|e| NbCell::new("Input", &e.input_form()))
         .collect();
     let n = cells.len();
-    Ok((write_notebook(&Notebook { cells }), n))
+    Ok((
+        write_notebook(&Notebook {
+            cells,
+            options: Vec::new(),
+        }),
+        n,
+    ))
 }
 
 fn write_text(path: &str, text: &str) -> Result<(), String> {

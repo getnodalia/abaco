@@ -299,6 +299,7 @@ fn editor(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, edit_id: Id, out: 
 fn result(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut Out) {
     let p = &look.palette;
     let Some(cell) = s.cell(id) else { return };
+    let later = s.defined_later(id);
     let note = |ui: &mut Ui, text: &str, ink: Color32| {
         ui.add_space(4.0);
         ui.label(RichText::new(text).font(eng::body()).color(ink));
@@ -314,6 +315,13 @@ fn result(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut Out) {
                 message.as_str()
             };
             note(ui, text, color(p.status_danger_fg));
+            if let Some(name) = later {
+                let hint = trf(
+                    "{} is only defined in a cell further down. Run that cell first, then this one again.",
+                    &[name.as_str()],
+                );
+                note(ui, &hint, color(p.text_secondary));
+            }
         }
         CellResult::Value(output) => {
             ui.add_space(6.0);
