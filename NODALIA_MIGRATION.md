@@ -27,13 +27,13 @@ None.
 
 - `nodalia-theme` (egui, `engineering` feature) from nodalia-design: palette, islands, ribbon,
   properties panel, window controls, icons, About page. Ábaco's accent is `Accent::Abaco`.
-- `nodalia-update`: the in-app update check.
+- `nodalia-update`: the in-app update check (`apps/abaco-app/src/updates.rs`): a quiet check at startup,
+  "Check for updates…" in the menu, and the install window.
 
 ## NDL work pending
 
 - The app icon is a portrait of Carl Friedrich Gauss (`assets/icons/`, made with `tools/app-portrait` in
   nodalia-design); `assets/app-icon/` (.ico, .icns) is built from it by `packaging/icons.sh`.
-- `nodalia-update` (the in-app update check) is not wired in.
 - The macOS DMG and the Windows MSI and zip have not been built: the workflows and scripts exist
   but their first run is the first release. The Windows setup dialogs are Pliego's
   `installer-ui.wxs` with the name changed, not regenerated with `craft-installer`.

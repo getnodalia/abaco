@@ -51,6 +51,7 @@ pub enum Cmd {
     CommandSearch,
     Preferences,
     KeyboardShortcuts,
+    CheckForUpdates,
     About,
 }
 
@@ -104,7 +105,7 @@ const fn shortcut(command: bool, shift: bool, alt: bool, key: Key) -> Option<Key
 }
 
 impl Cmd {
-    pub const ALL: [Cmd; 44] = [
+    pub const ALL: [Cmd; 45] = [
         Cmd::NewBlank,
         Cmd::OpenSample,
         Cmd::Open,
@@ -148,6 +149,7 @@ impl Cmd {
         Cmd::CommandSearch,
         Cmd::Preferences,
         Cmd::KeyboardShortcuts,
+        Cmd::CheckForUpdates,
         Cmd::About,
     ];
 
@@ -197,6 +199,7 @@ impl Cmd {
             Cmd::CommandSearch => "app.search",
             Cmd::Preferences => "app.preferences",
             Cmd::KeyboardShortcuts => "app.shortcuts",
+            Cmd::CheckForUpdates => "app.updates",
             Cmd::About => "app.about",
         }
     }
@@ -251,6 +254,7 @@ impl Cmd {
             Cmd::CommandSearch => "Search commands",
             Cmd::Preferences => "Preferences",
             Cmd::KeyboardShortcuts => "Keyboard shortcuts",
+            Cmd::CheckForUpdates => "Check for updates…",
             Cmd::About => "About Ábaco",
         }
     }
@@ -297,9 +301,11 @@ impl Cmd {
             Cmd::RunNotebook | Cmd::StopNotebook | Cmd::ResetNotebook | Cmd::ExportPicture => {
                 Category::Notebook
             }
-            Cmd::CommandSearch | Cmd::Preferences | Cmd::KeyboardShortcuts | Cmd::About => {
-                Category::Help
-            }
+            Cmd::CommandSearch
+            | Cmd::Preferences
+            | Cmd::KeyboardShortcuts
+            | Cmd::CheckForUpdates
+            | Cmd::About => Category::Help,
         }
     }
 
@@ -349,6 +355,7 @@ impl Cmd {
             Cmd::CommandSearch => "search",
             Cmd::Preferences => "settings",
             Cmd::KeyboardShortcuts => "keyboard",
+            Cmd::CheckForUpdates => "refresh",
             Cmd::About => "info",
         })
     }

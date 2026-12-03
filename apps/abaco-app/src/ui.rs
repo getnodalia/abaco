@@ -720,7 +720,12 @@ fn title_menus(ui: &mut Ui, look: &Look, kind: Kind, cmds: &mut Vec<Cmd>) {
     });
     popup(app_menu_id()).show(|ui| {
         ui.set_min_width(menu::metric::MIN_WIDTH);
-        for cmd in [Cmd::Preferences, Cmd::KeyboardShortcuts, Cmd::About] {
+        for cmd in [
+            Cmd::Preferences,
+            Cmd::KeyboardShortcuts,
+            Cmd::CheckForUpdates,
+            Cmd::About,
+        ] {
             item(ui, cmd, cmds);
         }
     });
