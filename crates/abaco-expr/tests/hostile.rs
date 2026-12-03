@@ -317,3 +317,16 @@ fn worst_case_nesting_fits_in_a_small_stack() {
         assert!(h.join().is_ok(), "stack overflow or panic on {src:.60}");
     }
 }
+
+#[test]
+fn a_unit_error_at_the_end_of_the_text_stays_inside_it() {
+    for src in ["1 to (", "1 -> (", "5 m -> kg/("] {
+        let e = eval_str(src, &mut Env::new()).unwrap_err();
+        let span = e.span.expect("a position");
+        assert!(
+            span.start <= span.end && span.end <= src.len(),
+            "{src:?} {span:?}"
+        );
+        let _ = e.render(src);
+    }
+}
