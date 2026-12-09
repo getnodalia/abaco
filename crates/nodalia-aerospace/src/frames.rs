@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Reference frames and geometry on the Earth: sidereal time, the Earth-fixed rotation (about the
-//! pole only: no precession, nutation or polar motion), WGS 84 geodetic coordinates, look angles
+//! pole only in [`eci_to_ecef`]; with IAU 1976 precession and truncated IAU 1980 nutation in
+//! [`eci_to_ecef_precise`]; no polar motion in either), WGS 84 geodetic coordinates, look angles
 //! from a ground station, coverage footprints and Walker constellations.
 
 use crate::bodies::EARTH;
@@ -69,6 +70,157 @@ pub fn eci_to_ecef(r_eci: Vec3, jd_ut1: f64) -> Result<Vec3> {
 pub fn ecef_to_eci(r_ecef: Vec3, jd_ut1: f64) -> Result<Vec3> {
     let m = eci_to_ecef_matrix(gmst(jd_ut1)?);
     Ok(v3::mat_t_vec(&m, r_ecef))
+}
+
+/// Julian centuries of 36 525 days since J2000.0. Precession and nutation take the UT1 Julian date
+/// as if it were TT: the 69 s between them move the result by less than a millimetre at the
+/// surface.
+fn centuries(jd: f64) -> Result<f64> {
+    finite(jd, "Julian date")?;
+    Ok((jd - J2000) / 36_525.0)
+}
+
+const ARCSEC: f64 = PI / (180.0 * 3600.0);
+
+/// Mean obliquity of the ecliptic (IAU 1976), rad, at Julian date `jd` (TT, taken as UT1).
+pub fn mean_obliquity(jd: f64) -> Result<f64> {
+    let t = centuries(jd)?;
+    Ok((84_381.448 - 46.8150 * t - 0.000_59 * t * t + 0.001_813 * t * t * t) * ARCSEC)
+}
+
+/// Precession from J2000 to the mean equator and equinox of date (IAU 1976, Lieske): the matrix
+/// that takes J2000 coordinates to mean-of-date coordinates.
+pub fn precession_matrix(jd: f64) -> Result<Mat3> {
+    let t = centuries(jd)?;
+    let zeta = (2306.2181 * t + 0.30188 * t * t + 0.017_998 * t * t * t) * ARCSEC;
+    let z = (2306.2181 * t + 1.09468 * t * t + 0.018_203 * t * t * t) * ARCSEC;
+    let theta = (2004.3109 * t - 0.42665 * t * t - 0.041_833 * t * t * t) * ARCSEC;
+    Ok(v3::mat_mul(
+        &v3::rot_z(-z),
+        &v3::mat_mul(&v3::rot_y(theta), &v3::rot_z(-zeta)),
+    ))
+}
+
+/// One row of [`NUTATION`]: `(D, M, M′, F, Ω, Δψ, Δψ rate, Δε, Δε rate)`.
+type NutationTerm = (i8, i8, i8, i8, i8, f64, f64, f64, f64);
+
+/// Terms of the IAU 1980 nutation series (the 49 largest): multipliers of the Delaunay arguments
+/// `D, M, M′, F, Ω` and the coefficients of `Δψ` and `Δε` in units of 0.0001″, with their
+/// per-century rates.
+#[rustfmt::skip]
+const NUTATION: &[NutationTerm] = &[
+    (0, 0, 0, 0, 1, -171996.0, -174.2, 92025.0, 8.9),
+    (-2, 0, 0, 2, 2, -13187.0, -1.6, 5736.0, -3.1),
+    (0, 0, 0, 2, 2, -2274.0, -0.2, 977.0, -0.5),
+    (0, 0, 0, 0, 2, 2062.0, 0.2, -895.0, 0.5),
+    (0, 1, 0, 0, 0, 1426.0, -3.4, 54.0, -0.1),
+    (0, 0, 1, 0, 0, 712.0, 0.1, -7.0, 0.0),
+    (-2, 1, 0, 2, 2, -517.0, 1.2, 224.0, -0.6),
+    (0, 0, 0, 2, 1, -386.0, -0.4, 200.0, 0.0),
+    (0, 0, 1, 2, 2, -301.0, 0.0, 129.0, -0.1),
+    (-2, -1, 0, 2, 2, 217.0, -0.5, -95.0, 0.3),
+    (-2, 0, 1, 0, 0, -158.0, 0.0, 0.0, 0.0),
+    (-2, 0, 0, 2, 1, 129.0, 0.1, -70.0, 0.0),
+    (0, 0, -1, 2, 2, 123.0, 0.0, -53.0, 0.0),
+    (2, 0, 0, 0, 0, 63.0, 0.0, 0.0, 0.0),
+    (0, 0, 1, 0, 1, 63.0, 0.1, -33.0, 0.0),
+    (2, 0, -1, 2, 2, -59.0, 0.0, 26.0, 0.0),
+    (0, 0, -1, 0, 1, -58.0, -0.1, 32.0, 0.0),
+    (0, 0, 1, 2, 1, -51.0, 0.0, 27.0, 0.0),
+    (-2, 0, 2, 0, 0, 48.0, 0.0, 0.0, 0.0),
+    (0, 0, -2, 2, 1, 46.0, 0.0, -24.0, 0.0),
+    (2, 0, 0, 2, 2, -38.0, 0.0, 16.0, 0.0),
+    (0, 0, 2, 2, 2, -31.0, 0.0, 13.0, 0.0),
+    (0, 0, 2, 0, 0, 29.0, 0.0, 0.0, 0.0),
+    (-2, 0, 1, 2, 2, 29.0, 0.0, -12.0, 0.0),
+    (0, 0, 0, 2, 0, 26.0, 0.0, 0.0, 0.0),
+    (-2, 0, 0, 2, 0, -22.0, 0.0, 0.0, 0.0),
+    (0, 0, -1, 2, 1, 21.0, 0.0, -10.0, 0.0),
+    (0, 2, 0, 0, 0, 17.0, -0.1, 0.0, 0.0),
+    (2, 0, -1, 0, 1, 16.0, 0.0, -8.0, 0.0),
+    (-2, 2, 0, 2, 2, -16.0, 0.1, 7.0, 0.0),
+    (0, 1, 0, 0, 1, -15.0, 0.0, 9.0, 0.0),
+    (-2, 0, 1, 0, 1, -13.0, 0.0, 7.0, 0.0),
+    (0, -1, 0, 0, 1, -12.0, 0.0, 6.0, 0.0),
+    (0, 0, 2, -2, 0, 11.0, 0.0, 0.0, 0.0),
+    (2, 0, -1, 2, 1, -10.0, 0.0, 5.0, 0.0),
+    (2, 0, 1, 2, 2, -8.0, 0.0, 3.0, 0.0),
+    (0, 1, 0, 2, 2, 7.0, 0.0, 0.0, 0.0),
+    (-2, 1, 1, 0, 0, -7.0, 0.0, 0.0, 0.0),
+    (0, -1, 0, 2, 2, -7.0, 0.0, 3.0, 0.0),
+    (2, 0, 0, 2, 1, -7.0, 0.0, 3.0, 0.0),
+    (2, 0, 1, 0, 0, 6.0, 0.0, 0.0, 0.0),
+    (-2, 0, 2, 2, 2, 6.0, 0.0, -3.0, 0.0),
+    (-2, 0, 1, 2, 1, 6.0, 0.0, -3.0, 0.0),
+    (2, 0, -2, 0, 1, -6.0, 0.0, 3.0, 0.0),
+    (2, 0, 0, 0, 1, -6.0, 0.0, 3.0, 0.0),
+    (0, -1, 1, 0, 0, 5.0, 0.0, 0.0, 0.0),
+    (-2, -1, 0, 2, 1, -5.0, 0.0, 3.0, 0.0),
+    (-2, 0, 0, 0, 1, -5.0, 0.0, 3.0, 0.0),
+    (0, 0, 2, 2, 1, -5.0, 0.0, 3.0, 0.0),
+];
+
+/// Nutation in longitude and in obliquity, rad: `(Δψ, Δε)` from the 49 largest terms of the IAU
+/// 1980 series. The terms left out sum to a few milliarcseconds (under a centimetre at the
+/// surface of the Earth).
+pub fn nutation_angles(jd: f64) -> Result<(f64, f64)> {
+    let t = centuries(jd)?;
+    let arg = |c: [f64; 4]| (c[0] + t * (c[1] + t * (c[2] + t * c[3]))).to_radians();
+    let d = arg([297.850_36, 445_267.111_480, -0.001_914_2, 1.0 / 189_474.0]);
+    let m = arg([357.527_72, 35_999.050_340, -0.000_160_3, -1.0 / 300_000.0]);
+    let mp = arg([134.962_98, 477_198.867_398, 0.008_697_2, 1.0 / 56_250.0]);
+    let f = arg([93.271_91, 483_202.017_538, -0.003_682_5, 1.0 / 327_270.0]);
+    let om = arg([125.044_52, -1_934.136_261, 0.002_070_8, 1.0 / 450_000.0]);
+    let (mut dpsi, mut deps) = (0.0, 0.0);
+    for &(kd, km, kmp, kf, kom, ps, pst, es, est) in NUTATION.iter() {
+        let a = f64::from(kd) * d
+            + f64::from(km) * m
+            + f64::from(kmp) * mp
+            + f64::from(kf) * f
+            + f64::from(kom) * om;
+        dpsi += (ps + pst * t) * a.sin();
+        deps += (es + est * t) * a.cos();
+    }
+    Ok((dpsi * 1e-4 * ARCSEC, deps * 1e-4 * ARCSEC))
+}
+
+/// Nutation from the mean to the true equator and equinox of date.
+pub fn nutation_matrix(jd: f64) -> Result<Mat3> {
+    let eps = mean_obliquity(jd)?;
+    let (dpsi, deps) = nutation_angles(jd)?;
+    Ok(v3::mat_mul(
+        &v3::rot_x(-(eps + deps)),
+        &v3::mat_mul(&v3::rot_z(-dpsi), &v3::rot_x(eps)),
+    ))
+}
+
+/// Greenwich apparent sidereal time, rad in `[0, 2π)`: the mean time plus the equation of the
+/// equinoxes (with the 1982 complementary terms).
+pub fn gast(jd_ut1: f64) -> Result<f64> {
+    let (dpsi, _) = nutation_angles(jd_ut1)?;
+    let eps = mean_obliquity(jd_ut1)?;
+    let t = centuries(jd_ut1)?;
+    let om = (125.044_52 - 1_934.136_261 * t).to_radians();
+    let eq = dpsi * eps.cos() + (0.002_64 * om.sin() + 0.000_063 * (2.0 * om).sin()) * ARCSEC;
+    Ok(wrap_2pi(gmst(jd_ut1)? + eq))
+}
+
+/// The full rotation from J2000 inertial to Earth-fixed coordinates: precession, nutation and
+/// the apparent sidereal angle. Polar motion is not applied (the Earth-fixed frame is the
+/// pseudo-Earth-fixed frame, within about 10 m of ITRF at the surface).
+pub fn eci_to_ecef_precise_matrix(jd_ut1: f64) -> Result<Mat3> {
+    let pn = v3::mat_mul(&nutation_matrix(jd_ut1)?, &precession_matrix(jd_ut1)?);
+    Ok(v3::mat_mul(&v3::rot_z(gast(jd_ut1)?), &pn))
+}
+
+/// J2000 inertial position to Earth-fixed, with precession and nutation.
+pub fn eci_to_ecef_precise(r_eci: Vec3, jd_ut1: f64) -> Result<Vec3> {
+    Ok(v3::mat_vec(&eci_to_ecef_precise_matrix(jd_ut1)?, r_eci))
+}
+
+/// Earth-fixed position to J2000 inertial, with precession and nutation.
+pub fn ecef_to_eci_precise(r_ecef: Vec3, jd_ut1: f64) -> Result<Vec3> {
+    Ok(v3::mat_t_vec(&eci_to_ecef_precise_matrix(jd_ut1)?, r_ecef))
 }
 
 /// Geodetic latitude, longitude (rad) and height above the WGS 84 ellipsoid (m).
@@ -306,6 +458,76 @@ mod tests {
         let jd = julian_date(1992, 8, 20, 12, 14, 0.0).unwrap();
         close(gmst(jd).unwrap().to_degrees(), 152.578_787_810, 1e-6);
         close(gmst(J2000).unwrap().to_degrees(), 280.460_618_37, 1e-6);
+    }
+
+    // Meeus, Astronomical Algorithms, example 22.a: 1987 April 10, 0h TD.
+    #[test]
+    fn nutation_and_obliquity_meeus_example() {
+        let jd = 2_446_895.5;
+        let (dpsi, deps) = nutation_angles(jd).unwrap();
+        close(dpsi / ARCSEC, -3.788, 0.01);
+        close(deps / ARCSEC, 9.443, 0.01);
+        close(mean_obliquity(jd).unwrap() / ARCSEC, 84_387.407, 0.001);
+    }
+
+    // Vallado, example 3-15: 2004 April 6, 07:51:28.386 UTC (ΔUT1 = −0.4399619 s, TT = UTC + 64.184 s).
+    // The book's J2000 vector and its true-of-date and pseudo-Earth-fixed results are reproduced to a
+    // few metres (the book also applies observed corrections of 0.05″ that are not applied here).
+    #[test]
+    fn precession_nutation_and_sidereal_angle_vallado_example() {
+        let r_j2000 = [5102.508958e3, 6123.011401e3, 6378.136928e3];
+        let jd_tt = julian_date(2004, 4, 6, 7, 52, 32.570009).unwrap();
+        let tod = v3::mat_vec(
+            &v3::mat_mul(
+                &nutation_matrix(jd_tt).unwrap(),
+                &precession_matrix(jd_tt).unwrap(),
+            ),
+            r_j2000,
+        );
+        for (g, w) in tod
+            .iter()
+            .zip([5094.5147804e3, 6127.3664612e3, 6380.3445328e3])
+        {
+            close(*g, w, 5.0);
+        }
+        let jd_ut1 = julian_date(2004, 4, 6, 7, 51, 28.386009 - 0.4399619).unwrap();
+        let pef = eci_to_ecef_precise(r_j2000, jd_ut1).unwrap();
+        for (g, w) in pef
+            .iter()
+            .zip([-1033.4750313e3, 7901.3055856e3, 6380.3445328e3])
+        {
+            close(*g, w, 5.0);
+        }
+        let back = ecef_to_eci_precise(pef, jd_ut1).unwrap();
+        for k in 0..3 {
+            close(back[k], r_j2000[k], 1e-6);
+        }
+    }
+
+    #[test]
+    fn precession_is_identity_at_j2000_and_a_rotation_elsewhere() {
+        let p0 = precession_matrix(J2000).unwrap();
+        for i in 0..3 {
+            for j in 0..3 {
+                close(p0[i][j], v3::IDENTITY[i][j], 1e-12);
+            }
+        }
+        let jd = J2000 + 36_525.0;
+        let p = precession_matrix(jd).unwrap();
+        let ppt = v3::mat_mul(&p, &v3::transpose(&p));
+        for i in 0..3 {
+            for j in 0..3 {
+                close(ppt[i][j], v3::IDENTITY[i][j], 1e-12);
+            }
+        }
+        // A century of precession moves the pole by about 2004″ (the angle θ).
+        close(
+            p[2][2].acos() / ARCSEC,
+            2004.3109 - 0.42665 - 0.041_833,
+            0.5,
+        );
+        assert!(precession_matrix(f64::NAN).is_err());
+        assert!(nutation_angles(f64::INFINITY).is_err());
     }
 
     #[test]

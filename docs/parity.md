@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 2 · 2026-12-09 · Ábaco 0.12.0.** Rows are written from what runs and what
+verified. **Revision 3 · 2026-12-09 · Ábaco 0.13.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -48,10 +48,10 @@ references that back the row; "Not tested" says what nobody has run.
 | Area | State | Evidence | Gaps |
 |---|---|---|---|
 | Two-body propagation, element conversions | Experimental, checked | Round trips (circular, equatorial, retrograde), energy and angular momentum conservation, a full period returns the state, hyperbolic orbits | Parabolic orbits are edge cases |
-| Lambert, maneuvers, transfers | Experimental, checked | A textbook Lambert case and forward propagation of every solution; LEO→GEO Hohmann; bi-elliptic crossover; plane changes; Earth→Mars | Zero-revolution Lambert only; no porkchop plots, no flybys, no low thrust |
+| Lambert, maneuvers, transfers | Experimental, checked | A textbook Lambert case and forward propagation of every solution, with 1–3 revolutions on both branches and senses (and the revolution count checked against the orbit period); a circular orbit recovered as a branch; LEO→GEO Hohmann; bi-elliptic crossover; plane changes; Earth→Mars | Multi-revolution Lambert is elliptic only; no porkchop plots, no flybys, no low thrust |
 | Perturbations | Experimental | J2 secular rates, sun-synchronous and critical inclinations, numerical J2 against the secular drift, drag decay | No higher geopotential terms, third bodies, solar radiation pressure, or thermosphere model |
 | Rockets and ascent | Experimental | Tsiolkovsky, closed-form optimal staging, vertical burn minus gravity loss | Ascent is 2-D point mass on a non-rotating planet; no atmosphere in the ascent model |
-| Frames, ground tracking, coverage, constellations | Experimental | Sidereal time example, geodetic round trips, look angles, coverage circle, geostationary radius, Walker pattern | No precession, nutation or polar motion, no time scales beyond Julian date, no ephemerides, no TLE/SGP4, no access-interval or conjunction analysis |
+| Frames, ground tracking, coverage, constellations | Experimental | Sidereal time example, geodetic round trips, look angles, coverage circle, geostationary radius, Walker pattern; precession and nutation against Meeus (0.01″) and Vallado's example (about 5 m) | No polar motion, no time scales beyond Julian date (UT1 is used as TT), nutation truncated to 49 terms, no IAU 2006/2000A, no ephemerides, no TLE/SGP4, no access-interval or conjunction analysis |
 | Attitude | Experimental | Representation round trips, torque-free conservation, axisymmetric precession; 9 quaternion functions and `rigidbody` in Script | No sensor/actuator models, no attitude-control blocks |
 | Mission analysis (STK/GMAT scenarios) | Planned | `examples/orbit-3d.m`: a 3-D orbit around a wireframe Earth and a ground track, drawn by script | Scenario objects, a dedicated orbit viewer, report generation |
 
@@ -69,3 +69,4 @@ references that back the row; "Not tested" says what nobody has run.
 |---|---|---|
 | 1 | 2026-12-09 | First matrix: scientific computing, modelling, symbolic, and the new aeronautics and space engine |
 | 2 | 2026-12-09 | Attitude and 6-DOF reach Ábaco Script (13 functions) and Ábaco Blocks (`RigidBody6Dof`); 3-D orbit and ground-track examples |
+| 3 | 2026-12-09 | Multi-revolution Lambert (`lambertn`, `lambertrevs`); IAU 1976 precession and truncated IAU 1980 nutation (`'precise'`, `gast`, `nutation`, `precession`); `axis equal` in SVG export |

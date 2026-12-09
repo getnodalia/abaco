@@ -427,6 +427,74 @@ fn f_lambert(_: &mut Interp, a: &[Value], _: usize) -> Out {
     Ok(vec![col3(t.v1), col3(t.v2)])
 }
 
+/// Reads the optional `'retrograde'`/`'prograde'` flag and central body that end a Lambert call.
+fn lambert_tail(
+    a: &[Value],
+    from: usize,
+    name: &str,
+    mut branch: Option<&mut lambert::Branch>,
+) -> Result<(lambert::Direction, f64)> {
+    let mut dir = lambert::Direction::Prograde;
+    let mut central = None;
+    for (k, v) in a.iter().enumerate().skip(from) {
+        if is_flag(a, k, "retrograde") {
+            dir = lambert::Direction::Retrograde;
+        } else if is_flag(a, k, "prograde") {
+            dir = lambert::Direction::Prograde;
+        } else if is_flag(a, k, "left") && branch.is_some() {
+            if let Some(b) = branch.as_deref_mut() {
+                *b = lambert::Branch::Left;
+            }
+        } else if is_flag(a, k, "right") && branch.is_some() {
+            if let Some(b) = branch.as_deref_mut() {
+                *b = lambert::Branch::Right;
+            }
+        } else {
+            central = Some(v.clone());
+        }
+    }
+    let mu = match central {
+        Some(c) => central_mu(&[c], 0, name)?,
+        None => bodies::EARTH.mu,
+    };
+    Ok((dir, mu))
+}
+
+/// `[v1, v2] = lambertn(r1, r2, dt, N[, 'left'|'right'][, 'retrograde'][, body])`: Lambert's
+/// problem with `N` full revolutions (two solutions; `'right'` is the default branch).
+fn f_lambertn(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 4, 7, "lambertn")?;
+    let (r1, r2) = (vec3(a, 0, "lambertn")?, vec3(a, 1, "lambertn")?);
+    let dt = scalar_arg(a, 2, "lambertn")?;
+    let n = scalar_arg(a, 3, "lambertn")?;
+    if !(n.is_finite() && n >= 0.0 && n.fract() == 0.0 && n <= f64::from(lambert::MAX_REVOLUTIONS))
+    {
+        return err(
+            "Abaco:aerospace",
+            format!(
+                "`lambertn`: the number of revolutions must be a whole number from 0 to {}",
+                lambert::MAX_REVOLUTIONS
+            ),
+        );
+    }
+    let mut branch = lambert::Branch::Right;
+    let (dir, mu) = lambert_tail(a, 4, "lambertn", Some(&mut branch))?;
+    let t = lambert::solve_revolutions(mu, r1, r2, dt, dir, n as u32, branch)
+        .map_err(|e| ae("lambertn", e))?;
+    Ok(vec![col3(t.v1), col3(t.v2)])
+}
+
+/// `n = lambertrevs(r1, r2, dt[, 'retrograde'][, body])`: the most full revolutions that admit a
+/// transfer in `dt` (0 when only the short transfer exists).
+fn f_lambertrevs(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 3, 5, "lambertrevs")?;
+    let (r1, r2) = (vec3(a, 0, "lambertrevs")?, vec3(a, 1, "lambertrevs")?);
+    let dt = scalar_arg(a, 2, "lambertrevs")?;
+    let (dir, mu) = lambert_tail(a, 3, "lambertrevs", None)?;
+    let n = lambert::max_revolutions(mu, r1, r2, dt, dir).map_err(|e| ae("lambertrevs", e))?;
+    one(Value::num(f64::from(n)))
+}
+
 fn f_hohmann(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 2, 3, "hohmann")?;
     let mu = central_mu(a, 2, "hohmann")?;
@@ -642,20 +710,78 @@ fn f_gmst(_: &mut Interp, a: &[Value], _: usize) -> Out {
     })?))
 }
 
+/// `r = eci2ecef(jd, r_eci[, 'precise'])`: rotation about the pole by the mean sidereal angle, or
+/// with `'precise'` the IAU 1976 precession and the truncated IAU 1980 nutation as well.
 fn f_eci2ecef(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    arity(a, 2, 2, "eci2ecef")?;
+    arity(a, 2, 3, "eci2ecef")?;
     let jd = scalar_arg(a, 0, "eci2ecef")?;
-    one(col3(
-        frames::eci_to_ecef(vec3(a, 1, "eci2ecef")?, jd).map_err(|e| ae("eci2ecef", e))?,
-    ))
+    let r = vec3(a, 1, "eci2ecef")?;
+    let out = if precise_flag(a, 2, "eci2ecef")? {
+        frames::eci_to_ecef_precise(r, jd)
+    } else {
+        frames::eci_to_ecef(r, jd)
+    };
+    one(col3(out.map_err(|e| ae("eci2ecef", e))?))
 }
 
+/// `r = ecef2eci(jd, r_ecef[, 'precise'])`: the inverse of `eci2ecef`.
 fn f_ecef2eci(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    arity(a, 2, 2, "ecef2eci")?;
+    arity(a, 2, 3, "ecef2eci")?;
     let jd = scalar_arg(a, 0, "ecef2eci")?;
-    one(col3(
-        frames::ecef_to_eci(vec3(a, 1, "ecef2eci")?, jd).map_err(|e| ae("ecef2eci", e))?,
-    ))
+    let r = vec3(a, 1, "ecef2eci")?;
+    let out = if precise_flag(a, 2, "ecef2eci")? {
+        frames::ecef_to_eci_precise(r, jd)
+    } else {
+        frames::ecef_to_eci(r, jd)
+    };
+    one(col3(out.map_err(|e| ae("ecef2eci", e))?))
+}
+
+fn precise_flag(a: &[Value], i: usize, name: &str) -> Result<bool> {
+    if a.get(i).is_none() {
+        return Ok(false);
+    }
+    if is_flag(a, i, "precise") {
+        Ok(true)
+    } else {
+        err(
+            "Abaco:aerospace",
+            format!("`{name}`: the optional third argument is the string 'precise'"),
+        )
+    }
+}
+
+/// `theta = gast(jd)`: Greenwich apparent sidereal time, rad (mean time plus the equation of the
+/// equinoxes).
+fn f_gast(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, 1, "gast")?;
+    one(Value::Num(map(&real_arg(a, 0, "gast")?, |jd| {
+        frames::gast(jd).map_err(|e| ae("gast", e))
+    })?))
+}
+
+/// `[dpsi, deps, eps] = nutation(jd)`: nutation in longitude and obliquity and the mean
+/// obliquity, rad.
+fn f_nutation(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, 1, "nutation")?;
+    let jd = scalar_arg(a, 0, "nutation")?;
+    let (dpsi, deps) = frames::nutation_angles(jd).map_err(|e| ae("nutation", e))?;
+    let eps = frames::mean_obliquity(jd).map_err(|e| ae("nutation", e))?;
+    Ok(vec![Value::num(dpsi), Value::num(deps), Value::num(eps)])
+}
+
+/// `P = precession(jd)`: the 3×3 matrix from J2000 to mean-of-date coordinates (IAU 1976).
+fn f_precession(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, 1, "precession")?;
+    let jd = scalar_arg(a, 0, "precession")?;
+    let m = frames::precession_matrix(jd).map_err(|e| ae("precession", e))?;
+    let mut d = Vec::with_capacity(9);
+    for j in 0..3 {
+        for row in &m {
+            d.push(row[j]);
+        }
+    }
+    one(Value::mat(3, 3, d))
 }
 
 /// An n×3 matrix (or a 3-element vector) as rows of three numbers.
@@ -801,13 +927,18 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("ecef2lla", f_ecef2lla),
     ("eci2ecef", f_eci2ecef),
     ("geopotential", f_geopotential),
+    ("gast", f_gast),
     ("gmst", f_gmst),
+    ("nutation", f_nutation),
+    ("precession", f_precession),
     ("hohmann", f_hohmann),
     ("stdatm", f_stdatm),
     ("j2rates", f_j2rates),
     ("juliandate", f_juliandate),
     ("kepler", f_kepler),
     ("lambert", f_lambert),
+    ("lambertn", f_lambertn),
+    ("lambertrevs", f_lambertrevs),
     ("ldmax", f_ldmax),
     ("lla2ecef", f_lla2ecef),
     ("lookangles", f_lookangles),

@@ -140,6 +140,219 @@ pub fn solve(mu: f64, r1: Vec3, r2: Vec3, dt: f64, dir: Direction) -> Result<Tra
     Ok(Transfer { v1, v2, z })
 }
 
+/// Which of the two solutions of a multi-revolution transfer to take: the one with the
+/// Lancaster–Blanchard parameter `x` below the minimum-time point (`Left`) or above it (`Right`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Branch {
+    /// `x` below the minimum-time point.
+    Left,
+    /// `x` above the minimum-time point.
+    Right,
+}
+
+/// The most revolutions a multi-revolution search looks at.
+pub const MAX_REVOLUTIONS: u32 = 100;
+
+/// Geometry shared by the multi-revolution functions (Lancaster–Blanchard variables).
+struct Geometry {
+    n1: f64,
+    n2: f64,
+    chord: f64,
+    s: f64,
+    lambda: f64,
+    ir1: Vec3,
+    ir2: Vec3,
+    it1: Vec3,
+    it2: Vec3,
+}
+
+fn geometry(r1: Vec3, r2: Vec3, dir: Direction) -> Result<Geometry> {
+    for c in r1.iter().chain(r2.iter()) {
+        finite(*c, "position")?;
+    }
+    let (n1, n2) = (v3::norm(r1), v3::norm(r2));
+    if n1 == 0.0 || n2 == 0.0 {
+        return Err(AeroError::InvalidInput("a position is the origin".into()));
+    }
+    let chord = v3::norm(v3::sub(r2, r1));
+    let s = 0.5 * (n1 + n2 + chord);
+    let ir1 = v3::scale(r1, 1.0 / n1);
+    let ir2 = v3::scale(r2, 1.0 / n2);
+    let h = v3::cross(ir1, ir2);
+    let hn = v3::norm(h);
+    if hn < 1e-9 {
+        return Err(AeroError::NoSolution(
+            "the two positions are collinear with the centre: the transfer plane is undefined"
+                .into(),
+        ));
+    }
+    let ih = v3::scale(h, 1.0 / hn);
+    let mut lambda = (1.0 - chord / s).max(0.0).sqrt();
+    let (mut it1, mut it2);
+    if ih[2] < 0.0 {
+        lambda = -lambda;
+        it1 = v3::cross(ir1, ih);
+        it2 = v3::cross(ir2, ih);
+    } else {
+        it1 = v3::cross(ih, ir1);
+        it2 = v3::cross(ih, ir2);
+    }
+    if dir == Direction::Retrograde {
+        lambda = -lambda;
+        it1 = v3::scale(it1, -1.0);
+        it2 = v3::scale(it2, -1.0);
+    }
+    Ok(Geometry {
+        n1,
+        n2,
+        chord,
+        s,
+        lambda,
+        ir1,
+        ir2,
+        it1,
+        it2,
+    })
+}
+
+/// Non-dimensional time of flight of an elliptic arc with `revs` full revolutions, as a function
+/// of the Lancaster–Blanchard variable `x` in (−1, 1).
+fn tof_x(x: f64, lambda: f64, revs: u32) -> f64 {
+    let one_minus = 1.0 - x * x;
+    let a = 1.0 / one_minus;
+    let alpha = 2.0 * x.clamp(-1.0, 1.0).acos();
+    let mut beta = 2.0
+        * (lambda * lambda * one_minus)
+            .max(0.0)
+            .sqrt()
+            .min(1.0)
+            .asin();
+    if lambda < 0.0 {
+        beta = -beta;
+    }
+    0.5 * a * a.sqrt() * ((alpha - alpha.sin()) - (beta - beta.sin()) + 2.0 * PI * f64::from(revs))
+}
+
+/// The `x` that minimises the time of flight for `revs` revolutions, and that minimum.
+fn min_tof(lambda: f64, revs: u32) -> (f64, f64) {
+    let g = 0.5 * (3.0 - 5.0_f64.sqrt());
+    let (mut lo, mut hi) = (-1.0 + 1e-12, 1.0 - 1e-12);
+    let mut x1 = lo + g * (hi - lo);
+    let mut x2 = hi - g * (hi - lo);
+    let (mut f1, mut f2) = (tof_x(x1, lambda, revs), tof_x(x2, lambda, revs));
+    for _ in 0..200 {
+        if f1 < f2 {
+            hi = x2;
+            x2 = x1;
+            f2 = f1;
+            x1 = lo + g * (hi - lo);
+            f1 = tof_x(x1, lambda, revs);
+        } else {
+            lo = x1;
+            x1 = x2;
+            f1 = f2;
+            x2 = hi - g * (hi - lo);
+            f2 = tof_x(x2, lambda, revs);
+        }
+    }
+    let x = 0.5 * (lo + hi);
+    (x, tof_x(x, lambda, revs))
+}
+
+/// How many full revolutions (1, 2, …) admit a transfer in `dt` seconds: the largest `N` whose
+/// minimum time of flight does not exceed `dt`. Zero means only the less-than-one-revolution
+/// transfer exists.
+pub fn max_revolutions(mu: f64, r1: Vec3, r2: Vec3, dt: f64, dir: Direction) -> Result<u32> {
+    positive(mu, "gravitational parameter")?;
+    positive(dt, "time of flight")?;
+    let g = geometry(r1, r2, dir)?;
+    let t = (2.0 * mu / (g.s * g.s * g.s)).sqrt() * dt;
+    let mut n = 0;
+    for revs in 1..=MAX_REVOLUTIONS {
+        if min_tof(g.lambda, revs).1 <= t {
+            n = revs;
+        } else {
+            break;
+        }
+    }
+    Ok(n)
+}
+
+/// Solves Lambert's problem with `revs` ≥ 1 full revolutions between `r1` and `r2` in `dt`
+/// seconds. There are two solutions when `dt` exceeds the minimum time of flight for that many
+/// revolutions and none below it; `branch` picks one. The `z` field of the result is not
+/// computed (it is `NaN`) because this solver works in the Lancaster–Blanchard variable.
+pub fn solve_revolutions(
+    mu: f64,
+    r1: Vec3,
+    r2: Vec3,
+    dt: f64,
+    dir: Direction,
+    revs: u32,
+    branch: Branch,
+) -> Result<Transfer> {
+    positive(mu, "gravitational parameter")?;
+    positive(dt, "time of flight")?;
+    if revs == 0 {
+        return solve(mu, r1, r2, dt, dir);
+    }
+    if revs > MAX_REVOLUTIONS {
+        return Err(AeroError::InvalidInput(format!(
+            "at most {MAX_REVOLUTIONS} revolutions"
+        )));
+    }
+    let g = geometry(r1, r2, dir)?;
+    let t = (2.0 * mu / (g.s * g.s * g.s)).sqrt() * dt;
+    let (x_min, t_min) = min_tof(g.lambda, revs);
+    if t < t_min {
+        let min_seconds = t_min / (2.0 * mu / (g.s * g.s * g.s)).sqrt();
+        return Err(AeroError::NoSolution(format!(
+            "{dt} s is shorter than the fastest {revs}-revolution transfer between these positions ({min_seconds:.1} s)"
+        )));
+    }
+    let (lo, hi) = match branch {
+        Branch::Left => (-1.0 + 1e-12, x_min),
+        Branch::Right => (x_min, 1.0 - 1e-12),
+    };
+    let f = |x: f64| tof_x(x, g.lambda, revs) - t;
+    let x = if (f(x_min)).abs() <= 1e-13 * t.max(1.0) {
+        x_min
+    } else {
+        roots::brent(f, lo, hi, 1e-14, 500)
+            .map_err(|e| AeroError::NoConvergence {
+                what: "Lambert's multi-revolution time-of-flight equation",
+                iterations: 500,
+                residual: match e {
+                    nodalia_numerics::NumError::NoConvergence { residual, .. } => residual,
+                    _ => f64::NAN,
+                },
+            })?
+            .x
+    };
+    let y = (1.0 - g.lambda * g.lambda * (1.0 - x * x)).max(0.0).sqrt();
+    let gamma = (mu * g.s * 0.5).sqrt();
+    let rho = (g.n1 - g.n2) / g.chord;
+    let sigma = (1.0 - rho * rho).max(0.0).sqrt();
+    let l = g.lambda;
+    let vr1 = gamma * ((l * y - x) - rho * (l * y + x)) / g.n1;
+    let vr2 = -gamma * ((l * y - x) + rho * (l * y + x)) / g.n2;
+    let vt1 = gamma * sigma * (y + l * x) / g.n1;
+    let vt2 = gamma * sigma * (y + l * x) / g.n2;
+    let v1 = v3::add(v3::scale(g.ir1, vr1), v3::scale(g.it1, vt1));
+    let v2 = v3::add(v3::scale(g.ir2, vr2), v3::scale(g.it2, vt2));
+    let fastest = v3::norm(v1).max(v3::norm(v2));
+    if !fastest.is_finite() || fastest > MAX_SPEED {
+        return Err(AeroError::NoSolution(format!(
+            "the {revs}-revolution transfer in {dt} s needs a speed of {fastest:.3e} m/s, which is not physical"
+        )));
+    }
+    Ok(Transfer {
+        v1,
+        v2,
+        z: f64::NAN,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -252,5 +465,104 @@ mod tests {
         assert!(solve(MU, r1, [0.0, 7.0e6, 0.0], 1.0e15, Direction::Prograde).is_err()); // beyond the bracket
         assert!(solve(MU, [0.0; 3], [0.0, 7.0e6, 0.0], 100.0, Direction::Prograde).is_err());
         assert!(solve(MU, r1, [f64::NAN, 0.0, 0.0], 100.0, Direction::Prograde).is_err());
+    }
+
+    // The defining property again, for several revolutions and both branches and senses.
+    #[test]
+    fn multi_revolution_solutions_fly_to_the_target() {
+        let r1 = [7.0e6, 0.0, 0.0];
+        let r2 = [0.0, 9.0e6, 1.0e6];
+        let period = 2.0 * PI * (8.0e6_f64.powi(3) / MU).sqrt();
+        for dir in [Direction::Prograde, Direction::Retrograde] {
+            for revs in 1..=3u32 {
+                let dt = (f64::from(revs) + 0.6) * period;
+                let max = max_revolutions(MU, r1, r2, dt, dir).unwrap();
+                assert!(max >= revs, "{max} < {revs}");
+                for branch in [Branch::Left, Branch::Right] {
+                    let t = solve_revolutions(MU, r1, r2, dt, dir, revs, branch).unwrap();
+                    let (r, v) = propagate(MU, r1, t.v1, dt).unwrap();
+                    for k in 0..3 {
+                        close(r[k], r2[k], 1e-4 * v3::norm(r2));
+                        close(v[k], t.v2[k], 1e-5 * v3::norm(t.v2) + 1e-6);
+                    }
+                    // The orbit must be an ellipse that closes `revs` times: its period fits.
+                    let energy = 0.5 * v3::dot(t.v1, t.v1) - MU / v3::norm(r1);
+                    assert!(energy < 0.0);
+                    let a = -MU / (2.0 * energy);
+                    let orbit_period = 2.0 * PI * (a.powi(3) / MU).sqrt();
+                    let spare = dt - f64::from(revs) * orbit_period;
+                    assert!(
+                        spare > 0.0 && spare < orbit_period,
+                        "{revs} revolutions of {orbit_period} s do not fit {dt} s"
+                    );
+                }
+            }
+        }
+    }
+
+    // On a circular orbit the answer is known: one full period plus the arc, flown with the
+    // circular speed, is one of the two solutions.
+    #[test]
+    fn one_revolution_on_a_circular_orbit_contains_the_circle() {
+        let a = 7.5e6;
+        let n = (MU / (a * a * a)).sqrt();
+        let theta: f64 = 70.0_f64.to_radians();
+        let r1 = [a, 0.0, 0.0];
+        let r2 = [a * theta.cos(), a * theta.sin(), 0.0];
+        let dt = 2.0 * PI / n + theta / n;
+        let vc = (MU / a).sqrt();
+        let mut found = false;
+        for branch in [Branch::Left, Branch::Right] {
+            let t = solve_revolutions(MU, r1, r2, dt, Direction::Prograde, 1, branch).unwrap();
+            if (t.v1[0]).abs() < 1.0 && (t.v1[1] - vc).abs() < 1.0 {
+                found = true;
+            }
+        }
+        assert!(found, "neither branch is the circular orbit");
+    }
+
+    #[test]
+    fn multi_revolution_limits_are_reported() {
+        let r1 = [7.0e6, 0.0, 0.0];
+        let r2 = [0.0, 9.0e6, 1.0e6];
+        // Too short for one revolution.
+        assert_eq!(
+            max_revolutions(MU, r1, r2, 2000.0, Direction::Prograde).unwrap(),
+            0
+        );
+        let e = solve_revolutions(MU, r1, r2, 2000.0, Direction::Prograde, 1, Branch::Left);
+        assert!(matches!(e, Err(AeroError::NoSolution(_))));
+        // Zero revolutions falls back to the single-revolution solver.
+        let a =
+            solve_revolutions(MU, r1, r2, 2000.0, Direction::Prograde, 0, Branch::Left).unwrap();
+        let b = solve(MU, r1, r2, 2000.0, Direction::Prograde).unwrap();
+        assert_eq!(a.v1, b.v1);
+        assert!(
+            solve_revolutions(MU, r1, r2, 9e4, Direction::Prograde, 1000, Branch::Left).is_err()
+        );
+        assert!(solve_revolutions(
+            MU,
+            r1,
+            [-7.0e6, 0.0, 0.0],
+            9e4,
+            Direction::Prograde,
+            1,
+            Branch::Left
+        )
+        .is_err());
+        assert!(
+            solve_revolutions(MU, [0.0; 3], r2, 9e4, Direction::Prograde, 1, Branch::Left).is_err()
+        );
+        assert!(solve_revolutions(
+            MU,
+            r1,
+            [f64::NAN, 0.0, 0.0],
+            9e4,
+            Direction::Prograde,
+            1,
+            Branch::Left
+        )
+        .is_err());
+        assert!(max_revolutions(MU, r1, r2, -1.0, Direction::Prograde).is_err());
     }
 }

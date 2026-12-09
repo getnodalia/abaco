@@ -4,8 +4,8 @@
 //! [`abaco_app::script::plot`], and this paints the result with theme colours.
 
 use abaco_app::script::plot::{
-    cycle_slot, grid_cell, is_3d, log_ticks, nice_ticks, ranges, ranges_3d, tick_text, unit,
-    Camera, Dash, Hue, LineSpec, Marker, Range,
+    cycle_slot, equalize, grid_cell, is_3d, log_ticks, nice_ticks, ranges, ranges_3d, tick_text,
+    unit, Camera, Dash, Hue, LineSpec, Marker, Range,
 };
 use abaco_script::plot::{Axes, Figure, Kind, Series};
 use egui::epaint::TextShape;
@@ -326,20 +326,7 @@ fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
     };
     if axes.equal && !axes.xlog && !axes.ylog {
         // The same number of units per pixel on both axes.
-        let (sx, sy) = (
-            (rx.hi - rx.lo) / f64::from(rect.width()),
-            (ry.hi - ry.lo) / f64::from(rect.height()),
-        );
-        let s = sx.max(sy);
-        let (cx, cy) = ((rx.lo + rx.hi) / 2.0, (ry.lo + ry.hi) / 2.0);
-        rx = Range {
-            lo: cx - s * f64::from(rect.width()) / 2.0,
-            hi: cx + s * f64::from(rect.width()) / 2.0,
-        };
-        ry = Range {
-            lo: cy - s * f64::from(rect.height()) / 2.0,
-            hi: cy + s * f64::from(rect.height()) / 2.0,
-        };
+        (rx, ry) = equalize(rx, ry, f64::from(rect.width()), f64::from(rect.height()));
     }
     let map = Map {
         rect,

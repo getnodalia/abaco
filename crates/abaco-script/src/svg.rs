@@ -184,6 +184,11 @@ fn draw_axes(out: &mut String, axes: &Axes, ox: f64, oy: f64, w: f64, h: f64) {
         );
         return;
     };
+    let (rx, ry) = if axes.equal && !axes.xlog && !axes.ylog {
+        crate::plotmath::equalize(rx, ry, area.width, area.height)
+    } else {
+        (rx, ry)
+    };
     let scale = Scale {
         x: rx,
         y: ry,
@@ -683,6 +688,55 @@ mod tests {
         assert!(svg.contains(">x squared<"));
         assert!(svg.contains("#d1495b"), "r is the red of the palette");
         assert_eq!(svg.matches("<svg").count(), 1);
+    }
+
+    #[test]
+    fn axis_equal_gives_a_circle_the_same_scale_on_both_axes() {
+        let mut fig = figure_with(vec![]);
+        let n = 64;
+        let mut s = line("circle", "-");
+        s.x = (0..=n)
+            .map(|k| (2.0 * std::f64::consts::PI * f64::from(k) / f64::from(n)).cos())
+            .collect();
+        s.y = (0..=n)
+            .map(|k| (2.0 * std::f64::consts::PI * f64::from(k) / f64::from(n)).sin())
+            .collect();
+        fig.axes[0].series = vec![s];
+        let plain = figure_svg(&fig, 600, 300);
+        fig.axes[0].equal = true;
+        let equal = figure_svg(&fig, 600, 300);
+        assert_ne!(plain, equal, "axis equal changed nothing");
+        // With equal scaling the x range grows to the wide plot area, so the circle's
+        // horizontal extent in pixels equals its vertical extent.
+        let pts = |svg: &str| -> Vec<(f64, f64)> {
+            let start = svg.find("<polyline").expect("a polyline");
+            let tail = &svg[start..];
+            let q = tail.find("points=\"").expect("points") + 8;
+            let end = tail[q..].find('"').expect("end");
+            tail[q..q + end]
+                .split_whitespace()
+                .filter_map(|p| {
+                    let (a, b) = p.split_once(',')?;
+                    Some((a.parse().ok()?, b.parse().ok()?))
+                })
+                .collect()
+        };
+        let extent = |v: &[(f64, f64)]| {
+            let (x0, x1) = v
+                .iter()
+                .fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.0), a.1.max(p.0)));
+            let (y0, y1) = v
+                .iter()
+                .fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.1), a.1.max(p.1)));
+            (x1 - x0, y1 - y0)
+        };
+        let (w, h) = extent(&pts(&equal));
+        assert!((w - h).abs() < 0.5, "{w} x {h}");
+        let (w0, h0) = extent(&pts(&plain));
+        assert!(
+            (w0 - h0).abs() > 50.0,
+            "the plain plot should be stretched: {w0} x {h0}"
+        );
     }
 
     #[test]

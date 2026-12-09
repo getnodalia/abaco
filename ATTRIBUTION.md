@@ -21,6 +21,8 @@ Every asset in this repository, with its author, source and licence. Code is `MI
 | `docs/images/abaco-6dof-light.png` | README screenshot: the same 6-DOF model, light theme | Nodalia contributors | Screenshot of the running app on an original sample model, taken for this README | `MIT OR Apache-2.0`; no third-party content |
 | `docs/images/abaco-orbit-dark.png` | README screenshot: a 3-D orbit with a wireframe Earth (`examples/orbit-3d.m`) in the script workspace, dark theme | Nodalia contributors | Screenshot of the running app on an original sample script, taken for this README | `MIT OR Apache-2.0`; no third-party content |
 | `docs/images/abaco-orbit-light.png` | README screenshot: the same orbit figure, light theme | Nodalia contributors | Screenshot of the running app on an original sample script, taken for this README | `MIT OR Apache-2.0`; no third-party content |
+| `docs/images/abaco-lambert-dark.png` | README screenshot: one-revolution Lambert transfers, both branches (`examples/lambert-multirev.m`), dark theme | Nodalia contributors | Screenshot of the running app on an original sample script, taken for this documentation | `MIT OR Apache-2.0`; no third-party content |
+| `docs/images/abaco-lambert-light.png` | README screenshot: the same figure, light theme | Nodalia contributors | Screenshot of the running app on an original sample script, taken for this documentation | `MIT OR Apache-2.0`; no third-party content |
 
 Sora is by the Sora Project Authors, [OFL-1.1](https://openfontlicense.org), taken from
 [nodalia-design](https://github.com/getnodalia/nodalia-design) (`packages/fonts/sora`). Only its
