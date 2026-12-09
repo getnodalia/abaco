@@ -35,6 +35,9 @@ Nothing here has been compared with STK, GMAT or MATLAB's Aerospace Toolbox.
 | Rigid-body dynamics | `[Q,W] = rigidbody(I,q0,w0,t[,torque])` (Euler's equations; `torque` is a body-axis 3-vector or a handle `@(t,q,w)`), `X = sixdof(mass,I,x0,t,loads)` (13-state flat-Earth model, state `[u v w q0 q1 q2 q3 p q r xN yE zD]`, `loads(t,x)` returns the non-gravity body-axis `[Fx Fy Fz Mx My Mz]`) |
 | Linearisation | `A = jacobianfd(f,x)` (central differences), `[wn,zeta,lambda] = flightmodes(A)` |
 | Satellite tracking (SGP4) | `s = tleread(line1,line2)` (struct: `catalog`, `epoch` as Julian date, `bstar`, `inc`, `raan`, `ecc`, `argp`, `M`, `n` in rad/min, `period` in seconds; angles in radians, `bstar` in 1/Earth radii), `[r,v] = sgp4(line1,line2,tmin[,'teme'\|'ecef'])` (3×n position in metres and velocity in m/s, `tmin` minutes after the epoch; `'ecef'` rotates by GMST and corrects the velocity for the Earth's rotation) |
+| Ephemerides | `[r,v] = planetpos(name, jd[,'equatorial'])` (heliocentric; `mercury venus earth emb mars jupiter saturn uranus neptune`), `[r,v] = moonpos(jd[,'equatorial'])` (geocentric), `[r,v] = sunpos(jd[,'equatorial'])` (geocentric); `jd` is TDB, 1800 to 2050, positions in metres as 3×n columns in the J2000 ecliptic unless `'equatorial'` |
+| Time scales | `taiminusutc(jd_utc)`, `utc2tt(jd_utc)`, `tt2tdb(jd_tt)` (leap seconds from 1972, TT = TAI + 32.184 s, TDB periodic term under 2 ms) |
+| Launch windows | `[vdep, varr] = porkchop(from, to, departures, arrivals)`: hyperbolic excess speeds (m/s) of the zero-revolution prograde heliocentric Lambert arc for every pair of dates, one row per arrival and one column per departure, `NaN` where the arrival is not after the departure; square the speed for C3 |
 | Ground tracking and constellations | `[az,el,range] = lookangles([lat lon h], targets)`, `coverage(h, minElevationDeg[,radius])`, `walker(a, incDeg, T, P, F)` |
 
 `examples/hohmann-leo-geo.m` plans a LEO-to-GEO Hohmann transfer, propagates the transfer ellipse
@@ -45,7 +48,10 @@ over a grid, so a sphere cannot be drawn with it; use `plot3` lines. `plotearth(
 Earth as a wireframe (WGS 84 equatorial radius, `'km'` by default or `'m'`) in the current 3-D axes,
 and `axis equal` makes the three axes share one scale so the globe stays round.
 `examples/satellite-tle.m` reads a two-line element set, propagates one day with SGP4, draws the
-orbit around the globe and the ground track.
+orbit around the globe and the ground track. `examples/porkchop-earth-mars.m` maps the departure
+energy C3 of the Earth to Mars transfer over a grid of launch and arrival dates with `porkchop` and
+`imagesc` (which now draws a colour bar), and prints the best pair: the lowest C3 is 13.1 km²/s²,
+leaving 80 days after 1 May 2020 and flying 193 days, the July window the 2020 missions used.
 
 | Dark | Light |
 |---|---|
@@ -54,6 +60,10 @@ orbit around the globe and the ground track.
 | Dark | Light |
 |---|---|
 | ![One-revolution Lambert transfers on both branches, dark theme](images/abaco-lambert-dark.png) | ![The same figure, light theme](images/abaco-lambert-light.png) |
+
+| Dark | Light |
+|---|---|
+| ![The Earth to Mars departure-energy map, dark theme](images/abaco-porkchop-dark.png) | ![The same map, light theme](images/abaco-porkchop-light.png) |
 
 ## Block
 
@@ -67,12 +77,14 @@ pulse. The block has no Simulink counterpart, so `.slx`/`.mdl` export refuses it
 
 * Frames: by default ECI to ECEF is a rotation by the sidereal angle; `'precise'` adds IAU 1976
   precession, the 49 largest terms of the IAU 1980 nutation and the apparent sidereal time. Polar
-  motion is not applied and there are no time-scale conversions (UT1, TT, UTC leap seconds): the
-  Julian date is taken as UT1 and used as TT, which moves the result by less than a millimetre.
+  motion is not applied and there is no UT1 − UTC (the IERS value): the frame
+  functions take the Julian date as UT1 and use it as TT (`utc2tt` and `tt2tdb` convert dates, but they are not called by those functions), which moves the result by less than a millimetre.
   Checked against Meeus's nutation example (to 0.01″) and Vallado's example 3-15 (to about 5 m; the
   book also applies observed corrections of 0.05″ that are not applied here).
 * Lambert: full-revolution transfers are elliptic (up to 100 revolutions), with a left and a right
-  branch and no solution below the minimum time of flight; there is no porkchop search.
+  branch and no solution below the minimum time of flight. The zero-revolution solver covers every
+  transfer angle and hyperbolic arcs. `porkchop` searches zero-revolution prograde arcs only: no
+  multi-revolution, no gravity-assist chains, no optimiser over the grid.
 * Perturbations: J2 and exponential drag only; no higher geopotential terms, third bodies, solar
   radiation pressure or thermosphere model.
 * Rocket ascent (library only): a 2-D point mass over a non-rotating planet; useful for trade
@@ -83,8 +95,21 @@ pulse. The block has no Simulink counterpart, so `.slx`/`.mdl` export refuses it
 * Checked in Script and Blocks against: free fall and hover in closed form, torque-free
   conservation of angular momentum and energy, constant-moment spin-up, quaternion round trips and
   the Euler-angle sequence. No comparison with flight-test data or other tools.
-* No interplanetary ephemerides, no patched-conic trajectory design beyond the closed-form
-  transfers, no low-thrust optimisation, no conjunction analysis.
+* Ephemerides are low-precision analytic models, for choosing a window and not for navigating:
+  the planets use the JPL approximate Keplerian elements for 1800 to 2050, the Moon a short
+  simple-lunar-theory series. Measured against the ERFA analytic ephemeris (as used by astropy) at
+  seven dates from 1941 to 2049, the tests hold the Moon to 800 km, Mercury to 6 000 km, the Earth
+  to 10 000 km, Venus to 12 000 km, Mars to 90 000 km and Jupiter to Neptune to a few million km.
+  That is not a comparison with the JPL DE series. Velocities are those of the mean Keplerian
+  orbit. The Earth is the barycentre corrected with the Moon (`'emb'` gives the barycentre).
+  There is no patched-conic design beyond the closed-form transfers, no low-thrust optimisation
+  and no conjunction analysis.
+* Time scales: the leap-second table ends at 2017 (37 s); later dates reuse 37 s until the table is
+  extended; UTC is continuous within a day (a Julian date cannot express a leap second) and dates
+  before 1972 are refused. UT1 − UTC is not modelled. TDB is TT plus the main periodic term only.
+* Porkchop plots inherit the ephemeris accuracy: the 2020 Earth to Mars check reproduces the
+  July window and a C3 of 13 km²/s² (the missions flew 9 to 15), which is a plausibility check
+  and not a mission-design result.
 * SGP4 is the near-Earth model only (periods under 225 minutes), with the WGS 72 constants the model
   was fitted with, and it returns TEME. A deep-space set (SDP4: geostationary, Molniya, GPS) is
   refused with an error rather than propagated badly. There is no TLE download or catalogue, and

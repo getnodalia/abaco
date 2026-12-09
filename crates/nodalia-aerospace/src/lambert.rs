@@ -6,7 +6,6 @@
 //! guess to get wrong.
 
 use crate::error::{finite, positive, AeroError, Result};
-use crate::kepler::{stumpff_c, stumpff_s};
 use crate::vec3::{self as v3, Vec3};
 use nodalia_numerics::roots;
 use std::f64::consts::PI;
@@ -27,117 +26,100 @@ pub struct Transfer {
     pub v1: Vec3,
     /// Velocity at `r2`.
     pub v2: Vec3,
-    /// The universal variable `z = α χ²` of the solution (`< 0` hyperbolic, `> 0` elliptic).
+    /// Reserved: not computed by the Lancaster–Blanchard solvers (always `NaN`).
     pub z: f64,
 }
 
 /// Speeds above this (m/s) are rejected as the artefact of an impossibly short time of flight.
 const MAX_SPEED: f64 = 1.0e6;
 
-/// Solves Lambert's problem from `r1` to `r2` in `dt` seconds (less than one revolution).
+/// Solves Lambert's problem from `r1` to `r2` in `dt` seconds (less than one revolution), for any
+/// transfer angle and any speed, hyperbolic transfers included. It works in the
+/// Lancaster–Blanchard variable `x` (Izzo's formulation), in which the time of flight falls
+/// monotonically from infinity at `x = −1` to zero as `x → ∞`, so the root is always bracketed.
 pub fn solve(mu: f64, r1: Vec3, r2: Vec3, dt: f64, dir: Direction) -> Result<Transfer> {
     positive(mu, "gravitational parameter")?;
     positive(dt, "time of flight")?;
-    for c in r1.iter().chain(r2.iter()) {
-        finite(*c, "position")?;
-    }
-    let (n1, n2) = (v3::norm(r1), v3::norm(r2));
-    if n1 == 0.0 || n2 == 0.0 {
-        return Err(AeroError::InvalidInput("a position is the origin".into()));
-    }
-    let cos_t = (v3::dot(r1, r2) / (n1 * n2)).clamp(-1.0, 1.0);
-    let cross = v3::cross(r1, r2);
-    let theta = {
-        let t = cos_t.acos();
-        // Whether the short way round is the requested direction.
-        let short_is_prograde = cross[2] >= 0.0;
-        if short_is_prograde == (dir == Direction::Prograde) {
-            t
-        } else {
-            2.0 * PI - t
+    let g = geometry(r1, r2, dir)?;
+    let t = (2.0 * mu / (g.s * g.s * g.s)).sqrt() * dt;
+    let f = |x: f64| tof_x0(x, g.lambda) - t;
+    let lo = -1.0 + 1e-12;
+    let mut hi = 1.0;
+    let mut grown = 0;
+    while f(hi) > 0.0 {
+        hi *= 2.0;
+        grown += 1;
+        if grown > 60 || !hi.is_finite() {
+            return Err(AeroError::NoSolution(format!(
+                "{dt} s is shorter than any transfer this solver resolves between these positions"
+            )));
         }
-    };
-    let sin_t = theta.sin();
-    if sin_t.abs() < 1e-9 {
-        return Err(AeroError::NoSolution(
-            "the two positions are collinear with the centre: the transfer plane is undefined"
-                .into(),
-        ));
     }
-    let a_const = sin_t * (n1 * n2 / (1.0 - theta.cos())).sqrt();
-    let sm = mu.sqrt();
-    let y = |z: f64| n1 + n2 + a_const * (z * stumpff_s(z) - 1.0) / stumpff_c(z).sqrt();
-    let tof = |z: f64| -> f64 {
-        let yz = y(z);
-        if yz < 0.0 {
-            return f64::NAN;
-        }
-        let c = stumpff_c(z);
-        (((yz / c).powf(1.5) * stumpff_s(z) + a_const * yz.sqrt()) / sm) - dt
-    };
-    let z_top = 4.0 * PI * PI * (1.0 - 1e-6);
-    let z_floor = -1.0e5;
-    // The smallest z for which y ≥ 0; below it the transfer does not exist.
-    let z_min = if y(z_floor) >= 0.0 {
-        z_floor
-    } else {
-        let (mut lo, mut hi) = (z_floor, z_top);
-        if y(hi) < 0.0 {
-            return Err(AeroError::NoSolution(
-                "no zero-revolution transfer joins these positions".into(),
-            ));
-        }
-        for _ in 0..200 {
-            let mid = 0.5 * (lo + hi);
-            if y(mid) < 0.0 {
-                lo = mid;
-            } else {
-                hi = mid;
-            }
-        }
-        hi
-    };
-    let f_lo = tof(z_min);
-    let f_hi = tof(z_top);
-    if !(f_lo.is_finite() && f_hi.is_finite()) {
-        return Err(AeroError::NoSolution(
-            "the time-of-flight equation is not finite at the ends of its bracket".into(),
-        ));
-    }
-    if f_lo > 0.0 {
-        return Err(AeroError::NoSolution(format!(
-            "{dt} s is shorter than the fastest zero-revolution transfer between these positions"
-        )));
-    }
-    if f_hi < 0.0 {
+    if f(lo) < 0.0 {
         return Err(AeroError::NoSolution(format!(
             "{dt} s is longer than the zero-revolution transfers this solver resolves (it stops just short of one full revolution)"
         )));
     }
-    let root = roots::brent(tof, z_min, z_top, 1e-13 * dt.max(1.0), 500).map_err(|e| {
-        AeroError::NoConvergence {
+    let x = roots::brent(f, lo, hi, 1e-14, 500)
+        .map_err(|e| AeroError::NoConvergence {
             what: "Lambert's time-of-flight equation",
             iterations: 500,
             residual: match e {
                 nodalia_numerics::NumError::NoConvergence { residual, .. } => residual,
                 _ => f64::NAN,
             },
-        }
-    })?;
-    let z = root.x;
-    let yz = y(z);
-    let f = 1.0 - yz / n1;
-    let g = a_const * (yz / mu).sqrt();
-    let gdot = 1.0 - yz / n2;
-    let v1 = v3::scale(v3::sub(r2, v3::scale(r1, f)), 1.0 / g);
-    let v2 = v3::scale(v3::sub(v3::scale(r2, gdot), r1), 1.0 / g);
+        })?
+        .x;
+    let (v1, v2) = velocities(&g, mu, x);
     let fastest = v3::norm(v1).max(v3::norm(v2));
     if !fastest.is_finite() || fastest > MAX_SPEED {
         return Err(AeroError::NoSolution(format!(
             "the only transfer in {dt} s needs a speed of {fastest:.3e} m/s, which is not physical"
         )));
     }
-    Ok(Transfer { v1, v2, z })
+    Ok(Transfer {
+        v1,
+        v2,
+        z: f64::NAN,
+    })
+}
+
+/// Non-dimensional time of flight of the zero-revolution arc as a function of `x` over the whole
+/// range `x > −1`: elliptic for `x < 1`, parabolic at 1, hyperbolic above.
+fn tof_x0(x: f64, lambda: f64) -> f64 {
+    let one_minus = 1.0 - x * x;
+    if (x - 1.0).abs() < 1e-7 {
+        // Parabolic limit.
+        return 2.0 / 3.0 * (1.0 - lambda * lambda * lambda);
+    }
+    if x < 1.0 {
+        return tof_x(x, lambda, 0);
+    }
+    // Hyperbolic: a < 0.
+    let a = 1.0 / one_minus;
+    let alpha = 2.0 * x.acosh();
+    let mut beta = 2.0 * (-lambda * lambda * one_minus).max(0.0).sqrt().asinh();
+    if lambda < 0.0 {
+        beta = -beta;
+    }
+    -0.5 * a * (-a).sqrt() * ((beta - beta.sinh()) - (alpha - alpha.sinh()))
+}
+
+/// The velocities at both ends for the Lancaster–Blanchard variable `x`.
+fn velocities(g: &Geometry, mu: f64, x: f64) -> (Vec3, Vec3) {
+    let y = (1.0 - g.lambda * g.lambda * (1.0 - x * x)).max(0.0).sqrt();
+    let gamma = (mu * g.s * 0.5).sqrt();
+    let rho = (g.n1 - g.n2) / g.chord;
+    let sigma = (1.0 - rho * rho).max(0.0).sqrt();
+    let l = g.lambda;
+    let vr1 = gamma * ((l * y - x) - rho * (l * y + x)) / g.n1;
+    let vr2 = -gamma * ((l * y - x) + rho * (l * y + x)) / g.n2;
+    let vt1 = gamma * sigma * (y + l * x) / g.n1;
+    let vt2 = gamma * sigma * (y + l * x) / g.n2;
+    (
+        v3::add(v3::scale(g.ir1, vr1), v3::scale(g.it1, vt1)),
+        v3::add(v3::scale(g.ir2, vr2), v3::scale(g.it2, vt2)),
+    )
 }
 
 /// Which of the two solutions of a multi-revolution transfer to take: the one with the
@@ -329,17 +311,7 @@ pub fn solve_revolutions(
             })?
             .x
     };
-    let y = (1.0 - g.lambda * g.lambda * (1.0 - x * x)).max(0.0).sqrt();
-    let gamma = (mu * g.s * 0.5).sqrt();
-    let rho = (g.n1 - g.n2) / g.chord;
-    let sigma = (1.0 - rho * rho).max(0.0).sqrt();
-    let l = g.lambda;
-    let vr1 = gamma * ((l * y - x) - rho * (l * y + x)) / g.n1;
-    let vr2 = -gamma * ((l * y - x) + rho * (l * y + x)) / g.n2;
-    let vt1 = gamma * sigma * (y + l * x) / g.n1;
-    let vt2 = gamma * sigma * (y + l * x) / g.n2;
-    let v1 = v3::add(v3::scale(g.ir1, vr1), v3::scale(g.it1, vt1));
-    let v2 = v3::add(v3::scale(g.ir2, vr2), v3::scale(g.it2, vt2));
+    let (v1, v2) = velocities(&g, mu, x);
     let fastest = v3::norm(v1).max(v3::norm(v2));
     if !fastest.is_finite() || fastest > MAX_SPEED {
         return Err(AeroError::NoSolution(format!(
@@ -462,9 +434,29 @@ mod tests {
         assert!(solve(MU, r1, [-7.0e6, 0.0, 0.0], 3000.0, Direction::Prograde).is_err());
         assert!(solve(MU, r1, [0.0, 7.0e6, 0.0], -1.0, Direction::Prograde).is_err());
         assert!(solve(MU, r1, [0.0, 7.0e6, 0.0], 1.0, Direction::Prograde).is_err()); // too fast
-        assert!(solve(MU, r1, [0.0, 7.0e6, 0.0], 1.0e15, Direction::Prograde).is_err()); // beyond the bracket
+                                                                                      // A very long time is a valid, nearly parabolic loop far out: the speed at r1 is a little
+                                                                                      // under the escape speed, and the arc still reaches the target.
+        let slow = solve(MU, r1, [0.0, 7.0e6, 0.0], 1.0e15, Direction::Prograde).unwrap();
+        assert!(v3::norm(slow.v1) < (2.0 * MU / 7.0e6).sqrt());
         assert!(solve(MU, [0.0; 3], [0.0, 7.0e6, 0.0], 100.0, Direction::Prograde).is_err());
         assert!(solve(MU, r1, [f64::NAN, 0.0, 0.0], 100.0, Direction::Prograde).is_err());
+    }
+
+    // A transfer angle beyond 180 degrees (the long way round) must still fly to the target.
+    #[test]
+    fn transfer_angle_beyond_half_a_turn_flies_to_the_target() {
+        let r1 = [7.0e6, 0.0, 0.0];
+        let ang = 250.0_f64.to_radians();
+        let r2 = [9.0e6 * ang.cos(), 9.0e6 * ang.sin(), 0.0];
+        let period = 2.0 * PI * (8.0e6_f64.powi(3) / MU).sqrt();
+        let t = solve(MU, r1, r2, 0.7 * period, Direction::Prograde).unwrap();
+        assert!(v3::norm(t.v1) < 2.0 * (MU / 7.0e6).sqrt());
+        let (rp, _) = propagate(MU, r1, t.v1, 0.7 * period).unwrap();
+        assert!(
+            v3::norm(v3::sub(rp, r2)) < 1.0,
+            "miss {}",
+            v3::norm(v3::sub(rp, r2))
+        );
     }
 
     // The defining property again, for several revolutions and both branches and senses.
