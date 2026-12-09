@@ -18,6 +18,7 @@ mod flightdyn;
 mod interpolate;
 mod linear;
 mod matio;
+mod mission;
 mod numeric;
 mod odesuite;
 mod optimize;
@@ -43,6 +44,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
         for table in [
             aerospace::TABLE,
             flightdyn::TABLE,
+            mission::TABLE,
             control::TABLE,
             create::TABLE,
             elementwise::TABLE,

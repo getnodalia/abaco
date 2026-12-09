@@ -108,9 +108,22 @@ pub fn show(ui: &mut Ui, look: &Look, figure: &Figure, view: &mut FigureView, id
                 view.camera,
             );
         } else {
+            // A heat map gets a colour scale to the right of the plot.
+            let scale = axes.surfaces.iter().find(|s| s.flat).and_then(value_range);
+            let area = if scale.is_some() && area.width() > 200.0 {
+                Rect::from_min_max(
+                    area.min,
+                    pos2(area.right() - COLOUR_BAR_ROOM, area.bottom()),
+                )
+            } else {
+                area
+            };
             let plot_rect = frame(&painter, look, area, axes, true);
             draw_2d(&painter, look, plot_rect, axes);
             legend(&painter, look, plot_rect, axes);
+            if let Some((lo, hi)) = scale.filter(|_| area.width() > 120.0) {
+                colour_bar(&painter, look, plot_rect, lo, hi);
+            }
         }
     }
 }
@@ -518,14 +531,68 @@ fn series(
     }
 }
 
+/// Room kept to the right of a heat map for its colour scale.
+const COLOUR_BAR_ROOM: f32 = 78.0;
+
+/// The smallest and largest finite value of a surface, if it has any.
+fn value_range(s: &abaco_script::plot::Surface) -> Option<(f64, f64)> {
+    let finite = s.z.iter().copied().filter(|z| z.is_finite());
+    let lo = finite.clone().fold(f64::INFINITY, f64::min);
+    let hi = finite.fold(f64::NEG_INFINITY, f64::max);
+    (lo.is_finite() && hi.is_finite()).then_some((lo, hi))
+}
+
+/// The colour scale of a heat map: the ramp from the smallest to the largest value, with labels.
+fn colour_bar(painter: &Painter, look: &Look, plot: Rect, lo: f64, hi: f64) {
+    let p = &look.palette;
+    let bar = Rect::from_min_max(
+        pos2(plot.right() + 14.0, plot.top()),
+        pos2(plot.right() + 26.0, plot.bottom()),
+    );
+    let steps = 48;
+    for k in 0..steps {
+        let t0 = f64::from(k) / f64::from(steps);
+        let t1 = f64::from(k + 1) / f64::from(steps);
+        let seg = Rect::from_min_max(
+            pos2(bar.left(), bar.bottom() - bar.height() * t1 as f32),
+            pos2(bar.right(), bar.bottom() - bar.height() * t0 as f32),
+        );
+        painter.rect_filled(seg, 0.0, ramp(look, (t0 + t1) / 2.0));
+    }
+    painter.rect_stroke(
+        bar,
+        0.0,
+        Stroke::new(1.0, color(p.border_default)),
+        egui::StrokeKind::Middle,
+    );
+    for v in nice_ticks(lo, hi, 5) {
+        if v < lo || v > hi || hi <= lo {
+            continue;
+        }
+        let y = bar.bottom() - bar.height() * ((v - lo) / (hi - lo)) as f32;
+        painter.line_segment(
+            [pos2(bar.right(), y), pos2(bar.right() + 4.0, y)],
+            Stroke::new(1.0, color(p.border_default)),
+        );
+        text(
+            painter,
+            pos2(bar.right() + 7.0, y),
+            Align2::LEFT_CENTER,
+            &tick_text(v),
+            eng::caption(),
+            color(p.text_secondary),
+        );
+    }
+}
+
 fn heat_map(painter: &Painter, look: &Look, map: &Map, s: &abaco_script::plot::Surface) {
     let (nx, ny) = (s.x.len(), s.y.len());
     if nx == 0 || ny == 0 || s.z.len() < nx.saturating_mul(ny) {
         return;
     }
-    let finite = s.z.iter().copied().filter(|z| z.is_finite());
-    let lo = finite.clone().fold(f64::INFINITY, f64::min);
-    let hi = finite.fold(f64::NEG_INFINITY, f64::max);
+    let Some((lo, hi)) = value_range(s) else {
+        return;
+    };
     let span = if hi > lo { hi - lo } else { 1.0 };
     let edge = |v: &[f64], i: usize, up: bool| -> f64 {
         let at = v.get(i).copied().unwrap_or(0.0);
