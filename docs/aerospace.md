@@ -27,10 +27,10 @@ Nothing here has been compared with STK, GMAT or MATLAB's Aerospace Toolbox.
 | Aircraft | `stallspeed(W,S,CLmax,rho[,n])`, `[LD,CL] = ldmax(CD0,k)`, `breguet(…)` (jet range), `[wn,zeta] = phugoid(V,LD)`, `[wn,zeta] = shortperiod(…)` |
 | Orbit elements | `[E,nu] = kepler(M,e)`, `[r,v] = coe2rv(a,e,i,raan,argp,nu[,body])` (or a 6-vector), `s = rv2coe(r,v[,body])` (or six outputs), `visviva(r,a[,body])`, `orbperiod(a[,body])`, `bodyconst(body)` |
 | Propagation | `[r,v] = orbitprop(r0,v0,t[,body])` (universal-variable two-body), `orbitprop(r0,v0,t,opts)` with `opts.j2`, `opts.bc` (ballistic coefficient), `opts.rho0`, `opts.h0`, `opts.H`, `opts.central` for J2 and exponential drag |
-| Transfers | `[v1,v2] = lambert(r1,r2,dt[,'retrograde'][,body])`, `hohmann(r1,r2[,body])`, `bielliptic(r1,rb,r2[,body])`, `planechange(v,angle)` |
+| Transfers | `[v1,v2] = lambert(r1,r2,dt[,'retrograde'][,body])`, `hohmann(r1,r2[,body])`, `bielliptic(r1,rb,r2[,body])`, `planechange(v,angle)`; with full revolutions `[v1,v2] = lambertn(r1,r2,dt,N[,'left'|'right'][,'retrograde'][,body])` (two solutions per `N`, `'right'` by default) and `lambertrevs(r1,r2,dt[,'retrograde'][,body])`, the most revolutions that fit |
 | Perturbations | `[raandot,argpdot,mdot] = j2rates(a,e,i[,body])`, `ssoinc(a[,e[,body]])` |
 | Rockets | `rocketdv(Isp,m0,mf)`, `rocketmass(Isp,dv[,payload])`, `staging(isp,dry,prop,payload)` (vectors, one entry per stage) |
-| Time and frames | `juliandate(y,m,d[,h,mi,s])`, `gmst(jd)`, `eci2ecef(jd,r)`, `ecef2eci(jd,r)`, `lla2ecef`, `ecef2lla` |
+| Time and frames | `juliandate(y,m,d[,h,mi,s])`, `gmst(jd)`, `gast(jd)`, `eci2ecef(jd,r[,'precise'])`, `ecef2eci(jd,r[,'precise'])` (`'precise'` adds IAU 1976 precession and nutation), `[dpsi,deps,eps] = nutation(jd)`, `P = precession(jd)`, `lla2ecef`, `ecef2lla` |
 | Attitude | `q = eul2quat(roll,pitch,yaw)` (or one 3-vector, 3-2-1 sequence), `quat2eul(q)`, `quat2dcm(q)`, `dcm2quat(R)`, `quatmultiply(p,q)`, `quatconj(q)`, `quatrotate(q,v)`, `axang2quat(axis,angle)`, `quaterr(p,q)`; quaternions are `[w;x;y;z]` and rotate body axes into the reference frame |
 | Rigid-body dynamics | `[Q,W] = rigidbody(I,q0,w0,t[,torque])` (Euler's equations; `torque` is a body-axis 3-vector or a handle `@(t,q,w)`), `X = sixdof(mass,I,x0,t,loads)` (13-state flat-Earth model, state `[u v w q0 q1 q2 q3 p q r xN yE zD]`, `loads(t,x)` returns the non-gravity body-axis `[Fx Fy Fz Mx My Mz]`) |
 | Linearisation | `A = jacobianfd(f,x)` (central differences), `[wn,zeta,lambda] = flightmodes(A)` |
@@ -38,8 +38,13 @@ Nothing here has been compared with STK, GMAT or MATLAB's Aerospace Toolbox.
 
 `examples/hohmann-leo-geo.m` plans a LEO-to-GEO Hohmann transfer, propagates the transfer ellipse
 and plots both orbits. `examples/orbit-3d.m` propagates a J2-perturbed low Earth orbit and draws it
-in 3-D around a wireframe Earth (`plot3`), then plots the ground track. `surf` draws `z = f(x,y)`
+in 3-D around a wireframe Earth (`plot3`), then plots the ground track. `examples/lambert-multirev.m` joins two points with one full revolution, plots both branches and
+prints the miss distance of each (0.000 m). `surf` draws `z = f(x,y)`
 over a grid, so a sphere cannot be drawn with it; use `plot3` lines.
+
+| Dark | Light |
+|---|---|
+| ![One-revolution Lambert transfers on both branches, dark theme](images/abaco-lambert-dark.png) | ![The same figure, light theme](images/abaco-lambert-light.png) |
 
 ## Block
 
@@ -51,9 +56,14 @@ pulse. The block has no Simulink counterpart, so `.slx`/`.mdl` export refuses it
 
 ## Limits
 
-* Frames: ECI to ECEF is a rotation by the sidereal angle; there is no precession, nutation or
-  polar motion, and no time-scale conversions (UT1, TT, UTC leap seconds).
-* Lambert: transfers of less than one revolution only.
+* Frames: by default ECI to ECEF is a rotation by the sidereal angle; `'precise'` adds IAU 1976
+  precession, the 49 largest terms of the IAU 1980 nutation and the apparent sidereal time. Polar
+  motion is not applied and there are no time-scale conversions (UT1, TT, UTC leap seconds): the
+  Julian date is taken as UT1 and used as TT, which moves the result by less than a millimetre.
+  Checked against Meeus's nutation example (to 0.01″) and Vallado's example 3-15 (to about 5 m; the
+  book also applies observed corrections of 0.05″ that are not applied here).
+* Lambert: full-revolution transfers are elliptic (up to 100 revolutions), with a left and a right
+  branch and no solution below the minimum time of flight; there is no porkchop search.
 * Perturbations: J2 and exponential drag only; no higher geopotential terms, third bodies, solar
   radiation pressure or thermosphere model.
 * Rocket ascent (library only): a 2-D point mass over a non-rotating planet; useful for trade
@@ -66,5 +76,5 @@ pulse. The block has no Simulink counterpart, so `.slx`/`.mdl` export refuses it
   the Euler-angle sequence. No comparison with flight-test data or other tools.
 * No interplanetary ephemerides, no patched-conic trajectory design beyond the closed-form
   transfers, no low-thrust optimisation, no conjunction analysis, no TLE/SGP4 propagation.
-* The figure export to SVG ignores `axis equal`, so a plotted circle saved to SVG can look like an
-  ellipse (not checked in the app's plot).
+* 3-D axes are not exported to SVG (the file says so); `axis equal` is respected in the app and in
+  the SVG export.

@@ -131,6 +131,48 @@ fn lambert_textbook_example_and_a_propagation_check() {
 }
 
 #[test]
+fn multi_revolution_lambert_flies_to_the_target_on_both_branches() {
+    let i = run("r1 = [7e6; 0; 0]; r2 = [0; 9e6; 1e6];
+         T = 2*pi*sqrt(8e6^3/3.986004418e14); dt = 2.6*T;
+         n = lambertrevs(r1, r2, dt);
+         [a1, b1] = lambertn(r1, r2, dt, 2, 'left');
+         [a2, b2] = lambertn(r1, r2, dt, 2, 'right');
+         [rl, vl] = orbitprop(r1, a1, dt);
+         [rr, vr] = orbitprop(r1, a2, dt);
+         missl = norm(rl - r2); missr = norm(rr - r2); apart = norm(a1 - a2);");
+    assert!(num(&i, "n") >= 2.0);
+    near(num(&i, "missl"), 0.0, 1000.0);
+    near(num(&i, "missr"), 0.0, 1000.0);
+    assert!(num(&i, "apart") > 1.0);
+    assert!(fails("lambertn([7e6;0;0],[0;9e6;0],2000,1)").contains("shorter"));
+    assert!(fails("lambertn([7e6;0;0],[0;9e6;0],2000,1.5)").contains("whole number"));
+    assert!(fails("lambertn([7e6;0;0],[0;9e6;0],2000,-1)").contains("whole number"));
+}
+
+#[test]
+fn precise_frames_match_the_textbook_example() {
+    let i = run("jd = juliandate(2004,4,6,7,51,28.386009-0.4399619);
+         rj = [5102.508958e3; 6123.011401e3; 6378.136928e3];
+         pef = eci2ecef(jd, rj, 'precise');
+         back = ecef2eci(jd, pef, 'precise');
+         plain = eci2ecef(jd, rj);
+         P = precession(jd); [dpsi, deps, eps] = nutation(2446895.5);
+         g = gast(jd); m = gmst(jd);
+         err = norm(pef - [-1033.4750313e3; 7901.3055856e3; 6380.3445328e3]);
+         round = norm(back - rj); gap = norm(pef - plain);
+         dpsi_as = dpsi*180/pi*3600; deps_as = deps*180/pi*3600; orth = norm(P*P' - eye(3));");
+    near(num(&i, "err"), 0.0, 5.0);
+    near(num(&i, "round"), 0.0, 1e-5);
+    near(num(&i, "dpsi_as"), -3.788, 0.01);
+    near(num(&i, "deps_as"), 9.443, 0.01);
+    near(num(&i, "orth"), 0.0, 1e-12);
+    // Precession and nutation move the result by a few kilometres after four years.
+    assert!(num(&i, "gap") > 1000.0);
+    assert!((num(&i, "g") - num(&i, "m")).abs() < 1e-3);
+    assert!(fails("eci2ecef(2451545,[7e6;0;0],'fast')").contains("'precise'"));
+}
+
+#[test]
 fn maneuvers() {
     let i = run("h = hohmann(6678137, 42164000); dv1 = h.dv1; dv2 = h.dv2; tof = h.tof;");
     near(num(&i, "dv1"), 2426.0, 5.0);

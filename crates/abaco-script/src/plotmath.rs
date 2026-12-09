@@ -241,6 +241,35 @@ fn includes_zero(kind: Kind) -> bool {
     matches!(kind, Kind::Bar | Kind::Hist | Kind::Stem)
 }
 
+/// Widens one of two ranges so that a plot area of `width` × `height` shows the same number of
+/// units per length on both axes (`axis equal`). The ranges grow about their centres; a range or
+/// area that is empty or not finite is returned unchanged.
+pub fn equalize(rx: Range, ry: Range, width: f64, height: f64) -> (Range, Range) {
+    let ok = width > 0.0
+        && height > 0.0
+        && width.is_finite()
+        && height.is_finite()
+        && rx.hi > rx.lo
+        && ry.hi > ry.lo
+        && (rx.hi - rx.lo).is_finite()
+        && (ry.hi - ry.lo).is_finite();
+    if !ok {
+        return (rx, ry);
+    }
+    let s = ((rx.hi - rx.lo) / width).max((ry.hi - ry.lo) / height);
+    let (cx, cy) = ((rx.lo + rx.hi) / 2.0, (ry.lo + ry.hi) / 2.0);
+    (
+        Range {
+            lo: cx - s * width / 2.0,
+            hi: cx + s * width / 2.0,
+        },
+        Range {
+            lo: cy - s * height / 2.0,
+            hi: cy + s * height / 2.0,
+        },
+    )
+}
+
 /// The horizontal and vertical range to draw `axes` in, honouring `xlim`, `ylim` and the log
 /// settings. `None` for an axes with nothing to draw.
 pub fn ranges(axes: &Axes) -> Option<(Range, Range)> {
