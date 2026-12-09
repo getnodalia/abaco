@@ -83,7 +83,7 @@ written for Nodalia.
   quadrature and an adaptive ODE integrator, each tested against analytic or published values.
 - **Aeronautics and space** (`nodalia-aerospace`): the standard atmosphere and airspeeds, Kepler
   orbits, Lambert, Hohmann and bi-elliptic transfers, J2 and drag, rockets and staging, time and
-  Earth frames, look angles, coverage and Walker constellations, quaternions, a 6-DOF model (also a block in Ábaco Blocks) and near-Earth SGP4 from two-line elements, ephemerides of the Sun, Moon and planets, time scales and launch-window (porkchop) maps;
+  Earth frames, look angles, coverage and Walker constellations, quaternions, a 6-DOF model (also a block in Ábaco Blocks) and SGP4/SDP4 from two-line elements, ephemerides of the Sun, Moon and planets, time scales and launch-window (porkchop) maps;
   experimental, checked against published tables and closed forms, not compared with STK or GMAT.
   See [`docs/aerospace.md`](docs/aerospace.md) and [`docs/parity.md`](docs/parity.md).
 - **Ábaco Script** (`abaco-script`): a matrix language with scripts, functions, control flow, cells,

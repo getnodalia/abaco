@@ -519,7 +519,7 @@ fn f_tleread(_: &mut Interp, a: &[Value], _: usize) -> Out {
     one(Value::Struct(Box::new(s)))
 }
 
-/// `[r, v] = sgp4(line1, line2, tmin[, 'ecef'])`: SGP4 position (m) and velocity (m/s), one column
+/// `[r, v] = sgp4(line1, line2, tmin[, 'ecef'])`: SGP4 (SDP4 for periods of 225 minutes or more) position (m) and velocity (m/s), one column
 /// per time `tmin` (minutes since the element-set epoch), in TEME or, with `'ecef'`, rotated to the
 /// Earth-fixed frame by the sidereal angle.
 fn f_sgp4(_: &mut Interp, a: &[Value], _: usize) -> Out {

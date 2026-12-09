@@ -34,7 +34,7 @@ Nothing here has been compared with STK, GMAT or MATLAB's Aerospace Toolbox.
 | Attitude | `q = eul2quat(roll,pitch,yaw)` (or one 3-vector, 3-2-1 sequence), `quat2eul(q)`, `quat2dcm(q)`, `dcm2quat(R)`, `quatmultiply(p,q)`, `quatconj(q)`, `quatrotate(q,v)`, `axang2quat(axis,angle)`, `quaterr(p,q)`; quaternions are `[w;x;y;z]` and rotate body axes into the reference frame |
 | Rigid-body dynamics | `[Q,W] = rigidbody(I,q0,w0,t[,torque])` (Euler's equations; `torque` is a body-axis 3-vector or a handle `@(t,q,w)`), `X = sixdof(mass,I,x0,t,loads)` (13-state flat-Earth model, state `[u v w q0 q1 q2 q3 p q r xN yE zD]`, `loads(t,x)` returns the non-gravity body-axis `[Fx Fy Fz Mx My Mz]`) |
 | Linearisation | `A = jacobianfd(f,x)` (central differences), `[wn,zeta,lambda] = flightmodes(A)` |
-| Satellite tracking (SGP4) | `s = tleread(line1,line2)` (struct: `catalog`, `epoch` as Julian date, `bstar`, `inc`, `raan`, `ecc`, `argp`, `M`, `n` in rad/min, `period` in seconds; angles in radians, `bstar` in 1/Earth radii), `[r,v] = sgp4(line1,line2,tmin[,'teme'\|'ecef'])` (3×n position in metres and velocity in m/s, `tmin` minutes after the epoch; `'ecef'` rotates by GMST and corrects the velocity for the Earth's rotation) |
+| Satellite tracking (SGP4 and SDP4) | `s = tleread(line1,line2)` (struct: `catalog`, `epoch` as Julian date, `bstar`, `inc`, `raan`, `ecc`, `argp`, `M`, `n` in rad/min, `period` in seconds; angles in radians, `bstar` in 1/Earth radii), `[r,v] = sgp4(line1,line2,tmin[,'teme'\|'ecef'])` (3×n position in metres and velocity in m/s, `tmin` minutes after the epoch; sets with a period of 225 minutes or more use SDP4 automatically; `'ecef'` rotates by GMST and corrects the velocity for the Earth's rotation) |
 | Ephemerides | `[r,v] = planetpos(name, jd[,'equatorial'])` (heliocentric; `mercury venus earth emb mars jupiter saturn uranus neptune`), `[r,v] = moonpos(jd[,'equatorial'])` (geocentric), `[r,v] = sunpos(jd[,'equatorial'])` (geocentric); `jd` is TDB, 1800 to 2050, positions in metres as 3×n columns in the J2000 ecliptic unless `'equatorial'` |
 | Time scales | `taiminusutc(jd_utc)`, `utc2tt(jd_utc)`, `tt2tdb(jd_tt)` (leap seconds from 1972, TT = TAI + 32.184 s, TDB periodic term under 2 ms) |
 | Launch windows | `[vdep, varr] = porkchop(from, to, departures, arrivals)`: hyperbolic excess speeds (m/s) of the zero-revolution prograde heliocentric Lambert arc for every pair of dates, one row per arrival and one column per departure, `NaN` where the arrival is not after the departure; square the speed for C3 |
@@ -47,7 +47,7 @@ prints the miss distance of each (0.000 m). `surf` draws `z = f(x,y)`
 over a grid, so a sphere cannot be drawn with it; use `plot3` lines. `plotearth([unit])` draws the
 Earth as a wireframe (WGS 84 equatorial radius, `'km'` by default or `'m'`) in the current 3-D axes,
 and `axis equal` makes the three axes share one scale so the globe stays round.
-`examples/satellite-tle.m` reads a two-line element set, propagates one day with SGP4, draws the
+`examples/molniya-sdp4.m` propagates a Molniya-type and a geostationary set with SDP4 and draws the orbit and both ground tracks. `examples/satellite-tle.m` reads a two-line element set, propagates one day with SGP4, draws the
 orbit around the globe and the ground track. `examples/porkchop-earth-mars.m` maps the departure
 energy C3 of the Earth to Mars transfer over a grid of launch and arrival dates with `porkchop` and
 `imagesc` (which now draws a colour bar), and prints the best pair: the lowest C3 is 13.1 km²/s²,
@@ -56,6 +56,10 @@ leaving 80 days after 1 May 2020 and flying 193 days, the July window the 2020 m
 | Dark | Light |
 |---|---|
 | ![An SGP4 orbit around a wireframe Earth, dark theme](images/abaco-sgp4-dark.png) | ![The same figure, light theme](images/abaco-sgp4-light.png) |
+
+| Dark | Light |
+|---|---|
+| ![A Molniya orbit propagated with SDP4, dark theme](images/abaco-sdp4-dark.png) | ![The same figure, light theme](images/abaco-sdp4-light.png) |
 
 | Dark | Light |
 |---|---|
@@ -110,11 +114,16 @@ pulse. The block has no Simulink counterpart, so `.slx`/`.mdl` export refuses it
 * Porkchop plots inherit the ephemeris accuracy: the 2020 Earth to Mars check reproduces the
   July window and a C3 of 13 km²/s² (the missions flew 9 to 15), which is a plausibility check
   and not a mission-design result.
-* SGP4 is the near-Earth model only (periods under 225 minutes), with the WGS 72 constants the model
-  was fitted with, and it returns TEME. A deep-space set (SDP4: geostationary, Molniya, GPS) is
-  refused with an error rather than propagated badly. There is no TLE download or catalogue, and
-  the checks are the published vectors of satellite 00005 at 0 and 360 minutes (to 0.01 m) and
-  the refusals; no comparison with other implementations, and no accuracy claim far from the epoch
-  (element sets age within days).
+* SGP4 uses the WGS 72 constants the model was fitted with and returns TEME. Sets with a period of
+  225 minutes or more (geostationary, GPS, Molniya, Tundra) take the SDP4 lunar-solar and resonance
+  terms automatically. Checks: the published vectors of satellite 00005 at 0 and 360 minutes (to
+  0.01 m), and, for SDP4, 14 made-up element sets against an independent implementation of the
+  same model (the `sgp4` Python package, run as an external program and never read) at times from
+  minus 50 000 to 200 000 minutes: positions agree to about 0.05 mm, covering the 12-hour
+  resonance (eccentricity above and below 0.7), the 24-hour resonance, the low-inclination branch
+  and retrograde orbits. Both are implementations of the same published model, so this checks the
+  code and not the model against reality. No TLE download or catalogue, no accuracy claim far from
+  the epoch (element sets age within days), and the elements are those of the model, not of a
+  numerical propagator with a full force model.
 * 3-D axes are not exported to SVG (the file says so); `axis equal` is respected in the app (2-D
   and 3-D) and in the SVG export.
