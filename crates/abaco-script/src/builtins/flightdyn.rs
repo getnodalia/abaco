@@ -3,7 +3,7 @@
 //! (`eul2quat`, `quat2eul`, `quat2dcm`, `dcm2quat`, `quatmultiply`, `quatconj`, `quatrotate`,
 //! `axang2quat`, `quaterr`), rigid-body rotation under a torque (`rigidbody`), the 13-state
 //! six-degree-of-freedom model (`sixdof`), and finite-difference linearisation with modal analysis
-//! (`jacobianfd`, `flightmodes`).
+//! (`jacobianfd`, `flightmodes`), and the steady-flight trim (`trimflight`).
 //!
 //! Quaternions are 4-element columns `[w; x; y; z]` that rotate body axes into the reference
 //! frame. Angles are radians, as in the rest of the aerospace functions.
@@ -13,9 +13,10 @@ use super::{arg, arity, one, real_arg, Bf, Out};
 use crate::error::{err, Error, Result};
 use crate::interp::Interp;
 use crate::linalg::to_matrix;
-use crate::value::{Arr, Value};
+use crate::value::{Arr, StructV, Value};
 use nodalia_aerospace::attitude::{Quat, RigidBody};
 use nodalia_aerospace::flight::{self, Loads, MassProperties, N_STATE};
+use nodalia_aerospace::trim::{self, Condition};
 use nodalia_aerospace::AeroError;
 
 const MAX_TIMES: usize = 200_000;
@@ -302,6 +303,147 @@ fn f_sixdof(i: &mut Interp, a: &[Value], _: usize) -> Out {
     one(Value::mat(N_STATE, n, d))
 }
 
+/// `xd = sixdofderiv(mass, I, x, loads)`: the time derivative of the 13-state model at `x`, with
+/// `loads = [Fx Fy Fz Mx My Mz]`. With `jacobianfd` it linearises the model about a trim point.
+fn f_sixdofderiv(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 4, 4, "sixdofderiv")?;
+    let mp = MassProperties {
+        mass: super::scalar_arg(a, 0, "sixdofderiv")?,
+        inertia: inertia_arg(a, 1, "sixdofderiv")?,
+    };
+    let x = fixed::<N_STATE>(a, 2, "sixdofderiv", "the state")?;
+    let l = fixed::<6>(a, 3, "sixdofderiv", "the loads [Fx Fy Fz Mx My Mz]")?;
+    let d = flight::derivative_of(
+        &mp,
+        &x,
+        Loads {
+            force: [l[0], l[1], l[2]],
+            moment: [l[3], l[4], l[5]],
+        },
+    )
+    .map_err(|e| ae("sixdofderiv", e))?;
+    one(Value::col(d.to_vec()))
+}
+
+/// `[x, u, info] = trimflight(mass, I, loads, cond, u0, free [, limits])`: the steady flight
+/// condition `cond` (a struct with `V`, and optionally `gamma`, `psidot`, `beta` and `h`) of the
+/// 13-state model. `loads(x, u)` returns `[Fx Fy Fz Mx My Mz]`; `u0` holds a guess for every
+/// control, `free` lists the controls (1-based) to solve for (two for wings-level flight, four for
+/// a turn or sideslip), and `limits` is an optional `ncontrols x 2` matrix of `[min max]`.
+fn f_trimflight(i: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 6, 7, "trimflight")?;
+    let mass = super::scalar_arg(a, 0, "trimflight")?;
+    let mp = MassProperties {
+        mass,
+        inertia: inertia_arg(a, 1, "trimflight")?,
+    };
+    let Value::Struct(c) = arg(a, 3, "trimflight")? else {
+        return err(
+            "Abaco:type",
+            "`trimflight`: the condition must be a struct such as struct('V', 60, 'gamma', 0)",
+        );
+    };
+    for (k, _) in &c.fields {
+        if !matches!(k.as_str(), "V" | "gamma" | "psidot" | "beta" | "h") {
+            return err(
+                "Abaco:argument",
+                format!(
+                    "`trimflight`: the condition has no field `{k}`; use V, gamma, psidot, beta, h"
+                ),
+            );
+        }
+    }
+    let field = |k: &str, default: Option<f64>| -> Result<f64> {
+        match c.get(k) {
+            Some(v) => v.scalar_f64(&format!("the condition field `{k}`")),
+            None => default.ok_or_else(|| {
+                Error::new(
+                    "Abaco:argument",
+                    format!("`trimflight`: the condition needs a field `{k}`"),
+                )
+            }),
+        }
+    };
+    let cond = Condition {
+        airspeed: field("V", None)?,
+        gamma: field("gamma", Some(0.0))?,
+        turn_rate: field("psidot", Some(0.0))?,
+        beta: field("beta", Some(0.0))?,
+        altitude: field("h", Some(0.0))?,
+    };
+    let u0 = real_arg(a, 4, "trimflight")?.d;
+    let free_raw = real_arg(a, 5, "trimflight")?.d;
+    let mut free = Vec::with_capacity(free_raw.len());
+    for v in &free_raw {
+        if !v.is_finite() || v.fract() != 0.0 || *v < 1.0 {
+            return err(
+                "Abaco:argument",
+                "`trimflight`: `free` lists control numbers, counting from 1",
+            );
+        }
+        free.push(*v as usize - 1);
+    }
+    let bounds: Vec<(f64, f64)> = match a.get(6) {
+        None => Vec::new(),
+        Some(_) => {
+            let m = real_arg(a, 6, "trimflight")?;
+            if m.c != 2 || m.r != u0.len() {
+                return err(
+                    "Abaco:size",
+                    format!(
+                        "`trimflight`: the limits need one [min max] row per control ({} x 2), got {}x{}",
+                        u0.len(),
+                        m.r,
+                        m.c
+                    ),
+                );
+            }
+            (0..m.r).map(|r| (m.d[r], m.d[r + m.r])).collect()
+        }
+    };
+    let caller = std::cell::RefCell::new(Caller::new(i, arg(a, 2, "trimflight")?, "trimflight")?);
+    let nan = Loads {
+        force: [f64::NAN; 3],
+        moment: [f64::NAN; 3],
+    };
+    let r = trim::trim(&mp, &cond, &u0, &free, &bounds, |x, u| {
+        let mut c = caller.borrow_mut();
+        match c.call(vec![Value::col(x.to_vec()), Value::col(u.to_vec())]) {
+            Some(v) if v.d.len() == 6 => Loads {
+                force: [v.d[0], v.d[1], v.d[2]],
+                moment: [v.d[3], v.d[4], v.d[5]],
+            },
+            Some(v) => {
+                c.failure = Some(Error::new(
+                    "Abaco:size",
+                    format!(
+                        "the loads function must return [Fx Fy Fz Mx My Mz], got {} values",
+                        v.d.len()
+                    ),
+                ));
+                nan
+            }
+            None => nan,
+        }
+    });
+    // A failure inside the user's function is the real error, whatever the solver made of the NaNs.
+    caller.into_inner().finish()?;
+    let t = r.map_err(|e| ae("trimflight", e))?;
+    let mut info = StructV::default();
+    info.set("alpha", Value::num(t.alpha));
+    info.set("beta", Value::num(t.beta));
+    info.set("phi", Value::num(t.phi));
+    info.set("theta", Value::num(t.theta));
+    info.set("residual", Value::num(t.residual));
+    info.set("iterations", Value::num(t.iterations as f64));
+    info.set("symmetric", Value::Bool(Arr::scalar(t.symmetric)));
+    Ok(vec![
+        Value::col(t.state.to_vec()),
+        Value::col(t.controls),
+        Value::Struct(Box::new(info)),
+    ])
+}
+
 /// `A = jacobianfd(f, x)`: the Jacobian of `f` (a handle returning a column of the same length
 /// as `x`) by central differences.
 fn f_jacobianfd(i: &mut Interp, a: &[Value], _: usize) -> Out {
@@ -384,4 +526,6 @@ pub(super) const TABLE: &[(&str, Bf)] = &[
     ("quatrotate", f_quatrotate),
     ("rigidbody", f_rigidbody),
     ("sixdof", f_sixdof),
+    ("sixdofderiv", f_sixdofderiv),
+    ("trimflight", f_trimflight),
 ];

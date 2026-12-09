@@ -22,6 +22,7 @@ pub mod rocket;
 pub mod sgp4;
 mod sgp4_deep;
 pub mod timescales;
+pub mod trim;
 pub mod vec3;
 
 pub use error::{AeroError, Result};

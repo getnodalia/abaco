@@ -1536,6 +1536,10 @@ fn emit_kind(path: &str, kind: &BlockKind, name: &str) -> Result<Emit> {
             .p("X0", vecs_or_zero(x0)),
         BlockKind::Pid { .. } => return Err(no("a PID controller")),
         BlockKind::RigidBody6Dof { .. } => return Err(no("a six-degree-of-freedom rigid body")),
+        BlockKind::RigidBodyAttitude { .. } => return Err(no("a rigid-body attitude")),
+        BlockKind::QuatError => return Err(no("an attitude error")),
+        BlockKind::AttitudePd { .. } => return Err(no("an attitude control law")),
+        BlockKind::QuatToEuler => return Err(no("a quaternion to Euler angles")),
         BlockKind::TransportDelay { delay, initial } => Emit::new("TransportDelay")
             .n("DelayTime", *delay)
             .n("InitialOutput", *initial),

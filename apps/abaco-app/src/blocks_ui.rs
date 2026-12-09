@@ -133,7 +133,13 @@ pub fn body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, out: &mut Out) 
     }
     if right {
         let r = Rect::from_min_max(pos2(body.right() - right_w, body.top()), body.max);
-        let top_h = ((r.height() - gap) * 0.55).round();
+        // Three or more stacked plots need more room than the inspector does.
+        let share = if blocks.has_result && blocks.figure.rows >= 3 {
+            0.34
+        } else {
+            0.55
+        };
+        let top_h = ((r.height() - gap) * share).round();
         let top = Rect::from_min_size(r.min, vec2(r.width(), top_h));
         let bottom = Rect::from_min_max(pos2(r.left(), top.bottom() + gap), r.max);
         island(ui, look, top, "blocks-inspector", |ui| {

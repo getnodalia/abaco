@@ -36,6 +36,7 @@
 //! assert!((x[x.len() - 1] - (-2.0f64).exp()).abs() < 1e-3);
 //! ```
 
+mod attitude;
 mod blocks;
 pub mod compile;
 pub mod error;

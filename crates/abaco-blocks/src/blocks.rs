@@ -8,7 +8,7 @@ use crate::compile::{product_ops, sum_signs, Lti, Node};
 use crate::model::{
     BlockKind, DiscreteRule, Extremum, LogicOp, MathFunc, RelOp, RoundMode, SwitchRule, WaveShape,
 };
-use crate::rigid_body;
+use crate::{attitude, rigid_body};
 
 /// The values a transport delay has seen, one row per accepted time.
 #[derive(Clone, Debug, Default)]
@@ -220,6 +220,11 @@ pub(crate) fn init_xc(nd: &Node, x: &mut [f64]) {
         }
         BlockKind::RigidBody6Dof { initial, .. } => {
             for (v, s) in x.iter_mut().zip(rigid_body::initial_state(initial)) {
+                *v = s;
+            }
+        }
+        BlockKind::RigidBodyAttitude { initial, .. } => {
+            for (v, s) in x.iter_mut().zip(attitude::initial_state(initial)) {
                 *v = s;
             }
         }
@@ -614,11 +619,20 @@ pub(crate) fn outputs(
                 *o = v;
             }
         }
-        K::RigidBody6Dof { .. } => {
+        K::RigidBody6Dof { .. } | K::RigidBodyAttitude { .. } => {
             for (o, x) in out.iter_mut().zip(xc) {
                 *o = *x;
             }
         }
+        K::QuatError => {
+            let u1: &[f64] = ins.get(1).copied().unwrap_or(&[]);
+            attitude::quat_error(u0, u1, out);
+        }
+        K::AttitudePd { kp, kd, limit } => {
+            let u1: &[f64] = ins.get(1).copied().unwrap_or(&[]);
+            attitude::pd(*kp, *kd, *limit, u0, u1, out);
+        }
+        K::QuatToEuler => attitude::euler(u0, out),
         K::Derivative { n } => {
             for (i, o) in out.iter_mut().enumerate() {
                 *o = n * (el(u0, i) - xc.get(i).copied().unwrap_or(0.0));
@@ -713,6 +727,9 @@ pub(crate) fn derivatives(nd: &Node, ins: &[&[f64]], xc: &[f64], dx: &mut [f64])
         }
         K::RigidBody6Dof { mass, inertia, .. } => {
             rigid_body::derivative(*mass, *inertia, xc, u0, dx);
+        }
+        K::RigidBodyAttitude { inertia, .. } => {
+            attitude::derivative(*inertia, xc, u0, dx);
         }
         K::TransferFcn { .. } | K::ZeroPole { .. } | K::StateSpace { .. } => {
             if let Some(l) = &nd.lti {

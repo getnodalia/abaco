@@ -51,6 +51,7 @@ fn sample() -> Vec<(String, MatValue)> {
         (
             "st".into(),
             MatValue::Struct {
+                class_name: None,
                 dims: vec![1, 1],
                 fields: vec!["u".into(), "v".into()],
                 values: vec![MatValue::scalar(1.0), MatValue::text("hi")],

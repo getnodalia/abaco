@@ -134,6 +134,9 @@ pub enum MatValue {
     },
     /// A struct array. `values[e * fields.len() + f]` is field `f` of element `e`.
     Struct {
+        /// The class name of an object of an old-style (`@class` directory) MATLAB class, whose
+        /// fields are then the object's; `None` for a plain struct.
+        class_name: Option<String>,
         /// The dimensions.
         dims: Vec<usize>,
         /// Field names in order.

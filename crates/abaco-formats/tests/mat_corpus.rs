@@ -102,17 +102,20 @@ fn same(a: &mat::MatValue, b: &mat::MatValue) -> bool {
         ) => d1 == d2 && i1.len() == i2.len() && i1.iter().zip(i2).all(|(x, y)| same(x, y)),
         (
             Struct {
+                class_name: c1,
                 dims: d1,
                 fields: f1,
                 values: v1,
             },
             Struct {
+                class_name: c2,
                 dims: d2,
                 fields: f2,
                 values: v2,
             },
         ) => {
-            d1 == d2
+            c1 == c2
+                && d1 == d2
                 && f1 == f2
                 && v1.len() == v2.len()
                 && v1.iter().zip(v2).all(|(x, y)| same(x, y))
@@ -202,14 +205,16 @@ fn a_sparse_logical_matrix_with_one_byte_per_value_under_a_double_tag_reads() {
 }
 
 #[test]
-fn a_one_by_one_char_array_with_no_characters_reads_as_a_nul() {
+fn a_one_by_one_char_array_with_no_characters_reads_as_a_blank() {
+    // SciPy reads the real file `nasty_duplicate_fieldnames.mat` (which has such arrays) as a
+    // space; an earlier version of this reader gave a NUL.
     let file = level5("c", 4, &[1, 1], &[element(4, &[])]);
     let f = mat::read(&file).unwrap();
     assert_eq!(
         f.vars[0].1,
         mat::MatValue::Char {
             dims: vec![1, 1],
-            data: vec![0]
+            data: vec![32]
         }
     );
 }

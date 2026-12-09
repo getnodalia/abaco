@@ -4,8 +4,12 @@
 #![allow(clippy::unwrap_used)]
 
 use nodalia_aerospace::{
-    airspeed, atmosphere, attitude::Quat, bodies, frames, kepler, lambert, maneuver, performance,
-    rocket,
+    airspeed, atmosphere,
+    attitude::Quat,
+    bodies,
+    flight::{Loads, MassProperties},
+    frames, kepler, lambert, maneuver, performance, rocket,
+    trim::{self, Condition},
 };
 use proptest::prelude::*;
 
@@ -91,6 +95,27 @@ proptest! {
         let _ = Quat::from_axis_angle([a, b, c], a);
         let _ = Quat::from_euler321(a, b, c);
         let _ = Quat([a, b, c, a]).to_euler321();
+    }
+
+    #[test]
+    fn trim_never_panics(
+        v in weird(), gamma in weird(), turn in weird(), beta in weird(), h in weird(),
+        mass in weird(), k in weird(), c0 in weird(), c1 in weird(),
+        free in proptest::collection::vec(0usize..6, 0..6),
+    ) {
+        let mp = MassProperties {
+            mass,
+            inertia: [[1.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 3.0]],
+        };
+        let cond = Condition { airspeed: v, gamma, turn_rate: turn, beta, altitude: h };
+        let controls = [c0, c1, 0.0, 0.0];
+        // Loads that are linear in the state and the controls, with whatever gain `k` is.
+        let loads = |x: &[f64], u: &[f64]| Loads {
+            force: [k * x[0] + u[1], k * x[1], k * x[2] - u[0]],
+            moment: [k * x[7], k * x[8] + u[0], k * x[9]],
+        };
+        let _ = trim::trim(&mp, &cond, &controls, &free, &[], loads);
+        let _ = trim::trim(&mp, &cond, &controls, &[0, 1], &[(c0, c1), (-1.0, 1.0)], loads);
     }
 }
 

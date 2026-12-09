@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 7 · 2026-12-09 · Ábaco 0.17.0.** Rows are written from what runs and what
+verified. **Revision 8 · 2026-12-09 · Ábaco 0.18.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -19,14 +19,14 @@ references that back the row; "Not tested" says what nobody has run.
 | Optimisation, interpolation, statistics, signals | Functional | Standard test functions, closed forms | No constrained nonlinear programming or QP |
 | Control systems | Functional | Closed-form step responses, margins, LQR, Riccati and Lyapunov residuals | SISO interconnection only |
 | Plots | Partially functional | Checked by eye in a software-rendered window; parametric `surf(X, Y, Z)` (sphere radius and torus extents), depth sorting and SVG structure tested | PNG export, reference-image tests, lighting, perspective, surfaces that interpenetrate (painter's algorithm), the app view does not read `view` |
-| File formats (MAT, `.m`) | Functional | Checked against SciPy and h5py and the 111 MAT-files they ship | Integer, single, N-d and struct-array values; compressed v7.3 output; nothing opened in MATLAB |
+| File formats (MAT, `.m`) | Functional | Checked against SciPy and h5py and the 111 MAT-files they ship, and the 28 MATLAB-written files of pymatreader's tests (v4, v6, v7, v7.3: the v7.3 files read the same as their v7 twins, including a 15 MB FieldTrip structure). Four real losses were found and fixed in 0.18.0 (UTF-8 text shape, object class names, missing char data, non-ASCII text on write). 53 elementary-function checks from GNU Octave's library run through `abaco script`: 45 pass, the rest need complex degree arguments or Octave-only syntax | N-d arrays (left out on load, with a warning), string arrays, `datetime` and other MCOS objects (refused on save), sparse (held as full), struct arrays (held as a cell of structs), 64-bit integers (held as double); compressed v7.3 output; nothing opened in MATLAB |
 
 ## System modelling (Simulink class)
 
 | Area | State | Evidence | Gaps |
 |---|---|---|---|
 | Block diagrams and solvers | Functional | About 60 blocks; analytic solutions; fuzzed (`docs/blocks.md`) | No Stateflow, no physical networks, no code generation, no undo in the editor |
-| `.mdl` / `.slx` files | Functional | Round trips with Ábaco's own writers | No file written here was opened in Simulink |
+| `.mdl` / `.slx` files | Functional | Round trips with Ábaco's own writers | No file written here was opened in Simulink, and **no real `.slx` or `.mdl` made by Simulink could be downloaded** in the build environment (only a few hosts are reachable), so reading real models is untested |
 
 ## Symbolic computation (Mathematica / Mathcad / Maple class)
 
@@ -41,7 +41,8 @@ references that back the row; "Not tested" says what nobody has run.
 |---|---|---|---|
 | Standard atmosphere, airspeeds | Experimental, checked | US Standard Atmosphere 1976 base-layer and geometric tables, isentropic and Rayleigh relations, round trips | Below −5 km and above 86 km; humidity; non-standard lapse rates beyond a temperature offset |
 | Aircraft performance | Experimental | Closed forms: stall, best glide, minimum power, Breguet, phugoid and short-period approximations | No performance database, no engine models, no mission profile |
-| Flight mechanics, 6-DOF | Experimental | Ballistic flight against projectile formulas, free fall and hover, torque-free rotation, a linearised model against Lanchester's phugoid; in Script (`sixdof`, `jacobianfd`, `flightmodes`) and as the `RigidBody6Dof` block, with free fall, hover and spin-up tests | Flat Earth, loads supplied by the caller, no aerodynamic database, no wind, no trim solver, no Simulink export of the block |
+| Flight mechanics, 6-DOF | Experimental | Ballistic flight against projectile formulas, free fall and hover, torque-free rotation, a linearised model against Lanchester's phugoid; in Script (`sixdof`, `jacobianfd`, `flightmodes`) and as the `RigidBody6Dof` block, with free fall, hover and spin-up tests | Flat Earth, loads supplied by the caller, no aerodynamic database, no wind, no Simulink export of the block |
+| Trim and linearisation | Experimental | `trimflight` (library `trim`): a trim built backwards recovered in climb, level flight and descent; the bank angle of a coordinated turn against `tan μ = Vψ̇/g`; the trimmed, linearised model against the Lanchester phugoid (exact with zero pitch damping) and the short-period frequency; control limits, singular and unreachable conditions refused; hostile-input sweep. `examples/flight-trim.m` | Steady straight and turning flight only; local Newton (needs a sensible guess); no pull-up or accelerated trim, no optimiser over the controls, no aerodynamic database; made-up aerodynamics in every test, not compared with flight-test data or another tool |
 
 ## Space engineering (STK / GMAT class)
 
@@ -55,7 +56,7 @@ references that back the row; "Not tested" says what nobody has run.
 | Ephemerides and time scales | Experimental, measured | Planets (JPL approximate elements, 1800–2050), Moon (short series) and Sun against the ERFA analytic ephemeris at seven dates (limits 800 km Moon, 6 000–12 000 km inner planets, 90 000 km Mars, millions of km for the outer planets); leap seconds on the published dates, TT − UTC = 69.184 s in 2020, TDB − TT under 2 ms; Script `planetpos`, `moonpos`, `sunpos`, `taiminusutc`, `utc2tt`, `tt2tdb` | Not compared with JPL DE; no velocity rates, no light time, no planetary moons or small bodies; leap seconds after 2017 assumed none; no UT1 |
 | Launch windows (porkchop) | Experimental | The 2020 Earth to Mars window (July, C3 13.1 km²/s², about 190 days; the missions flew 9–15); Lambert checked for transfer angles beyond 180° and hyperbolic arcs; Script `porkchop` and `examples/porkchop-earth-mars.m` with a colour bar | Zero-revolution prograde only; no flyby chains, no optimiser, ephemeris accuracy limits the result |
 | Satellite tracking (SGP4/SDP4, TLE) | Experimental | Published verification vectors of satellite 00005 at 0 and 360 minutes (position to 0.01 m, velocity to 1e-5 m/s), element-set parsing with checksums, refusal of bad sets; SDP4 (lunar-solar terms and 12 h and 24 h resonances) against an independent implementation of the same model on 14 element sets, positions to about 0.05 mm over −50 000 to 200 000 minutes | No TLE download, no check against tracking data, no accuracy study versus epoch age |
-| Attitude | Experimental | Representation round trips, torque-free conservation, axisymmetric precession; 9 quaternion functions and `rigidbody` in Script | No sensor/actuator models, no attitude-control blocks |
+| Attitude and control | Experimental | Representation round trips, torque-free conservation, axisymmetric precession; 9 quaternion functions and `rigidbody` in Script; `RigidBodyAttitude`, `QuatError`, `AttitudePd` and `QuatToEuler` blocks: a PD slew settles on the target (either quaternion sign), torque limit respected, constant-torque spin-up against its closed form, momentum and energy conserved while tumbling; `examples/attitude-slew.json` | No sensor or actuator models (reaction wheels, thrusters, star trackers, noise), no gain scheduling or optimal control design, no Simulink export of the blocks |
 | Mission analysis (STK/GMAT scenarios) | Planned | `examples/orbit-3d.m` and `examples/satellite-tle.m`: a 3-D orbit around a wireframe Earth (`plotearth`, `axis equal` in 3-D) and a ground track, drawn by script and shown in the existing figures panel; `examples/earth-globe.m` shades the Earth as a parametric surface with an orbit passing behind it | Scenario objects, a dedicated orbit viewer, report generation |
 
 ## Tooling and quality
@@ -77,3 +78,4 @@ references that back the row; "Not tested" says what nobody has run.
 | 5 | 2026-12-09 | Analytic ephemerides of the Sun, Moon and planets measured against ERFA; UTC/TAI/TT/TDB time scales; `porkchop` and the Earth to Mars example; zero-revolution Lambert reworked to cover every transfer angle and hyperbolic arcs; colour bar on heat maps |
 | 6 | 2026-12-09 | SDP4: deep-space SGP4 (geostationary, GPS, Molniya, Tundra), checked against an independent implementation |
 | 7 | 2026-12-09 | Parametric `surf(X, Y, Z)` (full matrices), `view(az, el)`, 3-D figures exported to SVG, 3-D lines hidden behind surfaces, axis names with ranges in 3-D; `examples/earth-globe.m` |
+| 8 | 2026-12-09 | Steady-flight trim (`trimflight`, `sixdofderiv`, `nodalia_aerospace::trim`) and four attitude-control blocks (`RigidBodyAttitude`, `QuatError`, `AttitudePd`, `QuatToEuler`); the figures panel keeps three or more stacked plots readable; 21 elementary functions that real scripts call (`sech`, `acoth`, `asind`, `sinpi`, …), `isdiag`, `repelem`, `erase`, `polyvalm`, `idivide`, `permute`, `cellstr`, `movprod`/`movvar`/`movmad`; `tanh` on the imaginary axis; `assert` with complex tolerance; four MAT fixes found with real files |

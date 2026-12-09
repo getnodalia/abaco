@@ -233,6 +233,7 @@ fn empty_of(class: Option<&str>, dims: Vec<usize>, fields: Option<Vec<String>>) 
             items: Vec::new(),
         },
         Some("struct") => MatValue::Struct {
+            class_name: None,
             dims,
             fields: fields.unwrap_or_default(),
             values: Vec::new(),
@@ -475,6 +476,7 @@ fn read_group(
             }
         }
         return Ok(MatValue::Struct {
+            class_name: None,
             dims,
             fields: names,
             values,
@@ -675,10 +677,16 @@ fn build(o: &mut Out, v: &MatValue, depth: usize) -> Result<usize> {
             Ok(o.w.ref_dataset(rev(dims), targets, vec![class_attr("cell")]))
         }
         MatValue::Struct {
+            class_name,
             dims,
             fields,
             values,
         } => {
+            if let Some(c) = class_name {
+                return unsupported(format!(
+                    "an object of the class `{c}` cannot be saved as -v7.3"
+                ));
+            }
             let n = numel(dims)?;
             if fields.len().checked_mul(n) != Some(values.len()) {
                 return corrupt("a struct array does not hold one value per field and element");
@@ -884,6 +892,7 @@ mod tests {
             (
                 "st".into(),
                 MatValue::Struct {
+                    class_name: None,
                     dims: vec![1, 1],
                     fields: vec!["p".into(), "q".into()],
                     values: vec![MatValue::scalar(1.0), MatValue::text("hi")],
@@ -892,6 +901,7 @@ mod tests {
             (
                 "sa".into(),
                 MatValue::Struct {
+                    class_name: None,
                     dims: vec![1, 2],
                     fields: vec!["u".into()],
                     values: vec![MatValue::scalar(10.0), MatValue::scalar(20.0)],

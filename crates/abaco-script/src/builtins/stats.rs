@@ -298,6 +298,26 @@ fn f_movstd(_: &mut Interp, a: &[Value], _: usize) -> Out {
     })
 }
 
+fn f_movprod(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    moving(a, "movprod", |v| v.iter().product())
+}
+fn f_movvar(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    moving(a, "movvar", |v| {
+        if v.len() < 2 {
+            return 0.0;
+        }
+        let m = mean_of(v);
+        v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / (v.len() - 1) as f64
+    })
+}
+fn f_movmad(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    moving(a, "movmad", |v| {
+        let m = quantile_of(&sorted(v), 0.5);
+        let dev: Vec<f64> = v.iter().map(|x| (x - m).abs()).collect();
+        quantile_of(&sorted(&dev), 0.5)
+    })
+}
+
 fn f_histcounts(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 2, "histcounts")?;
     let x: Vec<f64> = real_arg(a, 0, "histcounts")?
@@ -727,6 +747,9 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("movmedian", f_movmedian),
     ("movmin", f_movmin),
     ("movstd", f_movstd),
+    ("movprod", f_movprod),
+    ("movvar", f_movvar),
+    ("movmad", f_movmad),
     ("movsum", f_movsum),
     ("normcdf", f_normcdf),
     ("norminv", f_norminv),

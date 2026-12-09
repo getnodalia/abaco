@@ -134,8 +134,22 @@ fn frame(painter: &Painter, look: &Look, area: Rect, axes: &Axes, ticks: bool) -
         ("", "")
     };
     let left = if ticks { 52.0 } else { 14.0 } + if ylabel.is_empty() { 0.0 } else { 16.0 };
-    let bottom = if ticks { 26.0 } else { 12.0 } + if xlabel.is_empty() { 0.0 } else { 18.0 };
-    let top = if axes.title.is_empty() { 8.0 } else { 28.0 };
+    // A short cell (three or more plots stacked in a panel) drops the x-axis name so that the
+    // plot itself keeps some height.
+    let roomy = area.height() >= 140.0;
+    let bottom = if ticks { 26.0 } else { 12.0 }
+        + if xlabel.is_empty() || !roomy {
+            0.0
+        } else {
+            18.0
+        };
+    let top = if axes.title.is_empty() {
+        8.0
+    } else if roomy {
+        28.0
+    } else {
+        22.0
+    };
     let plot = Rect::from_min_max(
         pos2(area.left() + left, area.top() + top),
         pos2(area.right() - 10.0, area.bottom() - bottom),
@@ -160,7 +174,7 @@ fn frame(painter: &Painter, look: &Look, area: Rect, axes: &Axes, ticks: bool) -
             color(p.text_primary),
         );
     }
-    if !xlabel.is_empty() {
+    if !xlabel.is_empty() && roomy {
         text(
             painter,
             pos2(plot.center().x, area.bottom() - 2.0),
