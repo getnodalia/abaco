@@ -8,6 +8,7 @@ use crate::compile::{product_ops, sum_signs, Lti, Node};
 use crate::model::{
     BlockKind, DiscreteRule, Extremum, LogicOp, MathFunc, RelOp, RoundMode, SwitchRule, WaveShape,
 };
+use crate::rigid_body;
 
 /// The values a transport delay has seen, one row per accepted time.
 #[derive(Clone, Debug, Default)]
@@ -215,6 +216,11 @@ pub(crate) fn init_xc(nd: &Node, x: &mut [f64]) {
         BlockKind::Pid { initial, .. } => {
             if let Some(v) = x.first_mut() {
                 *v = *initial;
+            }
+        }
+        BlockKind::RigidBody6Dof { initial, .. } => {
+            for (v, s) in x.iter_mut().zip(rigid_body::initial_state(initial)) {
+                *v = s;
             }
         }
         BlockKind::TransferFcn { .. }
@@ -608,6 +614,11 @@ pub(crate) fn outputs(
                 *o = v;
             }
         }
+        K::RigidBody6Dof { .. } => {
+            for (o, x) in out.iter_mut().zip(xc) {
+                *o = *x;
+            }
+        }
         K::Derivative { n } => {
             for (i, o) in out.iter_mut().enumerate() {
                 *o = n * (el(u0, i) - xc.get(i).copied().unwrap_or(0.0));
@@ -699,6 +710,9 @@ pub(crate) fn derivatives(nd: &Node, ins: &[&[f64]], xc: &[f64], dx: &mut [f64])
             if let Some(d) = dx.get_mut(1) {
                 *d = n * (e - xc.get(1).copied().unwrap_or(0.0));
             }
+        }
+        K::RigidBody6Dof { mass, inertia, .. } => {
+            rigid_body::derivative(*mass, *inertia, xc, u0, dx);
         }
         K::TransferFcn { .. } | K::ZeroPole { .. } | K::StateSpace { .. } => {
             if let Some(l) = &nd.lti {

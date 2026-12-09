@@ -12,6 +12,7 @@ use crate::error::{BlockError, Result};
 use crate::model::{
     BlockKind, DiscreteRule, LogicOp, Model, SolverConfig, WaveShape, MAX_BLOCKS, MAX_DEPTH,
 };
+use crate::rigid_body;
 
 /// Most switching times kept for the solver to land on exactly.
 const MAX_BREAKPOINTS: usize = 200_000;
@@ -607,6 +608,7 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
             Ok(vec![Some(indices.len())])
         }
         K::Integrator { initial, .. } | K::UnitDelay { initial, .. } => init_or(initial),
+        K::RigidBody6Dof { .. } => Ok(vec![Some(rigid_body::N_STATE)]),
         K::TransferFcn { .. }
         | K::ZeroPole { .. }
         | K::Pid { .. }
@@ -637,6 +639,16 @@ fn check_inputs(name: &str, kind: &BlockKind, in_w: &[usize]) -> Result<()> {
             need_scalar("a transfer function")
         }
         K::Pid { .. } => need_scalar("a PID controller"),
+        K::RigidBody6Dof { .. } => {
+            if w0 == 6 {
+                Ok(())
+            } else {
+                Err(BlockError::block(
+                    name,
+                    format!("the input is [Fx Fy Fz Mx My Mz], 6 wide, but it is {w0} wide"),
+                ))
+            }
+        }
         K::Atan2
         | K::Mod
         | K::Relational { .. }
@@ -729,6 +741,7 @@ fn state_counts(
     Ok(match kind {
         K::Integrator { .. } | K::Derivative { .. } => (w, 0),
         K::Pid { .. } => (2, 0),
+        K::RigidBody6Dof { .. } => (rigid_body::N_STATE, 0),
         K::TransferFcn { .. } | K::ZeroPole { .. } | K::StateSpace { .. } => {
             (lti.map_or(0, |l| l.n), 0)
         }
@@ -756,6 +769,7 @@ fn feedthrough(kind: &BlockKind, lti: Option<&Lti>) -> bool {
     use BlockKind as K;
     match kind {
         K::Integrator { .. }
+        | K::RigidBody6Dof { .. }
         | K::TransportDelay { .. }
         | K::UnitDelay { .. }
         | K::Delay { .. }
@@ -1166,6 +1180,11 @@ fn validate_params(nd: &Node) -> Result<()> {
             }
             Ok(())
         }
+        K::RigidBody6Dof {
+            mass,
+            inertia,
+            initial,
+        } => rigid_body::check(*mass, *inertia, initial).map_err(|m| BlockError::block(name, m)),
         K::Derivative { n } | K::Pid { n, .. } => {
             if !(n.is_finite() && *n > 0.0) {
                 return Err(BlockError::block(

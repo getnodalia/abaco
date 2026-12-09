@@ -31,10 +31,23 @@ Nothing here has been compared with STK, GMAT or MATLAB's Aerospace Toolbox.
 | Perturbations | `[raandot,argpdot,mdot] = j2rates(a,e,i[,body])`, `ssoinc(a[,e[,body]])` |
 | Rockets | `rocketdv(Isp,m0,mf)`, `rocketmass(Isp,dv[,payload])`, `staging(isp,dry,prop,payload)` (vectors, one entry per stage) |
 | Time and frames | `juliandate(y,m,d[,h,mi,s])`, `gmst(jd)`, `eci2ecef(jd,r)`, `ecef2eci(jd,r)`, `lla2ecef`, `ecef2lla` |
+| Attitude | `q = eul2quat(roll,pitch,yaw)` (or one 3-vector, 3-2-1 sequence), `quat2eul(q)`, `quat2dcm(q)`, `dcm2quat(R)`, `quatmultiply(p,q)`, `quatconj(q)`, `quatrotate(q,v)`, `axang2quat(axis,angle)`, `quaterr(p,q)`; quaternions are `[w;x;y;z]` and rotate body axes into the reference frame |
+| Rigid-body dynamics | `[Q,W] = rigidbody(I,q0,w0,t[,torque])` (Euler's equations; `torque` is a body-axis 3-vector or a handle `@(t,q,w)`), `X = sixdof(mass,I,x0,t,loads)` (13-state flat-Earth model, state `[u v w q0 q1 q2 q3 p q r xN yE zD]`, `loads(t,x)` returns the non-gravity body-axis `[Fx Fy Fz Mx My Mz]`) |
+| Linearisation | `A = jacobianfd(f,x)` (central differences), `[wn,zeta,lambda] = flightmodes(A)` |
 | Ground tracking and constellations | `[az,el,range] = lookangles([lat lon h], targets)`, `coverage(h, minElevationDeg[,radius])`, `walker(a, incDeg, T, P, F)` |
 
 `examples/hohmann-leo-geo.m` plans a LEO-to-GEO Hohmann transfer, propagates the transfer ellipse
-and plots both orbits.
+and plots both orbits. `examples/orbit-3d.m` propagates a J2-perturbed low Earth orbit and draws it
+in 3-D around a wireframe Earth (`plot3`), then plots the ground track. `surf` draws `z = f(x,y)`
+over a grid, so a sphere cannot be drawn with it; use `plot3` lines.
+
+## Block
+
+`RigidBody6Dof` (Ábaco Blocks, Continuous) is the 13-state model as a block: parameters `mass`,
+`inertia` (three principal moments) and `initial` (13 values, empty for the default at rest with the
+identity attitude); input `[Fx Fy Fz Mx My Mz]` in body axes (gravity is added by the block) and a
+13-wide output with the state. `examples/rigid-body-pitch.json` pitches a hovering body with a torque
+pulse. The block has no Simulink counterpart, so `.slx`/`.mdl` export refuses it with a message.
 
 ## Limits
 
@@ -45,9 +58,12 @@ and plots both orbits.
   radiation pressure or thermosphere model.
 * Rocket ascent (library only): a 2-D point mass over a non-rotating planet; useful for trade
   studies, not a launch-vehicle trajectory.
-* Attitude, the 13-state 6-DOF model, its Jacobian and modal analysis exist in the library
-  (`nodalia_aerospace::{attitude, flight}`) and are not yet functions in Ábaco Script or blocks in
-  Ábaco Blocks.
+* 6-DOF: flat Earth, constant gravity, loads supplied by the caller (no aerodynamic database, no
+  wind, no trim solver); `jacobianfd` is finite-difference, with a step that limits it to smooth
+  models.
+* Checked in Script and Blocks against: free fall and hover in closed form, torque-free
+  conservation of angular momentum and energy, constant-moment spin-up, quaternion round trips and
+  the Euler-angle sequence. No comparison with flight-test data or other tools.
 * No interplanetary ephemerides, no patched-conic trajectory design beyond the closed-form
   transfers, no low-thrust optimisation, no conjunction analysis, no TLE/SGP4 propagation.
 * The figure export to SVG ignores `axis equal`, so a plotted circle saved to SVG can look like an

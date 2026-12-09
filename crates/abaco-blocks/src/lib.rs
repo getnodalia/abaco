@@ -43,6 +43,7 @@ pub mod expr;
 pub mod lti;
 pub mod model;
 pub mod palette;
+mod rigid_body;
 pub mod sim;
 pub mod simulink;
 

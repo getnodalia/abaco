@@ -22,6 +22,10 @@ fn one() -> f64 {
 fn one_vec() -> Vec<f64> {
     vec![1.0]
 }
+fn unit_inertia() -> [f64; 3] {
+    [1.0, 1.0, 1.0]
+}
+
 fn zero_vec() -> Vec<f64> {
     vec![0.0]
 }
@@ -561,6 +565,22 @@ pub enum BlockKind {
         /// Upper limit of the state.
         #[serde(default)]
         upper: Option<f64>,
+    },
+    /// A rigid body in six degrees of freedom over a flat, non-rotating Earth (quaternion
+    /// attitude, so no gimbal lock). The input is the body-axis force and moment without
+    /// gravity, `[Fx Fy Fz Mx My Mz]` (N, N·m); the output is the 13-state vector
+    /// `[u v w q0 q1 q2 q3 p q r xN yE zD]` (body velocity, attitude body to NED, body rates,
+    /// north-east-down position).
+    RigidBody6Dof {
+        /// Mass, kg.
+        #[serde(default = "one")]
+        mass: f64,
+        /// Principal moments of inertia `[Ix, Iy, Iz]`, kg·m².
+        #[serde(default = "unit_inertia")]
+        inertia: [f64; 3],
+        /// Initial state (13 values); level, at rest and at the origin when empty.
+        #[serde(default)]
+        initial: Vec<f64>,
     },
     /// A derivative filtered by a pole at `-n`: `n·s/(s+n)`.
     Derivative {

@@ -60,6 +60,10 @@ written for Nodalia.
 <td width="50%" valign="top"><img src="docs/images/abaco-blocks-light.png" alt="The same servo model in the light theme" width="100%"><p align="center"><sub><b>Light and dark</b>, following the system or your choice in Preferences.</sub></p></td>
 </tr>
 <tr>
+<td width="50%" valign="top"><img src="docs/images/abaco-6dof-dark.png" alt="The block workspace in the dark theme: a six-degree-of-freedom rigid body pitched by a torque pulse, with its pitch rate and position plotted" width="100%"><p align="center"><sub><b>Flight dynamics.</b> A 6-DOF rigid body as a block, driven by a torque pulse.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/abaco-orbit-dark.png" alt="The script workspace in the dark theme: a low Earth orbit drawn in 3-D around a wireframe Earth" width="100%"><p align="center"><sub><b>Orbits.</b> A J2-perturbed low Earth orbit in 3-D, and its ground track in the second figure.</sub></p></td>
+</tr>
+<tr>
 <td width="50%" valign="top"><img src="docs/images/abaco-notebook-dark.png" alt="The notebook workspace in the dark theme: an integral, a differential equation solved exactly and the plot of a damped oscillation" width="100%"><p align="center"><sub><b>Notebooks.</b> Wolfram Language cells with exact results and plots, in place.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/abaco-notebook-light.png" alt="The same notebook in the light theme" width="100%"><p align="center"><sub><b>Notebooks, light theme.</b> Same notebook, following the system or your choice in Preferences.</sub></p></td>
 </tr>
@@ -79,7 +83,7 @@ written for Nodalia.
   quadrature and an adaptive ODE integrator, each tested against analytic or published values.
 - **Aeronautics and space** (`nodalia-aerospace`): the standard atmosphere and airspeeds, Kepler
   orbits, Lambert, Hohmann and bi-elliptic transfers, J2 and drag, rockets and staging, time and
-  Earth frames, look angles, coverage and Walker constellations, quaternions and a 6-DOF model;
+  Earth frames, look angles, coverage and Walker constellations, quaternions and a 6-DOF model (also a block in Ábaco Blocks);
   experimental, checked against published tables and closed forms, not compared with STK or GMAT.
   See [`docs/aerospace.md`](docs/aerospace.md) and [`docs/parity.md`](docs/parity.md).
 - **Ábaco Script** (`abaco-script`): a matrix language with scripts, functions, control flow, cells,

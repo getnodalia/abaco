@@ -1171,7 +1171,7 @@ fn the_palette_offers_every_kind_with_valid_defaults() {
     // Every entry parsed (a bad default would be dropped), and the categories are the listed ones.
     assert_eq!(
         entries.len(),
-        60,
+        61,
         "an entry failed to parse or was added without updating this"
     );
     for e in &entries {
@@ -1197,7 +1197,11 @@ fn a_palette_block_runs_once_its_inputs_are_tied() {
         let (n_in, n_out) = e.kind.ports().unwrap();
         for i in 0..n_in {
             let name = format!("c{i}");
-            let width = if e.name == "Demux" { 2 } else { 1 };
+            let width = match e.name {
+                "Demux" => 2,
+                "RigidBody6Dof" => 6,
+                _ => 1,
+            };
             m.add(
                 name.as_str(),
                 BlockKind::Constant {
@@ -1231,4 +1235,95 @@ fn a_run_can_be_cancelled() {
         ..SimOptions::default()
     };
     assert_eq!(c.simulate(&opts).unwrap_err(), BlockError::Cancelled);
+}
+
+fn rigid_body_model(mass: f64, inertia: [f64; 3], load: Vec<f64>, stop: f64) -> Model {
+    let mut m = Model::new("body");
+    m.solver = SolverConfig {
+        stop_time: stop,
+        rtol: 1e-10,
+        atol: 1e-10,
+        ..SolverConfig::default()
+    };
+    m.add("load", BlockKind::Constant { value: load }).unwrap();
+    m.add(
+        "body",
+        BlockKind::RigidBody6Dof {
+            mass,
+            inertia,
+            initial: vec![],
+        },
+    )
+    .unwrap();
+    m.add("scope", scope()).unwrap();
+    m.connect(("load", 0), ("body", 0));
+    m.connect(("body", 0), ("scope", 0));
+    m
+}
+
+#[test]
+fn a_rigid_body_in_free_fall_follows_the_closed_form() {
+    // No loads: down-axis acceleration g, so w = g t and zD = g t^2 / 2 (body axes level).
+    let g = 9.80665;
+    let r = simulate(&rigid_body_model(10.0, [1.0, 2.0, 3.0], vec![0.0; 6], 2.0)).unwrap();
+    let s = r.signal("scope").unwrap();
+    assert_eq!(s.width, 13);
+    let last = s.row(s.rows() - 1);
+    assert!((last[2] - 2.0 * g).abs() < 1e-6, "w = {}", last[2]);
+    assert!((last[12] - 0.5 * g * 4.0).abs() < 1e-6, "zD = {}", last[12]);
+    assert!((last[3] - 1.0).abs() < 1e-9, "the attitude stays level");
+}
+
+#[test]
+fn a_rigid_body_hovers_when_the_load_carries_its_weight() {
+    let g = 9.80665;
+    let r = simulate(&rigid_body_model(
+        10.0,
+        [1.0, 2.0, 3.0],
+        vec![0.0, 0.0, -10.0 * g, 0.0, 0.0, 0.0],
+        5.0,
+    ))
+    .unwrap();
+    let s = r.signal("scope").unwrap();
+    let last = s.row(s.rows() - 1);
+    assert!(last[2].abs() < 1e-7 && last[12].abs() < 1e-7, "{last:?}");
+}
+
+#[test]
+fn a_rigid_body_spins_up_under_a_constant_moment() {
+    // Iz = 2 kg m^2 and a 0.5 N m moment about z: r = 0.25 t.
+    let r = simulate(&rigid_body_model(
+        1.0,
+        [2.0, 2.0, 2.0],
+        vec![0.0, 0.0, -9.80665, 0.0, 0.0, 0.5],
+        4.0,
+    ))
+    .unwrap();
+    let s = r.signal("scope").unwrap();
+    let last = s.row(s.rows() - 1);
+    assert!((last[9] - 1.0).abs() < 1e-7, "r = {}", last[9]);
+}
+
+#[test]
+fn a_rigid_body_refuses_nonsense_with_a_message() {
+    let m = rigid_body_model(10.0, [1.0, 2.0, 3.0], vec![0.0; 3], 1.0);
+    let e = simulate(&m).unwrap_err().to_string();
+    assert!(e.contains("6 wide"), "{e}");
+    for (mass, inertia, what) in [
+        (0.0, [1.0, 1.0, 1.0], "mass"),
+        (1.0, [1.0, 1.0, 5.0], "triangle"),
+        (1.0, [1.0, -1.0, 1.0], "positive"),
+    ] {
+        let e = simulate(&rigid_body_model(mass, inertia, vec![0.0; 6], 1.0))
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains(what), "{e}");
+    }
+}
+
+#[test]
+fn a_rigid_body_has_no_simulink_block() {
+    let m = rigid_body_model(1.0, [1.0, 1.0, 1.0], vec![0.0; 6], 1.0);
+    let e = simulink::write_mdl(&m).unwrap_err().to_string();
+    assert!(e.contains("six-degree-of-freedom"), "{e}");
 }

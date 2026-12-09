@@ -14,6 +14,7 @@ mod control;
 mod create;
 mod elementwise;
 mod files;
+mod flightdyn;
 mod interpolate;
 mod linear;
 mod matio;
@@ -41,6 +42,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
         let mut m: HashMap<&'static str, Bf> = HashMap::new();
         for table in [
             aerospace::TABLE,
+            flightdyn::TABLE,
             control::TABLE,
             create::TABLE,
             elementwise::TABLE,
