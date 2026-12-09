@@ -1,0 +1,19 @@
+[package]
+name = "nodalia-aerospace"
+description = "Aeronautics and spaceflight engine shared by Nodalia apps: standard atmosphere, airspeeds, aircraft performance, rigid-body flight dynamics, orbital mechanics, Lambert transfers, maneuvers, rockets and reference frames."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+thiserror = { workspace = true }
+nodalia-numerics = { path = "../nodalia-numerics" }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true
