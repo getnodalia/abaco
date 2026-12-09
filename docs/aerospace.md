@@ -1,0 +1,54 @@
+# Aeronautics and spaceflight
+
+Ábaco's aerospace engine is `nodalia-aerospace` (pure Rust, SI units, no `unsafe`, built on
+`nodalia-numerics`); `abaco-script` exposes it as functions. What each module was checked against
+is in [the crate README](../crates/nodalia-aerospace/README.md); what is and is not covered against
+other tools is in [`parity.md`](parity.md). Maturity: **experimental to partially functional**.
+Nothing here has been compared with STK, GMAT or MATLAB's Aerospace Toolbox.
+
+## Conventions
+
+* SI everywhere: metres, seconds, kilograms, radians. Only the geodetic and look-angle helpers
+  (`lla2ecef`, `ecef2lla`, `lookangles`, `coverage`, `walker`'s inclination) take and return degrees,
+  as MATLAB's do.
+* State vectors are 3-element columns; `orbitprop` returns 3×n matrices (one column per time).
+* The central body is the **last optional argument** of an orbital function: a gravitational
+  parameter in m³/s², or a name (`'earth'`, `'moon'`, `'sun'`, `'venus'`, `'mars'`, `'jupiter'`).
+  The default is the Earth. Perturbed propagation and `ssoinc`/`j2rates` need a named body.
+* Every failure is an error with the numbers that explain it (an eccentricity of 1.2 for an
+  elliptical anomaly, an altitude above 86 km for the atmosphere, a Lambert geometry with collinear
+  positions, …). Sizes of outputs are capped.
+
+## Functions
+
+| Family | Functions |
+|---|---|
+| Atmosphere and airspeed | `[T,a,P,rho,nu] = stdatm(h[,dT])` (US Standard Atmosphere 1976, −5 to 86 km geometric), `geopotential(h)`, `pressalt(p)`, `s = airspeed('mach'|'tas'|'cas'|'eas', v, h[,dT])` (fields `mach tas cas eas q`) |
+| Aircraft | `stallspeed(W,S,CLmax,rho[,n])`, `[LD,CL] = ldmax(CD0,k)`, `breguet(…)` (jet range), `[wn,zeta] = phugoid(V,LD)`, `[wn,zeta] = shortperiod(…)` |
+| Orbit elements | `[E,nu] = kepler(M,e)`, `[r,v] = coe2rv(a,e,i,raan,argp,nu[,body])` (or a 6-vector), `s = rv2coe(r,v[,body])` (or six outputs), `visviva(r,a[,body])`, `orbperiod(a[,body])`, `bodyconst(body)` |
+| Propagation | `[r,v] = orbitprop(r0,v0,t[,body])` (universal-variable two-body), `orbitprop(r0,v0,t,opts)` with `opts.j2`, `opts.bc` (ballistic coefficient), `opts.rho0`, `opts.h0`, `opts.H`, `opts.central` for J2 and exponential drag |
+| Transfers | `[v1,v2] = lambert(r1,r2,dt[,'retrograde'][,body])`, `hohmann(r1,r2[,body])`, `bielliptic(r1,rb,r2[,body])`, `planechange(v,angle)` |
+| Perturbations | `[raandot,argpdot,mdot] = j2rates(a,e,i[,body])`, `ssoinc(a[,e[,body]])` |
+| Rockets | `rocketdv(Isp,m0,mf)`, `rocketmass(Isp,dv[,payload])`, `staging(isp,dry,prop,payload)` (vectors, one entry per stage) |
+| Time and frames | `juliandate(y,m,d[,h,mi,s])`, `gmst(jd)`, `eci2ecef(jd,r)`, `ecef2eci(jd,r)`, `lla2ecef`, `ecef2lla` |
+| Ground tracking and constellations | `[az,el,range] = lookangles([lat lon h], targets)`, `coverage(h, minElevationDeg[,radius])`, `walker(a, incDeg, T, P, F)` |
+
+`examples/hohmann-leo-geo.m` plans a LEO-to-GEO Hohmann transfer, propagates the transfer ellipse
+and plots both orbits.
+
+## Limits
+
+* Frames: ECI to ECEF is a rotation by the sidereal angle; there is no precession, nutation or
+  polar motion, and no time-scale conversions (UT1, TT, UTC leap seconds).
+* Lambert: transfers of less than one revolution only.
+* Perturbations: J2 and exponential drag only; no higher geopotential terms, third bodies, solar
+  radiation pressure or thermosphere model.
+* Rocket ascent (library only): a 2-D point mass over a non-rotating planet; useful for trade
+  studies, not a launch-vehicle trajectory.
+* Attitude, the 13-state 6-DOF model, its Jacobian and modal analysis exist in the library
+  (`nodalia_aerospace::{attitude, flight}`) and are not yet functions in Ábaco Script or blocks in
+  Ábaco Blocks.
+* No interplanetary ephemerides, no patched-conic trajectory design beyond the closed-form
+  transfers, no low-thrust optimisation, no conjunction analysis, no TLE/SGP4 propagation.
+* The figure export to SVG ignores `axis equal`, so a plotted circle saved to SVG can look like an
+  ellipse (not checked in the app's plot).

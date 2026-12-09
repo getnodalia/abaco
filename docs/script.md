@@ -50,6 +50,7 @@ coexist. Units inside scripts are planned.
 | Optimisation | `fminsearch fminunc fminbnd fsolve lsqnonlin lsqcurvefit linprog optimset optimget` |
 | Differential equations | `ode45 ode23 ode113 ode23s ode15s ode23t odeset odeget` |
 | Control systems | `tf zpk ss tfdata zpkdata ssdata tf2ss ss2tf pole zero pzmap damp dcgain isstable evalfr freqresp series parallel feedback pid c2d ctrb obsv step impulse initial lsim stepinfo bode nyquist margin rlocus place lqr dlqr care dare lyap dlyap` |
+| Aeronautics and space | `stdatm geopotential pressalt airspeed stallspeed ldmax breguet phugoid shortperiod kepler coe2rv rv2coe orbitprop lambert hohmann bielliptic planechange ssoinc visviva orbperiod j2rates bodyconst rocketdv rocketmass staging juliandate gmst eci2ecef ecef2eci lla2ecef ecef2lla lookangles coverage walker` (reference in [`aerospace.md`](aerospace.md)) |
 | Text | `sprintf printf fprintf disp display num2str int2str mat2str str2double str2num upper lower strtrim strrep strsplit strjoin strcat strtok strcmp strcmpi strncmp contains startsWith endsWith strfind regexp regexpi regexprep dec2bin bin2dec dec2hex hex2dec` |
 | Cells and structs | `cell struct fieldnames isfield rmfield getfield setfield struct2cell cell2struct num2cell cell2mat deal cellfun arrayfun structfun isequal isequaln ismember union intersect setdiff setxor` |
 | Files | `readmatrix writematrix csvread csvwrite dlmread dlmwrite fileread isfile save load addpath rmpath path pwd run` |

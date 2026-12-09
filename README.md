@@ -77,6 +77,11 @@ written for Nodalia.
   evaluation and the `.abaco` file, versioned and saved atomically.
 - **Numerics** (`nodalia-numerics`): dense real and complex linear algebra, root finding, adaptive
   quadrature and an adaptive ODE integrator, each tested against analytic or published values.
+- **Aeronautics and space** (`nodalia-aerospace`): the standard atmosphere and airspeeds, Kepler
+  orbits, Lambert, Hohmann and bi-elliptic transfers, J2 and drag, rockets and staging, time and
+  Earth frames, look angles, coverage and Walker constellations, quaternions and a 6-DOF model;
+  experimental, checked against published tables and closed forms, not compared with STK or GMAT.
+  See [`docs/aerospace.md`](docs/aerospace.md) and [`docs/parity.md`](docs/parity.md).
 - **Ábaco Script** (`abaco-script`): a matrix language with scripts, functions, control flow, cells,
   structs, function handles, regular expressions, more than 350 built-in functions and plot
   commands that record figures. Reference and limits are in [`docs/script.md`](docs/script.md).

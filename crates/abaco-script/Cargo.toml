@@ -10,6 +10,7 @@ authors.workspace = true
 
 [dependencies]
 abaco-formats = { path = "../abaco-formats" }
+nodalia-aerospace = { path = "../nodalia-aerospace" }
 nodalia-numerics = { path = "../nodalia-numerics" }
 num-complex = { workspace = true }
 regex = "1"

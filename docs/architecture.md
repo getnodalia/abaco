@@ -1,7 +1,7 @@
 # Architecture
 
 ```text
-nodalia-units  nodalia-numerics      shared engines, no app dependencies
+nodalia-units  nodalia-numerics  nodalia-aerospace   shared engines, no app dependencies
         \            /
     abaco-expr    abaco-script   abaco-blocks    languages and models: the units-aware expression
         |              |             |         language; the MATLAB-class matrix language;
@@ -23,7 +23,7 @@ Rules:
   asked to do.
 * Anything a headless client (the CLI, a script, Circuito, another Nodalia app) needs lives in an
   engine crate.
-* `nodalia-units` and `nodalia-numerics` are shared engines. They stay in this repository until a
+* `nodalia-units`, `nodalia-numerics` and `nodalia-aerospace` (which depends on `nodalia-numerics`) are shared engines. They stay in this repository until a
   third consumer needs them; then they move to a repository of their own so nobody depends on an app
   to get a library. Their names avoid the existing `nodalia-math`, `nodalia-sketch` and
   `nodalia-mesh` of Foundation.

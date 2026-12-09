@@ -1,0 +1,70 @@
+# Parity matrix
+
+What Ábaco covers against the tools engineers use for the same work, and how far each row is
+verified. **Revision 1 · 2026-12-09 · Ábaco 0.11.0-dev.** Rows are written from what runs and what
+was tested; nothing here was compared against the commercial products themselves unless a row
+says so (none does).
+
+Maturity levels, in order: planned, experimental, partially functional, functional, validated
+(against analytic or published references), production-mature. "Evidence" names the tests or
+references that back the row; "Not tested" says what nobody has run.
+
+## Scientific computing (MATLAB class)
+
+| Area | State | Evidence | Gaps |
+|---|---|---|---|
+| Matrix language | Functional | Interpreter tests, 350+ built-ins, fuzzed for panics (`docs/script.md`) | 2-D arrays only, no integer types, no N-d arrays, no struct arrays, no classes |
+| Dense linear algebra | Functional | Closed forms, Hilbert matrix, residual property tests (`nodalia-numerics` README) | No sparse matrices |
+| ODE/DAE | Partially functional | `e^−t`, oscillator period, stiff and Robertson problems, index-1 DAE, events | No variable-order BDF/Adams, no delay equations |
+| Optimisation, interpolation, statistics, signals | Functional | Standard test functions, closed forms | No constrained nonlinear programming or QP |
+| Control systems | Functional | Closed-form step responses, margins, LQR, Riccati and Lyapunov residuals | SISO interconnection only |
+| Plots | Partially functional | Checked by eye in a software-rendered window | 3-D export, PNG export, reference-image tests |
+| File formats (MAT, `.m`) | Functional | Checked against SciPy and h5py and the 111 MAT-files they ship | Integer, single, N-d and struct-array values; compressed v7.3 output; nothing opened in MATLAB |
+
+## System modelling (Simulink class)
+
+| Area | State | Evidence | Gaps |
+|---|---|---|---|
+| Block diagrams and solvers | Functional | About 60 blocks; analytic solutions; fuzzed (`docs/blocks.md`) | No Stateflow, no physical networks, no code generation, no undo in the editor |
+| `.mdl` / `.slx` files | Functional | Round trips with Ábaco's own writers | No file written here was opened in Simulink |
+
+## Symbolic computation (Mathematica / Mathcad / Maple class)
+
+| Area | State | Evidence | Gaps |
+|---|---|---|---|
+| Wolfram Language subset | Functional as a subset | Substitute-back and differentiate-back checks, fuzzed (`docs/symbolic.md`) | Assumptions, Laplace/Fourier transforms, `Minimize`, arbitrary-precision `N`; not compared with Mathematica |
+| Units in calculations (Mathcad class) | Functional | `nodalia-units` conversions against fixed references; dimension errors name both dimensions | No symbolic unit simplification |
+
+## Aeronautics (new in 0.11.0)
+
+| Area | State | Evidence | Gaps |
+|---|---|---|---|
+| Standard atmosphere, airspeeds | Experimental, checked | US Standard Atmosphere 1976 base-layer and geometric tables, isentropic and Rayleigh relations, round trips | Below −5 km and above 86 km; humidity; non-standard lapse rates beyond a temperature offset |
+| Aircraft performance | Experimental | Closed forms: stall, best glide, minimum power, Breguet, phugoid and short-period approximations | No performance database, no engine models, no mission profile |
+| Flight mechanics, 6-DOF | Experimental (library only) | Ballistic flight against projectile formulas, free fall and hover, torque-free rotation, a linearised model against Lanchester's phugoid | Flat Earth, loads supplied by the caller, no aerodynamic database, no wind, no trim solver, not in Script or Blocks |
+
+## Space engineering (STK / GMAT class)
+
+| Area | State | Evidence | Gaps |
+|---|---|---|---|
+| Two-body propagation, element conversions | Experimental, checked | Round trips (circular, equatorial, retrograde), energy and angular momentum conservation, a full period returns the state, hyperbolic orbits | Parabolic orbits are edge cases |
+| Lambert, maneuvers, transfers | Experimental, checked | A textbook Lambert case and forward propagation of every solution; LEO→GEO Hohmann; bi-elliptic crossover; plane changes; Earth→Mars | Zero-revolution Lambert only; no porkchop plots, no flybys, no low thrust |
+| Perturbations | Experimental | J2 secular rates, sun-synchronous and critical inclinations, numerical J2 against the secular drift, drag decay | No higher geopotential terms, third bodies, solar radiation pressure, or thermosphere model |
+| Rockets and ascent | Experimental | Tsiolkovsky, closed-form optimal staging, vertical burn minus gravity loss | Ascent is 2-D point mass on a non-rotating planet; no atmosphere in the ascent model |
+| Frames, ground tracking, coverage, constellations | Experimental | Sidereal time example, geodetic round trips, look angles, coverage circle, geostationary radius, Walker pattern | No precession, nutation or polar motion, no time scales beyond Julian date, no ephemerides, no TLE/SGP4, no access-interval or conjunction analysis |
+| Attitude | Experimental (library only) | Representation round trips, torque-free conservation, axisymmetric precession | No sensor/actuator models, not in Script |
+| Mission analysis (STK/GMAT scenarios) | Planned | — | Scenario objects, 3-D orbit views, report generation |
+
+## Tooling and quality
+
+| Area | State | Notes |
+|---|---|---|
+| Panic safety | Functional | Workspace lints deny `unwrap`/`expect`/`panic`; the new engine has a proptest sweep of NaN/infinite/huge inputs |
+| Platforms | Linux tested | macOS and Windows build in CI for releases but nothing aerospace-specific was run there |
+| App UI for aerospace | Planned | The functions run in the script workspace and the CLI; there is no orbit viewer or mission panel yet |
+
+## Revision history
+
+| Revision | Date | Change |
+|---|---|---|
+| 1 | 2026-12-09 | First matrix: scientific computing, modelling, symbolic, and the new aeronautics and space engine |

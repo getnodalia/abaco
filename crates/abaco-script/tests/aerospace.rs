@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! The aerospace functions of Ábaco Script against published values and closed forms
+//! (the engine's own tests are in `nodalia-aerospace`).
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+use abaco_script::{Interp, Value};
+
+fn run(src: &str) -> Interp {
+    let mut i = Interp::new();
+    i.run(src).unwrap_or_else(|e| panic!("{}", e.render(src)));
+    i
+}
+
+fn num(i: &Interp, name: &str) -> f64 {
+    let v = i.get(name).unwrap_or_else(|| panic!("no variable {name}"));
+    let d = v.to_real().unwrap().d;
+    assert_eq!(d.len(), 1, "{name} = {d:?}");
+    d[0]
+}
+
+fn vecs(i: &Interp, name: &str) -> Vec<f64> {
+    i.get(name)
+        .cloned()
+        .unwrap_or(Value::empty())
+        .to_real()
+        .unwrap()
+        .d
+}
+
+fn near(a: f64, b: f64, tol: f64) {
+    assert!((a - b).abs() <= tol, "{a} vs {b} (tol {tol})");
+}
+
+fn fails(src: &str) -> String {
+    let mut i = Interp::new();
+    i.run(src).expect_err("should fail").message
+}
+
+#[test]
+fn standard_atmosphere_matches_the_published_table() {
+    let i = run("[T, a, P, rho, nu] = stdatm([0 10000]);");
+    // Sea level then 10 km geometric.
+    let t = vecs(&i, "T");
+    near(t[0], 288.15, 1e-9);
+    near(vecs(&i, "P")[0], 101_325.0, 1e-6);
+    near(vecs(&i, "rho")[0], 1.225, 3e-4);
+    near(vecs(&i, "a")[0], 340.294, 2e-3);
+    // The 1976 table by geometric altitude: 10 000 m gives T = 223.252 K, P = 26 499.9 Pa.
+    near(t[1], 223.252, 0.01);
+    near(vecs(&i, "P")[1], 26_499.9, 0.5);
+    let j = run("[T, a, P, rho] = stdatm(5000, 15);");
+    near(num(&j, "T"), 255.676 + 15.0, 0.01);
+}
+
+#[test]
+fn airspeed_conversions() {
+    let i = run("s = airspeed('mach', 0.8, 11000 / 1.0017); m = s.mach; cas = s.cas; eas = s.eas; tas = s.tas;");
+    near(num(&i, "m"), 0.8, 1e-12);
+    assert!(num(&i, "cas") < num(&i, "tas") && num(&i, "eas") < num(&i, "cas"));
+    let j =
+        run("s = airspeed('cas', 150, 5000); back = airspeed('tas', s.tas, 5000); c = back.cas;");
+    near(num(&j, "c"), 150.0, 1e-6);
+    assert!(fails("airspeed('speed', 1, 0)").contains("'mach', 'tas', 'cas' or 'eas'"));
+}
+
+#[test]
+fn kepler_and_state_vectors_round_trip() {
+    let i = run("[E, nu] = kepler(1.0, 0.3); res = E - 0.3*sin(E) - 1.0;");
+    near(num(&i, "res"), 0.0, 1e-13);
+    let j = run("[r, v] = coe2rv(7.0e6, 0.1, 0.9, 1.0, 2.0, 3.0);
+         c = rv2coe(r, v);
+         a = c.a; e = c.e; inc = c.i; raan = c.raan; w = c.argp; nu = c.nu;
+         T = c.period;");
+    near(num(&j, "a"), 7.0e6, 1e-3);
+    near(num(&j, "e"), 0.1, 1e-12);
+    near(num(&j, "inc"), 0.9, 1e-12);
+    near(num(&j, "raan"), 1.0, 1e-12);
+    near(num(&j, "w"), 2.0, 1e-12);
+    near(num(&j, "nu"), 3.0, 1e-12);
+    // 2π√(a³/μ) with the Earth's μ.
+    near(
+        num(&j, "T"),
+        2.0 * std::f64::consts::PI * (7.0e6_f64.powi(3) / 3.986_004_418e14).sqrt(),
+        1e-6,
+    );
+    // The six elements can be given as one vector, and the central body by name.
+    let k = run("[r, v] = coe2rv([3.8e8 0.05 0.1 0 0 0], 'moon'); sp = norm(v);");
+    assert!(num(&k, "sp") > 0.0);
+}
+
+#[test]
+fn two_body_propagation_returns_after_a_period() {
+    let i = run("a = 6778137; [r0, v0] = coe2rv(a, 0, 0.9, 0.3, 0, 0);
+         T = orbperiod(a);
+         [r, v] = orbitprop(r0, v0, [0 T/4 T]);
+         err = norm(r(:,3) - r0); quarter = r0' * r(:,2) / a^2;");
+    near(num(&i, "T"), 5553.6, 0.1);
+    near(num(&i, "err"), 0.0, 1e-3);
+    near(num(&i, "quarter"), 0.0, 1e-9);
+}
+
+#[test]
+fn numerical_propagation_with_j2_regresses_the_node() {
+    let i = run("a = 6378137 + 400e3; inc = 51.6*pi/180;
+         [r0, v0] = coe2rv(a, 0.0005, inc, 0, 0, 0);
+         opts.j2 = 1;
+         [r, v] = orbitprop(r0, v0, [0 86400], opts);
+         c = rv2coe(r(:,2), v(:,2)); drift = c.raan; drift = drift - 2*pi*(drift > pi);
+         [rd, wd, md] = j2rates(a, 0.0005, inc);");
+    // About −5° per day.
+    near(num(&i, "drift"), num(&i, "rd") * 86_400.0, 0.003);
+    near(num(&i, "drift") * 180.0 / std::f64::consts::PI, -5.0, 0.15);
+    assert!(
+        fails("orbitprop([7e6;0;0],[0;7500;0],[10 5],struct('j2',1))").contains("non-decreasing")
+    );
+}
+
+#[test]
+fn lambert_textbook_example_and_a_propagation_check() {
+    let i = run(
+        "[v1, v2] = lambert([5000;10000;2100]*1e3, [-14600;2500;7000]*1e3, 3600, 3.986e14);
+         [r, v] = orbitprop([5000;10000;2100]*1e3, v1, 3600, 3.986e14);
+         miss = norm(r - [-14600;2500;7000]*1e3);",
+    );
+    let v1 = vecs(&i, "v1");
+    for (g, w) in v1.iter().zip([-5992.5, 1925.4, 3245.6]) {
+        near(*g, w, 1.0);
+    }
+    near(num(&i, "miss"), 0.0, 50.0);
+    assert!(fails("lambert([7e6;0;0],[-7e6;0;0],3000)").contains("collinear"));
+}
+
+#[test]
+fn maneuvers() {
+    let i = run("h = hohmann(6678137, 42164000); dv1 = h.dv1; dv2 = h.dv2; tof = h.tof;");
+    near(num(&i, "dv1"), 2426.0, 5.0);
+    near(num(&i, "dv2"), 1467.0, 5.0);
+    near(num(&i, "tof") / 3600.0, 5.28, 0.02);
+    let j = run("d = planechange(3074.7, 28.5*pi/180); sso = ssoinc(6378137 + 600e3) * 180/pi;");
+    near(num(&j, "d"), 1513.0, 3.0);
+    near(num(&j, "sso"), 97.79, 0.05);
+    let k = run("b = bielliptic(7e6, 1.4e8, 1e10); h = hohmann(7e6, 1.4e8); win = b.dv < h.dv;");
+    assert_eq!(num(&k, "win"), 1.0);
+    let m = run("h = hohmann(1.5e11, 2.3e11, 'sun'); dv = h.dv;");
+    assert!(num(&m, "dv") > 1000.0);
+    assert!(fails("hohmann(1, 2, 'pluto')").contains("unknown body"));
+}
+
+#[test]
+fn rockets() {
+    let i = run("dv = rocketdv(300, 5000, 1000); [r, p] = rocketmass(300, dv, 1000);");
+    near(num(&i, "dv"), 4734.7, 0.5);
+    near(num(&i, "r"), 5.0, 1e-9);
+    near(num(&i, "p"), 4000.0, 1e-6);
+    let j = run(
+        "s = staging([280 340], [4000 1000], [36000 9000], 500); d = s.dv; m = s.liftoff_mass;",
+    );
+    near(num(&j, "m"), 50_500.0, 1e-9);
+    near(
+        num(&j, "d"),
+        280.0 * 9.80665 * (50_500.0_f64 / 14_500.0).ln()
+            + 340.0 * 9.80665 * (10_500.0_f64 / 1_500.0).ln(),
+        1e-6,
+    );
+    assert!(fails("rocketdv(300, 1000, 5000)").contains("exceeds"));
+}
+
+#[test]
+fn time_frames_and_coverage() {
+    let i = run(
+        "jd = juliandate(1992, 8, 20, 12, 14, 0); g = gmst(jd) * 180/pi;
+         xyz = lla2ecef(0, 0, 0); back = ecef2lla([xyz; 1e6 2e6 6e6]);
+         [az, el, rng] = lookangles([0 0 0], lla2ecef(0, 0, 500e3));
+         half = coverage(800e3, 0);",
+    );
+    near(num(&i, "g"), 152.578_787_81, 1e-5);
+    near(vecs(&i, "xyz")[0], 6_378_137.0, 1e-6);
+    let back = vecs(&i, "back");
+    near(back[0], 0.0, 1e-9);
+    near(vecs(&i, "el")[0], 90.0, 1e-9);
+    near(vecs(&i, "rng")[0], 500e3, 1e-3);
+    near(
+        num(&i, "half"),
+        (6_378_137.0_f64 / 7_178_137.0).acos().to_degrees(),
+        1e-9,
+    );
+    let j = run("W = walker(2.96e7, 56, 24, 3, 1); n = size(W, 1);");
+    near(num(&j, "n"), 24.0, 0.0);
+}
+
+#[test]
+fn aircraft_helpers() {
+    let i = run("[wn, z] = phugoid(100, 15); [ld, cl] = ldmax(0.027, 0.0425); vs = stallspeed(1100*9.80665, 16.2, 1.6, 1.225);");
+    near(num(&i, "wn"), 0.1387, 1e-3);
+    near(num(&i, "z"), 0.0471, 1e-3);
+    near(
+        num(&i, "ld"),
+        1.0 / (2.0 * (0.027_f64 * 0.0425).sqrt()),
+        1e-12,
+    );
+    near(num(&i, "vs"), 26.07, 0.05);
+}
+
+#[test]
+fn errors_name_the_function_and_the_problem() {
+    assert!(fails("stdatm(90000)").contains("stdatm"));
+    assert!(fails("coe2rv(7e6, 1, 0, 0, 0, 0)").contains("coe2rv"));
+    assert!(fails("kepler(1, 1)").contains("kepler"));
+    assert!(fails("orbitprop([1;2], [1;2;3], 1)").contains("three elements"));
+}
