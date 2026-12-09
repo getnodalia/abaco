@@ -1535,6 +1535,7 @@ fn emit_kind(path: &str, kind: &BlockKind, name: &str) -> Result<Emit> {
             .p("D", mats(d))
             .p("X0", vecs_or_zero(x0)),
         BlockKind::Pid { .. } => return Err(no("a PID controller")),
+        BlockKind::RigidBody6Dof { .. } => return Err(no("a six-degree-of-freedom rigid body")),
         BlockKind::TransportDelay { delay, initial } => Emit::new("TransportDelay")
             .n("DelayTime", *delay)
             .n("InitialOutput", *initial),

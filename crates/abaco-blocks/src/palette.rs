@@ -121,6 +121,11 @@ const ENTRIES: &[(&str, &str, &str)] = &[
     ("Continuous", "Derivative", r#"{"n": 100.0}"#),
     (
         "Continuous",
+        "RigidBody6Dof",
+        r#"{"mass": 1.0, "inertia": [1.0, 1.0, 1.0], "initial": []}"#,
+    ),
+    (
+        "Continuous",
         "TransferFcn",
         r#"{"num": [1.0], "den": [1.0, 1.0]}"#,
     ),

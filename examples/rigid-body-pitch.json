@@ -1,0 +1,258 @@
+{
+  "name": "Hovering body with a pitch kick",
+  "solver": {
+    "method": "dopri5",
+    "start_time": 0.0,
+    "stop_time": 8.0,
+    "step": null,
+    "max_step": null,
+    "rtol": 1e-06,
+    "atol": 1e-08
+  },
+  "blocks": [
+    {
+      "name": "Fx",
+      "type": "Constant",
+      "value": [
+        0.0
+      ],
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Fy",
+      "type": "Constant",
+      "value": [
+        0.0
+      ],
+      "position": [
+        0,
+        60
+      ]
+    },
+    {
+      "name": "Thrust",
+      "type": "Constant",
+      "value": [
+        -14.709975
+      ],
+      "position": [
+        0,
+        120
+      ]
+    },
+    {
+      "name": "Mx",
+      "type": "Constant",
+      "value": [
+        0.0
+      ],
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "name": "Pitch kick",
+      "type": "Pulse",
+      "amplitude": 0.05,
+      "period": 20.0,
+      "duty": 5.0,
+      "delay": 1.0,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "name": "Mz",
+      "type": "Constant",
+      "value": [
+        0.0
+      ],
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "name": "Loads",
+      "type": "Mux",
+      "inputs": 6,
+      "position": [
+        200,
+        150
+      ]
+    },
+    {
+      "name": "Body",
+      "type": "RigidBody6Dof",
+      "mass": 1.5,
+      "inertia": [
+        0.02,
+        0.02,
+        0.04
+      ],
+      "initial": [],
+      "position": [
+        400,
+        150
+      ]
+    },
+    {
+      "name": "Pitch rate sel",
+      "type": "Selector",
+      "indices": [
+        9
+      ],
+      "position": [
+        650,
+        100
+      ]
+    },
+    {
+      "name": "Position sel",
+      "type": "Selector",
+      "indices": [
+        11,
+        13
+      ],
+      "position": [
+        650,
+        220
+      ]
+    },
+    {
+      "name": "Pitch rate",
+      "type": "Scope",
+      "inputs": 1,
+      "position": [
+        850,
+        100
+      ]
+    },
+    {
+      "name": "Position",
+      "type": "Scope",
+      "inputs": 1,
+      "position": [
+        850,
+        220
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "from": [
+        "Fx",
+        0
+      ],
+      "to": [
+        "Loads",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Fy",
+        0
+      ],
+      "to": [
+        "Loads",
+        1
+      ]
+    },
+    {
+      "from": [
+        "Thrust",
+        0
+      ],
+      "to": [
+        "Loads",
+        2
+      ]
+    },
+    {
+      "from": [
+        "Mx",
+        0
+      ],
+      "to": [
+        "Loads",
+        3
+      ]
+    },
+    {
+      "from": [
+        "Pitch kick",
+        0
+      ],
+      "to": [
+        "Loads",
+        4
+      ]
+    },
+    {
+      "from": [
+        "Mz",
+        0
+      ],
+      "to": [
+        "Loads",
+        5
+      ]
+    },
+    {
+      "from": [
+        "Loads",
+        0
+      ],
+      "to": [
+        "Body",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Body",
+        0
+      ],
+      "to": [
+        "Pitch rate sel",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Body",
+        0
+      ],
+      "to": [
+        "Position sel",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Pitch rate sel",
+        0
+      ],
+      "to": [
+        "Pitch rate",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Position sel",
+        0
+      ],
+      "to": [
+        "Position",
+        0
+      ]
+    }
+  ]
+}

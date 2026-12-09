@@ -24,7 +24,9 @@ abaco sim model.json --json
 * **Routing**: `Mux`, `Demux`, `Selector`, `Goto`/`From`, and `Subsystem` (a nested diagram with
   `Inport` and `Outport` blocks). Signals are scalars or vectors; widths are inferred and checked.
 * **Continuous**: `Integrator` (with limits and a vector initial value), `Derivative`,
-  `TransferFcn`, `ZeroPole`, `StateSpace`, `Pid` (with filtered derivative) and `TransportDelay`.
+  `TransferFcn`, `ZeroPole`, `StateSpace`, `Pid` (with filtered derivative), `TransportDelay` and
+  `RigidBody6Dof` (a 13-state six-degree-of-freedom rigid body over a flat Earth; see
+  [`aerospace.md`](aerospace.md); it has no Simulink counterpart and is refused on export).
 * **Discrete**: `UnitDelay`, `Delay`, `ZeroOrderHold`, `DiscreteIntegrator` (forward, backward and
   trapezoidal), `DiscreteTransferFcn`, `DiscreteStateSpace` and `DiscreteDerivative`. Each block has
   its own sample time and samples exactly at `t₀ + k·Ts`.

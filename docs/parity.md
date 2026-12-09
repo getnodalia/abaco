@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 1 · 2026-12-09 · Ábaco 0.11.0-dev.** Rows are written from what runs and what
+verified. **Revision 2 · 2026-12-09 · Ábaco 0.12.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -41,7 +41,7 @@ references that back the row; "Not tested" says what nobody has run.
 |---|---|---|---|
 | Standard atmosphere, airspeeds | Experimental, checked | US Standard Atmosphere 1976 base-layer and geometric tables, isentropic and Rayleigh relations, round trips | Below −5 km and above 86 km; humidity; non-standard lapse rates beyond a temperature offset |
 | Aircraft performance | Experimental | Closed forms: stall, best glide, minimum power, Breguet, phugoid and short-period approximations | No performance database, no engine models, no mission profile |
-| Flight mechanics, 6-DOF | Experimental (library only) | Ballistic flight against projectile formulas, free fall and hover, torque-free rotation, a linearised model against Lanchester's phugoid | Flat Earth, loads supplied by the caller, no aerodynamic database, no wind, no trim solver, not in Script or Blocks |
+| Flight mechanics, 6-DOF | Experimental | Ballistic flight against projectile formulas, free fall and hover, torque-free rotation, a linearised model against Lanchester's phugoid; in Script (`sixdof`, `jacobianfd`, `flightmodes`) and as the `RigidBody6Dof` block, with free fall, hover and spin-up tests | Flat Earth, loads supplied by the caller, no aerodynamic database, no wind, no trim solver, no Simulink export of the block |
 
 ## Space engineering (STK / GMAT class)
 
@@ -52,8 +52,8 @@ references that back the row; "Not tested" says what nobody has run.
 | Perturbations | Experimental | J2 secular rates, sun-synchronous and critical inclinations, numerical J2 against the secular drift, drag decay | No higher geopotential terms, third bodies, solar radiation pressure, or thermosphere model |
 | Rockets and ascent | Experimental | Tsiolkovsky, closed-form optimal staging, vertical burn minus gravity loss | Ascent is 2-D point mass on a non-rotating planet; no atmosphere in the ascent model |
 | Frames, ground tracking, coverage, constellations | Experimental | Sidereal time example, geodetic round trips, look angles, coverage circle, geostationary radius, Walker pattern | No precession, nutation or polar motion, no time scales beyond Julian date, no ephemerides, no TLE/SGP4, no access-interval or conjunction analysis |
-| Attitude | Experimental (library only) | Representation round trips, torque-free conservation, axisymmetric precession | No sensor/actuator models, not in Script |
-| Mission analysis (STK/GMAT scenarios) | Planned | — | Scenario objects, 3-D orbit views, report generation |
+| Attitude | Experimental | Representation round trips, torque-free conservation, axisymmetric precession; 9 quaternion functions and `rigidbody` in Script | No sensor/actuator models, no attitude-control blocks |
+| Mission analysis (STK/GMAT scenarios) | Planned | `examples/orbit-3d.m`: a 3-D orbit around a wireframe Earth and a ground track, drawn by script | Scenario objects, a dedicated orbit viewer, report generation |
 
 ## Tooling and quality
 
@@ -61,10 +61,11 @@ references that back the row; "Not tested" says what nobody has run.
 |---|---|---|
 | Panic safety | Functional | Workspace lints deny `unwrap`/`expect`/`panic`; the new engine has a proptest sweep of NaN/infinite/huge inputs |
 | Platforms | Linux tested | macOS and Windows build in CI for releases but nothing aerospace-specific was run there |
-| App UI for aerospace | Planned | The functions run in the script workspace and the CLI; there is no orbit viewer or mission panel yet |
+| App UI for aerospace | Partial | The functions run in the script workspace and the CLI, 3-D orbits draw through `plot3`, and the 6-DOF body is a block; there is no dedicated orbit viewer or mission panel yet. Figures with 3-D plots cannot be exported to SVG |
 
 ## Revision history
 
 | Revision | Date | Change |
 |---|---|---|
 | 1 | 2026-12-09 | First matrix: scientific computing, modelling, symbolic, and the new aeronautics and space engine |
+| 2 | 2026-12-09 | Attitude and 6-DOF reach Ábaco Script (13 functions) and Ábaco Blocks (`RigidBody6Dof`); 3-D orbit and ground-track examples |
