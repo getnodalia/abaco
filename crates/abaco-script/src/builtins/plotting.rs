@@ -269,6 +269,67 @@ fn f_plot3(i: &mut Interp, a: &[Value], _: usize) -> Out {
     Ok(vec![])
 }
 
+/// `plotearth([unit])`: draws the Earth as a wireframe of parallels (every 30°, from −60° to 60°,
+/// with the equator) and meridians (every 30°) in the current 3-D axes, using the WGS 84 equatorial
+/// radius. `unit` is `'km'` (the default) or `'m'`. It adds to the axes as `hold on` does, so an
+/// orbit drawn after it appears around the globe.
+fn f_plotearth(i: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 0, 1, "plotearth")?;
+    let scale = match a.first() {
+        None => 1.0e-3,
+        Some(_) if is_flag(a, 0, "km") => 1.0e-3,
+        Some(_) if is_flag(a, 0, "m") => 1.0,
+        Some(_) => return err("Abaco:argument", "`plotearth`: the unit is 'km' or 'm'"),
+    };
+    let radius = 6_378_137.0 * scale;
+    let steps = 90;
+    let at = |lat: f64, lon: f64| {
+        [
+            radius * lat.cos() * lon.cos(),
+            radius * lat.cos() * lon.sin(),
+            radius * lat.sin(),
+        ]
+    };
+    let gap = [f64::NAN; 3];
+    let mut pts: Vec<[f64; 3]> = Vec::new();
+    for lat_deg in (-60..=60).step_by(30) {
+        for k in 0..=steps {
+            pts.push(at(
+                f64::from(lat_deg).to_radians(),
+                std::f64::consts::TAU * f64::from(k) / f64::from(steps),
+            ));
+        }
+        pts.push(gap);
+    }
+    for lon_deg in (0..180).step_by(30) {
+        // A whole great circle through both poles.
+        let lon0 = f64::from(lon_deg).to_radians();
+        for k in 0..=steps {
+            let t = std::f64::consts::TAU * f64::from(k) / f64::from(steps);
+            pts.push(if t <= std::f64::consts::PI {
+                at(std::f64::consts::FRAC_PI_2 - t, lon0)
+            } else {
+                at(t - 1.5 * std::f64::consts::PI, lon0 + std::f64::consts::PI)
+            });
+        }
+        pts.push(gap);
+    }
+    let x: Vec<f64> = pts.iter().map(|p| p[0]).collect();
+    let y: Vec<f64> = pts.iter().map(|p| p[1]).collect();
+    let z: Vec<f64> = pts.iter().map(|p| p[2]).collect();
+    let ax = target(i);
+    ax.series.push(Series {
+        kind: Kind::Line3,
+        x,
+        y,
+        z,
+        spec: "k".into(),
+        label: String::new(),
+    });
+    changed(i);
+    Ok(vec![])
+}
+
 fn f_hist(i: &mut Interp, a: &[Value], nargout: usize) -> Out {
     arity(a, 1, 2, "hist")?;
     let data: Vec<f64> = real_arg(a, 0, "hist")?
@@ -859,6 +920,7 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("pcolor", f_contour),
     ("plot", f_plot),
     ("plot3", f_plot3),
+    ("plotearth", f_plotearth),
     ("saveas", f_saveas),
     ("scatter", f_scatter),
     ("semilogx", f_semilogx),

@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 3 · 2026-12-09 · Ábaco 0.13.0.** Rows are written from what runs and what
+verified. **Revision 4 · 2026-12-09 · Ábaco 0.14.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -51,9 +51,10 @@ references that back the row; "Not tested" says what nobody has run.
 | Lambert, maneuvers, transfers | Experimental, checked | A textbook Lambert case and forward propagation of every solution, with 1–3 revolutions on both branches and senses (and the revolution count checked against the orbit period); a circular orbit recovered as a branch; LEO→GEO Hohmann; bi-elliptic crossover; plane changes; Earth→Mars | Multi-revolution Lambert is elliptic only; no porkchop plots, no flybys, no low thrust |
 | Perturbations | Experimental | J2 secular rates, sun-synchronous and critical inclinations, numerical J2 against the secular drift, drag decay | No higher geopotential terms, third bodies, solar radiation pressure, or thermosphere model |
 | Rockets and ascent | Experimental | Tsiolkovsky, closed-form optimal staging, vertical burn minus gravity loss | Ascent is 2-D point mass on a non-rotating planet; no atmosphere in the ascent model |
-| Frames, ground tracking, coverage, constellations | Experimental | Sidereal time example, geodetic round trips, look angles, coverage circle, geostationary radius, Walker pattern; precession and nutation against Meeus (0.01″) and Vallado's example (about 5 m) | No polar motion, no time scales beyond Julian date (UT1 is used as TT), nutation truncated to 49 terms, no IAU 2006/2000A, no ephemerides, no TLE/SGP4, no access-interval or conjunction analysis |
+| Frames, ground tracking, coverage, constellations | Experimental | Sidereal time example, geodetic round trips, look angles, coverage circle, geostationary radius, Walker pattern; precession and nutation against Meeus (0.01″) and Vallado's example (about 5 m) | No polar motion, no time scales beyond Julian date (UT1 is used as TT), nutation truncated to 49 terms, no IAU 2006/2000A, no ephemerides, no access-interval or conjunction analysis |
+| Satellite tracking (SGP4/TLE) | Experimental | Published verification vectors of satellite 00005 at 0 and 360 minutes (position to 0.01 m, velocity to 1e-5 m/s), element-set parsing with checksums, refusal of bad sets and of deep-space orbits | Near-Earth only (no SDP4), no TLE download, no comparison with other implementations, no accuracy study versus epoch age |
 | Attitude | Experimental | Representation round trips, torque-free conservation, axisymmetric precession; 9 quaternion functions and `rigidbody` in Script | No sensor/actuator models, no attitude-control blocks |
-| Mission analysis (STK/GMAT scenarios) | Planned | `examples/orbit-3d.m`: a 3-D orbit around a wireframe Earth and a ground track, drawn by script | Scenario objects, a dedicated orbit viewer, report generation |
+| Mission analysis (STK/GMAT scenarios) | Planned | `examples/orbit-3d.m` and `examples/satellite-tle.m`: a 3-D orbit around a wireframe Earth (`plotearth`, `axis equal` in 3-D) and a ground track, drawn by script and shown in the existing figures panel | Scenario objects, a dedicated orbit viewer, report generation |
 
 ## Tooling and quality
 
@@ -61,7 +62,7 @@ references that back the row; "Not tested" says what nobody has run.
 |---|---|---|
 | Panic safety | Functional | Workspace lints deny `unwrap`/`expect`/`panic`; the new engine has a proptest sweep of NaN/infinite/huge inputs |
 | Platforms | Linux tested | macOS and Windows build in CI for releases but nothing aerospace-specific was run there |
-| App UI for aerospace | Partial | The functions run in the script workspace and the CLI, 3-D orbits draw through `plot3`, and the 6-DOF body is a block; there is no dedicated orbit viewer or mission panel yet. Figures with 3-D plots cannot be exported to SVG |
+| App UI for aerospace | Partial | The functions run in the script workspace and the CLI, 3-D orbits draw through `plot3`, and the 6-DOF body is a block; 3-D orbits show in the figures panel (with `plotearth` and `axis equal`); there is no dedicated mission panel yet. Figures with 3-D plots cannot be exported to SVG |
 
 ## Revision history
 
@@ -70,3 +71,4 @@ references that back the row; "Not tested" says what nobody has run.
 | 1 | 2026-12-09 | First matrix: scientific computing, modelling, symbolic, and the new aeronautics and space engine |
 | 2 | 2026-12-09 | Attitude and 6-DOF reach Ábaco Script (13 functions) and Ábaco Blocks (`RigidBody6Dof`); 3-D orbit and ground-track examples |
 | 3 | 2026-12-09 | Multi-revolution Lambert (`lambertn`, `lambertrevs`); IAU 1976 precession and truncated IAU 1980 nutation (`'precise'`, `gast`, `nutation`, `precession`); `axis equal` in SVG export |
+| 4 | 2026-12-09 | SGP4/TLE (`tleread`, `sgp4`), `plotearth`, `axis equal` in 3-D figures; orbit viewing stays in the NDL figures panel |

@@ -335,7 +335,27 @@ pub fn ranges_3d(axes: &Axes) -> Option<[Range; 3]> {
         zs.extend(s.z.iter().copied());
     }
     let r = |v: Vec<f64>| Range::from_values(v.into_iter(), false).map(|r| r.padded(false, 0.0));
-    Some([r(xs)?, r(ys)?, r(zs)?])
+    let mut cube = [r(xs)?, r(ys)?, r(zs)?];
+    if axes.equal {
+        equalize_cube(&mut cube);
+    }
+    Some(cube)
+}
+
+/// Grows the three ranges about their centres to the widest span, so one unit is the same length
+/// on every axis (`axis equal` in 3-D). A range that is empty or not finite leaves all unchanged.
+fn equalize_cube(cube: &mut [Range; 3]) {
+    let span = cube.iter().map(|r| r.hi - r.lo).fold(0.0_f64, f64::max);
+    if !span.is_finite() || span <= 0.0 || cube.iter().any(|r| !(r.hi - r.lo).is_finite()) {
+        return;
+    }
+    for r in cube.iter_mut() {
+        let c = (r.lo + r.hi) / 2.0;
+        *r = Range {
+            lo: c - span / 2.0,
+            hi: c + span / 2.0,
+        };
+    }
 }
 
 /// A view of a 3-D axes: azimuth and elevation in degrees, as MATLAB's `view` (default −37.5, 30).
@@ -541,5 +561,23 @@ mod tests {
         assert!(ranges_3d(&a).is_some());
         assert_eq!(grid_cell(5, 3), (1, 2));
         assert_eq!(grid_cell(0, 0), (0, 0));
+    }
+
+    #[test]
+    fn axis_equal_makes_the_3d_cube_a_cube() {
+        let mut a = Axes::default();
+        let mut s = series(Kind::Line3, &[0.0, 10.0], &[0.0, 2.0]);
+        s.z = vec![0.0, 4.0];
+        a.series.push(s);
+        let [x, y, z] = ranges_3d(&a).unwrap();
+        assert!((y.hi - y.lo) < (x.hi - x.lo) / 2.0);
+        a.equal = true;
+        let [xe, ye, ze] = ranges_3d(&a).unwrap();
+        let w = xe.hi - xe.lo;
+        assert!(((ye.hi - ye.lo) - w).abs() < 1e-9 && ((ze.hi - ze.lo) - w).abs() < 1e-9);
+        // Grown about the centres, never shifted.
+        assert!(((ye.lo + ye.hi) / 2.0 - (y.lo + y.hi) / 2.0).abs() < 1e-9);
+        assert!(((ze.lo + ze.hi) / 2.0 - (z.lo + z.hi) / 2.0).abs() < 1e-9);
+        assert!((xe.lo - x.lo).abs() < 1e-9);
     }
 }

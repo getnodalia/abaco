@@ -14,7 +14,7 @@ use crate::interp::Interp;
 use crate::value::{Arr, StructV, Value};
 use nodalia_aerospace::{
     airspeed, atmosphere, bodies, frames, kepler, lambert, maneuver, performance, perturb, rocket,
-    AeroError,
+    sgp4, AeroError,
 };
 
 const MAX_ELEMENTS: usize = 1_000_000;
@@ -495,6 +495,72 @@ fn f_lambertrevs(_: &mut Interp, a: &[Value], _: usize) -> Out {
     one(Value::num(f64::from(n)))
 }
 
+/// `s = tleread(line1, line2)`: reads a two-line element set (checksums are verified). Fields:
+/// `catalog`, `epoch` (Julian date), `bstar`, `inc`, `raan`, `ecc`, `argp`, `M` (rad), `n` (rad/min)
+/// and `period` (s).
+fn f_tleread(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 2, 2, "tleread")?;
+    let tle = sgp4::parse_tle(str_arg(a, 0, "tleread")?, str_arg(a, 1, "tleread")?)
+        .map_err(|e| ae("tleread", e))?;
+    let mut s = StructV::default();
+    s.set("catalog", Value::num(f64::from(tle.catalog)));
+    s.set("epoch", Value::num(tle.epoch_jd));
+    s.set("bstar", Value::num(tle.bstar));
+    s.set("inc", Value::num(tle.inclination));
+    s.set("raan", Value::num(tle.raan));
+    s.set("ecc", Value::num(tle.eccentricity));
+    s.set("argp", Value::num(tle.arg_perigee));
+    s.set("M", Value::num(tle.mean_anomaly));
+    s.set("n", Value::num(tle.mean_motion));
+    s.set(
+        "period",
+        Value::num(std::f64::consts::TAU / tle.mean_motion * 60.0),
+    );
+    one(Value::Struct(Box::new(s)))
+}
+
+/// `[r, v] = sgp4(line1, line2, tmin[, 'ecef'])`: SGP4 position (m) and velocity (m/s), one column
+/// per time `tmin` (minutes since the element-set epoch), in TEME or, with `'ecef'`, rotated to the
+/// Earth-fixed frame by the sidereal angle.
+fn f_sgp4(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 3, 4, "sgp4")?;
+    let tle = sgp4::parse_tle(str_arg(a, 0, "sgp4")?, str_arg(a, 1, "sgp4")?)
+        .map_err(|e| ae("sgp4", e))?;
+    let model = sgp4::Sgp4::new(&tle).map_err(|e| ae("sgp4", e))?;
+    let times = real_arg(a, 2, "sgp4")?;
+    if times.d.len() > MAX_ELEMENTS / 6 {
+        return err("Abaco:size", "`sgp4`: too many output times");
+    }
+    let ecef = match a.get(3) {
+        None => false,
+        Some(_) if is_flag(a, 3, "ecef") => true,
+        Some(_) if is_flag(a, 3, "teme") => false,
+        Some(_) => {
+            return err(
+                "Abaco:aerospace",
+                "`sgp4`: the optional fourth argument is 'teme' or 'ecef'",
+            )
+        }
+    };
+    let n = times.d.len();
+    let mut rr = Vec::with_capacity(3 * n);
+    let mut vv = Vec::with_capacity(3 * n);
+    for &t in &times.d {
+        let (mut r, mut v) = model.propagate(t).map_err(|e| ae("sgp4", e))?;
+        if ecef {
+            let jd = model.epoch_jd() + t / 1440.0;
+            r = frames::eci_to_ecef(r, jd).map_err(|e| ae("sgp4", e))?;
+            // The velocity in the rotating frame also loses the frame's own motion.
+            let w = bodies::EARTH.rotation_rate;
+            let vr = frames::eci_to_ecef(v, jd).map_err(|e| ae("sgp4", e))?;
+            v = [vr[0] + w * r[1], vr[1] - w * r[0], vr[2]];
+        }
+        rr.extend_from_slice(&r);
+        vv.extend_from_slice(&v);
+    }
+    Ok(vec![Value::mat(3, n, rr), Value::mat(3, n, vv)])
+}
+
 fn f_hohmann(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 2, 3, "hohmann")?;
     let mu = central_mu(a, 2, "hohmann")?;
@@ -932,6 +998,8 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("nutation", f_nutation),
     ("precession", f_precession),
     ("hohmann", f_hohmann),
+    ("sgp4", f_sgp4),
+    ("tleread", f_tleread),
     ("stdatm", f_stdatm),
     ("j2rates", f_j2rates),
     ("juliandate", f_juliandate),

@@ -173,6 +173,42 @@ fn precise_frames_match_the_textbook_example() {
 }
 
 #[test]
+fn sgp4_reproduces_the_verification_vectors_and_refuses_deep_space() {
+    let setup = "l1 = '1 00005U 58002B   00179.78495062  .00000023  00000-0  28098-4 0  4753';
+         l2 = '2 00005  34.2682 348.7242 1859667 331.7664  19.3264 10.82419157413667';";
+    let i = run(&format!(
+        "{setup}
+         s = tleread(l1, l2);
+         [r, v] = sgp4(l1, l2, [0 360]);
+         [re, ve] = sgp4(l1, l2, [0 360], 'ecef');
+         r0 = r(:,1); v1 = v(:,2); per = s.period; ecc = s.ecc;
+         same_radius = abs(norm(re(:,2)) - norm(r(:,2)));
+         ecef_speed_gap = abs(norm(ve(:,1)) - norm(v(:,1)));"
+    ));
+    let r0 = vecs(&i, "r0");
+    for (g, w) in r0.iter().zip([7022465.29266, -1400082.96755, 39.95155]) {
+        near(*g, w, 0.05);
+    }
+    let v1 = vecs(&i, "v1");
+    for (g, w) in v1.iter().zip([4741.887409, -4151.817765, -2093.935425]) {
+        near(*g, w, 1e-3);
+    }
+    near(num(&i, "ecc"), 0.1859667, 1e-12);
+    near(num(&i, "per"), 86400.0 / 10.82419157, 1e-3);
+    near(num(&i, "same_radius"), 0.0, 1e-6);
+    // The Earth-fixed speed differs from the inertial one by the rotation of the frame.
+    assert!(num(&i, "ecef_speed_gap") > 100.0);
+    let e = fails(&format!("{setup} sgp4(l1, l2, 0, 'sun')"));
+    assert!(e.contains("'teme' or 'ecef'"), "{e}");
+    let e = fails(&format!("{setup} tleread(l1, l1)"));
+    assert!(e.contains("tleread"), "{e}");
+    let e = fails(&format!(
+        "{setup} l2 = strrep(l2, '10.82419157', ' 1.00270000'); sgp4(l1, l2, 0)"
+    ));
+    assert!(e.contains("checksum") || e.contains("deep"), "{e}");
+}
+
+#[test]
 fn maneuvers() {
     let i = run("h = hohmann(6678137, 42164000); dv1 = h.dv1; dv2 = h.dv2; tof = h.tof;");
     near(num(&i, "dv1"), 2426.0, 5.0);
@@ -249,4 +285,38 @@ fn errors_name_the_function_and_the_problem() {
     assert!(fails("coe2rv(7e6, 1, 0, 0, 0, 0)").contains("coe2rv"));
     assert!(fails("kepler(1, 1)").contains("kepler"));
     assert!(fails("orbitprop([1;2], [1;2;3], 1)").contains("three elements"));
+}
+
+#[test]
+fn plotearth_adds_a_wireframe_to_the_3d_axes() {
+    let mut i = Interp::new();
+    i.run("plotearth(); hold on; plot3([7000 7100], [0 100], [0 50]);")
+        .unwrap();
+    let ax = i.figures.cur().ax();
+    assert_eq!(ax.series.len(), 2);
+    let globe = &ax.series[0];
+    // Radius in kilometres by default: every finite point lies on the WGS 84 equatorial sphere.
+    let mut finite = 0;
+    for k in 0..globe.x.len() {
+        if globe.x[k].is_nan() {
+            continue;
+        }
+        finite += 1;
+        let r = (globe.x[k].powi(2) + globe.y[k].powi(2) + globe.z[k].powi(2)).sqrt();
+        near(r, 6378.137, 1e-6);
+    }
+    assert!(finite > 400);
+    let mut j = Interp::new();
+    j.run("plotearth('m');").unwrap();
+    let g = &j.figures.cur().ax().series[0];
+    near(
+        g.x.iter()
+            .copied()
+            .find(|v| !v.is_nan())
+            .unwrap_or(0.0)
+            .abs(),
+        6.378_137e6 * (-60.0_f64).to_radians().cos(),
+        1.0,
+    );
+    assert!(fails("plotearth('miles')").contains("plotearth"));
 }
