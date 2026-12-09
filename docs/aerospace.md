@@ -34,13 +34,22 @@ Nothing here has been compared with STK, GMAT or MATLAB's Aerospace Toolbox.
 | Attitude | `q = eul2quat(roll,pitch,yaw)` (or one 3-vector, 3-2-1 sequence), `quat2eul(q)`, `quat2dcm(q)`, `dcm2quat(R)`, `quatmultiply(p,q)`, `quatconj(q)`, `quatrotate(q,v)`, `axang2quat(axis,angle)`, `quaterr(p,q)`; quaternions are `[w;x;y;z]` and rotate body axes into the reference frame |
 | Rigid-body dynamics | `[Q,W] = rigidbody(I,q0,w0,t[,torque])` (Euler's equations; `torque` is a body-axis 3-vector or a handle `@(t,q,w)`), `X = sixdof(mass,I,x0,t,loads)` (13-state flat-Earth model, state `[u v w q0 q1 q2 q3 p q r xN yE zD]`, `loads(t,x)` returns the non-gravity body-axis `[Fx Fy Fz Mx My Mz]`) |
 | Linearisation | `A = jacobianfd(f,x)` (central differences), `[wn,zeta,lambda] = flightmodes(A)` |
+| Satellite tracking (SGP4) | `s = tleread(line1,line2)` (struct: `catalog`, `epoch` as Julian date, `bstar`, `inc`, `raan`, `ecc`, `argp`, `M`, `n` in rad/min, `period` in seconds; angles in radians, `bstar` in 1/Earth radii), `[r,v] = sgp4(line1,line2,tmin[,'teme'\|'ecef'])` (3×n position in metres and velocity in m/s, `tmin` minutes after the epoch; `'ecef'` rotates by GMST and corrects the velocity for the Earth's rotation) |
 | Ground tracking and constellations | `[az,el,range] = lookangles([lat lon h], targets)`, `coverage(h, minElevationDeg[,radius])`, `walker(a, incDeg, T, P, F)` |
 
 `examples/hohmann-leo-geo.m` plans a LEO-to-GEO Hohmann transfer, propagates the transfer ellipse
 and plots both orbits. `examples/orbit-3d.m` propagates a J2-perturbed low Earth orbit and draws it
 in 3-D around a wireframe Earth (`plot3`), then plots the ground track. `examples/lambert-multirev.m` joins two points with one full revolution, plots both branches and
 prints the miss distance of each (0.000 m). `surf` draws `z = f(x,y)`
-over a grid, so a sphere cannot be drawn with it; use `plot3` lines.
+over a grid, so a sphere cannot be drawn with it; use `plot3` lines. `plotearth([unit])` draws the
+Earth as a wireframe (WGS 84 equatorial radius, `'km'` by default or `'m'`) in the current 3-D axes,
+and `axis equal` makes the three axes share one scale so the globe stays round.
+`examples/satellite-tle.m` reads a two-line element set, propagates one day with SGP4, draws the
+orbit around the globe and the ground track.
+
+| Dark | Light |
+|---|---|
+| ![An SGP4 orbit around a wireframe Earth, dark theme](images/abaco-sgp4-dark.png) | ![The same figure, light theme](images/abaco-sgp4-light.png) |
 
 | Dark | Light |
 |---|---|
@@ -75,6 +84,12 @@ pulse. The block has no Simulink counterpart, so `.slx`/`.mdl` export refuses it
   conservation of angular momentum and energy, constant-moment spin-up, quaternion round trips and
   the Euler-angle sequence. No comparison with flight-test data or other tools.
 * No interplanetary ephemerides, no patched-conic trajectory design beyond the closed-form
-  transfers, no low-thrust optimisation, no conjunction analysis, no TLE/SGP4 propagation.
-* 3-D axes are not exported to SVG (the file says so); `axis equal` is respected in the app and in
-  the SVG export.
+  transfers, no low-thrust optimisation, no conjunction analysis.
+* SGP4 is the near-Earth model only (periods under 225 minutes), with the WGS 72 constants the model
+  was fitted with, and it returns TEME. A deep-space set (SDP4: geostationary, Molniya, GPS) is
+  refused with an error rather than propagated badly. There is no TLE download or catalogue, and
+  the checks are the published vectors of satellite 00005 at 0 and 360 minutes (to 0.01 m) and
+  the refusals; no comparison with other implementations, and no accuracy claim far from the epoch
+  (element sets age within days).
+* 3-D axes are not exported to SVG (the file says so); `axis equal` is respected in the app (2-D
+  and 3-D) and in the SVG export.

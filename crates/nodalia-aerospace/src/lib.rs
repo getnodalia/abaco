@@ -17,6 +17,7 @@ pub mod maneuver;
 pub mod performance;
 pub mod perturb;
 pub mod rocket;
+pub mod sgp4;
 pub mod vec3;
 
 pub use error::{AeroError, Result};
