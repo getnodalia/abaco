@@ -499,7 +499,7 @@ standard output, warnings to standard error. `-` reads the script from standard 
 
 With --svg FILE the figures the script drew are written as SVG (--size WIDTHxHEIGHT, 800x520 by
 default): one figure goes to FILE, several to FILE with the figure number before the extension
-(`figure-2.svg`). 3-D axes are not drawn in SVG; their cell says so.
+(`figure-2.svg`). 3-D axes are drawn from the camera `view` set (the default angle otherwise).
 
     abaco script --code 'A = [4 -2; 1 1]; disp(eig(A))'
     abaco script --code 'x = 0:0.1:6; plot(x, sin(x)); grid on' --svg sine.svg

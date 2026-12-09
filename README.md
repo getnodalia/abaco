@@ -111,11 +111,11 @@ written for Nodalia.
 - **Undo and redo** in the document (`Ctrl+Z`, `Ctrl+Shift+Z`): a run of typing in one cell is one
   step, and so is adding, deleting, moving or duplicating a cell.
 - **Figures as SVG**: `abaco script file.m --svg figure.svg` (`--size 800x520`) writes what a script
-  drew, and the script workspace has a *Figure ▸ SVG* button. 2-D axes are drawn in full; 3-D axes are
-  not exported yet.
+  drew, and the script workspace has a *Figure ▸ SVG* button. 2-D axes are drawn in full; 3-D axes
+  are drawn from one fixed view (`view(az, el)`), with parametric surfaces and lines sorted by depth.
 
 What does not exist yet is in [`ROADMAP.md`](ROADMAP.md): undo and redo in the block editor and
-script workspace, PNG export of figures, 3-D figures in SVG, Laplace transforms and 3-D plots in the notebook, integer and N-d arrays and low-level
+script workspace, PNG export of figures, Laplace transforms and 3-D plots in the notebook, integer and N-d arrays and low-level
 file handles in scripts.
 
 ## Download

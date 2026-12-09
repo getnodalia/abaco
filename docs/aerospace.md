@@ -125,5 +125,13 @@ pulse. The block has no Simulink counterpart, so `.slx`/`.mdl` export refuses it
   code and not the model against reality. No TLE download or catalogue, no accuracy claim far from
   the epoch (element sets age within days), and the elements are those of the model, not of a
   numerical propagator with a full force model.
-* 3-D axes are not exported to SVG (the file says so); `axis equal` is respected in the app (2-D
-  and 3-D) and in the SVG export.
+* 3-D figures export to SVG as a fixed view (the one `view(az, el)` set, the default angle
+  otherwise): the cube, each axis named with its range, surface cells sorted from far to near,
+  and 3-D lines sorted among the cells so a surface hides what is behind it (an orbit passing
+  behind the Earth). The sort is by the mean depth of each cell, the painter's algorithm: it is
+  right for convex shapes such as a sphere and can misorder interpenetrating or strongly
+  non-convex surfaces. There is no lighting or shading apart from the colour by height, no
+  perspective, and the app's own view is turned by dragging (it does not read `view`).
+  `axis equal` is respected in the app (2-D and 3-D) and in the SVG export.
+* `surf(X, Y, Z)` with X, Y and Z all matrices of one size draws a parametric surface (a sphere,
+  a torus, a hull); `examples/earth-globe.m` shows the Earth with an orbit around it.
