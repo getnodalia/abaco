@@ -173,7 +173,7 @@ fn precise_frames_match_the_textbook_example() {
 }
 
 #[test]
-fn sgp4_reproduces_the_verification_vectors_and_refuses_deep_space() {
+fn sgp4_reproduces_the_verification_vectors_and_refuses_bad_sets() {
     let setup = "l1 = '1 00005U 58002B   00179.78495062  .00000023  00000-0  28098-4 0  4753';
          l2 = '2 00005  34.2682 348.7242 1859667 331.7664  19.3264 10.82419157413667';";
     let i = run(&format!(
@@ -411,4 +411,45 @@ fn porkchop_finds_the_2020_mars_window() {
     // Arriving before leaving is not a transfer.
     let j = run("[vd, va] = porkchop('earth', 'mars', 2459000.5, 2458900.5); n = isnan(vd);");
     near(num(&j, "n"), 1.0, 0.0);
+}
+
+#[test]
+fn sdp4_propagates_deep_space_sets() {
+    // A Molniya-type set (12-hour resonance) and a geostationary one (24-hour resonance); the
+    // reference states come from an independent implementation of the same model.
+    let i = run(
+        "l1 = '1 00001U 00001A   20100.50000000  .00000000  00000-0 00000-0 0  999 0';
+         l2 = '2 00001  63.4000 120.0000 7400000 270.0000  10.0000  2.00614000    14';
+         [r, v] = sgp4(l1, l2, [0 720 10000]);
+         s = tleread(l1, l2); per = s.period / 60;
+         g1 = '1 00003U 00001A   20300.50000000  .00000000  00000-0 00000-0 0  999 4';
+         g2 = '2 00003   0.0500  75.0000 0001000 100.0000 200.0000  1.00270000    17';
+         rg = sgp4(g1, g2, 1440); apogee = max(sqrt(sum(r.^2))); gperiod = tleread(g1, g2).period / 60;",
+    );
+    let r = vecs(&i, "r");
+    for (g, w) in r
+        .iter()
+        .skip(3)
+        .take(3)
+        .zip([-4520762.206909, 9513056.558995, -1638490.543265])
+    {
+        near(*g, w, 1e-2);
+    }
+    for (g, w) in r
+        .iter()
+        .skip(6)
+        .take(3)
+        .zip([5770815.420043, -11150549.763912, 680288.333592])
+    {
+        near(*g, w, 1e-2);
+    }
+    near(num(&i, "per"), 1440.0 / 2.00614, 1e-3);
+    let rg = vecs(&i, "rg");
+    for (g, w) in rg
+        .iter()
+        .zip([40545021.055828, 11588761.385028, -23310.340486])
+    {
+        near(*g, w, 1e-2);
+    }
+    assert!(num(&i, "gperiod") > 1430.0);
 }

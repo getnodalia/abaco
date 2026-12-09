@@ -20,6 +20,7 @@ pub mod performance;
 pub mod perturb;
 pub mod rocket;
 pub mod sgp4;
+mod sgp4_deep;
 pub mod timescales;
 pub mod vec3;
 
