@@ -56,7 +56,7 @@ coexist. Units inside scripts are planned.
 | Files | `readmatrix writematrix csvread csvwrite dlmread dlmwrite fileread isfile save load addpath rmpath path pwd run` |
 | Indices | `sub2ind ind2sub` |
 | System | `error warning assert rethrow MException lasterr tic toc clock now cputime eval evalc exist isvarname who format bitand bitor bitxor bitshift intmax intmin` |
-| Plots (recorded) | `plot plot3 scatter stem stairs bar hist semilogx semilogy loglog surf mesh contour imagesc fplot title xlabel ylabel zlabel legend grid axis xlim ylim hold figure close clf cla subplot` |
+| Plots (recorded) | `plot plot3 scatter stem stairs bar hist semilogx semilogy loglog surf mesh contour imagesc fplot title xlabel ylabel zlabel legend grid axis view xlim ylim hold figure close clf cla subplot` |
 
 Plot commands do not draw: they record series and surfaces in `Interp::figures` and emit an
 `Event::Figure`. The app draws them; the CLI ignores them.
@@ -150,8 +150,9 @@ chemistry (`tests/optode.rs`), a textbook linear program, a falling ball stopped
 * **Workspace**: every variable with its class, size and a one-line summary; selecting one shows what
   `disp` would print for it, and the bin button forgets it.
 * **Figures**: one tab per figure. 2-D axes draw lines, markers, stems, stairs, bars and histograms
-  with ticks, grid, legend, log axes and `axis equal`; 3-D axes draw `surf`/`mesh` and `plot3`, and
-  dragging turns the view.
+  with ticks, grid, legend, log axes and `axis equal`; 3-D axes draw `surf`/`mesh` and `plot3`
+  (`surf(X, Y, Z)` takes full matrices for parametric surfaces such as a sphere or a torus), and
+  dragging turns the view. `view(az, el)` (or `view(2)`, `view(3)`) sets the angle of the SVG export.
 * The interpreter lives on its own thread for the whole session, so variables survive between runs. A
   run is stopped by a flag the interpreter checks at every step.
 

@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 4 · 2026-12-09 · Ábaco 0.14.0.** Rows are written from what runs and what
+verified. **Revision 7 · 2026-12-09 · Ábaco 0.17.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -18,7 +18,7 @@ references that back the row; "Not tested" says what nobody has run.
 | ODE/DAE | Partially functional | `e^−t`, oscillator period, stiff and Robertson problems, index-1 DAE, events | No variable-order BDF/Adams, no delay equations |
 | Optimisation, interpolation, statistics, signals | Functional | Standard test functions, closed forms | No constrained nonlinear programming or QP |
 | Control systems | Functional | Closed-form step responses, margins, LQR, Riccati and Lyapunov residuals | SISO interconnection only |
-| Plots | Partially functional | Checked by eye in a software-rendered window | 3-D export, PNG export, reference-image tests |
+| Plots | Partially functional | Checked by eye in a software-rendered window; parametric `surf(X, Y, Z)` (sphere radius and torus extents), depth sorting and SVG structure tested | PNG export, reference-image tests, lighting, perspective, surfaces that interpenetrate (painter's algorithm), the app view does not read `view` |
 | File formats (MAT, `.m`) | Functional | Checked against SciPy and h5py and the 111 MAT-files they ship | Integer, single, N-d and struct-array values; compressed v7.3 output; nothing opened in MATLAB |
 
 ## System modelling (Simulink class)
@@ -56,7 +56,7 @@ references that back the row; "Not tested" says what nobody has run.
 | Launch windows (porkchop) | Experimental | The 2020 Earth to Mars window (July, C3 13.1 km²/s², about 190 days; the missions flew 9–15); Lambert checked for transfer angles beyond 180° and hyperbolic arcs; Script `porkchop` and `examples/porkchop-earth-mars.m` with a colour bar | Zero-revolution prograde only; no flyby chains, no optimiser, ephemeris accuracy limits the result |
 | Satellite tracking (SGP4/SDP4, TLE) | Experimental | Published verification vectors of satellite 00005 at 0 and 360 minutes (position to 0.01 m, velocity to 1e-5 m/s), element-set parsing with checksums, refusal of bad sets; SDP4 (lunar-solar terms and 12 h and 24 h resonances) against an independent implementation of the same model on 14 element sets, positions to about 0.05 mm over −50 000 to 200 000 minutes | No TLE download, no check against tracking data, no accuracy study versus epoch age |
 | Attitude | Experimental | Representation round trips, torque-free conservation, axisymmetric precession; 9 quaternion functions and `rigidbody` in Script | No sensor/actuator models, no attitude-control blocks |
-| Mission analysis (STK/GMAT scenarios) | Planned | `examples/orbit-3d.m` and `examples/satellite-tle.m`: a 3-D orbit around a wireframe Earth (`plotearth`, `axis equal` in 3-D) and a ground track, drawn by script and shown in the existing figures panel | Scenario objects, a dedicated orbit viewer, report generation |
+| Mission analysis (STK/GMAT scenarios) | Planned | `examples/orbit-3d.m` and `examples/satellite-tle.m`: a 3-D orbit around a wireframe Earth (`plotearth`, `axis equal` in 3-D) and a ground track, drawn by script and shown in the existing figures panel; `examples/earth-globe.m` shades the Earth as a parametric surface with an orbit passing behind it | Scenario objects, a dedicated orbit viewer, report generation |
 
 ## Tooling and quality
 
@@ -64,7 +64,7 @@ references that back the row; "Not tested" says what nobody has run.
 |---|---|---|
 | Panic safety | Functional | Workspace lints deny `unwrap`/`expect`/`panic`; the new engine has a proptest sweep of NaN/infinite/huge inputs |
 | Platforms | Linux tested | macOS and Windows build in CI for releases but nothing aerospace-specific was run there |
-| App UI for aerospace | Partial | The functions run in the script workspace and the CLI, 3-D orbits draw through `plot3`, and the 6-DOF body is a block; 3-D orbits show in the figures panel (with `plotearth` and `axis equal`); there is no dedicated mission panel yet. Figures with 3-D plots cannot be exported to SVG |
+| App UI for aerospace | Partial | The functions run in the script workspace and the CLI, 3-D orbits draw through `plot3`, and the 6-DOF body is a block; 3-D orbits show in the figures panel (with `plotearth` and `axis equal`); there is no dedicated mission panel yet. Figures with 3-D plots export to SVG as a fixed view (`examples/earth-globe.m`) |
 
 ## Revision history
 
@@ -74,5 +74,6 @@ references that back the row; "Not tested" says what nobody has run.
 | 2 | 2026-12-09 | Attitude and 6-DOF reach Ábaco Script (13 functions) and Ábaco Blocks (`RigidBody6Dof`); 3-D orbit and ground-track examples |
 | 3 | 2026-12-09 | Multi-revolution Lambert (`lambertn`, `lambertrevs`); IAU 1976 precession and truncated IAU 1980 nutation (`'precise'`, `gast`, `nutation`, `precession`); `axis equal` in SVG export |
 | 4 | 2026-12-09 | SGP4/TLE (`tleread`, `sgp4`), `plotearth`, `axis equal` in 3-D figures; orbit viewing stays in the NDL figures panel |
-| 6 | 2026-12-09 | SDP4: deep-space SGP4 (geostationary, GPS, Molniya, Tundra), checked against an independent implementation |
 | 5 | 2026-12-09 | Analytic ephemerides of the Sun, Moon and planets measured against ERFA; UTC/TAI/TT/TDB time scales; `porkchop` and the Earth to Mars example; zero-revolution Lambert reworked to cover every transfer angle and hyperbolic arcs; colour bar on heat maps |
+| 6 | 2026-12-09 | SDP4: deep-space SGP4 (geostationary, GPS, Molniya, Tundra), checked against an independent implementation |
+| 7 | 2026-12-09 | Parametric `surf(X, Y, Z)` (full matrices), `view(az, el)`, 3-D figures exported to SVG, 3-D lines hidden behind surfaces, axis names with ranges in 3-D; `examples/earth-globe.m` |

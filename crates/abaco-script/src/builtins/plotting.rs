@@ -426,25 +426,59 @@ fn grid_axis(v: &Arr<f64>, along_rows: bool, n: usize, name: &str) -> Result<Vec
     Ok(xs)
 }
 
+/// Full vertex coordinates when `v` is a matrix as large as `z`: a parametric surface.
+fn full_grid(v: &Arr<f64>, z: &Arr<f64>) -> Option<Vec<f64>> {
+    if v.r == z.r && v.c == z.c && z.r > 1 && z.c > 1 {
+        let mut out = Vec::with_capacity(v.d.len());
+        for r in 0..v.r {
+            out.extend(v.row_vec(r));
+        }
+        Some(out)
+    } else {
+        None
+    }
+}
+
 fn surface(i: &mut Interp, a: &[Value], flat: bool, name: &str) -> Out {
     arity(a, 1, 4, name)?;
     let nums: Vec<&Value> = a.iter().filter(|v| !matches!(v, Value::Str(_))).collect();
-    let (x, y, z) = match nums.as_slice() {
+    let (x, y, z, xg, yg) = match nums.as_slice() {
         [z] => {
             let z = z.to_real()?;
             (
                 (1..=z.c).map(|k| k as f64).collect::<Vec<_>>(),
                 (1..=z.r).map(|k| k as f64).collect::<Vec<_>>(),
                 z,
+                Vec::new(),
+                Vec::new(),
             )
         }
         [x, y, z, ..] => {
-            let z = z.to_real()?;
-            (
-                grid_axis(&x.to_real()?, true, z.c, name)?,
-                grid_axis(&y.to_real()?, false, z.r, name)?,
-                z,
-            )
+            let (x, y, z) = (x.to_real()?, y.to_real()?, z.to_real()?);
+            // `surf(X, Y, Z)` with X and Y as full matrices is a parametric surface (a sphere, a
+            // torus, a ground track): each vertex has its own x and y. Heat maps and contours
+            // stay on a rectilinear grid, as in MATLAB.
+            let parametric = if flat || x.is_vector() || y.is_vector() {
+                None
+            } else {
+                full_grid(&x, &z).zip(full_grid(&y, &z))
+            };
+            match parametric {
+                Some((xg, yg)) => (
+                    (1..=z.c).map(|k| k as f64).collect(),
+                    (1..=z.r).map(|k| k as f64).collect(),
+                    z,
+                    xg,
+                    yg,
+                ),
+                None => (
+                    grid_axis(&x, true, z.c, name)?,
+                    grid_axis(&y, false, z.r, name)?,
+                    z,
+                    Vec::new(),
+                    Vec::new(),
+                ),
+            }
         }
         _ => return err("Abaco:arity", format!("`{name}` takes Z, or X, Y and Z")),
     };
@@ -462,7 +496,14 @@ fn surface(i: &mut Interp, a: &[Value], flat: bool, name: &str) -> Out {
         zr.extend(z.row_vec(r));
     }
     let ax = target(i);
-    ax.surfaces.push(Surface { x, y, z: zr, flat });
+    ax.surfaces.push(Surface {
+        x,
+        y,
+        z: zr,
+        flat,
+        xg,
+        yg,
+    });
     changed(i);
     Ok(vec![])
 }
@@ -743,6 +784,29 @@ fn f_ylim(i: &mut Interp, a: &[Value], n: usize) -> Out {
     lim_command(i, a, n, false, "ylim")
 }
 
+/// `view(az, el)`, `view([az el])`, `view(2)` (from above) and `view(3)` (the default angle).
+fn f_view(i: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, 2, "view")?;
+    let nums: Vec<f64> = match a {
+        [v] => v.to_real()?.d,
+        [az, el] => vec![az.scalar_f64("azimuth")?, el.scalar_f64("elevation")?],
+        _ => Vec::new(),
+    };
+    let view =
+        match nums.as_slice() {
+            [2.0] => (0.0, 90.0),
+            [3.0] => (-37.5, 30.0),
+            [az, el] if az.is_finite() && el.is_finite() && el.abs() <= 90.0 => (*az, *el),
+            _ => return err(
+                "Abaco:argument",
+                "`view` takes azimuth and elevation in degrees (elevation within ±90), or 2 or 3",
+            ),
+        };
+    i.figures.cur().ax().view = Some(view);
+    changed(i);
+    Ok(vec![])
+}
+
 fn f_axis(i: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 0, 1, "axis")?;
     let ax = i.figures.cur().ax();
@@ -931,7 +995,7 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("subplot", f_subplot),
     ("surf", f_surf),
     ("title", f_title),
-    ("view", f_ignored),
+    ("view", f_view),
     ("xlabel", f_xlabel),
     ("xlim", f_xlim),
     ("ylabel", f_ylabel),

@@ -283,8 +283,8 @@ pub fn ranges(axes: &Axes) -> Option<(Range, Range)> {
         }
     }
     for s in &axes.surfaces {
-        xs.extend(s.x.iter().copied());
-        ys.extend(s.y.iter().copied());
+        xs.extend(s.all_x().iter().copied());
+        ys.extend(s.all_y().iter().copied());
     }
     let fit = |values: Vec<f64>, log: bool, limit: Option<(f64, f64)>| -> Option<Range> {
         if let Some((a, b)) = limit {
@@ -330,8 +330,8 @@ pub fn ranges_3d(axes: &Axes) -> Option<[Range; 3]> {
         zs.extend(s.z.iter().copied());
     }
     for s in &axes.surfaces {
-        xs.extend(s.x.iter().copied());
-        ys.extend(s.y.iter().copied());
+        xs.extend(s.all_x().iter().copied());
+        ys.extend(s.all_y().iter().copied());
         zs.extend(s.z.iter().copied());
     }
     let r = |v: Vec<f64>| Range::from_values(v.into_iter(), false).map(|r| r.padded(false, 0.0));
@@ -396,6 +396,247 @@ impl Camera {
         }
         self.elevation = (self.elevation + dy * 0.5).clamp(-90.0, 90.0);
     }
+}
+
+/// A camera fitted into a drawing area: where the unit cube lands on the screen. The window and
+/// the SVG export use the same one, so both place every point alike.
+#[derive(Clone, Copy, Debug)]
+pub struct Projection {
+    camera: Camera,
+    cx: f64,
+    cy: f64,
+    scale: f64,
+}
+
+impl Projection {
+    /// Fits the projected unit cube into the `width` by `height` area centred on (`cx`, `cy`).
+    pub fn fit(camera: Camera, cx: f64, cy: f64, width: f64, height: f64) -> Projection {
+        let mut extent = 0.0f64;
+        for corner in 0..8u8 {
+            let (r, u, _) = camera.project(
+                f64::from(corner & 1),
+                f64::from((corner >> 1) & 1),
+                f64::from((corner >> 2) & 1),
+            );
+            extent = extent.max(r.abs()).max(u.abs());
+        }
+        Projection {
+            camera,
+            cx,
+            cy,
+            // Leave a margin for the axis captions around the cube.
+            scale: width.min(height) * 0.38 / extent.max(1e-6),
+        }
+    }
+
+    /// Screen position and depth of a point of the unit cube; y grows downwards.
+    pub fn apply(&self, x: f64, y: f64, z: f64) -> ((f64, f64), f64) {
+        let (r, u, d) = self.camera.project(x, y, z);
+        ((self.cx + r * self.scale, self.cy - u * self.scale), d)
+    }
+}
+
+/// A point of the unit cube.
+pub type Corner = (f64, f64, f64);
+
+/// The twelve edges of the unit cube, as pairs of corners.
+pub const CUBE_EDGES: [(Corner, Corner); 12] = [
+    ((0., 0., 0.), (1., 0., 0.)),
+    ((0., 1., 0.), (1., 1., 0.)),
+    ((0., 0., 1.), (1., 0., 1.)),
+    ((0., 1., 1.), (1., 1., 1.)),
+    ((0., 0., 0.), (0., 1., 0.)),
+    ((1., 0., 0.), (1., 1., 0.)),
+    ((0., 0., 1.), (0., 1., 1.)),
+    ((1., 0., 1.), (1., 1., 1.)),
+    ((0., 0., 0.), (0., 0., 1.)),
+    ((1., 0., 0.), (1., 0., 1.)),
+    ((0., 1., 0.), (0., 1., 1.)),
+    ((1., 1., 0.), (1., 1., 1.)),
+];
+
+/// Where to write each axis of a 3-D axes: its label and, on a second line, the data range
+/// `[lo, hi]`, as a screen position and the text. Each axis is named at the middle of whichever of its four
+/// parallel cube edges is lowest on the screen (leftmost for z), pushed `gap` pixels out of the
+/// cube so the text stays clear of the drawing.
+pub fn axis_captions(
+    cube: &[Range; 3],
+    labels: [&str; 3],
+    proj: &Projection,
+    gap: f64,
+) -> Vec<((f64, f64), String)> {
+    let centre = proj.apply(0.5, 0.5, 0.5).0;
+    let mut out = Vec::with_capacity(3);
+    for axis in 0..3 {
+        let mut best: Option<(f64, (f64, f64))> = None;
+        for corner in 0..4u8 {
+            let (u, v) = (f64::from(corner & 1), f64::from(corner >> 1));
+            let (x, y, z) = match axis {
+                0 => (0.5, u, v),
+                1 => (u, 0.5, v),
+                _ => (u, v, 0.5),
+            };
+            let at = proj.apply(x, y, z).0;
+            // Larger is better: lower on the screen, or farther left for z.
+            let score = if axis == 2 { -at.0 } else { at.1 };
+            if best.is_none_or(|(b, _)| score > b) {
+                best = Some((score, at));
+            }
+        }
+        let Some((_, at)) = best else { continue };
+        let (dx, dy) = (at.0 - centre.0, at.1 - centre.1);
+        let len = dx.hypot(dy).max(1e-9);
+        let pos = (at.0 + dx / len * gap, at.1 + dy / len * gap);
+        let range = format!(
+            "[{}, {}]",
+            tick_text(cube[axis].lo),
+            tick_text(cube[axis].hi)
+        );
+        let text = if labels[axis].is_empty() {
+            range
+        } else {
+            format!("{}\n{range}", labels[axis])
+        };
+        out.push((pos, text));
+    }
+    out
+}
+
+/// One cell of a 3-D surface, projected.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Quad {
+    /// Mean depth; larger is farther from the viewer.
+    pub depth: f64,
+    /// The four corners, in order around the cell.
+    pub pts: [(f64, f64); 4],
+    /// Mean height in 0..=1 of the data's z range, to colour by.
+    pub level: f64,
+    /// Whether the cell is in the last column, so it draws the closing mesh line.
+    pub last_col: bool,
+    /// Whether the cell is in the last row.
+    pub last_row: bool,
+}
+
+/// The cells of `s` in `cube`, projected and ordered from the far side to the near, so painting
+/// them in order lets nearer ones cover farther ones. Cells with a missing corner are left out.
+pub fn surface_quads(s: &crate::plot::Surface, cube: &[Range; 3], proj: &Projection) -> Vec<Quad> {
+    let (nx, ny) = (s.x.len(), s.y.len());
+    if nx < 2 || ny < 2 || s.z.len() < nx.saturating_mul(ny) {
+        return Vec::new();
+    }
+    let vertex = |ix: usize, iy: usize| -> Option<((f64, f64), f64, f64)> {
+        let z = *s.z.get(iy * nx + ix)?;
+        let (x, y) = (s.x_at(ix, iy)?, s.y_at(ix, iy)?);
+        if !(x.is_finite() && y.is_finite() && z.is_finite()) {
+            return None;
+        }
+        let nz = unit(z, cube[2], false);
+        let (pos, depth) = proj.apply(unit(x, cube[0], false), unit(y, cube[1], false), nz);
+        Some((pos, depth, nz))
+    };
+    let mut quads = Vec::new();
+    for iy in 0..ny - 1 {
+        for ix in 0..nx - 1 {
+            let corners = [
+                vertex(ix, iy),
+                vertex(ix + 1, iy),
+                vertex(ix + 1, iy + 1),
+                vertex(ix, iy + 1),
+            ];
+            let [Some(a), Some(b), Some(c), Some(d)] = corners else {
+                continue;
+            };
+            quads.push(Quad {
+                depth: (a.1 + b.1 + c.1 + d.1) / 4.0,
+                pts: [a.0, b.0, c.0, d.0],
+                level: (a.2 + b.2 + c.2 + d.2) / 4.0,
+                last_col: ix + 2 == nx,
+                last_row: iy + 2 == ny,
+            });
+        }
+    }
+    quads.sort_by(|a, b| b.depth.total_cmp(&a.depth));
+    quads
+}
+
+/// The most segments one 3-D line contributes to a depth-sorted scene.
+const MAX_SEGMENTS: usize = 5_000;
+
+/// One thing to paint in a 3-D scene that has a surface: a cell of it, or a piece of a 3-D line.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Item {
+    /// A cell of a surface.
+    Cell(Quad),
+    /// A piece of the line `series` (an index into `axes.series`), between two screen points.
+    Segment {
+        depth: f64,
+        from: (f64, f64),
+        to: (f64, f64),
+        series: usize,
+    },
+}
+
+impl Item {
+    /// Distance from the viewer's side; larger is farther.
+    pub fn depth(&self) -> f64 {
+        match self {
+            Item::Cell(q) => q.depth,
+            Item::Segment { depth, .. } => *depth,
+        }
+    }
+}
+
+/// Whether the 3-D lines of `axes` have to be sorted among the cells of a surface, so a surface in
+/// front hides the part of a line behind it (an orbit passing behind the Earth).
+pub fn lines_meet_surface(axes: &Axes) -> bool {
+    axes.surfaces.iter().any(|s| !s.flat) && axes.series.iter().any(|s| s.kind == Kind::Line3)
+}
+
+/// Every cell of the surfaces and every piece of the 3-D lines of `axes`, from the far side to the
+/// near. A piece of line is nudged toward the viewer so a line lying on a surface (a ground
+/// track) is drawn over the cell it sits on.
+pub fn scene_items(axes: &Axes, cube: &[Range; 3], proj: &Projection) -> Vec<Item> {
+    let mut items: Vec<Item> = Vec::new();
+    for s in axes.surfaces.iter().filter(|s| !s.flat) {
+        items.extend(surface_quads(s, cube, proj).into_iter().map(Item::Cell));
+    }
+    for (index, s) in axes.series.iter().enumerate() {
+        if s.kind != Kind::Line3 {
+            continue;
+        }
+        let n = s.x.len().min(s.y.len()).min(s.z.len());
+        let step = n.div_ceil(MAX_SEGMENTS).max(1);
+        let mut prev: Option<((f64, f64), f64)> = None;
+        for k in (0..n).step_by(step) {
+            let (x, y, z) = match (s.x.get(k), s.y.get(k), s.z.get(k)) {
+                (Some(&x), Some(&y), Some(&z))
+                    if x.is_finite() && y.is_finite() && z.is_finite() =>
+                {
+                    (x, y, z)
+                }
+                _ => {
+                    prev = None;
+                    continue;
+                }
+            };
+            let cur = proj.apply(
+                unit(x, cube[0], false),
+                unit(y, cube[1], false),
+                unit(z, cube[2], false),
+            );
+            if let Some(before) = prev {
+                items.push(Item::Segment {
+                    depth: (before.1 + cur.1) / 2.0 - 0.02,
+                    from: before.0,
+                    to: cur.0,
+                    series: index,
+                });
+            }
+            prev = Some(cur);
+        }
+    }
+    items.sort_by(|a, b| b.depth().total_cmp(&a.depth()));
+    items
 }
 
 /// The 0-based row and column of cell `index` of a grid with `cols` columns.

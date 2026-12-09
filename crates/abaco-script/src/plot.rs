@@ -49,6 +49,53 @@ pub struct Surface {
     pub z: Vec<f64>,
     /// `true` for a contour/heat-map style, `false` for a 3-D mesh.
     pub flat: bool,
+    /// Per-vertex x of a parametric surface, row-major like `z`; empty for a rectilinear grid
+    /// (then `x` gives the column coordinates).
+    pub xg: Vec<f64>,
+    /// Per-vertex y of a parametric surface, row-major like `z`; empty for a rectilinear grid.
+    pub yg: Vec<f64>,
+}
+
+impl Surface {
+    /// The x of vertex (`ix`, `iy`): the grid's own when parametric, else the column coordinate.
+    pub fn x_at(&self, ix: usize, iy: usize) -> Option<f64> {
+        if self.xg.is_empty() {
+            self.x.get(ix).copied()
+        } else {
+            self.xg
+                .get(iy.checked_mul(self.x.len())?.checked_add(ix)?)
+                .copied()
+        }
+    }
+
+    /// The y of vertex (`ix`, `iy`): the grid's own when parametric, else the row coordinate.
+    pub fn y_at(&self, ix: usize, iy: usize) -> Option<f64> {
+        if self.yg.is_empty() {
+            self.y.get(iy).copied()
+        } else {
+            self.yg
+                .get(iy.checked_mul(self.x.len())?.checked_add(ix)?)
+                .copied()
+        }
+    }
+
+    /// Every vertex x, for range finding.
+    pub fn all_x(&self) -> &[f64] {
+        if self.xg.is_empty() {
+            &self.x
+        } else {
+            &self.xg
+        }
+    }
+
+    /// Every vertex y, for range finding.
+    pub fn all_y(&self) -> &[f64] {
+        if self.yg.is_empty() {
+            &self.y
+        } else {
+            &self.yg
+        }
+    }
 }
 
 /// One set of axes.
@@ -80,6 +127,8 @@ pub struct Axes {
     pub ylog: bool,
     /// Equal scaling on both axes.
     pub equal: bool,
+    /// The 3-D view as azimuth and elevation in degrees, when `view` set it.
+    pub view: Option<(f64, f64)>,
 }
 
 /// A figure: a grid of axes.

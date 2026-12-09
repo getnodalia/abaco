@@ -2,13 +2,15 @@
 //! A figure as an SVG document, drawn from the same recorded data and the same arithmetic
 //! (`plotmath`) as the window's figure panel, so `abaco script` can write a picture with no
 //! display. Two-dimensional axes are drawn in full (lines, markers, stems, stairs, bars,
-//! histograms, flat surfaces, grid, legend, logarithmic axes). A three-dimensional axes is not
-//! drawn: its cell says so instead of showing something wrong.
+//! histograms, flat surfaces, grid, legend, logarithmic axes). A three-dimensional axes is drawn
+//! from the camera `view` set (the default angle otherwise): the cube, its end values, surfaces as
+//! painter-sorted cells and 3-D lines; the picture is a fixed view, not an interactive one.
 
 use crate::plot::{Axes, Figure, Kind, Series};
 use crate::plotmath::{
-    cycle_slot, grid_cell, is_3d, log_ticks, nice_ticks, ranges, tick_text, unit, Dash, Hue,
-    LineSpec, Marker, Range,
+    axis_captions, cycle_slot, grid_cell, is_3d, lines_meet_surface, log_ticks, nice_ticks, ranges,
+    ranges_3d, scene_items, surface_quads, tick_text, unit, Camera, Dash, Hue, Item, LineSpec,
+    Marker, Projection, Quad, Range, CUBE_EDGES,
 };
 use std::fmt::Write as _;
 
@@ -161,15 +163,7 @@ fn draw_axes(out: &mut String, axes: &Axes, ox: f64, oy: f64, w: f64, h: f64) {
         area.left, area.top, area.width, area.height
     );
     if is_3d(axes) {
-        text(
-            out,
-            area.left + area.width / 2.0,
-            area.top + area.height / 2.0,
-            "middle",
-            MUTED,
-            13,
-            "3-D axes are not exported to SVG",
-        );
+        draw_3d(out, axes, &area);
         return;
     }
     let Some((rx, ry)) = ranges(axes) else {
@@ -238,6 +232,208 @@ fn draw_axes(out: &mut String, axes: &Axes, ox: f64, oy: f64, w: f64, h: f64) {
     }
     if axes.legend {
         legend(out, axes, &scale, &palette);
+    }
+}
+
+/// The most surface cells drawn in one picture; a finer grid is thinned evenly.
+const MAX_CELLS: usize = 40_000;
+
+/// The colour of a surface cell at `t` in 0..=1, along the same blue to yellow ramp as a heat map.
+fn ramp_hex(t: f64) -> String {
+    let t = if t.is_finite() {
+        t.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let (r, g, b) = (
+        (47.0 + t * (217.0 - 47.0)) as u8,
+        (111.0 + t * (142.0 - 111.0)) as u8,
+        (176.0 + t * (4.0 - 176.0)) as u8,
+    );
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+/// `s` with every `stride`-th row and column kept, so a very fine grid fits the cell budget.
+fn thinned(s: &crate::plot::Surface, stride: usize) -> crate::plot::Surface {
+    let nx = s.x.len();
+    let keep = |n: usize| -> Vec<usize> {
+        let mut v: Vec<usize> = (0..n).step_by(stride).collect();
+        if v.last() != Some(&(n - 1)) {
+            v.push(n - 1);
+        }
+        v
+    };
+    let (cols, rows) = (keep(nx), keep(s.y.len()));
+    let pick = |v: &[f64]| -> Vec<f64> {
+        rows.iter()
+            .flat_map(|&r| cols.iter().filter_map(move |&c| v.get(r * nx + c).copied()))
+            .collect()
+    };
+    crate::plot::Surface {
+        x: cols.iter().filter_map(|&c| s.x.get(c).copied()).collect(),
+        y: rows.iter().filter_map(|&r| s.y.get(r).copied()).collect(),
+        z: pick(&s.z),
+        flat: s.flat,
+        xg: if s.xg.is_empty() {
+            Vec::new()
+        } else {
+            pick(&s.xg)
+        },
+        yg: if s.yg.is_empty() {
+            Vec::new()
+        } else {
+            pick(&s.yg)
+        },
+    }
+}
+
+/// A three-dimensional axes seen from its camera: the cube, the end values of each axis, the
+/// surfaces (cells from the far side to the near) and the 3-D lines.
+fn draw_3d(out: &mut String, axes: &Axes, area: &Area) {
+    let Some(cube) = ranges_3d(axes) else {
+        text(
+            out,
+            area.left + area.width / 2.0,
+            area.top + area.height / 2.0,
+            "middle",
+            MUTED,
+            13,
+            "Nothing to draw",
+        );
+        return;
+    };
+    let (azimuth, elevation) = axes.view.unwrap_or((-37.5, 30.0));
+    let camera = Camera { azimuth, elevation };
+    let proj = Projection::fit(
+        camera,
+        area.left + area.width / 2.0,
+        area.top + area.height / 2.0,
+        area.width,
+        area.height,
+    );
+    let at = |x: f64, y: f64, z: f64| proj.apply(x, y, z).0;
+    for (a, b) in CUBE_EDGES {
+        let (p, q) = (at(a.0, a.1, a.2), at(b.0, b.1, b.2));
+        let _ = writeln!(
+            out,
+            "<line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"{GRID}\"/>",
+            p.0, p.1, q.0, q.1
+        );
+    }
+    for ((x, y), label) in axis_captions(
+        &cube,
+        [&axes.xlabel, &axes.ylabel, &axes.zlabel],
+        &proj,
+        22.0,
+    ) {
+        // Keep the whole caption inside the plot area; a long one would run off the picture.
+        let half = label.lines().map(|l| l.chars().count()).max().unwrap_or(0) as f64 * 3.2;
+        let x = x.clamp(
+            area.left + half + 4.0,
+            (area.right() - half - 4.0).max(area.left + half + 4.0),
+        );
+        for (line, part) in label.lines().enumerate() {
+            text(
+                out,
+                x,
+                y + 4.0 + line as f64 * 14.0,
+                "middle",
+                INK,
+                11,
+                part,
+            );
+        }
+    }
+    let palette = colours(axes);
+    let cell = |out: &mut String, q: &Quad| {
+        let pts: Vec<String> = q
+            .pts
+            .iter()
+            .map(|(x, y)| format!("{x:.2},{y:.2}"))
+            .collect();
+        let _ = writeln!(
+            out,
+            "<polygon points=\"{}\" fill=\"{}\" stroke=\"#ffffff\" stroke-opacity=\"0.55\" \
+             stroke-width=\"0.4\" stroke-linejoin=\"round\"/>",
+            pts.join(" "),
+            ramp_hex(q.level)
+        );
+    };
+    // A surface hides the part of a 3-D line behind it, so the two are sorted together; without
+    // one the lines are plain polylines, as in 2-D.
+    let sorted = lines_meet_surface(axes);
+    let thin_surfaces: Vec<crate::plot::Surface> = axes
+        .surfaces
+        .iter()
+        .map(|surface| {
+            let cells = surface.x.len().saturating_sub(1) * surface.y.len().saturating_sub(1);
+            if cells > MAX_CELLS {
+                let stride = ((cells as f64 / MAX_CELLS as f64).sqrt().ceil() as usize).max(2);
+                thinned(surface, stride)
+            } else {
+                surface.clone()
+            }
+        })
+        .collect();
+    let scene = Axes {
+        surfaces: thin_surfaces,
+        series: axes.series.clone(),
+        ..Axes::default()
+    };
+    if sorted {
+        for item in scene_items(&scene, &cube, &proj) {
+            match item {
+                Item::Cell(q) => cell(out, &q),
+                Item::Segment {
+                    from, to, series, ..
+                } => {
+                    let spec = LineSpec::parse(&axes.series[series].spec);
+                    let _ = writeln!(
+                        out,
+                        "<line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"{}\" \
+                         stroke-width=\"1.8\" stroke-linecap=\"round\"{}/>",
+                        from.0,
+                        from.1,
+                        to.0,
+                        to.1,
+                        palette[series],
+                        dash_attr(spec.dash)
+                    );
+                }
+            }
+        }
+    } else {
+        for surface in scene.surfaces.iter().filter(|s| !s.flat) {
+            for q in surface_quads(surface, &cube, &proj) {
+                cell(out, &q);
+            }
+        }
+        for (series, colour) in axes.series.iter().zip(&palette) {
+            if series.kind != Kind::Line3 {
+                continue;
+            }
+            let n = series.x.len().min(series.y.len()).min(series.z.len());
+            let step = n.div_ceil(MAX_POINTS).max(1);
+            let pts: Vec<Option<(f64, f64)>> = (0..n)
+                .step_by(step)
+                .map(|k| {
+                    let (x, y, z) = (series.x[k], series.y[k], series.z[k]);
+                    (x.is_finite() && y.is_finite() && z.is_finite()).then(|| {
+                        at(
+                            unit(x, cube[0], false),
+                            unit(y, cube[1], false),
+                            unit(z, cube[2], false),
+                        )
+                    })
+                })
+                .collect();
+            polyline(
+                out,
+                &pts,
+                colour,
+                dash_attr(LineSpec::parse(&series.spec).dash),
+            );
+        }
     }
 }
 
@@ -759,13 +955,14 @@ mod tests {
     }
 
     #[test]
-    fn three_d_axes_are_declared_unsupported_rather_than_drawn_wrong() {
+    fn a_three_d_line_is_drawn_with_the_cube_around_it() {
         let mut s = line("", "");
         s.kind = Kind::Line3;
         s.z = vec![0.0, 1.0, 2.0, 3.0];
         let svg = figure_svg(&figure_with(vec![s]), 400, 300);
-        assert!(svg.contains("3-D axes are not exported to SVG"));
-        assert!(!svg.contains("<polyline"));
+        assert!(svg.contains("<polyline"));
+        assert_eq!(svg.matches("<line ").count(), 12);
+        assert!(!svg.contains("not exported"));
     }
 
     #[test]
