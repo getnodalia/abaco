@@ -126,6 +126,18 @@ const ENTRIES: &[(&str, &str, &str)] = &[
     ),
     (
         "Continuous",
+        "RigidBodyAttitude",
+        r#"{"inertia": [1.0, 1.0, 1.0], "initial": []}"#,
+    ),
+    ("Math", "QuatError", "{}"),
+    (
+        "Math",
+        "AttitudePd",
+        r#"{"kp": [1.0, 1.0, 1.0], "kd": [1.0, 1.0, 1.0]}"#,
+    ),
+    ("Math", "QuatToEuler", "{}"),
+    (
+        "Continuous",
         "TransferFcn",
         r#"{"num": [1.0], "den": [1.0, 1.0]}"#,
     ),

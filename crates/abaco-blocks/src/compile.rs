@@ -12,7 +12,7 @@ use crate::error::{BlockError, Result};
 use crate::model::{
     BlockKind, DiscreteRule, LogicOp, Model, SolverConfig, WaveShape, MAX_BLOCKS, MAX_DEPTH,
 };
-use crate::rigid_body;
+use crate::{attitude, rigid_body};
 
 /// Most switching times kept for the solver to land on exactly.
 const MAX_BREAKPOINTS: usize = 200_000;
@@ -171,7 +171,12 @@ pub(crate) fn port_counts(name: &str, kind: &BlockKind) -> Result<(usize, usize)
         | K::Goto { .. } => (1, 0),
         K::Sum { signs } => (sum_signs(name, signs)?.len(), 1),
         K::Product { ops } => (product_ops(name, ops)?.len(), 1),
-        K::Atan2 | K::Mod | K::Relational { .. } | K::DotProduct => (2, 1),
+        K::Atan2
+        | K::Mod
+        | K::Relational { .. }
+        | K::DotProduct
+        | K::QuatError
+        | K::AttitudePd { .. } => (2, 1),
         K::MinMax { inputs, .. } => (count(name, "the number of inputs", *inputs, 64)?, 1),
         K::Logical { op, inputs } => match op {
             LogicOp::Not => (1, 1),
@@ -609,6 +614,8 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
         }
         K::Integrator { initial, .. } | K::UnitDelay { initial, .. } => init_or(initial),
         K::RigidBody6Dof { .. } => Ok(vec![Some(rigid_body::N_STATE)]),
+        K::RigidBodyAttitude { .. } => Ok(vec![Some(attitude::N_STATE)]),
+        K::QuatError | K::AttitudePd { .. } | K::QuatToEuler => Ok(vec![Some(3)]),
         K::TransferFcn { .. }
         | K::ZeroPole { .. }
         | K::Pid { .. }
@@ -633,6 +640,16 @@ fn check_inputs(name: &str, kind: &BlockKind, in_w: &[usize]) -> Result<()> {
             Ok(())
         }
     };
+    let need_width = |w: usize, n: usize, what: &str| -> Result<()> {
+        if w == n {
+            Ok(())
+        } else {
+            Err(BlockError::block(
+                name,
+                format!("{what}, {n} wide, but this one is {w} wide"),
+            ))
+        }
+    };
     let w0 = in_w.first().copied().unwrap_or(1);
     match kind {
         K::TransferFcn { .. } | K::ZeroPole { .. } | K::DiscreteTransferFcn { .. } => {
@@ -649,6 +666,28 @@ fn check_inputs(name: &str, kind: &BlockKind, in_w: &[usize]) -> Result<()> {
                 ))
             }
         }
+        K::RigidBodyAttitude { .. } => need_width(w0, 3, "the input is the torque [Mx My Mz]"),
+        K::QuatError => {
+            for w in in_w {
+                need_width(
+                    *w,
+                    4,
+                    "the inputs are the commanded and current quaternions [q0 q1 q2 q3]",
+                )?;
+            }
+            Ok(())
+        }
+        K::AttitudePd { .. } => {
+            for w in in_w {
+                need_width(
+                    *w,
+                    3,
+                    "the inputs are the error [ex ey ez] and the rates [p q r]",
+                )?;
+            }
+            Ok(())
+        }
+        K::QuatToEuler => need_width(w0, 4, "the input is the quaternion [q0 q1 q2 q3]"),
         K::Atan2
         | K::Mod
         | K::Relational { .. }
@@ -742,6 +781,7 @@ fn state_counts(
         K::Integrator { .. } | K::Derivative { .. } => (w, 0),
         K::Pid { .. } => (2, 0),
         K::RigidBody6Dof { .. } => (rigid_body::N_STATE, 0),
+        K::RigidBodyAttitude { .. } => (attitude::N_STATE, 0),
         K::TransferFcn { .. } | K::ZeroPole { .. } | K::StateSpace { .. } => {
             (lti.map_or(0, |l| l.n), 0)
         }
@@ -770,6 +810,7 @@ fn feedthrough(kind: &BlockKind, lti: Option<&Lti>) -> bool {
     match kind {
         K::Integrator { .. }
         | K::RigidBody6Dof { .. }
+        | K::RigidBodyAttitude { .. }
         | K::TransportDelay { .. }
         | K::UnitDelay { .. }
         | K::Delay { .. }
@@ -1185,6 +1226,12 @@ fn validate_params(nd: &Node) -> Result<()> {
             inertia,
             initial,
         } => rigid_body::check(*mass, *inertia, initial).map_err(|m| BlockError::block(name, m)),
+        K::RigidBodyAttitude { inertia, initial } => {
+            attitude::check_body(*inertia, initial).map_err(|m| BlockError::block(name, m))
+        }
+        K::AttitudePd { kp, kd, limit } => {
+            attitude::check_pd(*kp, *kd, *limit).map_err(|m| BlockError::block(name, m))
+        }
         K::Derivative { n } | K::Pid { n, .. } => {
             if !(n.is_finite() && *n > 0.0) {
                 return Err(BlockError::block(

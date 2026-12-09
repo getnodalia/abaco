@@ -34,6 +34,7 @@ Nothing here has been compared with STK, GMAT or MATLAB's Aerospace Toolbox.
 | Attitude | `q = eul2quat(roll,pitch,yaw)` (or one 3-vector, 3-2-1 sequence), `quat2eul(q)`, `quat2dcm(q)`, `dcm2quat(R)`, `quatmultiply(p,q)`, `quatconj(q)`, `quatrotate(q,v)`, `axang2quat(axis,angle)`, `quaterr(p,q)`; quaternions are `[w;x;y;z]` and rotate body axes into the reference frame |
 | Rigid-body dynamics | `[Q,W] = rigidbody(I,q0,w0,t[,torque])` (Euler's equations; `torque` is a body-axis 3-vector or a handle `@(t,q,w)`), `X = sixdof(mass,I,x0,t,loads)` (13-state flat-Earth model, state `[u v w q0 q1 q2 q3 p q r xN yE zD]`, `loads(t,x)` returns the non-gravity body-axis `[Fx Fy Fz Mx My Mz]`) |
 | Linearisation | `A = jacobianfd(f,x)` (central differences), `[wn,zeta,lambda] = flightmodes(A)` |
+| Trim | `xd = sixdofderiv(mass,I,x,loads)` (the 13-state derivative, for your own solvers), `[x,u,info] = trimflight(mass,I,loads,cond,u0,free[,limits])`: the state and controls at which the model does not accelerate; `loads(x,u)` returns the body-axis `[Fx Fy Fz Mx My Mz]`, `cond` is a struct with `V` (m/s, required), `gamma` (climb angle, rad), `psidot` (turn rate, rad/s), `beta` (sideslip, rad) and `h` (altitude, m), `u0` the controls (an initial guess for the free ones), `free` the 1-based indices of the controls to solve for (two for straight flight, four for a turn or a sideslip), `limits` an optional `ncontrols×2` matrix of bounds; `info` has `alpha beta phi theta residual iterations symmetric` |
 | Satellite tracking (SGP4 and SDP4) | `s = tleread(line1,line2)` (struct: `catalog`, `epoch` as Julian date, `bstar`, `inc`, `raan`, `ecc`, `argp`, `M`, `n` in rad/min, `period` in seconds; angles in radians, `bstar` in 1/Earth radii), `[r,v] = sgp4(line1,line2,tmin[,'teme'\|'ecef'])` (3×n position in metres and velocity in m/s, `tmin` minutes after the epoch; sets with a period of 225 minutes or more use SDP4 automatically; `'ecef'` rotates by GMST and corrects the velocity for the Earth's rotation) |
 | Ephemerides | `[r,v] = planetpos(name, jd[,'equatorial'])` (heliocentric; `mercury venus earth emb mars jupiter saturn uranus neptune`), `[r,v] = moonpos(jd[,'equatorial'])` (geocentric), `[r,v] = sunpos(jd[,'equatorial'])` (geocentric); `jd` is TDB, 1800 to 2050, positions in metres as 3×n columns in the J2000 ecliptic unless `'equatorial'` |
 | Time scales | `taiminusutc(jd_utc)`, `utc2tt(jd_utc)`, `tt2tdb(jd_tt)` (leap seconds from 1972, TT = TAI + 32.184 s, TDB periodic term under 2 ms) |
@@ -69,6 +70,27 @@ leaving 80 days after 1 May 2020 and flying 193 days, the July window the 2020 m
 |---|---|
 | ![The Earth to Mars departure-energy map, dark theme](images/abaco-porkchop-dark.png) | ![The same map, light theme](images/abaco-porkchop-light.png) |
 
+## Trim
+
+`trimflight` (library: `nodalia_aerospace::trim`) finds the steady condition of the 13-state model
+for a given airspeed, climb angle and, optionally, turn rate and sideslip. It is a Newton iteration
+with a central-difference Jacobian, an LU solve that refuses an ill-conditioned system and a
+backtracking line search. A straight, wings-level condition solves for the angle of attack, the
+pitch attitude and two controls (typically elevator and throttle); a turn or a sideslip also solves
+for the bank angle and uses four controls. An answer that did not reach `1e-9`, a singular
+Jacobian (controls that do not move the equations), the wrong number of free controls or a control
+outside `limits` is an error, never a plausible-looking number. `examples/flight-trim.m` trims a
+made-up light aeroplane over 35 to 70 m/s, plots the elevator and throttle it needs and linearises
+the result with `jacobianfd` and `flightmodes`.
+
+Checked against: a trim built backwards (choose the state and controls, solve the loads from the
+equations, and recover them) in climb, level flight and descent; the bank angle of a coordinated
+level turn, `tan μ = Vψ̇/g` (μ is the bank about the velocity vector); the linearised trimmed model
+against the classical Lanchester phugoid, `ω = √2·g/V`, which is exact when the pitch damping is
+zero, and against the short-period frequency `ω² = −Cmα·q̄·S·c/Iyy`. The aerodynamics in those
+tests are made up and linear: nothing here is compared with flight-test data, a real aerodynamic
+database or another tool's trim.
+
 ## Block
 
 `RigidBody6Dof` (Ábaco Blocks, Continuous) is the 13-state model as a block: parameters `mass`,
@@ -76,6 +98,22 @@ leaving 80 days after 1 May 2020 and flying 193 days, the July window the 2020 m
 identity attitude); input `[Fx Fy Fz Mx My Mz]` in body axes (gravity is added by the block) and a
 13-wide output with the state. `examples/rigid-body-pitch.json` pitches a hovering body with a torque
 pulse. The block has no Simulink counterpart, so `.slx`/`.mdl` export refuses it with a message.
+
+Four attitude-control blocks (Continuous and Math) close a loop around a body that only rotates:
+
+| Block | Input → output | Notes |
+|---|---|---|
+| `RigidBodyAttitude` | torque `[Mx My Mz]` → `[q0 q1 q2 q3 p q r]` | Euler's equations with quaternion kinematics (no gimbal lock, no gravity or translation); parameters `inertia` (three principal moments) and `initial` (7 values, empty = identity at rest) |
+| `QuatError` | commanded and current quaternion → `[ex ey ez]` | `2·sign(e0)·vec(q⁻¹ ⊗ q_cmd)`, the rotation vector in body axes by the shorter way round |
+| `AttitudePd` | error and body rates → torque | `clamp(Kp·e − Kd·ω)` per axis; parameters `kp`, `kd` and an optional `limit` |
+| `QuatToEuler` | quaternion → roll, pitch, yaw (rad) | 3-2-1; at ±90° pitch the roll reads zero |
+
+`examples/attitude-slew.json` slews a 12/18/22 kg·m² body by 110° about a skew axis with a PD law
+limited to 2 N·m (critically damped at 0.5 rad/s) and plots the Euler angles, rates and torque.
+Checked: a constant torque about a principal axis against its closed form (rotation by `½·(M/I)·t²`),
+conservation of angular momentum and kinetic energy while tumbling about the intermediate axis, a
+PD slew that ends on the target with zero rates (either quaternion sign), the torque limit, and the
+shorter-way-round error. None of the four blocks has a Simulink counterpart; export refuses them.
 
 ## Limits
 
@@ -94,8 +132,10 @@ pulse. The block has no Simulink counterpart, so `.slx`/`.mdl` export refuses it
 * Rocket ascent (library only): a 2-D point mass over a non-rotating planet; useful for trade
   studies, not a launch-vehicle trajectory.
 * 6-DOF: flat Earth, constant gravity, loads supplied by the caller (no aerodynamic database, no
-  wind, no trim solver); `jacobianfd` is finite-difference, with a step that limits it to smooth
-  models.
+  wind); `jacobianfd` is finite-difference, with a step that limits it to smooth models. The trim
+  solver is local (it needs a starting guess that is not wildly off) and covers steady straight and
+  turning flight only: no pull-up or other accelerated trim, no discontinuous loads, and the caller
+  chooses which controls are free.
 * Checked in Script and Blocks against: free fall and hover in closed form, torque-free
   conservation of angular momentum and energy, constant-moment spin-up, quaternion round trips and
   the Euler-angle sequence. No comparison with flight-test data or other tools.

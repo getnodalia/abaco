@@ -20,13 +20,15 @@ abaco sim model.json --json
 * **Math**: `Sum`, `Gain`, `MatrixGain`, `Product`, `Math` (abs, sign, sqrt, exp, log, trigonometric
   and hyperbolic functions…), `Power`, `Mod`, `Saturation`, `DeadZone`, `Bias`, `Rounding`, `MinMax`,
   `Relational`, `CompareConst`, `Logical`, `Switch`, `Relay`, `Quantizer`, `DotProduct`,
-  `SumElements`.
+  `SumElements`, and the attitude-control blocks `QuatError`, `AttitudePd` (a limited PD torque law)
+  and `QuatToEuler` (see [`aerospace.md`](aerospace.md); none has a Simulink counterpart).
 * **Routing**: `Mux`, `Demux`, `Selector`, `Goto`/`From`, and `Subsystem` (a nested diagram with
   `Inport` and `Outport` blocks). Signals are scalars or vectors; widths are inferred and checked.
 * **Continuous**: `Integrator` (with limits and a vector initial value), `Derivative`,
   `TransferFcn`, `ZeroPole`, `StateSpace`, `Pid` (with filtered derivative), `TransportDelay` and
   `RigidBody6Dof` (a 13-state six-degree-of-freedom rigid body over a flat Earth; see
-  [`aerospace.md`](aerospace.md); it has no Simulink counterpart and is refused on export).
+  [`aerospace.md`](aerospace.md); it has no Simulink counterpart and is refused on export) and
+  `RigidBodyAttitude` (a body that only rotates, with quaternion attitude; same note).
 * **Discrete**: `UnitDelay`, `Delay`, `ZeroOrderHold`, `DiscreteIntegrator` (forward, backward and
   trapezoidal), `DiscreteTransferFcn`, `DiscreteStateSpace` and `DiscreteDerivative`. Each block has
   its own sample time and samples exactly at `t₀ + k·Ts`.

@@ -582,6 +582,39 @@ pub enum BlockKind {
         #[serde(default)]
         initial: Vec<f64>,
     },
+    /// The attitude of a rigid body under torque alone (Euler's equations with quaternion
+    /// kinematics; no translation). The input is the body-axis torque `[Mx My Mz]` (N·m); the
+    /// output is `[q0 q1 q2 q3 p q r]`: the attitude quaternion body to reference, scalar first,
+    /// and the body rates (rad/s).
+    RigidBodyAttitude {
+        /// Principal moments of inertia `[Ix, Iy, Iz]`, kg·m².
+        #[serde(default = "unit_inertia")]
+        inertia: [f64; 3],
+        /// Initial `[q0 q1 q2 q3 p q r]` (7 values); the identity attitude at rest when empty.
+        #[serde(default)]
+        initial: Vec<f64>,
+    },
+    /// The attitude error between a commanded and a current quaternion. Inputs: the commanded
+    /// `[q0 q1 q2 q3]` and the current one. Output: `2·sign(e0)·[e1 e2 e3]` of
+    /// `e = q⁻¹ ⊗ q_cmd`, the rotation (small-angle rotation vector, rad) in body axes that takes
+    /// the body to the command by the shorter way round.
+    QuatError,
+    /// A proportional-derivative attitude law: `M = clamp(Kp·e − Kd·ω)` per axis. Inputs: the
+    /// error `[ex ey ez]` (from `QuatError`) and the body rates `[p q r]`. Output: the torque.
+    AttitudePd {
+        /// Proportional gains per axis, N·m/rad.
+        #[serde(default = "unit_inertia")]
+        kp: [f64; 3],
+        /// Rate gains per axis, N·m·s/rad.
+        #[serde(default = "unit_inertia")]
+        kd: [f64; 3],
+        /// Largest torque magnitude per axis, N·m (unlimited when absent).
+        #[serde(default)]
+        limit: Option<f64>,
+    },
+    /// Roll, pitch and yaw (3-2-1, rad) of a quaternion `[q0 q1 q2 q3]` (body to reference).
+    /// At pitch ±90° the roll is reported as zero.
+    QuatToEuler,
     /// A derivative filtered by a pole at `-n`: `n·s/(s+n)`.
     Derivative {
         /// Filter coefficient (rad/s).

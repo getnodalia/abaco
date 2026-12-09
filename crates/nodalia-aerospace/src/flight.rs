@@ -73,7 +73,7 @@ pub fn derivative(
     ]
 }
 
-fn invert(m: &Mat3) -> Result<Mat3> {
+pub(crate) fn invert(m: &Mat3) -> Result<Mat3> {
     let c00 = m[1][1] * m[2][2] - m[1][2] * m[2][1];
     let c01 = m[0][2] * m[2][1] - m[0][1] * m[2][2];
     let c02 = m[0][1] * m[1][2] - m[0][2] * m[1][1];
@@ -96,6 +96,21 @@ fn invert(m: &Mat3) -> Result<Mat3> {
             (m[0][0] * m[1][1] - m[0][1] * m[1][0]) / det,
         ],
     ])
+}
+
+/// The time derivative of the state `x` under `loads`, checking the inputs: the mass and inertia
+/// must be usable, and neither the state nor the loads may hold a non-finite number.
+pub fn derivative_of(
+    mp: &MassProperties,
+    x: &[f64; N_STATE],
+    loads: Loads,
+) -> Result<[f64; N_STATE]> {
+    positive(mp.mass, "mass")?;
+    let inv = invert(&mp.inertia)?;
+    for v in x.iter().chain(&loads.force).chain(&loads.moment) {
+        finite(*v, "state or loads")?;
+    }
+    Ok(derivative(mp, &inv, x, loads))
 }
 
 /// Integrates the 6-DOF equations and returns the state at each time of `t_out`. `loads` gives the

@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 mod aerospace;
+mod compat;
 mod control;
 mod create;
 mod elementwise;
@@ -43,6 +44,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
         let mut m: HashMap<&'static str, Bf> = HashMap::new();
         for table in [
             aerospace::TABLE,
+            compat::TABLE,
             flightdyn::TABLE,
             mission::TABLE,
             control::TABLE,

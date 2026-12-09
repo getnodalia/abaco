@@ -1171,7 +1171,7 @@ fn the_palette_offers_every_kind_with_valid_defaults() {
     // Every entry parsed (a bad default would be dropped), and the categories are the listed ones.
     assert_eq!(
         entries.len(),
-        61,
+        65,
         "an entry failed to parse or was added without updating this"
     );
     for e in &entries {
@@ -1200,6 +1200,8 @@ fn a_palette_block_runs_once_its_inputs_are_tied() {
             let width = match e.name {
                 "Demux" => 2,
                 "RigidBody6Dof" => 6,
+                "RigidBodyAttitude" | "AttitudePd" => 3,
+                "QuatError" | "QuatToEuler" => 4,
                 _ => 1,
             };
             m.add(
@@ -1326,4 +1328,315 @@ fn a_rigid_body_has_no_simulink_block() {
     let m = rigid_body_model(1.0, [1.0, 1.0, 1.0], vec![0.0; 6], 1.0);
     let e = simulink::write_mdl(&m).unwrap_err().to_string();
     assert!(e.contains("six-degree-of-freedom"), "{e}");
+}
+
+// ───────────────────── attitude control ─────────────────────
+
+use nodalia_aerospace::attitude::Quat;
+
+fn cst(m: &mut Model, name: &str, value: Vec<f64>) {
+    m.add(name, BlockKind::Constant { value }).unwrap();
+}
+
+fn axis_angle(axis: [f64; 3], angle: f64) -> Vec<f64> {
+    Quat::from_axis_angle(axis, angle).unwrap().0.to_vec()
+}
+
+/// A body with a PD attitude law around it, slewing from rest to `target`; `scope` logs the
+/// state `[q0 q1 q2 q3 p q r]` and `torque` the commanded torque.
+fn slew_model(
+    inertia: [f64; 3],
+    target: Vec<f64>,
+    kp: [f64; 3],
+    kd: [f64; 3],
+    limit: Option<f64>,
+) -> Model {
+    let mut m = Model::new("slew");
+    m.solver = SolverConfig {
+        stop_time: 40.0,
+        rtol: 1e-9,
+        atol: 1e-10,
+        ..SolverConfig::default()
+    };
+    cst(&mut m, "cmd", target);
+    m.add(
+        "body",
+        BlockKind::RigidBodyAttitude {
+            inertia,
+            initial: vec![],
+        },
+    )
+    .unwrap();
+    m.add(
+        "q",
+        BlockKind::Selector {
+            indices: vec![1, 2, 3, 4],
+        },
+    )
+    .unwrap();
+    m.add(
+        "w",
+        BlockKind::Selector {
+            indices: vec![5, 6, 7],
+        },
+    )
+    .unwrap();
+    m.add("err", BlockKind::QuatError).unwrap();
+    m.add("law", BlockKind::AttitudePd { kp, kd, limit })
+        .unwrap();
+    m.add("scope", scope()).unwrap();
+    m.add("torque", scope()).unwrap();
+    m.connect(("body", 0), ("q", 0));
+    m.connect(("body", 0), ("w", 0));
+    m.connect(("cmd", 0), ("err", 0));
+    m.connect(("q", 0), ("err", 1));
+    m.connect(("err", 0), ("law", 0));
+    m.connect(("w", 0), ("law", 1));
+    m.connect(("law", 0), ("body", 0));
+    m.connect(("body", 0), ("scope", 0));
+    m.connect(("law", 0), ("torque", 0));
+    m
+}
+
+#[test]
+fn a_pd_slew_settles_on_the_commanded_attitude() {
+    // A 100 degree slew about a skew axis of a body with three different inertias, critically
+    // damped per axis (kp = I wn^2, kd = 2 I wn, wn = 0.8): the quaternion feedback law is
+    // globally stable, so it must end on the target (either sign) with the rates at zero.
+    let inertia = [2.0, 3.0, 4.0];
+    let wn = 0.8;
+    let kp = inertia.map(|i| i * wn * wn);
+    let kd = inertia.map(|i| 2.0 * i * wn);
+    let target = axis_angle([1.0, 2.0, -1.0], 100f64.to_radians());
+    let r = simulate(&slew_model(inertia, target.clone(), kp, kd, None)).unwrap();
+    let s = r.signal("scope").unwrap();
+    let end = s.row(s.rows() - 1);
+    let dot: f64 = end[..4].iter().zip(&target).map(|(a, b)| a * b).sum();
+    assert!(
+        dot.abs() > 1.0 - 1e-9,
+        "quaternion dot with the target = {dot}"
+    );
+    assert!(
+        end[4..7].iter().all(|v| v.abs() < 1e-6),
+        "rates {:?}",
+        &end[4..7]
+    );
+    let norm: f64 = end[..4].iter().map(|v| v * v).sum();
+    assert!((norm - 1.0).abs() < 1e-8, "|q|^2 = {norm}");
+}
+
+#[test]
+fn a_torque_limit_is_respected_and_the_slew_still_arrives() {
+    let inertia = [2.0, 3.0, 4.0];
+    let target = axis_angle([0.0, 0.0, 1.0], 2.0);
+    let r = simulate(&slew_model(
+        inertia,
+        target.clone(),
+        [4.0; 3],
+        [8.0; 3],
+        Some(0.5),
+    ))
+    .unwrap();
+    let t = r.signal("torque").unwrap();
+    let peak = t.data.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+    assert!(peak <= 0.5 + 1e-12 && peak > 0.49, "peak torque {peak}");
+    let s = r.signal("scope").unwrap();
+    let end = s.row(s.rows() - 1);
+    let dot: f64 = end[..4].iter().zip(&target).map(|(a, b)| a * b).sum();
+    assert!(dot.abs() > 1.0 - 1e-6, "dot = {dot}");
+}
+
+#[test]
+fn the_shorter_way_round_is_taken_whatever_the_sign_of_the_command() {
+    // q and -q are one attitude; the error must not ask for a 360 degree detour.
+    let mut errs = vec![];
+    for sign in [1.0, -1.0] {
+        let mut m = Model::new("err");
+        let cmd: Vec<f64> = axis_angle([1.0, 0.0, 0.0], 0.3)
+            .iter()
+            .map(|v| sign * v)
+            .collect();
+        cst(&mut m, "cmd", cmd);
+        cst(&mut m, "cur", vec![1.0, 0.0, 0.0, 0.0]);
+        m.add("err", BlockKind::QuatError).unwrap();
+        m.add("scope", scope()).unwrap();
+        m.solver.stop_time = 0.1;
+        m.connect(("cmd", 0), ("err", 0));
+        m.connect(("cur", 0), ("err", 1));
+        m.connect(("err", 0), ("scope", 0));
+        let r = simulate(&m).unwrap();
+        let s = r.signal("scope").unwrap();
+        errs.push(s.row(0).to_vec());
+    }
+    assert!(
+        (errs[0][0] - 2.0 * (0.15f64).sin()).abs() < 1e-12,
+        "{:?}",
+        errs[0]
+    );
+    for (p, q) in errs[0].iter().zip(&errs[1]).take(3) {
+        assert!((p - q).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn a_torque_free_body_conserves_momentum_and_energy() {
+    // Spin about the intermediate axis with a small perturbation: the body tumbles, and Euler's
+    // equations conserve |I w| and the kinetic energy; the quaternion stays unit.
+    let inertia = [1.0, 2.0, 3.0];
+    let mut m = Model::new("free");
+    m.solver = SolverConfig {
+        stop_time: 30.0,
+        rtol: 1e-11,
+        atol: 1e-12,
+        ..SolverConfig::default()
+    };
+    cst(&mut m, "m", vec![0.0; 3]);
+    m.add(
+        "body",
+        BlockKind::RigidBodyAttitude {
+            inertia,
+            initial: vec![1.0, 0.0, 0.0, 0.0, 0.05, 2.0, 0.05],
+        },
+    )
+    .unwrap();
+    m.add("scope", scope()).unwrap();
+    m.connect(("m", 0), ("body", 0));
+    m.connect(("body", 0), ("scope", 0));
+    let r = simulate(&m).unwrap();
+    let s = r.signal("scope").unwrap();
+    let hk = |row: &[f64]| {
+        let w = &row[4..7];
+        let h: f64 = (0..3)
+            .map(|k| (inertia[k] * w[k]).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        let e: f64 = (0..3).map(|k| 0.5 * inertia[k] * w[k] * w[k]).sum();
+        (h, e)
+    };
+    let (h0, e0) = hk(s.row(0));
+    let mut moved = 0.0f64;
+    for i in 0..s.rows() {
+        let row = s.row(i);
+        let (h, e) = hk(row);
+        assert!(
+            (h - h0).abs() < 1e-7 * h0,
+            "|H| drifted at row {i}: {h} vs {h0}"
+        );
+        assert!(
+            (e - e0).abs() < 1e-7 * e0,
+            "T drifted at row {i}: {e} vs {e0}"
+        );
+        let n: f64 = row[..4].iter().map(|v| v * v).sum();
+        assert!((n - 1.0).abs() < 1e-7);
+        moved = moved.max((row[5] - 2.0).abs());
+    }
+    assert!(
+        moved > 0.5,
+        "the intermediate axis should have tumbled (moved {moved})"
+    );
+}
+
+#[test]
+fn a_constant_torque_about_a_principal_axis_follows_the_closed_form() {
+    // Iz = 2, Mz = 0.5: r = 0.25 t and the attitude is a rotation about z by 0.125 t^2.
+    let mut m = Model::new("spin");
+    m.solver = SolverConfig {
+        stop_time: 4.0,
+        rtol: 1e-11,
+        atol: 1e-12,
+        ..SolverConfig::default()
+    };
+    cst(&mut m, "m", vec![0.0, 0.0, 0.5]);
+    m.add(
+        "body",
+        BlockKind::RigidBodyAttitude {
+            inertia: [1.0, 1.5, 2.0],
+            initial: vec![],
+        },
+    )
+    .unwrap();
+    m.add("scope", scope()).unwrap();
+    m.connect(("m", 0), ("body", 0));
+    m.connect(("body", 0), ("scope", 0));
+    let r = simulate(&m).unwrap();
+    let s = r.signal("scope").unwrap();
+    let e = s.row(s.rows() - 1);
+    let theta: f64 = 0.125 * 16.0;
+    assert!((e[0] - (theta / 2.0).cos()).abs() < 1e-8, "q0 = {}", e[0]);
+    assert!((e[3] - (theta / 2.0).sin()).abs() < 1e-8, "q3 = {}", e[3]);
+    assert!((e[6] - 1.0).abs() < 1e-8, "r = {}", e[6]);
+}
+
+#[test]
+fn quaternion_to_euler_matches_the_library_and_its_inverse() {
+    let (roll, pitch, yaw) = (0.3, -0.5, 2.0);
+    let q = Quat::from_euler321(roll, pitch, yaw).unwrap();
+    let mut m = Model::new("euler");
+    m.solver.stop_time = 0.1;
+    cst(&mut m, "q", q.0.to_vec());
+    m.add("e", BlockKind::QuatToEuler).unwrap();
+    m.add("scope", scope()).unwrap();
+    m.connect(("q", 0), ("e", 0));
+    m.connect(("e", 0), ("scope", 0));
+    let r = simulate(&m).unwrap();
+    let e = r.signal("scope").unwrap().row(0).to_vec();
+    for (got, want) in e.iter().zip([roll, pitch, yaw]) {
+        assert!((got - want).abs() < 1e-12, "{e:?}");
+    }
+}
+
+#[test]
+fn the_attitude_blocks_refuse_wrong_widths_and_gains_with_a_message() {
+    let mut m = Model::new("bad");
+    cst(&mut m, "m", vec![0.0; 6]);
+    m.add(
+        "body",
+        BlockKind::RigidBodyAttitude {
+            inertia: [1.0; 3],
+            initial: vec![],
+        },
+    )
+    .unwrap();
+    m.connect(("m", 0), ("body", 0));
+    assert!(simulate(&m).unwrap_err().to_string().contains("3 wide"));
+
+    for (kp, kd, limit, what) in [
+        ([-1.0, 1.0, 1.0], [1.0; 3], None, "not negative"),
+        ([1.0; 3], [1.0; 3], Some(0.0), "limit"),
+    ] {
+        let mut m = Model::new("bad2");
+        cst(&mut m, "e", vec![0.0; 3]);
+        cst(&mut m, "w", vec![0.0; 3]);
+        m.add("law", BlockKind::AttitudePd { kp, kd, limit })
+            .unwrap();
+        m.add("t", BlockKind::Terminator).unwrap();
+        m.connect(("e", 0), ("law", 0));
+        m.connect(("w", 0), ("law", 1));
+        m.connect(("law", 0), ("t", 0));
+        assert!(simulate(&m).unwrap_err().to_string().contains(what));
+    }
+
+    for (inertia, initial, what) in [
+        ([1.0, 1.0, 5.0], vec![], "triangle"),
+        ([1.0; 3], vec![0.0; 7], "must not be zero"),
+        ([1.0; 3], vec![1.0, 0.0], "7 values"),
+    ] {
+        let mut m = Model::new("bad3");
+        cst(&mut m, "m", vec![0.0; 3]);
+        m.add("body", BlockKind::RigidBodyAttitude { inertia, initial })
+            .unwrap();
+        m.connect(("m", 0), ("body", 0));
+        assert!(
+            simulate(&m).unwrap_err().to_string().contains(what),
+            "{what}"
+        );
+    }
+}
+
+#[test]
+fn the_attitude_blocks_have_no_simulink_block() {
+    let mut m = Model::new("a");
+    m.add("e", BlockKind::QuatToEuler).unwrap();
+    let e = simulink::write_mdl(&m).unwrap_err().to_string();
+    assert!(e.contains("Euler"), "{e}");
 }
