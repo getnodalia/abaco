@@ -231,7 +231,10 @@ fn collect_config(n: &Node, out: &mut Vec<(String, String)>, depth: usize) {
         if c.kind == "System" {
             continue;
         }
-        if c.prop("ClassName").is_some_and(|k| k.contains("Solver")) {
+        // A solver object is written as `Simulink.SolverCC { … }` (the class is its section name)
+        // or, in other releases, as a section carrying a `ClassName`.
+        if c.kind.contains("SolverCC") || c.prop("ClassName").is_some_and(|k| k.contains("Solver"))
+        {
             for (k, v) in &c.props {
                 if SOLVER_KEYS.contains(&k.as_str()) && !out.iter().any(|(n, _)| n == k) {
                     out.push((k.clone(), v.clone()));
@@ -597,6 +600,21 @@ Model {
         assert_eq!(m.system.blocks[3].system.as_ref().unwrap().blocks.len(), 1);
         assert_eq!(m.system.lines.len(), 3);
         assert_eq!(m.system.lines[2].dst, ("Sub".to_string(), 1));
+    }
+
+    #[test]
+    fn the_solver_settings_of_a_config_set_object_are_read() {
+        // Real files write `Simulink.SolverCC { … }`; the class is the section's name.
+        let text = r#"Model { Name "m" StopTime "5"
+            Array { Type "Handle" Dimension 1 Simulink.ConfigSet {
+              Array { Type "Handle" Dimension 1 Simulink.SolverCC {
+                FixedStep "0.25" Solver "FixedStepDiscrete" SolverType "Fixed-step" StopTime "9" } } } }
+            System { Name "m" } }"#;
+        let m = read(text).unwrap();
+        assert_eq!(m.param("FixedStep"), Some("0.25"));
+        assert_eq!(m.param("Solver"), Some("FixedStepDiscrete"));
+        // The model's own setting wins over the object's.
+        assert_eq!(m.param("StopTime"), Some("5"));
     }
 
     #[test]

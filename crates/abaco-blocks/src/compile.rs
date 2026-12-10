@@ -605,6 +605,7 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
         | K::Delay { .. }
         | K::ZeroOrderHold { .. }
         | K::DiscreteIntegrator { .. }
+        | K::RateLimiter { .. }
         | K::DiscreteDerivative { .. } => same(),
         K::MatrixGain { matrix } => Ok(vec![Some(rect(name, "the matrix", matrix)?.0)]),
         K::DotProduct | K::SumElements => scalar(),
@@ -891,6 +892,7 @@ fn state_counts(
         | K::ZeroOrderHold { .. }
         | K::DiscreteIntegrator { .. }
         | K::DiscreteDerivative { .. }
+        | K::RateLimiter { .. }
         | K::Relay { .. } => (0, w),
         K::Delay { length, .. } => {
             if *length == 0 || length.saturating_mul(w) > 1_000_000 {
@@ -939,6 +941,7 @@ fn sample_time(name: &str, kind: &BlockKind) -> Result<Option<f64>> {
         | K::DiscreteTransferFcn { sample_time, .. }
         | K::DiscreteStateSpace { sample_time, .. }
         | K::DiscreteDerivative { sample_time }
+        | K::RateLimiter { sample_time, .. }
         | K::Noise { sample_time, .. } => *sample_time,
         _ => return Ok(None),
     };
@@ -1361,6 +1364,21 @@ fn validate_params(nd: &Node) -> Result<()> {
         }
         K::UnitDelay { initial, .. } => fin(initial),
         K::Delay { initial, .. } => fin(&[*initial]),
+        K::RateLimiter {
+            rising,
+            falling,
+            initial,
+            ..
+        } => {
+            fin(&[*rising, *falling, *initial])?;
+            if rising < falling {
+                return Err(BlockError::block(
+                    name,
+                    "the rising slew rate must not be below the falling one",
+                ));
+            }
+            Ok(())
+        }
         K::DiscreteIntegrator { gain, initial, .. } => fin(&[*gain, *initial]),
         K::Table { times, values, .. } => {
             if times.len() != values.len()
@@ -1465,13 +1483,21 @@ fn infer_widths(nodes: &mut [Node]) -> Result<()> {
         // A loop of state blocks with scalar defaults and nothing to fix their width: scalar.
         // Any other unanchored loop (an algebraic one, reported later) defaults to scalar too.
         let unresolved = |i: usize| known.get(i).is_some_and(|v| v.iter().any(Option::is_none));
+        // A Demux with N outputs and no widths splits its input evenly: when nothing else says
+        // how wide that is, one element each is the reading the input width then has to confirm
+        // (`check_inputs` refuses it otherwise).
         let stuck = (0..n)
-            .find(|&i| {
-                unresolved(i)
-                    && matches!(
-                        nodes[i].kind,
-                        BlockKind::Integrator { .. } | BlockKind::UnitDelay { .. }
-                    )
+            .find(|&i| unresolved(i) && matches!(nodes[i].kind, BlockKind::Demux { .. }))
+            .or_else(|| {
+                (0..n).find(|&i| {
+                    unresolved(i)
+                        && matches!(
+                            nodes[i].kind,
+                            BlockKind::Integrator { .. }
+                                | BlockKind::UnitDelay { .. }
+                                | BlockKind::Delay { .. }
+                        )
+                })
             })
             .or_else(|| (0..n).find(|&i| unresolved(i)));
         match stuck {
