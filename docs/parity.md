@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 14 · 2026-12-10 · Ábaco 0.24.0.** Rows are written from what runs and what
+verified. **Revision 15 · 2026-12-10 · Ábaco 0.25.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -27,6 +27,12 @@ references that back the row; "Not tested" says what nobody has run.
 |---|---|---|---|
 | Block diagrams and solvers | Functional | About 70 blocks including `MatlabFunction` (Ábaco Script run inside the diagram; a closed loop checked against a hand-integrated one) and `IntegerCast`; analytic solutions; fuzzed (`docs/blocks.md`) | No Stateflow state charts, no physical networks, no code generation, no undo in the editor; a MATLAB Function has no memory (`persistent` is refused) |
 | `.mdl` / `.slx` files | Functional | Round trips with Ábaco's own writers; 264 real models made with Simulink (SLNET) are all read with `--lenient`; Compare To Constant/Zero, PID Controller, Implies, `UnaryMinus`, boolean and integer conversions, `ManualSwitch`, `MultiPortSwitch`, `Concatenate`, `Ramp`, `From Workspace`, `Memory` (fixed step) and **MATLAB Function** blocks are read as native blocks: 65 MATLAB Function blocks of 17 real models import, and 56 of the 71 scripts that need neither `persistent` nor `coder.…` ran under trial inputs (the rest call functions defined outside the file or depend on the real input widths); a motor model's script gives the value a separate Python calculation gives | **Only 45 of the 264 real models simulate**; the five new ones are STOICAL examples whose parameters live in the model workspace stored in the `.slx`, which is now read. Measured causes of the other 224: about 120 need a library, toolbox or hardware (Simscape, power systems, VR, DSP, data acquisition, S-Functions) that Ábaco does not have; 27 are block libraries rather than models and 7 are empty; about 33 use variables defined in external scripts or data files (or that a toolbox injects while it runs), and even with the project scripts of the 21 repositories that could be downloaded only one more simulates; 9 stop on a block Ábaco lacks (`RateLimiter`, `UniformRandomNumber`, buses, a state chart, inherited sample times); the rest on matrix signals, triggered or enabled subsystems and `Memory` without a fixed step. Reaching "all" is not possible for the first group. Nothing was compared with Simulink's output, and no file written here was opened in Simulink |
+
+## Explainable calculations (nodalia-trace and nodalia-knowledge)
+
+| Area | State | Evidence | Gaps |
+|---|---|---|---|
+| Formula library from the command line and scripts | Partially functional | `abaco formula list/show/check/eval` and Script `formula(id, ...)` evaluate the 15 catalogued formulas with SI inputs, domain checks (the variable named in the error) and unit conversion from quantities; every call is written by `--trace` as JSON or Markdown with formula and revision, inputs, output and hypotheses; the catalogue's 15 reference examples reproduce their values (`abaco formula check`); CLI tests cover the unit, domain and trace paths | Only 15 formulas; no trace from the solvers, the block simulator or the maths documents yet; the app does not show formulas or traces; the formulas are not validated against an external tool or experiment, only against their quoted reference examples |
 
 ## Symbolic computation (Mathematica / Mathcad / Maple class)
 
@@ -85,3 +91,4 @@ references that back the row; "Not tested" says what nobody has run.
 | 12 | 2026-12-10 | `MatlabFunction` block (Ábaco Script inside a diagram) and its import from `.slx`/`.mdl` charts; `IntegerCast` (integer conversions), `Memory`, Slider Gain, spectrum sinks and Model Info from Simulink; real Stateflow census: nearly all charts are MATLAB Function blocks; 27 of 264 real models simulate |
 | 13 | 2026-12-10 | Simulink import: inputs the file leaves open are tied to zero (lenient), `Fcn`, `InportShadow`, signal viewers; `abaco sim --init`; real census of why 224 of 264 models do not simulate; 40 of 264 simulate |
 | 14 | 2026-12-10 | Simulink import reads the model workspace of an `.slx` (numeric variables and `eval` of text ones) and keeps it when saving; 45 of 264 real models simulate |
+| 15 | 2026-12-10 | `abaco formula list/show/check/eval` and the Script function `formula`, backed by `nodalia-knowledge`; `--trace` writes the `nodalia-trace` record of a script or a formula evaluation as JSON or Markdown |

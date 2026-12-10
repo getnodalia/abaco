@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What each command does.
 
-use crate::args::{Command, ConvertArgs, FigureOut, Options, ScriptSource, SimArgs, WolframArgs};
+use crate::args::{
+    Command, ConvertArgs, FigureOut, Options, ScriptOut, ScriptSource, SimArgs, WolframArgs,
+};
 use crate::{err, out};
 use abaco_blocks::{Model, SimResult};
 use abaco_doc::{error_json, CellError, CellKind, Document, DEFAULT_SIGNIFICANT_DIGITS};
@@ -15,7 +17,7 @@ pub fn run(cmd: &Command) -> ExitCode {
     match cmd {
         Command::Eval(expr, o) => eval(expr, *o),
         Command::Run(file, o) => run_file(file, *o),
-        Command::Script(src, o, out) => script(src, *o, out.as_ref()),
+        Command::Script(src, o, out) => script(src, *o, out),
         Command::Wolfram(a, o) => wolfram(a, *o),
         Command::Sim(a, o) => sim(a, *o),
         Command::Convert(a, o) => convert(a, *o),
@@ -23,6 +25,7 @@ pub fn run(cmd: &Command) -> ExitCode {
         Command::Functions(o) => functions(*o),
         Command::UnitsList(o) => units_list(*o),
         Command::UnitsConvert(q, u, o) => units_convert(q, u, *o),
+        Command::Formula(c, o) => crate::formula::run(c, *o),
     }
 }
 
@@ -311,7 +314,7 @@ fn write_figures(interp: &Interp, out: &FigureOut) -> Result<(), String> {
     Ok(())
 }
 
-fn script(src: &ScriptSource, _o: Options, figures: Option<&FigureOut>) -> ExitCode {
+fn script(src: &ScriptSource, _o: Options, outs: &ScriptOut) -> ExitCode {
     let text = match read_script(src) {
         Ok(t) => t,
         Err(e) => {
@@ -319,7 +322,8 @@ fn script(src: &ScriptSource, _o: Options, figures: Option<&FigureOut>) -> ExitC
             return ExitCode::from(2);
         }
     };
-    let figures = figures.cloned();
+    let figures = outs.figures.clone();
+    let trace = outs.trace.clone();
     let worker = std::thread::Builder::new()
         .stack_size(SCRIPT_STACK)
         .spawn(move || {
@@ -327,13 +331,23 @@ fn script(src: &ScriptSource, _o: Options, figures: Option<&FigureOut>) -> ExitC
             let result = interp.run(&text);
             flush_events(&mut interp);
             match result {
-                Ok(()) => match figures.as_ref().map(|f| write_figures(&interp, f)) {
-                    Some(Err(e)) => {
-                        err(&format!("error: {e}"));
-                        ExitCode::from(1)
+                Ok(()) => {
+                    let written = figures
+                        .as_ref()
+                        .map_or(Ok(()), |f| write_figures(&interp, f))
+                        .and_then(|()| {
+                            trace
+                                .as_deref()
+                                .map_or(Ok(()), |p| crate::formula::write_trace(&interp.trace, p))
+                        });
+                    match written {
+                        Err(e) => {
+                            err(&format!("error: {e}"));
+                            ExitCode::from(1)
+                        }
+                        Ok(()) => ExitCode::SUCCESS,
                     }
-                    _ => ExitCode::SUCCESS,
-                },
+                }
                 Err(e) => {
                     err(&e.render(&text));
                     ExitCode::from(1)

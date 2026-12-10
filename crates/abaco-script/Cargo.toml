@@ -11,7 +11,9 @@ authors.workspace = true
 [dependencies]
 abaco-formats = { path = "../abaco-formats" }
 nodalia-aerospace = { path = "../nodalia-aerospace" }
+nodalia-knowledge = { path = "../nodalia-knowledge" }
 nodalia-numerics = { path = "../nodalia-numerics" }
+nodalia-trace = { path = "../nodalia-trace" }
 num-complex = { workspace = true }
 regex = "1"
 

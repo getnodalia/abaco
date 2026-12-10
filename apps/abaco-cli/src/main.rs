@@ -23,6 +23,7 @@
 
 mod args;
 mod commands;
+mod formula;
 
 use std::io::Write;
 use std::process::ExitCode;
