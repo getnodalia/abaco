@@ -237,3 +237,60 @@ fn files_name_and_dirty_state_follow_open_and_save() {
     assert_eq!(s.file_name(), None);
     assert!(s.editor.is_empty());
 }
+
+#[test]
+fn formula_calls_fill_the_record_and_it_can_be_cleared() {
+    use abaco_app::script::session::Side;
+    let mut r = Rig::new();
+    assert_eq!(r.session.record.steps, 0);
+    r.command("v = formula('orbital.vis_viva.speed', 3.986e14, 7e6, 7e6)");
+    assert_eq!(r.session.record.steps, 1, "{:?}", r.session.lines);
+    assert!(r
+        .session
+        .record
+        .markdown
+        .contains("orbital.vis_viva.speed@1"));
+    // A run that recorded something brings the record into view, once.
+    assert_eq!(r.session.side, Side::Record);
+    assert!(r.session.figure_appeared);
+    // The record accumulates over runs; a failing call (outside the domain) adds nothing.
+    r.command("w = formula('fluids.reynolds.number', 1000, 2, 0.05, 1e-3)");
+    assert_eq!(r.session.record.steps, 2);
+    r.command("bad = formula('fluids.reynolds.number', 1000, 2, 0.05, -1)");
+    assert_eq!(r.texts(Kind::Error).len(), 1, "{:?}", r.session.lines);
+    assert_eq!(r.session.record.steps, 2);
+    r.send(Some(Job::ClearRecord));
+    r.settle();
+    assert_eq!(r.session.record.steps, 0);
+    // A run with no formula call leaves a cleared record alone.
+    r.session.side = Side::Figures;
+    r.command("z = 1;");
+    assert_eq!(r.session.record.steps, 0);
+    assert_eq!(r.session.side, Side::Figures);
+}
+
+#[test]
+fn inserting_a_formula_call_appends_a_line_the_script_can_run() {
+    let lib = nodalia_knowledge::Library::standard();
+    let f = lib.get("orbital.vis_viva.speed").unwrap();
+    let call = format!(
+        "formula(\"{}\", {})",
+        f.id,
+        f.inputs
+            .iter()
+            .map(|v| v.symbol)
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let mut r = Rig::new();
+    r.session.editor = "mu = 3.986e14; r = 7e6; a = 7e6;".to_owned();
+    r.session.append_line(&call);
+    assert!(r.session.editor.ends_with(&format!("{call}\n")));
+    assert!(r.session.editor.contains(";\nformula("));
+    assert!(r.session.dirty);
+    let job = r.session.run_editor();
+    r.send(job);
+    r.settle();
+    assert_eq!(r.session.error_line, None, "{:?}", r.session.lines);
+    assert_eq!(r.session.record.steps, 1);
+}

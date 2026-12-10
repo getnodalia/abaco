@@ -8,7 +8,7 @@ use std::time::Duration;
 use abaco_app::commands::Cmd;
 use abaco_app::i18n::{tr, trf};
 use abaco_app::script::engine::Job;
-use abaco_app::script::session::{selection_or_line, Kind, Session};
+use abaco_app::script::session::{selection_or_line, Kind, Session, Side};
 use egui::text::{CCursor, CCursorRange};
 use egui::{pos2, vec2, Align2, Id, Key, Modifiers, Rect, RichText, Sense, Ui};
 use nodalia_theme::engineering::{self as eng, layout, Look};
@@ -65,7 +65,7 @@ pub fn body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, out: &mut Out) 
     if right {
         let r = Rect::from_min_max(pos2(body.right() - right_w, body.top()), body.max);
         island(ui, look, r, "figures", |ui| {
-            figures_panel(ui, look, script, figure_view)
+            side_panel(ui, look, script, figure_view, out)
         });
         x1 = r.left() - gap;
     }
@@ -350,6 +350,226 @@ fn workspace_panel(ui: &mut Ui, look: &Look, s: &mut Session, out: &mut Out) {
                 );
             }
         });
+}
+
+// --- Right-hand panel ---------------------------------------------------------------------------
+
+fn side_panel(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut FigureView, out: &mut Out) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        for (side, label) in [
+            (Side::Figures, tr("Figures")),
+            (Side::Record, tr("Record")),
+            (Side::Formulas, tr("Formulas")),
+        ] {
+            if eng::ribbon_tab(ui, look, label, s.side == side).clicked() {
+                s.side = side;
+            }
+        }
+    });
+    ui.add_space(4.0);
+    match s.side {
+        Side::Figures => figures_panel(ui, look, s, view),
+        Side::Record => record_panel(ui, look, s, out),
+        Side::Formulas => formulas_panel(ui, look, s),
+    }
+}
+
+// --- Calculation record -------------------------------------------------------------------------
+
+fn record_panel(ui: &mut Ui, look: &Look, s: &mut Session, out: &mut Out) {
+    let p = &look.palette;
+    let steps = s.record.steps;
+    eng::panel_header(ui, look, tr("Calculation record"), |ui| {
+        ui.label(
+            RichText::new(steps.to_string())
+                .font(eng::value_font())
+                .color(color(p.text_tertiary)),
+        );
+        if steps > 0 {
+            if widgets::icon_button(ui, look, "delete", tr("Clear the record"), 28.0, false)
+                .clicked()
+            {
+                out.jobs.push(Job::ClearRecord);
+            }
+            if widgets::secondary_button(ui, look, tr("Copy")).clicked() {
+                ui.ctx().copy_text(s.record.markdown.clone());
+            }
+        }
+    });
+    if steps == 0 {
+        ui.label(
+            RichText::new(tr(
+                "Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.",
+            ))
+            .font(eng::body())
+            .color(color(p.text_tertiary)),
+        );
+        return;
+    }
+    egui::ScrollArea::vertical()
+        .id_salt("record-scroll")
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            ui.add(
+                egui::Label::new(
+                    RichText::new(&s.record.markdown)
+                        .font(eng::value_font())
+                        .color(color(p.text_primary)),
+                )
+                .wrap_mode(egui::TextWrapMode::Wrap),
+            );
+        });
+}
+
+// --- Formula library ----------------------------------------------------------------------------
+
+/// The line that calls `f` with its variable symbols as arguments.
+pub fn formula_call(f: &nodalia_knowledge::Formula) -> String {
+    let symbols: Vec<&str> = f.inputs.iter().map(|v| v.symbol).collect();
+    if symbols.is_empty() {
+        format!("formula(\"{}\")", f.id)
+    } else {
+        format!("formula(\"{}\", {})", f.id, symbols.join(", "))
+    }
+}
+
+fn formulas_panel(ui: &mut Ui, look: &Look, s: &mut Session) {
+    let p = &look.palette;
+    let lib = nodalia_knowledge::Library::standard();
+    eng::panel_header(ui, look, tr("Formula library"), |ui| {
+        ui.label(
+            RichText::new(lib.all().len().to_string())
+                .font(eng::value_font())
+                .color(color(p.text_tertiary)),
+        );
+    });
+    crate::panels::search_field(ui, look, &mut s.formula_query, tr("Search formulas"));
+    ui.add_space(4.0);
+    let query = s.formula_query.clone();
+    let list_h = (ui.available_height() * 0.4).max(90.0);
+    egui::ScrollArea::vertical()
+        .id_salt("formulas-scroll")
+        .max_height(list_h)
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            for f in lib.all() {
+                if !abaco_app::catalog::matches(&query, &[f.id, f.title]) {
+                    continue;
+                }
+                let (rect, response) =
+                    ui.allocate_exact_size(vec2(ui.available_width(), VAR_ROW), Sense::click());
+                let selected = s.formula_pick.as_deref() == Some(f.id);
+                if selected {
+                    ui.painter().rect_filled(rect, 7.0, color(p.accent_subtle));
+                } else if response.hovered() {
+                    ui.painter()
+                        .rect_filled(rect, 7.0, color(p.control_bg_hover));
+                }
+                let clip = ui.painter().with_clip_rect(rect.shrink2(vec2(2.0, 0.0)));
+                clip.text(
+                    rect.left_top() + vec2(8.0, 5.0),
+                    Align2::LEFT_TOP,
+                    f.title,
+                    eng::body(),
+                    color(p.text_primary),
+                );
+                clip.text(
+                    rect.left_top() + vec2(8.0, 22.0),
+                    Align2::LEFT_TOP,
+                    f.id,
+                    eng::label(),
+                    color(p.text_tertiary),
+                );
+                if response.clicked() {
+                    s.formula_pick = Some(f.id.to_owned());
+                }
+            }
+        });
+    ui.add_space(8.0);
+    let pick = s.formula_pick.clone().and_then(|id| lib.get(&id));
+    let Some(f) = pick else {
+        ui.label(
+            RichText::new(tr(
+                "Select a formula to see its variables, sources and hypotheses.",
+            ))
+            .font(eng::body())
+            .color(color(p.text_tertiary)),
+        );
+        return;
+    };
+    eng::panel_header(ui, look, tr("Details"), |ui| {
+        if widgets::secondary_button(ui, look, tr("Insert call")).clicked() {
+            s.append_line(&formula_call(f));
+        }
+    });
+    egui::ScrollArea::vertical()
+        .id_salt("formula-detail-scroll")
+        .auto_shrink([false, false])
+        .show(ui, |ui| formula_details(ui, look, f));
+}
+
+fn formula_details(ui: &mut Ui, look: &Look, f: &nodalia_knowledge::Formula) {
+    let p = &look.palette;
+    let line = |ui: &mut Ui, text: String, font: egui::FontId, ink: egui::Color32| {
+        ui.add(egui::Label::new(RichText::new(text).font(font).color(ink)).wrap());
+    };
+    line(
+        ui,
+        format!("{}   [{}]", f.expression, unit_or_one(f.output_unit)),
+        eng::value_font(),
+        color(p.text_primary),
+    );
+    ui.add_space(4.0);
+    for v in f.inputs {
+        let open = if v.exclusive_min { '(' } else { '[' };
+        line(
+            ui,
+            format!(
+                "{} ({}) [{}]   {open}{}, {}]",
+                v.symbol,
+                v.name,
+                unit_or_one(v.unit),
+                v.min,
+                v.max
+            ),
+            eng::body(),
+            color(p.text_secondary),
+        );
+    }
+    ui.add_space(6.0);
+    for src in f.sources {
+        line(
+            ui,
+            format!("{}: {}", tr("Sources"), src.citation),
+            eng::body(),
+            color(p.text_secondary),
+        );
+    }
+    for a in f.assumptions {
+        line(
+            ui,
+            format!("{}: {a}", tr("Assumes")),
+            eng::body(),
+            color(p.text_tertiary),
+        );
+    }
+    if !f.accuracy.is_empty() {
+        line(
+            ui,
+            format!("{}: {}", tr("Accuracy"), f.accuracy),
+            eng::body(),
+            color(p.text_tertiary),
+        );
+    }
+}
+
+fn unit_or_one(u: &str) -> &str {
+    if u.is_empty() {
+        "1"
+    } else {
+        u
+    }
 }
 
 // --- Figures ------------------------------------------------------------------------------------

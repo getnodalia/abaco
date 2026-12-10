@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use abaco_script::plot::Figures;
 use abaco_script::Event;
 
-use super::engine::{Failure, Finished, Job, Reply, VarRow};
+use super::engine::{Failure, Finished, Job, Record, Reply, VarRow};
 
 /// Most lines the command window keeps; older ones are dropped.
 pub const MAX_LINES: usize = 5_000;
@@ -80,11 +80,39 @@ pub struct Session {
     pub error_line: Option<usize>,
     /// A new `figure` appeared: the window shows the figure panel once.
     pub figure_appeared: bool,
+    /// The calculation record of the interpreter (`formula` calls).
+    pub record: Record,
+    /// What the right-hand panel shows.
+    pub side: Side,
+    /// The formula browser's search text.
+    pub formula_query: String,
+    /// The formula open in the browser.
+    pub formula_pick: Option<String>,
+}
+
+/// What the script workspace's right-hand panel shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Side {
+    #[default]
+    Figures,
+    Record,
+    Formulas,
 }
 
 impl Session {
     pub fn new() -> Session {
         Session::default()
+    }
+
+    /// Appends a line to the editor (the formula browser's "insert call").
+    pub fn append_line(&mut self, line: &str) {
+        if !self.editor.is_empty() && !self.editor.ends_with('\n') {
+            self.editor.push('\n');
+        }
+        self.editor.push_str(line);
+        self.editor.push('\n');
+        self.dirty = true;
+        self.error_line = None;
     }
 
     /// The editor's file name, or `None` for a script that was never saved.
@@ -235,6 +263,7 @@ impl Session {
                 }
             }
             Reply::Figures(figures) => self.set_figures(figures),
+            Reply::Record(record) => self.record = record,
         }
     }
 
@@ -295,6 +324,14 @@ impl Session {
         self.set_vars(done.vars);
         if let Some(figures) = done.figures {
             self.set_figures(figures);
+        }
+        if let Some(record) = done.record {
+            // A run that recorded something shows it once, as a new figure does.
+            if record.steps > self.record.steps {
+                self.side = Side::Record;
+                self.figure_appeared = true;
+            }
+            self.record = record;
         }
     }
 
