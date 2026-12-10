@@ -189,85 +189,149 @@ fn search(ctx: &egui::Context, app: &mut App, look: &Look, mut query: String) ->
 // --- Preferences --------------------------------------------------------------------------------
 
 fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
+    use nodalia_theme::engineering::preferences as prefs;
     let mut changed = false;
     let mut closed = false;
+    let width = (ctx.content_rect().width() - 80.0).clamp(560.0, 860.0);
+    let height = (ctx.content_rect().height() - 2.0 * tall_top(ctx) - 90.0).clamp(280.0, 520.0);
     let dismissed = modal(
         ctx,
         look,
         "abaco-preferences",
-        520.0,
+        width,
         Some(tall_top(ctx)),
         |ui| {
-            ui.set_max_height(
-                (ui.ctx().content_rect().height() - 2.0 * tall_top(ui.ctx()) - 40.0).max(240.0),
-            );
             closed = heading(ui, look, tr("Preferences"), "prefs");
-            egui::ScrollArea::vertical()
-                .id_salt("prefs-scroll")
-                .auto_shrink([false, true])
-                .max_height(ui.available_height().max(200.0))
-                .show(ui, |ui| {
-                    let s = &mut app.settings;
-                    section(ui, look, tr("Appearance"));
-                    ui.horizontal(|ui| {
-                        for (a, label) in [
-                            (Appearance::System, tr("System")),
-                            (Appearance::Light, tr("Light")),
-                            (Appearance::Dark, tr("Dark")),
-                        ] {
-                            if ui.selectable_label(s.appearance == a, label).clicked() {
-                                s.appearance = a;
-                                changed = true;
-                            }
+            ui.add_space(6.0);
+            let pages = [
+                prefs::Page::new("appearance", tr("Appearance"), tr("Interface")),
+                prefs::Page::new("language", tr("Language"), tr("Interface")),
+                prefs::Page::new("numbers", tr("Numbers"), tr("Documents")),
+                prefs::Page::new("panels", tr("Panels"), tr("Documents")),
+            ];
+            let id = Id::NULL.with("abaco-preferences-state");
+            let mut state: prefs::State = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+            let labels = prefs::Labels {
+                search: tr("Search settings"),
+                no_match: tr("No setting matches"),
+            };
+            let s = &mut app.settings;
+            ui.allocate_ui(vec2(width - 40.0, height), |ui| {
+                prefs::show(ui, look, &pages, &mut state, &labels, |ui, cx, page| {
+                    match page {
+                        "appearance" => {
+                            cx.section(ui, tr("Theme"), |ui| {
+                                cx.row(
+                                    ui,
+                                    tr("Appearance"),
+                                    tr("Light, dark or the desktop's own"),
+                                    |ui| {
+                                        for (a, label) in [
+                                            (Appearance::Dark, tr("Dark")),
+                                            (Appearance::Light, tr("Light")),
+                                            (Appearance::System, tr("System")),
+                                        ] {
+                                            if ui.selectable_label(s.appearance == a, label).clicked()
+                                            {
+                                                s.appearance = a;
+                                                changed = true;
+                                            }
+                                        }
+                                    },
+                                );
+                                changed |= cx
+                                    .row(
+                                        ui,
+                                        tr("High contrast"),
+                                        tr("Stronger borders and text for low vision"),
+                                        |ui| ui.checkbox(&mut s.high_contrast, "").changed(),
+                                    )
+                                    .unwrap_or(false);
+                                changed |= cx
+                                    .row(
+                                        ui,
+                                        tr("Reduce motion"),
+                                        tr("Turns off animations and the scroll bounce"),
+                                        |ui| ui.checkbox(&mut s.reduced_motion, "").changed(),
+                                    )
+                                    .unwrap_or(false);
+                                if crate::chrome::NDL_CONTROLS_POSSIBLE {
+                                    changed |= cx
+                                        .row(
+                                            ui,
+                                            tr("Use the desktop's own window buttons"),
+                                            tr("The window buttons of your desktop instead of Nodalia's"),
+                                            |ui| {
+                                                ui.checkbox(&mut s.native_window_controls, "")
+                                                    .changed()
+                                            },
+                                        )
+                                        .unwrap_or(false);
+                                }
+                            });
                         }
-                    });
-                    changed |= ui
-                        .checkbox(&mut s.high_contrast, tr("High contrast"))
-                        .changed();
-                    changed |= ui
-                        .checkbox(&mut s.reduced_motion, tr("Reduce motion"))
-                        .changed();
-                    if crate::chrome::NDL_CONTROLS_POSSIBLE {
-                        changed |= ui
-                            .checkbox(
-                                &mut s.native_window_controls,
-                                tr("Use the desktop's own window buttons"),
-                            )
-                            .changed();
+                        "language" => cx.section(ui, tr("Language"), |ui| {
+                            cx.row(ui, tr("Language"), tr("The language of the interface"), |ui| {
+                                for (code, label) in
+                                    [("en", "English"), ("es", "Español"), ("auto", tr("System"))]
+                                {
+                                    if ui.selectable_label(s.language == code, label).clicked() {
+                                        s.language = code.to_owned();
+                                        i18n::set(Lang::from_setting(code));
+                                        changed = true;
+                                    }
+                                }
+                            });
+                        }),
+                        "numbers" => cx.section(ui, tr("Numbers"), |ui| {
+                            changed |= cx
+                                .row(
+                                    ui,
+                                    tr("Significant digits in a new document"),
+                                    tr("A document keeps the number of digits it was saved with."),
+                                    |ui| {
+                                        ui.add(
+                                            egui::DragValue::new(&mut s.significant_digits)
+                                                .range(1..=17)
+                                                .speed(0.1),
+                                        )
+                                        .changed()
+                                    },
+                                )
+                                .unwrap_or(false);
+                        }),
+                        _ => cx.section(ui, tr("Panels"), |ui| {
+                            for (label, hint, flag) in [
+                                (
+                                    tr("Outline"),
+                                    tr("The outline of the document on the left"),
+                                    &mut s.show_navigator,
+                                ),
+                                (
+                                    tr("Side panel"),
+                                    tr("Units and constants, or the document's own panel"),
+                                    &mut s.show_side_panel,
+                                ),
+                                (
+                                    tr("Variables panel"),
+                                    tr("The variables of the script workspace"),
+                                    &mut s.show_workspace_panel,
+                                ),
+                                (
+                                    tr("Figures panel"),
+                                    tr("The figures of the script workspace"),
+                                    &mut s.show_figures_panel,
+                                ),
+                            ] {
+                                changed |= cx
+                                    .row(ui, label, hint, |ui| ui.checkbox(flag, "").changed())
+                                    .unwrap_or(false);
+                            }
+                        }),
                     }
-
-                    section(ui, look, tr("Language"));
-                    ui.horizontal(|ui| {
-                        for (code, label) in
-                            [("auto", tr("System")), ("es", "Español"), ("en", "English")]
-                        {
-                            if ui.selectable_label(s.language == code, label).clicked() {
-                                s.language = code.to_owned();
-                                i18n::set(Lang::from_setting(code));
-                                changed = true;
-                            }
-                        }
-                    });
-
-                    section(ui, look, tr("Numbers"));
-                    ui.horizontal(|ui| {
-                        ui.label(tr("Significant digits in a new document"));
-                        changed |= ui
-                            .add(
-                                egui::DragValue::new(&mut s.significant_digits)
-                                    .range(1..=17)
-                                    .speed(0.1),
-                            )
-                            .changed();
-                    });
-                    ui.label(
-                        RichText::new(tr(
-                            "A document keeps the number of digits it was saved with.",
-                        ))
-                        .font(eng::caption())
-                        .color(color(look.palette.text_tertiary)),
-                    );
                 });
+            });
+            ui.data_mut(|d| d.insert_temp(id, state));
         },
     );
     if changed {
