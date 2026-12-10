@@ -1998,6 +1998,7 @@ dependencies = [
 name = "nodalia-numerics"
 version = "0.22.0-dev"
 dependencies = [
+ "nodalia-trace",
  "num-complex",
  "proptest",
  "thiserror 2.0.21",
