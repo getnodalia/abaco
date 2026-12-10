@@ -74,6 +74,9 @@ pub struct SimModel {
     pub system: SimSystem,
     /// The Stateflow charts (including MATLAB Function blocks, which are charts too).
     pub charts: Vec<SfChart>,
+    /// The variables of the model's own workspace (`simulink/modelworkspace.mat` of an `.slx`):
+    /// the ones its blocks' parameters see before the base workspace's.
+    pub workspace: Vec<(String, crate::mat::MatValue)>,
 }
 
 /// A datum a Stateflow chart declares: an input or output port, a local variable, a parameter.

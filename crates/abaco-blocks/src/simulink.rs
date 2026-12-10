@@ -47,6 +47,37 @@ pub fn read(bytes: &[u8], workspace: &Workspace, strict: bool) -> Result<Import>
     from_simulink(&sim, workspace, strict)
 }
 
+/// `base` with the model workspace over it, as Simulink's blocks see them: numeric and logical
+/// variables as they are, text variables as the number their expression evaluates to (a model
+/// that keeps `param_1 = '5'` and writes `eval(param_1)` in a block gets 5); text that is not an
+/// expression of the variables known so far is left out.
+fn with_model_workspace(base: &Workspace, vars: &[(String, MatValue)]) -> Workspace {
+    let mut ws = base.clone();
+    ws.extend(workspace_from_mat(vars));
+    for (name, v) in vars {
+        let MatValue::Char { dims, data } = v else {
+            continue;
+        };
+        if dims.len() != 2 || dims.first() != Some(&1) {
+            continue;
+        }
+        let text = String::from_utf16_lossy(data);
+        if let Ok(m) = expr::eval(&text, &ws) {
+            if m.is_real() {
+                let rows = (0..m.rows)
+                    .map(|i| {
+                        (0..m.cols)
+                            .filter_map(|j| m.data.get(i * m.cols + j).map(|c| c.0))
+                            .collect()
+                    })
+                    .collect();
+                ws.insert(name.clone(), rows);
+            }
+        }
+    }
+    ws
+}
+
 /// The callbacks of a Simulink model that may define the variables its blocks use, in the order
 /// Simulink runs them: `PreLoadFcn`, `PostLoadFcn`, `InitFcn`. Those the model leaves empty are
 /// left out.
@@ -121,6 +152,13 @@ struct Cx<'a> {
 
 /// Converts a Simulink model. `workspace` supplies the variables that block parameters name.
 pub fn from_simulink(sim: &SimModel, workspace: &Workspace, strict: bool) -> Result<Import> {
+    let merged;
+    let workspace = if sim.workspace.is_empty() {
+        workspace
+    } else {
+        merged = with_model_workspace(workspace, &sim.workspace);
+        &merged
+    };
     let mut cx = Cx {
         charts: &sim.charts,
         model_name: &sim.name,
@@ -3134,6 +3172,48 @@ Model {
             Line { SrcBlock "sum" SrcPort 1 DstBlock "s" DstPort 1 } } }"#;
         let imp = read(dropped.as_bytes(), &Workspace::new(), false).unwrap();
         assert!(simulate(&imp.model).is_err());
+    }
+
+    #[test]
+    fn model_workspace_variables_reach_the_blocks_and_text_ones_evaluate() {
+        let text = r#"Model { Name "w" StopTime "1" System { Name "w"
+            Block { BlockType Constant Name "a" Value "eval(p_text)" }
+            Block { BlockType Constant Name "b" Value "gain * 2" }
+            Block { BlockType Scope Name "sa" NumInputPorts "1" }
+            Block { BlockType Scope Name "sb" NumInputPorts "1" }
+            Line { SrcBlock "a" SrcPort 1 DstBlock "sa" DstPort 1 }
+            Line { SrcBlock "b" SrcPort 1 DstBlock "sb" DstPort 1 } } }"#;
+        let mut sim = abaco_formats::simulink::read(text.as_bytes()).unwrap();
+        // Without the model's own variables the blocks name something undefined.
+        assert!(from_simulink(&sim, &Workspace::new(), true).is_err());
+        let chars = |s: &str| MatValue::Char {
+            dims: vec![1, s.len()],
+            data: s.encode_utf16().collect(),
+        };
+        sim.workspace = vec![
+            ("p_text".into(), chars("5")),
+            (
+                "gain".into(),
+                MatValue::Numeric {
+                    class: abaco_formats::mat::NumClass::Double,
+                    dims: vec![1, 1],
+                    re: vec![1.5],
+                    im: None,
+                },
+            ),
+            // Text that is no expression stays out instead of failing the import.
+            ("label".into(), chars("not an expression !!")),
+        ];
+        let imp = from_simulink(&sim, &Workspace::new(), true).unwrap();
+        let run = simulate(&imp.model).unwrap();
+        assert_eq!(run.signal("sa").unwrap().data[0], 5.0);
+        assert_eq!(run.signal("sb").unwrap().data.last().copied(), Some(3.0));
+        // A variable the caller supplies still wins nothing over the file's own, but both exist.
+        let mut caller = Workspace::new();
+        caller.insert("extra".into(), vec![vec![1.0]]);
+        let with = with_model_workspace(&caller, &sim.workspace);
+        assert!(with.contains_key("extra") && with.contains_key("p_text"));
+        assert!(!with.contains_key("label"));
     }
 
     #[test]
