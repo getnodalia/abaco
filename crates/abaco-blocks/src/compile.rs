@@ -175,6 +175,7 @@ pub(crate) fn port_counts(name: &str, kind: &BlockKind) -> Result<(usize, usize)
         | K::Mod
         | K::Relational { .. }
         | K::DotProduct
+        | K::MatrixProduct { .. }
         | K::QuatError
         | K::AttitudePd { .. } => (2, 1),
         K::MinMax { inputs, .. } => (count(name, "the number of inputs", *inputs, 64)?, 1),
@@ -607,6 +608,18 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
         | K::DiscreteDerivative { .. } => same(),
         K::MatrixGain { matrix } => Ok(vec![Some(rect(name, "the matrix", matrix)?.0)]),
         K::DotProduct | K::SumElements => scalar(),
+        K::MatrixProduct { m, n, p } => {
+            if *m == 0 || *n == 0 || *p == 0 {
+                return Err(BlockError::block(name, "a matrix dimension is zero"));
+            }
+            Ok(vec![m.checked_mul(*p).filter(|&w| w <= MAX_WIDTH)])
+        }
+        K::MatrixTranspose { rows, cols } => {
+            if *rows == 0 || *cols == 0 {
+                return Err(BlockError::block(name, "a matrix dimension is zero"));
+            }
+            Ok(vec![rows.checked_mul(*cols).filter(|&w| w <= MAX_WIDTH)])
+        }
         K::ManualSwitch { selected } => Ok(vec![in_w.get(*selected).copied().flatten()]),
         K::MultiPortSwitch { .. } => Ok(vec![broadcast(name, in_w.get(1..).unwrap_or(&[]))?]),
         K::Mux { .. } => {
@@ -775,6 +788,39 @@ fn check_inputs(name: &str, kind: &BlockKind, in_w: &[usize]) -> Result<()> {
                 return Err(BlockError::block(
                     name,
                     format!("the matrix has {cols} columns but the input is {w0} wide"),
+                ));
+            }
+            Ok(())
+        }
+        K::MatrixProduct { m, n, p } => {
+            let (wa, wb, wo) = (m.checked_mul(*n), n.checked_mul(*p), m.checked_mul(*p));
+            if [wa, wb, wo].iter().any(|w| w.is_none_or(|w| w > MAX_WIDTH)) {
+                return Err(BlockError::block(name, "the matrix is too large"));
+            }
+            let a = in_w.first().copied();
+            let b = in_w.get(1).copied();
+            if a != wa || b != wb {
+                return Err(BlockError::block(
+                    name,
+                    format!(
+                        "a {m}x{n} matrix times a {n}x{p} matrix needs inputs of width {} and {}, but they are {} and {} wide",
+                        m.saturating_mul(*n),
+                        n.saturating_mul(*p),
+                        a.map_or("unknown".into(), |w| w.to_string()),
+                        b.map_or("unknown".into(), |w| w.to_string()),
+                    ),
+                ));
+            }
+            Ok(())
+        }
+        K::MatrixTranspose { rows, cols } => {
+            if rows.checked_mul(*cols) != Some(w0) {
+                return Err(BlockError::block(
+                    name,
+                    format!(
+                        "a {rows}x{cols} matrix is {} wide, but the input is {w0} wide",
+                        rows.saturating_mul(*cols)
+                    ),
                 ));
             }
             Ok(())
@@ -1349,6 +1395,18 @@ fn validate_params(nd: &Node) -> Result<()> {
         K::CompareConst { value, .. } => fin(&[*value]),
         K::Power { exponent } => fin(&[*exponent]),
         K::Wave { amplitude, .. } | K::Pulse { amplitude, .. } => fin(&[*amplitude]),
+        K::MatrixProduct { m, n, p } => {
+            if *m == 0 || *n == 0 || *p == 0 {
+                return Err(BlockError::block(name, "a matrix dimension is zero"));
+            }
+            Ok(())
+        }
+        K::MatrixTranspose { rows, cols } => {
+            if *rows == 0 || *cols == 0 {
+                return Err(BlockError::block(name, "a matrix dimension is zero"));
+            }
+            Ok(())
+        }
         K::MatrixGain { matrix } => {
             let flat: Vec<f64> = matrix.iter().flatten().copied().collect();
             if flat.is_empty() {

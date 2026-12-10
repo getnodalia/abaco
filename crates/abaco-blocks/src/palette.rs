@@ -122,6 +122,8 @@ const ENTRIES: &[(&str, &str, &str)] = &[
         r#"{"script": "function y = fcn(u)\n  y = 2*u;\nend\n", "inputs": 1, "outputs": 1, "out_widths": []}"#,
     ),
     ("Math", "DotProduct", "{}"),
+    ("Math", "MatrixProduct", r#"{"m": 1, "n": 1, "p": 1}"#),
+    ("Math", "MatrixTranspose", r#"{"rows": 1, "cols": 1}"#),
     ("Math", "SumElements", "{}"),
     ("Routing", "Mux", r#"{"inputs": 2}"#),
     ("Routing", "Demux", r#"{"outputs": 2}"#),

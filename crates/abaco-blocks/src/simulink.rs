@@ -19,6 +19,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+mod shapes;
+
 use abaco_formats::mat::MatValue;
 use abaco_formats::simulink::{SfChart, SimBlock, SimLine, SimModel, SimSystem};
 
@@ -285,6 +287,8 @@ struct P<'a> {
     ws: &'a Workspace,
     fixed: Option<f64>,
     warnings: Vec<String>,
+    /// The certain shapes of the block's inputs, in port order.
+    in_shapes: Vec<Option<shapes::Shape>>,
 }
 
 impl P<'_> {
@@ -456,10 +460,14 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
     Ok(match ty.as_str() {
         "Constant" => {
             let m = p.real("Value", "1")?;
-            if m.rows > 1 && m.cols > 1 {
-                return Err("a matrix constant is not supported (use a vector)".into());
+            // A matrix is a flat vector in column-major order, as Simulink stores it.
+            let mut value = Vec::with_capacity(m.data.len());
+            for j in 0..m.cols {
+                for i in 0..m.rows {
+                    value.push(m.data.get(i * m.cols + j).map_or(0.0, |c| c.0));
+                }
             }
-            BlockKind::Constant { value: m.re() }
+            BlockKind::Constant { value }
         }
         "FromWorkspace" => {
             let name = p.text("VariableName", "simulink_input");
@@ -683,7 +691,35 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
             if p.text("Multiplication", "Element-wise(.*)")
                 .starts_with("Matrix")
             {
-                return Err("matrix multiplication in a Product block is not supported".into());
+                if ops != "**" {
+                    return Err(
+                        "a matrix Product with a division or more than two inputs is not supported"
+                            .into(),
+                    );
+                }
+                let a = p
+                    .in_shapes
+                    .first()
+                    .copied()
+                    .flatten()
+                    .ok_or_else(|| shapes::missing(1))?;
+                let b = p
+                    .in_shapes
+                    .get(1)
+                    .copied()
+                    .flatten()
+                    .ok_or_else(|| shapes::missing(2))?;
+                if a.1 != b.0 {
+                    return Err(format!(
+                        "a {}x{} matrix cannot be multiplied by a {}x{} one",
+                        a.0, a.1, b.0, b.1
+                    ));
+                }
+                return Ok(BlockKind::MatrixProduct {
+                    m: a.0,
+                    n: a.1,
+                    p: b.1,
+                });
             }
             if ops.len() < 2 {
                 return Err("a Product block with one input is not supported".into());
@@ -712,11 +748,24 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
                     func: MathFunc::Reciprocal,
                 },
                 "mod" => BlockKind::Mod,
+                "transpose" | "hermitian" => {
+                    // The two agree on real data; the engine's signals are real.
+                    let (rows, cols) = p
+                        .in_shapes
+                        .first()
+                        .copied()
+                        .flatten()
+                        .ok_or_else(|| shapes::missing(1))?;
+                    BlockKind::MatrixTranspose { rows, cols }
+                }
                 other => {
                     return Err(format!("the Math Function \"{other}\" is not supported"));
                 }
             }
         }
+        // Signals are flat column-major vectors, so changing the shape changes no value; the
+        // shape itself is followed by the shape pass for the matrix blocks that need it.
+        "Reshape" => BlockKind::Gain { gain: 1.0 },
         "Trigonometry" => {
             let op = p.text("Operator", "sin");
             let func = match op.as_str() {
@@ -1322,6 +1371,7 @@ fn convert_system(cx: &mut Cx, sys: &SimSystem, path: &str) -> Model {
     }
 
     let pow_folds = fold_powers(sys);
+    let signal_shapes = shapes::infer(sys, cx.ws);
     let mut dropped: BTreeSet<&str> = BTreeSet::new();
     // An InportShadow repeats the signal of the Inport with its number: its lines start there.
     let mut alias: HashMap<&str, &str> = HashMap::new();
@@ -1404,6 +1454,7 @@ fn convert_system(cx: &mut Cx, sys: &SimSystem, path: &str) -> Model {
                 ws: cx.ws,
                 fixed: cx.fixed_step,
                 warnings: Vec::new(),
+                in_shapes: shapes::inputs_of(sys, &signal_shapes, &b.name, shapes::input_count(b)),
             };
             let r = block_kind(&mut p);
             for w in p.warnings {
@@ -2156,6 +2207,9 @@ fn emit_kind(path: &str, kind: &BlockKind, name: &str) -> Result<Emit> {
             .p("X0", vecs_or_zero(x0)),
         BlockKind::Pid { .. } => return Err(no("a PID controller")),
         BlockKind::RigidBody6Dof { .. } => return Err(no("a six-degree-of-freedom rigid body")),
+        BlockKind::MatrixProduct { .. } | BlockKind::MatrixTranspose { .. } => {
+            return Err(no("a matrix signal (the export writes signals as vectors)"))
+        }
         BlockKind::RigidBodyAttitude { .. } => return Err(no("a rigid-body attitude")),
         BlockKind::MatlabFunction { .. } => return Err(no("a MATLAB Function")),
         BlockKind::QuatError => return Err(no("an attitude error")),
@@ -2799,6 +2853,84 @@ Model {
             "Controller \"P\" TimeDomain \"Discrete-time\"",
         );
         assert!(read(discrete.as_bytes(), &Workspace::new(), true).is_err());
+    }
+
+    fn matrix_model(blocks: &str, lines: &str) -> String {
+        format!(r#"Model {{ Name "m" System {{ Name "m" {blocks} {lines} }} StopTime "0.1" }}"#)
+    }
+
+    fn last_row(text: &str, scope: &str, strict: bool) -> std::result::Result<Vec<f64>, String> {
+        let imp = read(text.as_bytes(), &Workspace::new(), strict).map_err(|e| e.to_string())?;
+        let r = simulate(&imp.model).map_err(|e| e.to_string())?;
+        let s = r.signal(scope).ok_or("no such signal")?;
+        Ok(s.row(s.rows() - 1).to_vec())
+    }
+
+    #[test]
+    fn a_matrix_product_of_two_constants_gives_the_analytic_matrix() {
+        // [1 2 3; 4 5 6] · [7 8; 9 10; 11 12] = [58 64; 139 154], stored column-major.
+        let text = matrix_model(
+            r#"Block { BlockType Constant Name "A" Value "[1 2 3; 4 5 6]" }
+               Block { BlockType Constant Name "B" Value "[7 8; 9 10; 11 12]" }
+               Block { BlockType Product Name "P" Inputs "2" Multiplication "Matrix(*)" }
+               Block { BlockType Scope Name "s" NumInputPorts "1" }"#,
+            r#"Line { SrcBlock "A" SrcPort 1 DstBlock "P" DstPort 1 }
+               Line { SrcBlock "B" SrcPort 1 DstBlock "P" DstPort 2 }
+               Line { SrcBlock "P" SrcPort 1 DstBlock "s" DstPort 1 }"#,
+        );
+        assert_eq!(
+            last_row(&text, "s", true).unwrap(),
+            vec![58.0, 139.0, 64.0, 154.0]
+        );
+    }
+
+    #[test]
+    fn a_transpose_and_a_reshape_keep_the_shape_the_product_needs() {
+        // A = [1 2; 3 4] reshaped to a column [1 3 2 4]ᵀ (column-major reading), its transpose
+        // is the row [1 3 2 4]; row · column = 1 + 9 + 4 + 16 = 30.
+        let text = matrix_model(
+            r#"Block { BlockType Constant Name "A" Value "[1 2; 3 4]" }
+               Block { BlockType Reshape Name "col" OutputDimensionality "Column vector (2-D)" }
+               Block { BlockType Math Name "row" Operator "transpose" }
+               Block { BlockType Product Name "P" Inputs "2" Multiplication "Matrix(*)" }
+               Block { BlockType Scope Name "s" NumInputPorts "1" }"#,
+            r#"Line { SrcBlock "A" SrcPort 1 DstBlock "col" DstPort 1 }
+               Line { SrcBlock "col" SrcPort 1 DstBlock "row" DstPort 1 }
+               Line { SrcBlock "row" SrcPort 1 DstBlock "P" DstPort 1 }
+               Line { SrcBlock "col" SrcPort 1 DstBlock "P" DstPort 2 }
+               Line { SrcBlock "P" SrcPort 1 DstBlock "s" DstPort 1 }"#,
+        );
+        assert_eq!(last_row(&text, "s", true).unwrap(), vec![30.0]);
+    }
+
+    #[test]
+    fn a_2d_row_times_a_2d_column_is_a_scalar_and_a_1d_vector_is_refused() {
+        let blocks = |flag: &str| {
+            format!(
+                r#"Block {{ BlockType Constant Name "r" Value "[1 2 3]" VectorParams1D "{flag}" }}
+                   Block {{ BlockType Constant Name "c" Value "[4; 5; 6]" VectorParams1D "{flag}" }}
+                   Block {{ BlockType Product Name "P" Inputs "2" Multiplication "Matrix(*)" }}
+                   Block {{ BlockType Scope Name "s" NumInputPorts "1" }}"#
+            )
+        };
+        let lines = r#"Line { SrcBlock "r" SrcPort 1 DstBlock "P" DstPort 1 }
+               Line { SrcBlock "c" SrcPort 1 DstBlock "P" DstPort 2 }
+               Line { SrcBlock "P" SrcPort 1 DstBlock "s" DstPort 1 }"#;
+        // 2-D: [1 2 3]·[4 5 6]ᵀ = 32.
+        assert_eq!(
+            last_row(&matrix_model(&blocks("off"), lines), "s", true).unwrap(),
+            vec![32.0]
+        );
+        // 1-D: Ábaco does not decide whether it is a row or a column.
+        let err = last_row(&matrix_model(&blocks("on"), lines), "s", true).unwrap_err();
+        assert!(err.contains("shape of input 1 is not certain"), "{err}");
+        // Inner sizes that do not agree are named.
+        let bad = matrix_model(&blocks("off"), lines).replace("[4; 5; 6]", "[4; 5]");
+        let err = last_row(&bad, "s", true).unwrap_err();
+        assert!(
+            err.contains("1x3 matrix cannot be multiplied by a 2x1"),
+            "{err}"
+        );
     }
 
     #[test]

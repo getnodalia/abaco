@@ -682,6 +682,30 @@ pub(crate) fn outputs(
                 y0 + (y1 - y0) * (u - x0) / (x1 - x0)
             }
         }),
+        K::MatrixProduct { m, n, p } => {
+            let b: &[f64] = ins.get(1).copied().unwrap_or(&[]);
+            // Column-major: element (i, j) of an r-row matrix is at i + j·r.
+            for j in 0..*p {
+                for i in 0..*m {
+                    let mut acc = 0.0;
+                    for k in 0..*n {
+                        acc += el(u0, i + k * m) * el(b, k + j * n);
+                    }
+                    if let Some(o) = out.get_mut(i + j * m) {
+                        *o = acc;
+                    }
+                }
+            }
+        }
+        K::MatrixTranspose { rows, cols } => {
+            for j in 0..*cols {
+                for i in 0..*rows {
+                    if let Some(o) = out.get_mut(j + i * cols) {
+                        *o = el(u0, i + j * rows);
+                    }
+                }
+            }
+        }
         K::DotProduct => {
             let u1: &[f64] = ins.get(1).copied().unwrap_or(&[]);
             if let Some(o) = out.first_mut() {

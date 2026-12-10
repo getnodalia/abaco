@@ -1195,7 +1195,7 @@ fn the_palette_offers_every_kind_with_valid_defaults() {
     // Every entry parsed (a bad default would be dropped), and the categories are the listed ones.
     assert_eq!(
         entries.len(),
-        69,
+        71,
         "an entry failed to parse or was added without updating this"
     );
     for e in &entries {
@@ -1663,4 +1663,222 @@ fn the_attitude_blocks_have_no_simulink_block() {
     m.add("e", BlockKind::QuatToEuler).unwrap();
     let e = simulink::write_mdl(&m).unwrap_err().to_string();
     assert!(e.contains("Euler"), "{e}");
+}
+
+/// A block name and a port number.
+type Port<'a> = (&'a str, usize);
+
+/// Runs a diagram of constants through one block for a moment and returns what `y` shows last.
+fn matrix_run(blocks: Vec<(&str, BlockKind)>, wires: &[(Port, Port)]) -> Result<Vec<f64>> {
+    let mut m = Model::new("mat");
+    m.solver = SolverConfig {
+        stop_time: 0.1,
+        step: Some(0.05),
+        method: Method::Rk4,
+        ..SolverConfig::default()
+    };
+    for (n, k) in blocks {
+        m.add(n, k).unwrap();
+    }
+    m.add("y", scope()).unwrap();
+    for (a, b) in wires {
+        m.connect(*a, *b);
+    }
+    let r = simulate(&m)?;
+    let y = r.signal("y").unwrap();
+    Ok(y.row(y.rows() - 1).to_vec())
+}
+
+#[test]
+fn matrix_product_follows_the_column_major_layout_of_simulink() {
+    // A = [1 2 3; 4 5 6] (2x3), B = [7 8; 9 10; 11 12] (3x2); A·B = [58 64; 139 154].
+    // Flat column-major: A = [1 4 2 5 3 6], B = [7 9 11 8 10 12], A·B = [58 139 64 154].
+    let y = matrix_run(
+        vec![
+            (
+                "a",
+                BlockKind::Constant {
+                    value: vec![1.0, 4.0, 2.0, 5.0, 3.0, 6.0],
+                },
+            ),
+            (
+                "b",
+                BlockKind::Constant {
+                    value: vec![7.0, 9.0, 11.0, 8.0, 10.0, 12.0],
+                },
+            ),
+            ("ab", BlockKind::MatrixProduct { m: 2, n: 3, p: 2 }),
+        ],
+        &[
+            (("a", 0), ("ab", 0)),
+            (("b", 0), ("ab", 1)),
+            (("ab", 0), ("y", 0)),
+        ],
+    )
+    .unwrap();
+    assert_eq!(y, vec![58.0, 139.0, 64.0, 154.0]);
+}
+
+#[test]
+fn a_rotation_matrix_turns_a_vector_by_the_angle() {
+    // R(90°)·[1 0]ᵀ = [0 1]ᵀ; R = [c -s; s c] flat column-major = [c s -s c].
+    let (c, s) = (
+        std::f64::consts::FRAC_PI_2.cos(),
+        std::f64::consts::FRAC_PI_2.sin(),
+    );
+    let y = matrix_run(
+        vec![
+            (
+                "r",
+                BlockKind::Constant {
+                    value: vec![c, s, -s, c],
+                },
+            ),
+            (
+                "v",
+                BlockKind::Constant {
+                    value: vec![1.0, 0.0],
+                },
+            ),
+            ("rv", BlockKind::MatrixProduct { m: 2, n: 2, p: 1 }),
+        ],
+        &[
+            (("r", 0), ("rv", 0)),
+            (("v", 0), ("rv", 1)),
+            (("rv", 0), ("y", 0)),
+        ],
+    )
+    .unwrap();
+    assert!(y[0].abs() < 1e-15 && (y[1] - 1.0).abs() < 1e-15, "{y:?}");
+}
+
+#[test]
+fn transpose_swaps_rows_and_columns_and_twice_is_the_identity() {
+    // A = [1 2 3; 4 5 6] column-major [1 4 2 5 3 6]; Aᵀ = [1 4; 2 5; 3 6] column-major [1 2 3 4 5 6].
+    let a = vec![1.0, 4.0, 2.0, 5.0, 3.0, 6.0];
+    let once = matrix_run(
+        vec![
+            ("a", BlockKind::Constant { value: a.clone() }),
+            ("t", BlockKind::MatrixTranspose { rows: 2, cols: 3 }),
+        ],
+        &[(("a", 0), ("t", 0)), (("t", 0), ("y", 0))],
+    )
+    .unwrap();
+    assert_eq!(once, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+    let twice = matrix_run(
+        vec![
+            ("a", BlockKind::Constant { value: a.clone() }),
+            ("t", BlockKind::MatrixTranspose { rows: 2, cols: 3 }),
+            ("u", BlockKind::MatrixTranspose { rows: 3, cols: 2 }),
+        ],
+        &[
+            (("a", 0), ("t", 0)),
+            (("t", 0), ("u", 0)),
+            (("u", 0), ("y", 0)),
+        ],
+    )
+    .unwrap();
+    assert_eq!(twice, a);
+}
+
+#[test]
+fn matrix_blocks_refuse_inputs_of_the_wrong_width() {
+    let err = matrix_run(
+        vec![
+            (
+                "a",
+                BlockKind::Constant {
+                    value: vec![1.0, 2.0, 3.0],
+                },
+            ),
+            (
+                "b",
+                BlockKind::Constant {
+                    value: vec![1.0, 2.0],
+                },
+            ),
+            ("ab", BlockKind::MatrixProduct { m: 2, n: 2, p: 1 }),
+        ],
+        &[
+            (("a", 0), ("ab", 0)),
+            (("b", 0), ("ab", 1)),
+            (("ab", 0), ("y", 0)),
+        ],
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string().contains("needs inputs of width 4 and 2"),
+        "{err}"
+    );
+    let err = matrix_run(
+        vec![
+            (
+                "a",
+                BlockKind::Constant {
+                    value: vec![1.0, 2.0, 3.0],
+                },
+            ),
+            ("t", BlockKind::MatrixTranspose { rows: 2, cols: 2 }),
+        ],
+        &[(("a", 0), ("t", 0)), (("t", 0), ("y", 0))],
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("4 wide"), "{err}");
+    let err = matrix_run(
+        vec![
+            (
+                "a",
+                BlockKind::Constant {
+                    value: vec![1.0, 2.0],
+                },
+            ),
+            ("t", BlockKind::MatrixTranspose { rows: 0, cols: 2 }),
+        ],
+        &[(("a", 0), ("t", 0)), (("t", 0), ("y", 0))],
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string().contains("a matrix dimension is zero"),
+        "{err}"
+    );
+}
+
+#[test]
+fn absurd_matrix_sizes_are_errors_not_overflows() {
+    for kind in [
+        BlockKind::MatrixProduct {
+            m: usize::MAX,
+            n: 2,
+            p: 2,
+        },
+        BlockKind::MatrixProduct {
+            m: 2,
+            n: usize::MAX,
+            p: 2,
+        },
+        BlockKind::MatrixProduct {
+            m: 100_000,
+            n: 1,
+            p: 100_000,
+        },
+        BlockKind::MatrixTranspose {
+            rows: usize::MAX,
+            cols: 2,
+        },
+    ] {
+        let err = matrix_run(
+            vec![
+                (
+                    "a",
+                    BlockKind::Constant {
+                        value: vec![1.0, 2.0],
+                    },
+                ),
+                ("b", kind),
+            ],
+            &[(("a", 0), ("b", 0)), (("b", 0), ("y", 0))],
+        )
+        .unwrap_err();
+        assert!(!err.to_string().is_empty());
+    }
 }

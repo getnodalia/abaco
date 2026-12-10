@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 17 · 2026-12-10 · Ábaco 0.27.0.** Rows are written from what runs and what
+verified. **Revision 18 · 2026-12-10 · Ábaco 0.28.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -94,3 +94,4 @@ references that back the row; "Not tested" says what nobody has run.
 | 15 | 2026-12-10 | `abaco formula list/show/check/eval` and the Script function `formula`, backed by `nodalia-knowledge`; `--trace` writes the `nodalia-trace` record of a script or a formula evaluation as JSON or Markdown |
 | 16 | 2026-12-10 | The Script workspace of the app shows the calculation record and the formula library (Record and Formulas tabs, Insert call) |
 | 17 | 2026-12-10 | An `.mdl` in a Windows code page is read (two real files that were refused); the 264-model corpus is fixed by a SHA-256 manifest; blockers counted per model: no single missing feature unlocks more than one of the 219 failing models |
+| 18 | 2026-12-10 | Matrix signals: `MatrixProduct` and `MatrixTranspose` blocks (column-major flat signals), and the Simulink import of matrix constants, matrix-mode `Product`, Math Function `transpose` and `Reshape` when the shapes are certain; checked against analytic products and a rotation; the 12 real models that use a matrix `Product` still stop because their matrices come from multi-dimensional `Concatenate` and subsystem ports; 45 of 264 simulate |

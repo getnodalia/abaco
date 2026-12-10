@@ -409,6 +409,24 @@ pub enum BlockKind {
         /// Row-major matrix.
         matrix: Vec<Vec<f64>>,
     },
+    /// The matrix product `A·B` of two matrix signals. A matrix signal is a flat vector in
+    /// column-major order, as Simulink stores it: `A` is `m`×`n` (width `m·n`), `B` is `n`×`p`
+    /// (width `n·p`) and the output is `m`×`p`.
+    MatrixProduct {
+        /// Rows of `A` and of the result.
+        m: usize,
+        /// Columns of `A`, rows of `B`.
+        n: usize,
+        /// Columns of `B` and of the result.
+        p: usize,
+    },
+    /// Transposes a `rows`×`cols` matrix signal (flat, column-major) into a `cols`×`rows` one.
+    MatrixTranspose {
+        /// Rows of the input.
+        rows: usize,
+        /// Columns of the input.
+        cols: usize,
+    },
     /// Multiplies and divides: `ops` is one of `*` or `/` per input.
     Product {
         /// For example `"*/"`.
