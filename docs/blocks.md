@@ -17,7 +17,7 @@ abaco sim model.json --json
 * **Sources**: `Constant`, `Step`, `Ramp`, `Sine`, `Pulse`, `Wave` (square, sawtooth, triangle),
   `Chirp`, `Clock`, `Ground`, `Noise` (seeded, deterministic), `Table` (lookup by time, linear interpolation), `Inport`.
 * **Sinks**: `Scope` (one or more inputs), `ToWorkspace`, `Display`, `Terminator`, `Stop`, `Outport`.
-* **Math**: `Sum`, `Gain`, `MatrixGain`, `Product`, `Math` (abs, sign, sqrt, exp, log, trigonometric
+* **Math**: `Sum`, `Gain`, `MatrixGain`, `MatrixProduct`, `MatrixTranspose`, `Product`, `Math` (abs, sign, sqrt, exp, log, trigonometric
   and hyperbolic functions…), `Power`, `Mod`, `Saturation`, `DeadZone`, `Bias`, `Rounding`, `MinMax`,
   `Relational`, `CompareConst`, `Logical`, `Switch`, `Relay`, `Quantizer`, `DotProduct`,
   `SumElements`, `IntegerCast` (round, then wrap or saturate into an 8, 16 or 32-bit integer
@@ -131,6 +131,16 @@ the original) and exports the diagram with *Export as a Simulink model*; the CLI
 * In lenient mode an input the file itself leaves unconnected is tied to zero with a warning, as
   Simulink does. An input whose line went with a dropped block is not: that would hide the loss and
   the model still fails, naming it.
+* **Matrix signals.** A signal is a flat vector and a matrix is stored column-major, as Simulink stores
+  it; `MatrixProduct` (`m`, `n`, `p`) and `MatrixTranspose` (`rows`, `cols`) state their own shape and
+  refuse an input of another width. From a Simulink file, the shape of a signal is only taken when
+  it is certain: a matrix `Constant`, a `Reshape` (read as a pass-through, since the flat values do
+  not change), a Math Function `transpose`, a matrix-mode `Product`, and elementwise blocks that keep
+  their input's shape. A `Constant` is 2-D when it is a true matrix, or a row or column with
+  *Interpret vector parameters as 1-D* off. A 1-D vector is never read as a row or a column, and a
+  matrix `Product` whose input shape is not certain is refused saying so. Not yet: multi-dimensional
+  `Concatenate`, `Selector` on matrices, shapes through subsystem ports, matrix division, N-d signals,
+  and Simulink export of the matrix blocks.
 * The **model workspace** of an `.slx` (`simulink/modelworkspace.mat`) is read: its numeric and
   logical variables reach the blocks' parameters, and a text variable that is an expression
   (`param_1 = '5'`, used as `eval(param_1)`) is the number it evaluates to. Variables the caller
