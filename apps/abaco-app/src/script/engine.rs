@@ -36,6 +36,17 @@ pub enum Job {
     Inspect(String),
     /// Close every figure.
     CloseFigures,
+    /// Forget the calculation record.
+    ClearRecord,
+}
+
+/// The calculation record the interpreter kept (`formula` calls), as the window shows it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Record {
+    /// Steps recorded.
+    pub steps: usize,
+    /// The record as Markdown, for showing and copying.
+    pub markdown: String,
 }
 
 /// One variable of the workspace, as the browser lists it.
@@ -70,6 +81,8 @@ pub enum Reply {
     Inspected { name: String, text: String },
     /// The figures changed without a run.
     Figures(Figures),
+    /// The calculation record changed without a run (cleared).
+    Record(Record),
 }
 
 #[derive(Debug)]
@@ -81,6 +94,8 @@ pub struct Finished {
     pub vars: Vec<VarRow>,
     /// The figures after the run, when they exist or existed.
     pub figures: Option<Figures>,
+    /// The calculation record after the run, when it holds steps or held them before.
+    pub record: Option<Record>,
     pub millis: u64,
     /// The run was stopped by the person.
     pub stopped: bool,
@@ -114,8 +129,16 @@ impl ScriptEngine {
             .stack_size(STACK)
             .spawn(move || {
                 let mut had_figures = false;
+                let mut had_record = false;
                 while let Ok(job) = jobs.recv() {
-                    let reply = handle(&mut interp, job, &mut had_figures);
+                    let reply = handle(
+                        &mut interp,
+                        job,
+                        &mut Seen {
+                            figures: &mut had_figures,
+                            record: &mut had_record,
+                        },
+                    );
                     if replies.send(reply).is_err() {
                         return;
                     }
@@ -178,7 +201,20 @@ fn rows(interp: &Interp) -> Vec<VarRow> {
         .collect()
 }
 
-fn handle(interp: &mut Interp, job: Job, had_figures: &mut bool) -> Reply {
+/// What the window has been told about already, so a run reports a change only when there is one.
+struct Seen<'a> {
+    figures: &'a mut bool,
+    record: &'a mut bool,
+}
+
+fn record_of(interp: &Interp) -> Record {
+    Record {
+        steps: interp.trace.steps().len(),
+        markdown: interp.trace.to_markdown(),
+    }
+}
+
+fn handle(interp: &mut Interp, job: Job, seen: &mut Seen) -> Reply {
     match job {
         Job::Run { id, source } => {
             let start = Instant::now();
@@ -207,14 +243,18 @@ fn handle(interp: &mut Interp, job: Job, had_figures: &mut bool) -> Reply {
                 ),
             };
             let has = !interp.figures.list.is_empty();
-            let figures = (has || *had_figures).then(|| interp.figures.clone());
-            *had_figures = has;
+            let figures = (has || *seen.figures).then(|| interp.figures.clone());
+            *seen.figures = has;
+            let holds = !interp.trace.steps().is_empty();
+            let record = (holds || *seen.record).then(|| record_of(interp));
+            *seen.record = holds;
             Reply::Finished(Box::new(Finished {
                 id,
                 failure,
                 events,
                 vars: rows(interp),
                 figures,
+                record,
                 millis: u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX),
                 stopped,
             }))
@@ -247,8 +287,13 @@ fn handle(interp: &mut Interp, job: Job, had_figures: &mut bool) -> Reply {
         }
         Job::CloseFigures => {
             interp.figures.close(None);
-            *had_figures = false;
+            *seen.figures = false;
             Reply::Figures(interp.figures.clone())
+        }
+        Job::ClearRecord => {
+            interp.trace = nodalia_trace::Trace::new("abaco-script", env!("CARGO_PKG_VERSION"));
+            *seen.record = false;
+            Reply::Record(record_of(interp))
         }
     }
 }

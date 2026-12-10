@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 15 · 2026-12-10 · Ábaco 0.25.0.** Rows are written from what runs and what
+verified. **Revision 16 · 2026-12-10 · Ábaco 0.26.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -32,7 +32,7 @@ references that back the row; "Not tested" says what nobody has run.
 
 | Area | State | Evidence | Gaps |
 |---|---|---|---|
-| Formula library from the command line and scripts | Partially functional | `abaco formula list/show/check/eval` and Script `formula(id, ...)` evaluate the 15 catalogued formulas with SI inputs, domain checks (the variable named in the error) and unit conversion from quantities; every call is written by `--trace` as JSON or Markdown with formula and revision, inputs, output and hypotheses; the catalogue's 15 reference examples reproduce their values (`abaco formula check`); CLI tests cover the unit, domain and trace paths | Only 15 formulas; no trace from the solvers, the block simulator or the maths documents yet; the app does not show formulas or traces; the formulas are not validated against an external tool or experiment, only against their quoted reference examples |
+| Formula library from the command line, scripts and the app | Partially functional | `abaco formula list/show/check/eval` and Script `formula(id, ...)` evaluate the 15 catalogued formulas with SI inputs, domain checks (the variable named in the error) and unit conversion from quantities; every call is written by `--trace` as JSON or Markdown with formula and revision, inputs, output and hypotheses; the catalogue's 15 reference examples reproduce their values (`abaco formula check`); CLI tests cover the unit, domain and trace paths. In the app's Script workspace the side panel has a Record tab (the Markdown record of the run, copy and clear) and a Formulas tab (search, variables with unit and domain, sources, hypotheses, and an *Insert call* button that appends a ready `formula(...)` line); app tests run a script call, read the record, clear it, and run an inserted call | Only 15 formulas; no trace from the solvers, the block simulator or the maths documents yet; the Notebook and Blocks workspaces do not show records; the formulas are not validated against an external tool or experiment, only against their quoted reference examples |
 
 ## Symbolic computation (Mathematica / Mathcad / Maple class)
 
