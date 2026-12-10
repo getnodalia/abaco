@@ -488,6 +488,21 @@ pub enum BlockKind {
         #[serde(default)]
         threshold: f64,
     },
+    /// Passes one of two inputs, the one a person chose in the model (a manual switch).
+    ManualSwitch {
+        /// The chosen input, counted from 0.
+        #[serde(default)]
+        selected: usize,
+    },
+    /// Passes the data input that the first input (the control) numbers.
+    MultiPortSwitch {
+        /// Number of data inputs.
+        #[serde(default = "two")]
+        inputs: usize,
+        /// `true` when the control counts the data inputs from 0, `false` from 1.
+        #[serde(default)]
+        zero_based: bool,
+    },
     /// A relay with hysteresis.
     Relay {
         /// Switch on when the input rises to this.

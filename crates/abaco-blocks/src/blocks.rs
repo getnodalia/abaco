@@ -546,6 +546,28 @@ pub(crate) fn outputs(
                 *o = if pass { el(u0, i) } else { el(u2, i) };
             }
         }
+        K::ManualSwitch { selected } => {
+            let u: &[f64] = ins.get(*selected).copied().unwrap_or(&[]);
+            for (i, o) in out.iter_mut().enumerate() {
+                *o = el(u, i);
+            }
+        }
+        K::MultiPortSwitch { inputs, zero_based } => {
+            // A control outside the data ports picks the nearest one, where Simulink stops with
+            // an error; it cannot be raised from here.
+            let c = el(u0, 0);
+            let first = if *zero_based { 0.0 } else { 1.0 };
+            let last = (*inputs).saturating_sub(1) as f64;
+            let k = if c.is_finite() {
+                (c.round() - first).clamp(0.0, last) as usize
+            } else {
+                0
+            };
+            let u: &[f64] = ins.get(k + 1).copied().unwrap_or(&[]);
+            for (i, o) in out.iter_mut().enumerate() {
+                *o = el(u, i);
+            }
+        }
         K::Relay {
             on_output,
             off_output,

@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 9 · 2026-12-10 · Ábaco 0.19.0.** Rows are written from what runs and what
+verified. **Revision 10 · 2026-12-10 · Ábaco 0.20.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -26,7 +26,7 @@ references that back the row; "Not tested" says what nobody has run.
 | Area | State | Evidence | Gaps |
 |---|---|---|---|
 | Block diagrams and solvers | Functional | About 60 blocks; analytic solutions; fuzzed (`docs/blocks.md`) | No Stateflow, no physical networks, no code generation, no undo in the editor |
-| `.mdl` / `.slx` files | Functional | Round trips with Ábaco's own writers; 86 real models made with Simulink (SLNET) are all read with `--lenient`, and Compare To Constant/Zero, PID Controller, Implies, `UnaryMinus` and boolean conversions are read as native blocks | **Only 8 of the 86 real models simulate**: the rest need external scripts or data dictionaries, third-party library blocks, `InportShadow`, `MultiPortSwitch`, `ManualSwitch`, integer conversions or S-Functions. Nothing was compared with Simulink's output, and no file written here was opened in Simulink |
+| `.mdl` / `.slx` files | Functional | Round trips with Ábaco's own writers; 264 real models made with Simulink (SLNET) are all read with `--lenient`; Compare To Constant/Zero, PID Controller, Implies, `UnaryMinus`, boolean conversions, `ManualSwitch`, `MultiPortSwitch`, `Concatenate` and `Ramp` are read as native blocks | **Only 24 of the 264 real models simulate**: of the 178 newest, 26 use Simscape physical libraries, 28 use S-Functions, about 30 need variables from external scripts or data dictionaries, and the rest need `RateLimiter`, `Fcn`, matrix products, integer conversions or third-party library blocks. Nothing was compared with Simulink's output, and no file written here was opened in Simulink |
 
 ## Symbolic computation (Mathematica / Mathcad / Maple class)
 
@@ -80,3 +80,4 @@ references that back the row; "Not tested" says what nobody has run.
 | 7 | 2026-12-09 | Parametric `surf(X, Y, Z)` (full matrices), `view(az, el)`, 3-D figures exported to SVG, 3-D lines hidden behind surfaces, axis names with ranges in 3-D; `examples/earth-globe.m` |
 | 8 | 2026-12-09 | Steady-flight trim (`trimflight`, `sixdofderiv`, `nodalia_aerospace::trim`) and four attitude-control blocks (`RigidBodyAttitude`, `QuatError`, `AttitudePd`, `QuatToEuler`); the figures panel keeps three or more stacked plots readable; 21 elementary functions that real scripts call (`sech`, `acoth`, `asind`, `sinpi`, …), `isdiag`, `repelem`, `erase`, `polyvalm`, `idivide`, `permute`, `cellstr`, `movprod`/`movvar`/`movmad`; `tanh` on the imaginary axis; `assert` with complex tolerance; four MAT fixes found with real files |
 | 9 | 2026-12-10 | Simulink library-linked blocks (Compare To Constant/Zero, PID Controller, Implies), boolean `DataTypeConversion`, model callbacks run in a sandbox; two MAT read losses fixed with MATIO files; 86 real SLNET models measured (8 simulate) |
+| 10 | 2026-12-10 | `ManualSwitch`, `MultiPortSwitch` blocks; `Concatenate`, `SignalSpecification`, `Ramp`, `XY Graph`, `RateTransition` and display sinks read from Simulink; 264 real SLNET models measured (24 simulate, causes counted) |
