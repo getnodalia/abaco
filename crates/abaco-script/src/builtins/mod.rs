@@ -17,6 +17,7 @@ mod elementwise;
 mod files;
 mod flightdyn;
 mod interpolate;
+mod knowledge;
 mod linear;
 mod matio;
 mod mission;
@@ -52,6 +53,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             elementwise::TABLE,
             files::TABLE,
             interpolate::TABLE,
+            knowledge::TABLE,
             linear::TABLE,
             numeric::TABLE,
             odesuite::TABLE,
