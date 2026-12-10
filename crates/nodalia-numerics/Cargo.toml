@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 thiserror = { workspace = true }
+nodalia-trace = { path = "../nodalia-trace" }
 num-complex = { workspace = true }
 
 [dev-dependencies]

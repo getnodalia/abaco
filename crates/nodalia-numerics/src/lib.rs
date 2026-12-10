@@ -22,6 +22,7 @@ pub mod roots;
 pub mod scalar;
 pub mod special;
 pub mod svd;
+pub mod traced;
 
 pub use error::{NumError, Result};
 pub use lu::{solve, Lu};
