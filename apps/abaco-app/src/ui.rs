@@ -19,7 +19,7 @@ use nodalia_theme::Mode;
 use crate::app::App;
 use crate::{blocks_ui, cells, chrome, notebook_ui, overlays, panels, script_ui};
 
-const RIBBON_H: f32 = 84.0;
+const RIBBON_H: f32 = 84.0 + layout::RIBBON_TABS + 4.0;
 const MIN_CENTER: f32 = 420.0;
 
 fn file_menu_id() -> Id {
@@ -56,6 +56,29 @@ pub fn show(ui: &mut Ui, app: &mut App) {
         pos2(full.right() - gap, title.bottom() + RIBBON_H),
     );
     island(ui, &look, ribbon, "ribbon", |ui| {
+        let open = if app.home {
+            None
+        } else if app.notebook_mode() {
+            Some(3)
+        } else if app.blocks_mode() {
+            Some(2)
+        } else if app.script_mode() {
+            Some(1)
+        } else {
+            Some(0)
+        };
+        let tabs = [
+            Cmd::ShowDocument,
+            Cmd::ShowScript,
+            Cmd::ShowBlocks,
+            Cmd::ShowNotebook,
+        ];
+        let names: Vec<&str> = tabs.iter().map(|c| short_label(*c)).collect();
+        if let Some(i) = eng::ribbon_tabs(ui, &look, &names, open, |_| {}) {
+            if let Some(cmd) = tabs.get(i) {
+                cmds.push(*cmd);
+            }
+        }
         if app.home {
             home_ribbon(ui, &look, &mut cmds)
         } else if app.notebook_mode() {
@@ -287,12 +310,6 @@ fn ribbon_tools(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
                     && app.settings.side_panel == abaco_app::settings::SidePanel::Document,
             );
         });
-        eng::ribbon_group(ui, look, tr("Workspace"), |ui| {
-            tool(ui, Cmd::ShowDocument, true, cmds, true);
-            tool(ui, Cmd::ShowScript, true, cmds, false);
-            tool(ui, Cmd::ShowBlocks, true, cmds, false);
-            tool(ui, Cmd::ShowNotebook, true, cmds, false);
-        });
     });
 }
 
@@ -369,12 +386,6 @@ fn script_ribbon(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
                 app.settings.show_figures_panel,
             );
         });
-        eng::ribbon_group(ui, look, tr("Workspace"), |ui| {
-            tool(ui, Cmd::ShowDocument, true, cmds, false);
-            tool(ui, Cmd::ShowScript, true, cmds, true);
-            tool(ui, Cmd::ShowBlocks, true, cmds, false);
-            tool(ui, Cmd::ShowNotebook, true, cmds, false);
-        });
     });
 }
 
@@ -433,12 +444,6 @@ fn blocks_ribbon(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
                 app.settings.show_figures_panel,
             );
         });
-        eng::ribbon_group(ui, look, tr("Workspace"), |ui| {
-            tool(ui, Cmd::ShowDocument, true, cmds, false);
-            tool(ui, Cmd::ShowScript, true, cmds, false);
-            tool(ui, Cmd::ShowBlocks, true, cmds, true);
-            tool(ui, Cmd::ShowNotebook, true, cmds, false);
-        });
     });
 }
 
@@ -487,12 +492,6 @@ fn notebook_ribbon(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
             tool(ui, Cmd::DeleteCell, has_cell, cmds, false);
             tool(ui, Cmd::MoveUp, has_cell, cmds, false);
             tool(ui, Cmd::MoveDown, has_cell, cmds, false);
-        });
-        eng::ribbon_group(ui, look, tr("Workspace"), |ui| {
-            tool(ui, Cmd::ShowDocument, true, cmds, false);
-            tool(ui, Cmd::ShowScript, true, cmds, false);
-            tool(ui, Cmd::ShowBlocks, true, cmds, false);
-            tool(ui, Cmd::ShowNotebook, true, cmds, true);
         });
     });
 }
