@@ -7,8 +7,11 @@
 //! as not converged (which also raises a `must_verify` warning).
 
 use crate::error::Result;
+use crate::lu::Lu;
+use crate::matrix::Matrix;
+use crate::ode;
 use crate::roots::{self, Root};
-use nodalia_trace::{Convergence, Provenance, Quantity, Step, Trace};
+use nodalia_trace::{Convergence, Provenance, Quantity, Severity, Step, Trace};
 
 /// Longest residual history kept; longer runs are decimated with a recorded stride.
 const MAX_HISTORY: usize = 256;
@@ -169,6 +172,105 @@ pub fn newton_traced(
     (result, trace)
 }
 
+/// [`ode::solve`] with its trace: tolerances, accepted and rejected steps, and evaluations of `f`.
+/// The solver exposes no per-step error history, so none is recorded rather than invented.
+pub fn ode_solve_traced(
+    f: impl FnMut(f64, &[f64], &mut [f64]),
+    t0: f64,
+    y0: &[f64],
+    t_out: &[f64],
+    opts: &ode::Options<'_>,
+) -> (Result<ode::Solution>, Trace) {
+    let mut trace = Trace::new("nodalia-numerics", env!("CARGO_PKG_VERSION"));
+    let mut step = Step::new(
+        "ode",
+        Provenance::Numerical,
+        "Initial-value problem y' = f(t, y)",
+    )
+    .method("dormand-prince-5(4)")
+    .input("n", Quantity::new(y0.len() as f64, ""))
+    .input("t0", Quantity::new(t0, ""))
+    .input("rtol", Quantity::new(opts.rtol, ""))
+    .input("atol", Quantity::new(opts.atol, ""));
+    let result = ode::solve(f, t0, y0, t_out, opts);
+    match &result {
+        Ok(sol) => {
+            step = step
+                .output("accepted", Quantity::new(sol.accepted as f64, ""))
+                .output("rejected", Quantity::new(sol.rejected as f64, ""))
+                .output("evaluations", Quantity::new(sol.evaluations as f64, ""));
+            let _ = trace.record(step);
+            if sol.rejected > sol.accepted {
+                trace.warn(
+                    Severity::Warning,
+                    "more steps were rejected than accepted: the problem may be stiff",
+                );
+            }
+        }
+        Err(e) => {
+            step = step.note(&format!("failed: {e}"));
+            let _ = trace.record(step);
+            trace.warn(
+                Severity::MustVerify,
+                &format!("the integration failed: {e}"),
+            );
+        }
+    }
+    trace
+        .assumptions
+        .push("the local error estimate is controlled per component against atol + rtol|y|".into());
+    (result, trace)
+}
+
+/// Condition estimate below which a solve is flagged for verification.
+const RCOND_WARN: f64 = 1e-12;
+
+/// [`crate::lu::solve`] with its trace: the pivoting method, the reciprocal condition estimate
+/// and the infinity-norm residual `|A x - b|`. A near-singular matrix still returns its answer,
+/// with a `must_verify` warning; a singular one returns the error and a trace naming it.
+pub fn lu_solve_traced(a: &Matrix<f64>, b: &[f64]) -> (Result<Vec<f64>>, Trace) {
+    let mut trace = Trace::new("nodalia-numerics", env!("CARGO_PKG_VERSION"));
+    let mut step = Step::new("lu_solve", Provenance::Numerical, "Linear solve A x = b")
+        .method("lu-partial-pivoting")
+        .input("n", Quantity::new(a.rows() as f64, ""));
+    let result = Lu::factor(a).and_then(|lu| {
+        let x = lu.solve(b)?;
+        Ok((lu.rcond_estimate(), x))
+    });
+    let out = match result {
+        Ok((rcond, x)) => {
+            let residual = a
+                .mul_vec(&x)
+                .map(|ax| {
+                    ax.iter()
+                        .zip(b)
+                        .map(|(p, q)| (p - q).abs())
+                        .fold(0.0, f64::max)
+                })
+                .unwrap_or(f64::NAN);
+            step = step.output("rcond", Quantity::new(rcond, ""));
+            if residual.is_finite() {
+                step = step.output("residual_inf", Quantity::new(residual, ""));
+            }
+            let _ = trace.record(step);
+            if rcond < RCOND_WARN {
+                trace.warn(
+                    Severity::MustVerify,
+                    &format!("ill-conditioned system (rcond estimate {rcond:.3e}): digits are unreliable"),
+                );
+            }
+            Ok(x)
+        }
+        Err(e) => {
+            step = step.note(&format!("failed: {e}"));
+            let _ = trace.record(step);
+            trace.warn(Severity::MustVerify, &format!("the solve failed: {e}"));
+            Err(e)
+        }
+    };
+    (out, trace)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -213,6 +315,61 @@ mod tests {
         let c = &t.convergence[0];
         assert!(c.history.len() <= MAX_HISTORY + 1);
         assert!(c.history_stride >= 1);
+    }
+
+    #[test]
+    fn lu_solve_records_condition_and_residual() {
+        let a = crate::Matrix::from_rows(&[[2.0, 1.0], [1.0, 3.0]]).unwrap();
+        let (r, t) = lu_solve_traced(&a, &[3.0, 5.0]);
+        let x = r.unwrap();
+        assert!((x[0] - 0.8).abs() < 1e-12 && (x[1] - 1.4).abs() < 1e-12);
+        let s = &t.steps()[0];
+        assert_eq!(s.method.as_deref(), Some("lu-partial-pivoting"));
+        assert!(s.outputs.iter().any(|(n, _)| n == "rcond"));
+        assert!(s.outputs.iter().any(|(n, _)| n == "residual_inf"));
+        assert!(!t.needs_verification());
+    }
+
+    #[test]
+    fn lu_solve_flags_an_ill_conditioned_matrix() {
+        let a = crate::Matrix::from_rows(&[[1.0, 1.0], [1.0, 1.0 + 1e-14]]).unwrap();
+        let (r, t) = lu_solve_traced(&a, &[2.0, 2.0]);
+        assert!(r.is_ok());
+        assert!(t.needs_verification());
+    }
+
+    #[test]
+    fn lu_solve_singular_returns_a_trace_with_the_failure() {
+        let a = crate::Matrix::from_rows(&[[1.0, 2.0], [2.0, 4.0]]).unwrap();
+        let (r, t) = lu_solve_traced(&a, &[1.0, 2.0]);
+        assert!(r.is_err());
+        assert!(t.needs_verification());
+    }
+
+    #[test]
+    fn ode_records_step_counts_and_tolerances() {
+        let opts = ode::Options::default();
+        let (r, t) = ode_solve_traced(|_, y, dy| dy[0] = -y[0], 0.0, &[1.0], &[1.0], &opts);
+        let sol = r.unwrap();
+        assert!((sol.y[0][0] - (-1f64).exp()).abs() < 1e-5);
+        let s = &t.steps()[0];
+        assert_eq!(s.method.as_deref(), Some("dormand-prince-5(4)"));
+        let get = |n: &str| s.outputs.iter().find(|(k, _)| k == n).map(|(_, q)| q.value);
+        assert_eq!(get("accepted"), Some(sol.accepted as f64));
+        assert_eq!(get("evaluations"), Some(sol.evaluations as f64));
+        assert!(s.inputs.iter().any(|(k, q)| k == "rtol" && q.value == 1e-6));
+        assert!(!t.needs_verification());
+    }
+
+    #[test]
+    fn ode_failure_returns_a_trace_that_demands_verification() {
+        let opts = ode::Options {
+            max_steps: 3,
+            ..ode::Options::default()
+        };
+        let (r, t) = ode_solve_traced(|_, y, dy| dy[0] = -50.0 * y[0], 0.0, &[1.0], &[10.0], &opts);
+        assert!(r.is_err());
+        assert!(t.needs_verification());
     }
 
     #[test]
