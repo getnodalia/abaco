@@ -1987,6 +1987,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nodalia-knowledge"
+version = "0.22.0"
+dependencies = [
+ "nodalia-trace",
+ "nodalia-units",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "nodalia-numerics"
 version = "0.22.0"
 dependencies = [
@@ -2012,6 +2021,15 @@ version = "0.1.0-alpha.1"
 source = "git+https://github.com/getnodalia/nodalia-design?rev=439be6caf15ce0b40f527610a894b768117f30bf#439be6caf15ce0b40f527610a894b768117f30bf"
 dependencies = [
  "egui",
+]
+
+[[package]]
+name = "nodalia-trace"
+version = "0.22.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
