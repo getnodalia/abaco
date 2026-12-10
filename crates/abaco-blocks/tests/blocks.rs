@@ -1195,7 +1195,7 @@ fn the_palette_offers_every_kind_with_valid_defaults() {
     // Every entry parsed (a bad default would be dropped), and the categories are the listed ones.
     assert_eq!(
         entries.len(),
-        71,
+        72,
         "an entry failed to parse or was added without updating this"
     );
     for e in &entries {
@@ -1881,4 +1881,140 @@ fn absurd_matrix_sizes_are_errors_not_overflows() {
         .unwrap_err();
         assert!(!err.to_string().is_empty());
     }
+}
+
+// ───────────── Rate Limiter ─────────────
+
+#[test]
+fn a_rate_limiter_follows_a_step_at_the_rising_slope_and_a_drop_at_the_falling_one() {
+    // A step to 1 at t = 0 with a rising limit of 2/s sampled every 0.1 s: the output climbs 0.2 per
+    // sample (the first one too, from the initial condition 0) and stops at 1. A later step down to
+    // 0 falls 0.1 per sample at a falling limit of -1/s.
+    let mut m = Model::new("rl");
+    m.solver = SolverConfig {
+        stop_time: 2.0,
+        step: Some(0.1),
+        method: Method::Rk4,
+        ..SolverConfig::default()
+    };
+    m.add(
+        "u",
+        BlockKind::Step {
+            time: 1.0,
+            before: 1.0,
+            after: 0.0,
+        },
+    )
+    .unwrap();
+    m.add(
+        "rl",
+        BlockKind::RateLimiter {
+            rising: 2.0,
+            falling: -1.0,
+            initial: 0.0,
+            sample_time: 0.1,
+        },
+    )
+    .unwrap();
+    m.add("y", scope()).unwrap();
+    m.connect(("u", 0), ("rl", 0));
+    m.connect(("rl", 0), ("y", 0));
+    let r = simulate(&m).unwrap();
+    let at = |t: f64| {
+        let i = r
+            .time
+            .iter()
+            .position(|&x| (x - t).abs() < 1e-9)
+            .unwrap_or_else(|| panic!("no sample at {t}"));
+        r.signal("y").unwrap().row(i)[0]
+    };
+    assert!((at(0.0) - 0.2).abs() < 1e-12, "first sample {}", at(0.0));
+    assert!((at(0.3) - 0.8).abs() < 1e-12, "{}", at(0.3));
+    assert!((at(0.5) - 1.0).abs() < 1e-12, "{}", at(0.5));
+    assert!((at(0.9) - 1.0).abs() < 1e-12, "{}", at(0.9));
+    // The input drops to 0 at t = 1: the output falls 0.1 per sample.
+    assert!((at(1.1) - 0.8).abs() < 1e-9, "{}", at(1.1));
+    assert!((at(1.5) - 0.4).abs() < 1e-9, "{}", at(1.5));
+    assert!(at(2.0).abs() < 1e-9, "{}", at(2.0));
+}
+
+#[test]
+fn a_rate_limiter_with_inverted_limits_is_refused() {
+    let mut m = Model::new("rl");
+    m.add(
+        "rl",
+        BlockKind::RateLimiter {
+            rising: -1.0,
+            falling: 1.0,
+            initial: 0.0,
+            sample_time: 0.1,
+        },
+    )
+    .unwrap();
+    m.add("g", BlockKind::Ground).unwrap();
+    m.connect(("g", 0), ("rl", 0));
+    let e = simulate(&m).unwrap_err().to_string();
+    assert!(e.contains("slew rate"), "{e}");
+}
+
+#[test]
+fn a_loop_with_no_anchor_but_a_demux_takes_one_element_per_output() {
+    // gain → demux(2) → delay → mux(delay, 1) → gain: nothing but the demux says how wide the loop
+    // is, and splitting into two outputs without widths means one element each. The mux is then 2
+    // wide, which is what the demux needs to split: the guess is confirmed, not assumed.
+    let mut m = Model::new("loop");
+    m.solver = SolverConfig {
+        stop_time: 0.3,
+        step: Some(0.1),
+        method: Method::Rk4,
+        ..SolverConfig::default()
+    };
+    m.add("g", BlockKind::Gain { gain: 1.0 }).unwrap();
+    m.add("d", BlockKind::Demux { outputs: 2 }).unwrap();
+    m.add("z", BlockKind::ZeroOrderHold { sample_time: 0.1 })
+        .unwrap();
+    m.add("one", BlockKind::Constant { value: vec![1.0] })
+        .unwrap();
+    m.add("mx", BlockKind::Mux { inputs: 2 }).unwrap();
+    m.add("t", BlockKind::Terminator).unwrap();
+    m.add("y", scope()).unwrap();
+    m.connect(("g", 0), ("d", 0));
+    m.connect(("d", 0), ("z", 0));
+    m.connect(("d", 1), ("t", 0));
+    m.connect(("z", 0), ("mx", 0));
+    m.connect(("one", 0), ("mx", 1));
+    m.connect(("mx", 0), ("g", 0));
+    m.connect(("mx", 0), ("y", 0));
+    let r = simulate(&m).unwrap();
+    assert_eq!(r.signal("y").unwrap().row(0).len(), 2);
+}
+
+#[test]
+fn a_demux_guess_the_input_contradicts_is_an_error() {
+    // The same loop with a three-wide constant in it cannot be split into two equal parts.
+    let mut m = Model::new("loop");
+    m.add("g", BlockKind::Gain { gain: 1.0 }).unwrap();
+    m.add("d", BlockKind::Demux { outputs: 2 }).unwrap();
+    m.add("z", BlockKind::ZeroOrderHold { sample_time: 0.1 })
+        .unwrap();
+    m.add(
+        "three",
+        BlockKind::Constant {
+            value: vec![1.0, 2.0, 3.0],
+        },
+    )
+    .unwrap();
+    m.add("mx", BlockKind::Mux { inputs: 2 }).unwrap();
+    m.add("t", BlockKind::Terminator).unwrap();
+    m.connect(("g", 0), ("d", 0));
+    m.connect(("d", 0), ("z", 0));
+    m.connect(("d", 1), ("t", 0));
+    m.connect(("z", 0), ("mx", 0));
+    m.connect(("three", 0), ("mx", 1));
+    m.connect(("mx", 0), ("g", 0));
+    let e = simulate(&m).unwrap_err().to_string();
+    assert!(
+        e.contains("inconsistent") || e.contains("equal parts"),
+        "{e}"
+    );
 }

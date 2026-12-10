@@ -327,7 +327,9 @@ pub(crate) fn init_xd(nd: &Node, x: &mut [f64]) {
                 *v = el(initial, i);
             }
         }
-        BlockKind::Delay { initial, .. } => x.fill(*initial),
+        BlockKind::Delay { initial, .. } | BlockKind::RateLimiter { initial, .. } => {
+            x.fill(*initial)
+        }
         BlockKind::DiscreteIntegrator { initial, .. } => x.fill(*initial),
         BlockKind::DiscreteTransferFcn { .. } | BlockKind::DiscreteStateSpace { .. } => {
             if let Some(l) = &nd.lti {
@@ -844,6 +846,18 @@ pub(crate) fn outputs(
                 *o = xd.get(i).copied().unwrap_or(0.0) + a * el(u0, i);
             }
         }
+        K::RateLimiter {
+            rising,
+            falling,
+            sample_time,
+            ..
+        } => {
+            // The output moves from its previous value towards the input by at most the limits.
+            for (i, o) in out.iter_mut().enumerate() {
+                let y = xd.get(i).copied().unwrap_or(0.0);
+                *o = y + (el(u0, i) - y).clamp(falling * sample_time, rising * sample_time);
+            }
+        }
         K::DiscreteDerivative { sample_time } => {
             for (i, o) in out.iter_mut().enumerate() {
                 *o = (el(u0, i) - xd.get(i).copied().unwrap_or(0.0)) / sample_time;
@@ -946,6 +960,17 @@ pub(crate) fn update(nd: &Node, ins: &[&[f64]], xd: &mut [f64]) {
     use BlockKind as K;
     let u0: &[f64] = ins.first().copied().unwrap_or(&[]);
     match &nd.kind {
+        K::RateLimiter {
+            rising,
+            falling,
+            sample_time,
+            ..
+        } => {
+            for (i, x) in xd.iter_mut().enumerate() {
+                let y = *x;
+                *x = y + (el(u0, i) - y).clamp(falling * sample_time, rising * sample_time);
+            }
+        }
         K::UnitDelay { .. } | K::DiscreteDerivative { .. } => {
             for (i, x) in xd.iter_mut().enumerate() {
                 *x = el(u0, i);

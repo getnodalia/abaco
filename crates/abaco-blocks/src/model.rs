@@ -16,6 +16,9 @@ pub const MAX_DEPTH: usize = 16;
 /// Most blocks in a compiled (flattened) model.
 pub const MAX_BLOCKS: usize = 20_000;
 
+fn minus_one() -> f64 {
+    -1.0
+}
 fn one() -> f64 {
     1.0
 }
@@ -824,6 +827,22 @@ pub enum BlockKind {
     },
     /// `(u[n] − u[n−1]) / Ts`.
     DiscreteDerivative {
+        /// Sample time.
+        #[serde(default = "one")]
+        sample_time: f64,
+    },
+    /// Limits how fast the signal may rise or fall between samples: the output moves from its
+    /// previous value towards the input by at most `rising · Ts` up or `falling · Ts` down.
+    RateLimiter {
+        /// The largest rise per unit time.
+        #[serde(default = "one")]
+        rising: f64,
+        /// The largest fall per unit time (negative).
+        #[serde(default = "minus_one")]
+        falling: f64,
+        /// The output before the first sample.
+        #[serde(default)]
+        initial: f64,
         /// Sample time.
         #[serde(default = "one")]
         sample_time: f64,

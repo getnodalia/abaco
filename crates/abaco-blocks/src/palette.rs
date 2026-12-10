@@ -206,6 +206,11 @@ const ENTRIES: &[(&str, &str, &str)] = &[
         r#"{"a": [[0.5]], "b": [[1.0]], "c": [[1.0]], "d": [[0.0]], "x0": [0.0], "sample_time": 1.0}"#,
     ),
     ("Discrete", "DiscreteDerivative", r#"{"sample_time": 1.0}"#),
+    (
+        "Discrete",
+        "RateLimiter",
+        r#"{"rising": 1.0, "falling": -1.0, "initial": 0.0, "sample_time": 1.0}"#,
+    ),
 ];
 
 /// Every block an editor offers, in listing order.

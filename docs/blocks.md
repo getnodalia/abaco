@@ -35,8 +35,10 @@ abaco sim model.json --json
   [`aerospace.md`](aerospace.md); it has no Simulink counterpart and is refused on export) and
   `RigidBodyAttitude` (a body that only rotates, with quaternion attitude; same note).
 * **Discrete**: `UnitDelay`, `Delay`, `ZeroOrderHold`, `DiscreteIntegrator` (forward, backward and
-  trapezoidal), `DiscreteTransferFcn`, `DiscreteStateSpace` and `DiscreteDerivative`. Each block has
-  its own sample time and samples exactly at `t₀ + k·Ts`.
+  trapezoidal), `DiscreteTransferFcn`, `DiscreteStateSpace`, `DiscreteDerivative` and `RateLimiter`
+  (the output moves from its previous value towards the input by at most `rising·Ts` up or
+  `falling·Ts` down; the first previous value is `initial`). Each block has its own sample time and
+  samples exactly at `t₀ + k·Ts`.
 
 ## Solvers
 
@@ -131,6 +133,12 @@ the original) and exports the diagram with *Export as a Simulink model*; the CLI
 * In lenient mode an input the file itself leaves unconnected is tied to zero with a warning, as
   Simulink does. An input whose line went with a dropped block is not: that would hide the loss and
   the model still fails, naming it.
+* **Inherited sample times.** A discrete block with sample time `-1` takes the model's fixed step. In a
+  variable-step model it takes the rate of the discrete blocks that drive it, followed through subsystem
+  ports: every signal reaching it must be discrete or constant, and several rates must be whole multiples
+  of the fastest. A block fed by a continuous block, by nothing, or only by constants keeps being refused
+  with the usual message: Simulink resolves those cases by rules that are not reproduced here. A Rate
+  Limiter in `continuous` mode is refused too.
 * **Matrix signals.** A signal is a flat vector and a matrix is stored column-major, as Simulink stores
   it; `MatrixProduct` (`m`, `n`, `p`) and `MatrixTranspose` (`rows`, `cols`) state their own shape and
   refuse an input of another width. From a Simulink file, the shape of a signal is only taken when

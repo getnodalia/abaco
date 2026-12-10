@@ -19,6 +19,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+mod sampletime;
 mod shapes;
 
 use abaco_formats::mat::MatValue;
@@ -171,7 +172,7 @@ pub fn from_simulink(sim: &SimModel, workspace: &Workspace, strict: bool) -> Res
         problems: Vec::new(),
     };
     let solver = solver_config(&mut cx, sim);
-    let mut model = convert_system(&mut cx, &sim.system, "");
+    let mut model = convert_system(&mut cx, &sim.system, "", &[]);
     model.name = if sim.name.is_empty() {
         sim.system.name.clone()
     } else {
@@ -369,7 +370,7 @@ impl P<'_> {
         if t == -1.0 {
             return self.fixed.ok_or_else(|| {
                 format!(
-                    "parameter {k} inherits its sample time; set it, or give the model a fixed step"
+                    "parameter {k} inherits its sample time; set it, give the model a fixed step, or drive the block from discrete blocks"
                 )
             });
         }
@@ -1062,6 +1063,26 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
             initial: p.vec("InitialCondition", "0")?,
             sample_time: p.ts("SampleTime", "1")?,
         },
+        "RateLimiter" => {
+            if !p
+                .text("SampleTimeMode", "inherited")
+                .eq_ignore_ascii_case("inherited")
+            {
+                return Err("a continuous Rate Limiter is not supported".into());
+            }
+            let Some(ts) = p.fixed else {
+                return Err(
+                    "a Rate Limiter works at the sample time of the block that drives it; give the model a fixed step or drive it from a discrete block"
+                        .into(),
+                );
+            };
+            BlockKind::RateLimiter {
+                rising: p.num("RisingSlewLimit", "1")?,
+                falling: p.num("FallingSlewLimit", "-1")?,
+                initial: p.num("InitialCondition", "0")?,
+                sample_time: ts,
+            }
+        }
         "Memory" => {
             // The value at the previous time step: a unit delay at the model's fixed step.
             let Some(ts) = p.fixed else {
@@ -1337,7 +1358,12 @@ fn join(path: &str, name: &str) -> String {
     }
 }
 
-fn convert_system(cx: &mut Cx, sys: &SimSystem, path: &str) -> Model {
+fn convert_system(
+    cx: &mut Cx,
+    sys: &SimSystem,
+    path: &str,
+    in_rates: &[Option<sampletime::Rate>],
+) -> Model {
     let mut model = Model::new(sys.name.clone());
     let mut names: HashMap<&str, String> = HashMap::new();
     let mut used = BTreeSet::new();
@@ -1372,6 +1398,8 @@ fn convert_system(cx: &mut Cx, sys: &SimSystem, path: &str) -> Model {
 
     let pow_folds = fold_powers(sys);
     let signal_shapes = shapes::infer(sys, cx.ws);
+    let rates = sampletime::infer(sys, cx.ws, in_rates);
+    let inherited = &rates.blocks;
     let mut dropped: BTreeSet<&str> = BTreeSet::new();
     // An InportShadow repeats the signal of the Inport with its number: its lines start there.
     let mut alias: HashMap<&str, &str> = HashMap::new();
@@ -1443,7 +1471,12 @@ fn convert_system(cx: &mut Cx, sys: &SimSystem, path: &str) -> Model {
                 )),
             }
         } else if b.block_type == "SubSystem" {
-            convert_subsystem(cx, b, &here)
+            convert_subsystem(
+                cx,
+                b,
+                &here,
+                rates.sub_in.get(&b.name).map_or(&[], Vec::as_slice),
+            )
         } else if let Some(f) = pow_folds.get(&idx) {
             Ok(BlockKind::Power {
                 exponent: f.exponent,
@@ -1452,7 +1485,7 @@ fn convert_system(cx: &mut Cx, sys: &SimSystem, path: &str) -> Model {
             let mut p = P {
                 b,
                 ws: cx.ws,
-                fixed: cx.fixed_step,
+                fixed: cx.fixed_step.or(inherited.get(&b.name).copied()),
                 warnings: Vec::new(),
                 in_shapes: shapes::inputs_of(sys, &signal_shapes, &b.name, shapes::input_count(b)),
             };
@@ -1757,6 +1790,7 @@ fn convert_subsystem(
     cx: &mut Cx,
     b: &SimBlock,
     here: &str,
+    in_rates: &[Option<sampletime::Rate>],
 ) -> std::result::Result<BlockKind, String> {
     let Some(inner) = &b.system else {
         return Err("the subsystem has no diagram (a library link or a model reference?)".into());
@@ -1772,7 +1806,7 @@ fn convert_subsystem(
             special.block_type
         ));
     }
-    let mut m = convert_system(cx, inner, here);
+    let mut m = convert_system(cx, inner, here, in_rates);
     m.name = b.name.clone();
     Ok(BlockKind::Subsystem { model: Box::new(m) })
 }
@@ -2276,6 +2310,7 @@ fn emit_kind(path: &str, kind: &BlockKind, name: &str) -> Result<Emit> {
             .p("X0", vecs_or_zero(x0))
             .n("SampleTime", *sample_time),
         BlockKind::DiscreteDerivative { .. } => return Err(no("a discrete derivative")),
+        BlockKind::RateLimiter { .. } => return Err(no("a rate limiter")),
         BlockKind::Identity => return Err(no("an internal pass-through")),
     })
 }
@@ -3182,6 +3217,97 @@ Model {
                 ..
             }
         )));
+    }
+
+    #[test]
+    fn a_variable_step_model_inherits_the_rate_of_discrete_drivers_through_a_subsystem() {
+        let text = r#"Model { Name "m" StopTime "2" Solver "ode45" System { Name "m"
+            Block { BlockType Constant Name "c" Value "1" }
+            Block { BlockType UnitDelay Name "z0" SampleTime "0.5" }
+            Block { BlockType SubSystem Name "sub" Ports [1, 1] System { Name "sub"
+              Block { BlockType Inport Name "In1" }
+              Block { BlockType UnitDelay Name "zi" SampleTime "-1" }
+              Block { BlockType Outport Name "Out1" }
+              Line { SrcBlock "In1" SrcPort 1 DstBlock "zi" DstPort 1 }
+              Line { SrcBlock "zi" SrcPort 1 DstBlock "Out1" DstPort 1 } } }
+            Block { BlockType RateLimiter Name "rl" RisingSlewLimit "2" FallingSlewLimit "-3" InitialCondition "0.5" }
+            Block { BlockType Terminator Name "t" }
+            Line { SrcBlock "c" SrcPort 1 DstBlock "z0" DstPort 1 }
+            Line { SrcBlock "z0" SrcPort 1 DstBlock "sub" DstPort 1 }
+            Line { SrcBlock "sub" SrcPort 1 DstBlock "rl" DstPort 1 }
+            Line { SrcBlock "rl" SrcPort 1 DstBlock "t" DstPort 1 } } }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        assert!(
+            imp.warnings.iter().all(|w| !w.contains("dropped")),
+            "{:?}",
+            imp.warnings
+        );
+        match imp.model.block("sub").map(|b| &b.kind) {
+            Some(BlockKind::Subsystem { model }) => match model.block("zi").map(|b| &b.kind) {
+                Some(BlockKind::UnitDelay { sample_time, .. }) => assert_eq!(*sample_time, 0.5),
+                other => panic!("{other:?}"),
+            },
+            other => panic!("{other:?}"),
+        }
+        match imp.model.block("rl").map(|b| &b.kind) {
+            Some(BlockKind::RateLimiter {
+                rising,
+                falling,
+                initial,
+                sample_time,
+            }) => assert_eq!(
+                (*rising, *falling, *initial, *sample_time),
+                (2.0, -3.0, 0.5, 0.5)
+            ),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_block_driven_by_a_continuous_signal_keeps_its_inherited_rate_refused() {
+        let text = r#"Model { Name "m" StopTime "2" Solver "ode45" System { Name "m"
+            Block { BlockType Clock Name "t" }
+            Block { BlockType Integrator Name "i" }
+            Block { BlockType Sum Name "s" Inputs "++" }
+            Block { BlockType UnitDelay Name "z0" SampleTime "0.5" }
+            Block { BlockType ZeroOrderHold Name "zoh" SampleTime "-1" }
+            Block { BlockType Terminator Name "e" }
+            Line { SrcBlock "t" SrcPort 1 DstBlock "i" DstPort 1 }
+            Line { SrcBlock "i" SrcPort 1 DstBlock "s" DstPort 1 }
+            Line { SrcBlock "z0" SrcPort 1 DstBlock "s" DstPort 2 }
+            Line { SrcBlock "s" SrcPort 1 DstBlock "zoh" DstPort 1 }
+            Line { SrcBlock "zoh" SrcPort 1 DstBlock "e" DstPort 1 } } }"#;
+        let e = read(text.as_bytes(), &Workspace::new(), true).unwrap_err();
+        assert!(e.to_string().contains("inherits its sample time"), "{e}");
+    }
+
+    #[test]
+    fn a_continuous_rate_limiter_is_refused_and_so_is_one_without_a_rate() {
+        let text = |extra: &str, solver: &str| {
+            format!(
+                r#"Model {{ Name "m" StopTime "1" {solver} System {{ Name "m"
+                Block {{ BlockType Clock Name "t" }}
+                Block {{ BlockType RateLimiter Name "rl" {extra} }}
+                Block {{ BlockType Terminator Name "e" }}
+                Line {{ SrcBlock "t" SrcPort 1 DstBlock "rl" DstPort 1 }}
+                Line {{ SrcBlock "rl" SrcPort 1 DstBlock "e" DstPort 1 }} }} }}"#
+            )
+        };
+        let fixed = r#"SolverType "Fixed-step" Solver "FixedStepDiscrete" FixedStep "0.1""#;
+        let e = read(
+            text(r#"SampleTimeMode "continuous""#, fixed).as_bytes(),
+            &Workspace::new(),
+            true,
+        )
+        .unwrap_err();
+        assert!(e.to_string().contains("continuous Rate Limiter"), "{e}");
+        let e = read(
+            text("", r#"Solver "ode45""#).as_bytes(),
+            &Workspace::new(),
+            true,
+        )
+        .unwrap_err();
+        assert!(e.to_string().contains("fixed step"), "{e}");
     }
 
     #[test]
