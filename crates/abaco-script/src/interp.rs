@@ -371,6 +371,12 @@ impl Interp {
         Ok(())
     }
 
+    /// Starts a new step budget, for a host that calls functions one after another.
+    pub fn reset_budget(&mut self) {
+        self.steps = 0;
+        self.out_chars = 0;
+    }
+
     /// Counts `n` steps against the limit and checks for cancellation.
     pub fn charge(&mut self, n: u64) -> Result<()> {
         self.steps = self.steps.saturating_add(n);

@@ -190,6 +190,16 @@ pub(crate) fn port_counts(name: &str, kind: &BlockKind) -> Result<(usize, usize)
         ),
         K::Mux { inputs } => (count(name, "the number of inputs", *inputs, 256)?, 1),
         K::Demux { outputs } => (1, count(name, "the number of outputs", *outputs, 256)?),
+        K::MatlabFunction {
+            inputs, outputs, ..
+        } => (
+            if *inputs == 0 {
+                0
+            } else {
+                count(name, "the number of inputs", *inputs, 64)?
+            },
+            count(name, "the number of outputs", *outputs, 64)?,
+        ),
         K::Subsystem { .. } => (0, 0),
         _ => (1, 1),
     })
@@ -584,6 +594,7 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
         | K::DeadZone { .. }
         | K::Bias { .. }
         | K::Rounding { .. }
+        | K::IntegerCast { .. }
         | K::CompareConst { .. }
         | K::Relay { .. }
         | K::Quantizer { .. }
@@ -620,6 +631,7 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
             Ok(vec![Some(indices.len())])
         }
         K::Integrator { initial, .. } | K::UnitDelay { initial, .. } => init_or(initial),
+        K::MatlabFunction { .. } => matlab_widths(name, kind, in_w),
         K::RigidBody6Dof { .. } => Ok(vec![Some(rigid_body::N_STATE)]),
         K::RigidBodyAttitude { .. } => Ok(vec![Some(attitude::N_STATE)]),
         K::QuatError | K::AttitudePd { .. } | K::QuatToEuler => Ok(vec![Some(3)]),
@@ -632,6 +644,42 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
         }
         K::Subsystem { .. } => Ok(vec![]),
     }
+}
+
+/// The output widths of a MATLAB Function block: those declared, and for the others the widths of
+/// the results of one trial call once every input width is known.
+fn matlab_widths(
+    name: &str,
+    kind: &BlockKind,
+    in_w: &[Option<usize>],
+) -> Result<Vec<Option<usize>>> {
+    let BlockKind::MatlabFunction {
+        script,
+        outputs,
+        out_widths,
+        ..
+    } = kind
+    else {
+        return Ok(Vec::new());
+    };
+    let declared = |k: usize| out_widths.get(k).copied().filter(|&w| w > 0);
+    if (0..*outputs).all(|k| declared(k).is_some()) {
+        return Ok((0..*outputs).map(declared).collect());
+    }
+    if in_w.iter().any(Option::is_none) {
+        return Ok((0..*outputs).map(declared).collect());
+    }
+    let probe: Vec<Vec<f64>> = in_w.iter().flatten().map(|&w| vec![0.5; w]).collect();
+    let slices: Vec<&[f64]> = probe.iter().map(Vec::as_slice).collect();
+    let got = crate::blocks::matlab_call(script, &slices).map_err(|e| {
+        BlockError::block(
+            name,
+            format!("the output widths cannot be found by running the function once: {e}"),
+        )
+    })?;
+    Ok((0..*outputs)
+        .map(|k| declared(k).or_else(|| got.get(k).map(Vec::len)))
+        .collect())
 }
 
 /// Checks the input widths once all are known.

@@ -72,6 +72,41 @@ pub struct SimModel {
     pub params: Vec<(String, String)>,
     /// The top-level diagram.
     pub system: SimSystem,
+    /// The Stateflow charts (including MATLAB Function blocks, which are charts too).
+    pub charts: Vec<SfChart>,
+}
+
+/// A datum a Stateflow chart declares: an input or output port, a local variable, a parameter.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct SfData {
+    /// The name.
+    pub name: String,
+    /// `INPUT_DATA`, `OUTPUT_DATA`, `LOCAL_DATA`, `PARAMETER_DATA`, `CONSTANT_DATA`, …
+    pub scope: String,
+    /// The declared size as Simulink stores it (`-1` for inherited, `10`, `[1 3]`); empty when
+    /// the file does not say.
+    pub size: String,
+    /// The declared type (`SF_DOUBLE_TYPE`, `SF_INT32_TYPE`, …); empty when it is inherited.
+    pub primitive: String,
+}
+
+/// A Stateflow chart as the file stores it. A MATLAB Function block is a chart of type
+/// `EML_CHART` whose only content is its script.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct SfChart {
+    /// The chart's number in the model (`chartFileNumber`); the Stateflow S-Function block's
+    /// `Tag` ends with it. 0 when the file does not say.
+    pub number: usize,
+    /// The block path of the chart, when the file says.
+    pub path: String,
+    /// The chart's name.
+    pub name: String,
+    /// `EML_CHART` (a MATLAB Function block), `TRUTH_TABLE_CHART`, or `STATE_CHART`.
+    pub kind: String,
+    /// The MATLAB Function script, for an `EML_CHART`.
+    pub script: Option<String>,
+    /// The declared data, in file order.
+    pub data: Vec<SfData>,
 }
 
 impl SimModel {

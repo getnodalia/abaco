@@ -2,7 +2,11 @@
 //! What each block computes: its outputs, its state derivatives, its discrete updates and the
 //! functions whose sign changes mark a discontinuity the solver must land on.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::f64::consts::PI;
+
+use abaco_script::function::ScriptFunction;
 
 use crate::compile::{product_ops, sum_signs, Lti, Node};
 use crate::model::{
@@ -77,6 +81,49 @@ impl History {
     }
 }
 
+/// Evaluation steps one call of a MATLAB Function may take.
+const MATLAB_STEPS: u64 = 5_000_000;
+/// The most distinct MATLAB Function scripts kept ready at once.
+const MATLAB_CACHE: usize = 256;
+
+thread_local! {
+    static MATLAB: RefCell<HashMap<String, ScriptFunction>> = RefCell::new(HashMap::new());
+    static FAILURE: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// Calls the first function of `script` with the signals `ins`; each result is flattened column
+/// by column. The parsed function is kept for the next call.
+pub(crate) fn matlab_call(script: &str, ins: &[&[f64]]) -> Result<Vec<Vec<f64>>, String> {
+    MATLAB.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if !cache.contains_key(script) {
+            if cache.len() >= MATLAB_CACHE {
+                cache.clear();
+            }
+            let f = ScriptFunction::new(script, MATLAB_STEPS).map_err(|e| e.to_string())?;
+            cache.insert(script.to_string(), f);
+        }
+        let Some(f) = cache.get_mut(script) else {
+            return Err("the function is not available".into());
+        };
+        let r = f.call(ins).map_err(|e| e.to_string());
+        if r.is_err() {
+            // An interpreter that stopped half way may hold stale frames: start it afresh.
+            cache.remove(script);
+        }
+        r
+    })
+}
+
+/// What went wrong in the last block evaluation that failed without an error to return.
+pub(crate) fn take_failure() -> Option<String> {
+    FAILURE.with(|f| f.borrow_mut().take())
+}
+
+fn fail(msg: String) {
+    FAILURE.with(|f| *f.borrow_mut() = Some(msg));
+}
+
 /// What a block can see while it computes.
 pub(crate) struct Ctx<'a> {
     pub t: f64,
@@ -112,6 +159,38 @@ fn frac(x: f64, tol: f64) -> f64 {
     } else {
         f
     }
+}
+
+/// `u` as an integer of `bits` bits: rounded as `mode` says, then clamped or wrapped into range.
+/// A NaN becomes 0, as in a C cast to an integer.
+pub(crate) fn integer_cast(
+    u: f64,
+    bits: u32,
+    signed: bool,
+    mode: RoundMode,
+    saturate: bool,
+) -> f64 {
+    if u.is_nan() {
+        return 0.0;
+    }
+    let bits = bits.clamp(1, 52);
+    let span = (1u64 << bits) as f64;
+    let (lo, hi) = if signed {
+        (-span / 2.0, span / 2.0 - 1.0)
+    } else {
+        (0.0, span - 1.0)
+    };
+    let r = match mode {
+        RoundMode::Floor => u.floor(),
+        RoundMode::Ceil => u.ceil(),
+        RoundMode::Round => u.round(),
+        RoundMode::Fix => u.trunc(),
+    };
+    if saturate || !r.is_finite() {
+        return r.clamp(lo, hi);
+    }
+    let w = (r - lo).rem_euclid(span) + lo;
+    w.clamp(lo, hi)
 }
 
 fn apply_math(f: MathFunc, u: f64) -> f64 {
@@ -500,6 +579,12 @@ pub(crate) fn outputs(
             RoundMode::Round => u.round(),
             RoundMode::Fix => u.trunc(),
         }),
+        K::IntegerCast {
+            bits,
+            signed,
+            mode,
+            saturate,
+        } => map1(out, &|u| integer_cast(u, *bits, *signed, *mode, *saturate)),
         K::MinMax { mode, .. } => {
             for (i, o) in out.iter_mut().enumerate() {
                 let mut it = ins.iter().map(|u| el(u, i));
@@ -624,6 +709,32 @@ pub(crate) fn outputs(
                 *o = *v;
             }
         }
+        K::MatlabFunction { script, .. } => match matlab_call(script, ins) {
+            Ok(results) => {
+                let mut at = 0;
+                for (k, &w) in nd.out_w.iter().enumerate() {
+                    let r = results.get(k).map_or(&[][..], Vec::as_slice);
+                    if r.len() != w {
+                        fail(format!(
+                            "output {} has {} element{} now, but {w} when the model was prepared",
+                            k + 1,
+                            r.len(),
+                            if r.len() == 1 { "" } else { "s" }
+                        ));
+                        out.fill(f64::NAN);
+                        return;
+                    }
+                    if let Some(dst) = out.get_mut(at..at + w) {
+                        dst.copy_from_slice(r);
+                    }
+                    at += w;
+                }
+            }
+            Err(e) => {
+                fail(e);
+                out.fill(f64::NAN);
+            }
+        },
         K::Selector { indices } => {
             for (o, &i) in out.iter_mut().zip(indices) {
                 *o = u0.get(i.saturating_sub(1)).copied().unwrap_or(0.0);
