@@ -513,6 +513,20 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
                 }
             }
         }
+        "UnaryMinus" => BlockKind::Gain { gain: -1.0 },
+        "DataTypeConversion" => {
+            // Every Ábaco signal is a double: converting to double (or single, or letting the
+            // type be inherited) changes nothing worth refusing, while an integer or boolean
+            // target would round or saturate, which this block cannot do.
+            let target = p.text("OutDataTypeStr", "Inherit: Inherit via back propagation");
+            if target == "double" || target == "single" || target.starts_with("Inherit") {
+                BlockKind::Gain { gain: 1.0 }
+            } else {
+                return Err(format!(
+                    "a conversion to \"{target}\" is not supported (every signal is a double)"
+                ));
+            }
+        }
         "Product" => {
             let ops = p.signs("Inputs", "2", "*/", '*')?;
             if p.text("Multiplication", "Element-wise(.*)")
@@ -2095,6 +2109,26 @@ Model {
             other => panic!("{other:?}"),
         }
         let text = text.replace(r#"FixedStep "0.05""#, r#"FixedStep "auto""#);
+        assert!(read(text.as_bytes(), &Workspace::new(), true).is_err());
+    }
+
+    #[test]
+    fn unary_minus_and_double_conversions_import_and_integer_ones_are_refused() {
+        let text = r#"Model { Name "d" System { Name "d"
+            Block { BlockType UnaryMinus Name "neg" }
+            Block { BlockType DataTypeConversion Name "toD" OutDataTypeStr "double" }
+            Block { BlockType DataTypeConversion Name "toI" OutDataTypeStr "uint16" } } }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), false).unwrap();
+        assert!(matches!(
+            imp.model.block("neg").map(|b| &b.kind),
+            Some(BlockKind::Gain { gain }) if *gain == -1.0
+        ));
+        assert!(matches!(
+            imp.model.block("toD").map(|b| &b.kind),
+            Some(BlockKind::Gain { gain }) if *gain == 1.0
+        ));
+        assert!(imp.model.block("toI").is_none());
+        assert!(imp.warnings.iter().any(|w| w.contains("uint16")));
         assert!(read(text.as_bytes(), &Workspace::new(), true).is_err());
     }
 
