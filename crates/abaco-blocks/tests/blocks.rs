@@ -1166,12 +1166,36 @@ fn the_bundled_servo_example_settles_on_its_reference() {
 }
 
 #[test]
+fn the_bundled_matlab_function_example_follows_its_hand_integrated_loop() {
+    // y' = clip(2.5 (5 - y), -1, 1), switched off inside a 0.01 dead band: y climbs at rate 1
+    // until the error is 0.4 (t = 4.6), decays as e^(-2.5 t) after that and stops at 4.99.
+    // Integrated apart with forward Euler at h = 1e-5 in Python: 4.99000017 at t = 10.
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/matlab-function.json");
+    let m = Model::from_json(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let r = simulate(&m).unwrap();
+    let y = r.signal("Position").unwrap();
+    let at = |t: f64| {
+        let i = r.time.iter().position(|&x| x >= t).unwrap();
+        y.row(i)[0]
+    };
+    assert!((at(2.0) - 2.0).abs() < 1e-3, "ramp phase: {}", at(2.0));
+    assert!(
+        (last(&r, "Position") - 4.99).abs() < 2e-4,
+        "{}",
+        last(&r, "Position")
+    );
+    // The second output (the error) is as wide as the function made it: one value.
+    assert_eq!(r.signal("Error").unwrap().width, 1);
+}
+
+#[test]
 fn the_palette_offers_every_kind_with_valid_defaults() {
     let entries = palette();
     // Every entry parsed (a bad default would be dropped), and the categories are the listed ones.
     assert_eq!(
         entries.len(),
-        67,
+        69,
         "an entry failed to parse or was added without updating this"
     );
     for e in &entries {

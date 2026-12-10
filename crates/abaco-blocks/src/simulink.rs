@@ -20,7 +20,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use abaco_formats::mat::MatValue;
-use abaco_formats::simulink::{SimBlock, SimLine, SimModel, SimSystem};
+use abaco_formats::simulink::{SfChart, SimBlock, SimLine, SimModel, SimSystem};
 
 use crate::error::{BlockError, Result};
 use crate::expr::{self, Mat, Workspace};
@@ -110,6 +110,8 @@ pub fn workspace_from_mat(vars: &[(String, MatValue)]) -> Workspace {
 // ───────────────────────────── import ─────────────────────────────
 
 struct Cx<'a> {
+    charts: &'a [SfChart],
+    model_name: &'a str,
     ws: &'a Workspace,
     strict: bool,
     fixed_step: Option<f64>,
@@ -120,6 +122,8 @@ struct Cx<'a> {
 /// Converts a Simulink model. `workspace` supplies the variables that block parameters name.
 pub fn from_simulink(sim: &SimModel, workspace: &Workspace, strict: bool) -> Result<Import> {
     let mut cx = Cx {
+        charts: &sim.charts,
+        model_name: &sim.name,
         ws: workspace,
         strict,
         fixed_step: None,
@@ -392,6 +396,16 @@ fn first_int(s: &str) -> Option<usize> {
         .and_then(|t| t.parse().ok())
 }
 
+/// `(signed, bits)` of `int8` … `uint32`.
+fn integer_type(name: &str) -> Option<(bool, u32)> {
+    let (signed, rest) = match name.strip_prefix("uint") {
+        Some(r) => (false, r),
+        None => (true, name.strip_prefix("int")?),
+    };
+    let bits: u32 = rest.parse().ok()?;
+    matches!(bits, 8 | 16 | 32).then_some((signed, bits))
+}
+
 fn strip_wrap(s: &str) -> String {
     s.trim()
         .trim_matches(|c| matches!(c, '{' | '}' | '"' | '\''))
@@ -578,6 +592,28 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
                 BlockKind::CompareConst {
                     op: RelOp::Ne,
                     value: 0.0,
+                }
+            } else if let Some((signed, bits)) = integer_type(&target) {
+                let mode = match p.text("RndMeth", "Floor").as_str() {
+                    "Floor" => RoundMode::Floor,
+                    "Ceiling" => RoundMode::Ceil,
+                    "Zero" => RoundMode::Fix,
+                    "Round" | "Nearest" => RoundMode::Round,
+                    other => {
+                        return Err(format!("the rounding method \"{other}\" is not supported"))
+                    }
+                };
+                if p.text("RndMeth", "Floor") == "Nearest" {
+                    p.warn("rounding to nearest takes halves away from zero here (Simulink takes them toward +infinity)");
+                }
+                p.warn(format!(
+                    "a conversion to {target} wraps or saturates its own value only; the blocks after it compute in doubles"
+                ));
+                BlockKind::IntegerCast {
+                    bits,
+                    signed,
+                    mode,
+                    saturate: p.text("SaturateOnIntegerOverflow", "off") == "on",
                 }
             } else {
                 return Err(format!(
@@ -920,6 +956,20 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
             initial: p.vec("InitialCondition", "0")?,
             sample_time: p.ts("SampleTime", "1")?,
         },
+        "Memory" => {
+            // The value at the previous time step: a unit delay at the model's fixed step.
+            let Some(ts) = p.fixed else {
+                return Err(
+                    "a Memory block holds the previous time step's value; give the model a fixed step"
+                        .into(),
+                );
+            };
+            p.warn("a Memory block is read as a unit delay at the model's fixed step");
+            BlockKind::UnitDelay {
+                initial: p.vec("InitialCondition", "0")?,
+                sample_time: ts,
+            }
+        }
         "Delay" => {
             if !p
                 .text("DelayLengthSource", "Dialog")
@@ -1024,6 +1074,19 @@ fn reference_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
         || named("Objectives and Constraints/Test Objective")
     {
         p.warn("a verification objective is not evaluated; its signal is only terminated");
+        return Ok(BlockKind::Terminator);
+    }
+    if named("Math Operations/Slider Gain") {
+        return Ok(BlockKind::Gain {
+            gain: p.num("Gain", "1")?,
+        });
+    }
+    if named("Additional Sinks/Power Spectral Density")
+        || named("Additional Sinks/Auto Correlator")
+        || named("Additional Sinks/Spectrum Analyzer")
+        || source.starts_with("dspsnks")
+    {
+        p.warn("a spectrum or analysis sink is not evaluated; its signal is only terminated");
         return Ok(BlockKind::Terminator);
     }
     if named("Sinks/XY Graph") {
@@ -1225,7 +1288,34 @@ fn convert_system(cx: &mut Cx, sys: &SimSystem, path: &str) -> Model {
         if dropped.contains(b.name.as_str()) {
             continue;
         }
-        let converted: std::result::Result<BlockKind, String> = if b.block_type == "SubSystem" {
+        if b.block_type == "Reference"
+            && b.param("SourceBlock")
+                .is_some_and(|s| s.ends_with("Model-Wide Utilities/Model Info"))
+        {
+            // A model's own documentation: it carries no signal.
+            cx.warnings
+                .push(format!("{here}: a Model Info annotation is ignored"));
+            dropped.insert(b.name.as_str());
+            continue;
+        }
+        let chart = if b.block_type == "SubSystem" {
+            stateflow_chart(cx, b, &here)
+        } else {
+            None
+        };
+        let converted: std::result::Result<BlockKind, String> = if let Some(chart) = chart {
+            match chart.kind.as_str() {
+                "EML_CHART" => matlab_function(cx, b, chart, &here),
+                other => Err(format!(
+                    "a Stateflow chart ({}) is not supported",
+                    if other == "STATE_CHART" {
+                        "state chart"
+                    } else {
+                        other
+                    }
+                )),
+            }
+        } else if b.block_type == "SubSystem" {
             convert_subsystem(cx, b, &here)
         } else if let Some(f) = pow_folds.get(&idx) {
             Ok(BlockKind::Power {
@@ -1321,6 +1411,124 @@ fn convert_system(cx: &mut Cx, sys: &SimSystem, path: &str) -> Model {
         });
     }
     model
+}
+
+/// The Stateflow chart a subsystem wraps, if it wraps one: a subsystem holding the Stateflow
+/// S-Function, whose chart is found by the number that ends the S-Function's `Tag`
+/// (`Stateflow S-Function <model> <n>`) or, failing that, by the block's path.
+fn stateflow_chart<'a>(cx: &Cx<'a>, b: &SimBlock, here: &str) -> Option<&'a SfChart> {
+    let inner = b.system.as_ref()?;
+    let sfun = inner
+        .blocks
+        .iter()
+        .find(|x| x.block_type == "S-Function" && x.param("FunctionName") == Some("sf_sfun"))?;
+    let number = sfun
+        .param("Tag")
+        .and_then(|t| t.split_whitespace().last())
+        .and_then(|n| n.parse::<usize>().ok())
+        .filter(|&n| n != 0);
+    let full = format!("{}/{here}", cx.model_name);
+    let charts: &'a [SfChart] = cx.charts;
+    charts
+        .iter()
+        .find(|c| number.is_some_and(|n| c.number == n))
+        .or_else(|| charts.iter().find(|c| c.path == full || c.path == here))
+}
+
+/// A MATLAB Function block: the script of its chart, run in Ábaco Script.
+fn matlab_function(
+    cx: &mut Cx,
+    b: &SimBlock,
+    chart: &SfChart,
+    here: &str,
+) -> std::result::Result<BlockKind, String> {
+    let script = chart
+        .script
+        .as_deref()
+        .ok_or_else(|| "the MATLAB Function has no script".to_string())?;
+    if let Some(bad) = chart
+        .data
+        .iter()
+        .find(|d| d.scope != "INPUT_DATA" && d.scope != "OUTPUT_DATA")
+    {
+        return Err(format!(
+            "the MATLAB Function declares \"{}\" with scope {} (parameters, constants and stored data are not supported)",
+            bad.name, bad.scope
+        ));
+    }
+    if script_uses(script, "persistent") {
+        return Err(
+            "the MATLAB Function keeps persistent variables, which are not supported".into(),
+        );
+    }
+    if script_uses(script, "coder.") {
+        return Err(
+            "the MATLAB Function calls the code generator (`coder.…`), which Ábaco does not run"
+                .into(),
+        );
+    }
+    let f = abaco_script::function::ScriptFunction::new(script, 1000)
+        .map_err(|e| format!("the MATLAB Function does not parse: {e}"))?;
+    let (inputs, outputs) = (f.input_names().len(), f.output_names().len());
+    let ports = |kind: &str| {
+        b.system.as_ref().map_or(0, |s| {
+            s.blocks.iter().filter(|x| x.block_type == kind).count()
+        })
+    };
+    if ports("Inport") != inputs || ports("Outport") != outputs {
+        return Err(format!(
+            "the function `{}` has {inputs} input(s) and {outputs} output(s), but the block has {} and {}",
+            f.name(),
+            ports("Inport"),
+            ports("Outport")
+        ));
+    }
+    let datum = |name: &String| chart.data.iter().find(|d| &d.name == name);
+    let mut out_widths = Vec::new();
+    for name in f.output_names() {
+        let w = datum(name).map_or(0, |d| declared_width(&d.size));
+        out_widths.push(w);
+    }
+    for name in f.input_names().iter().chain(f.output_names()) {
+        if let Some(d) = datum(name) {
+            let kind = d.primitive.as_str();
+            if !kind.is_empty() && kind != "SF_DOUBLE_TYPE" {
+                cx.warnings.push(format!(
+                    "{here}: \"{name}\" is declared {kind}; it is computed as a double, without the integer range or rounding"
+                ));
+            }
+        }
+    }
+    Ok(BlockKind::MatlabFunction {
+        script: script.to_string(),
+        inputs,
+        outputs,
+        out_widths,
+    })
+}
+
+/// Whether `script` uses `word` outside comments.
+fn script_uses(script: &str, word: &str) -> bool {
+    script
+        .lines()
+        .any(|l| l.split('%').next().is_some_and(|code| code.contains(word)))
+}
+
+/// The number of elements of a declared Stateflow size (`-1` inherited, `4`, `[1 3]`): 0 when the
+/// function decides.
+fn declared_width(size: &str) -> usize {
+    let nums: Vec<i64> = size
+        .trim_matches(|c| c == '[' || c == ']' || c == ' ')
+        .split(|c: char| c.is_whitespace() || c == ',' || c == ';')
+        .filter_map(|t| t.parse().ok())
+        .collect();
+    if nums.is_empty() || nums.iter().any(|&n| n <= 0) {
+        return 0;
+    }
+    nums.iter()
+        .try_fold(1usize, |a, &n| a.checked_mul(usize::try_from(n).ok()?))
+        .filter(|&n| n <= 4096)
+        .unwrap_or(0)
 }
 
 fn convert_subsystem(
@@ -1626,6 +1834,29 @@ fn emit_kind(path: &str, kind: &BlockKind, name: &str) -> Result<Emit> {
             .n("LowerValue", *start)
             .n("UpperValue", *end),
         BlockKind::Bias { bias } => Emit::new("Bias").n("Bias", *bias),
+        BlockKind::IntegerCast {
+            bits,
+            signed,
+            mode,
+            saturate,
+        } => Emit::new("DataTypeConversion")
+            .p(
+                "OutDataTypeStr",
+                format!("{}int{bits}", if *signed { "" } else { "u" }),
+            )
+            .p(
+                "RndMeth",
+                match mode {
+                    RoundMode::Floor => "Floor",
+                    RoundMode::Ceil => "Ceiling",
+                    RoundMode::Round => "Round",
+                    RoundMode::Fix => "Zero",
+                },
+            )
+            .p(
+                "SaturateOnIntegerOverflow",
+                if *saturate { "on" } else { "off" },
+            ),
         BlockKind::Rounding { mode } => Emit::new("Rounding").p(
             "Operator",
             match mode {
@@ -1755,6 +1986,7 @@ fn emit_kind(path: &str, kind: &BlockKind, name: &str) -> Result<Emit> {
         BlockKind::Pid { .. } => return Err(no("a PID controller")),
         BlockKind::RigidBody6Dof { .. } => return Err(no("a six-degree-of-freedom rigid body")),
         BlockKind::RigidBodyAttitude { .. } => return Err(no("a rigid-body attitude")),
+        BlockKind::MatlabFunction { .. } => return Err(no("a MATLAB Function")),
         BlockKind::QuatError => return Err(no("an attitude error")),
         BlockKind::AttitudePd { .. } => return Err(no("an attitude control law")),
         BlockKind::QuatToEuler => return Err(no("a quaternion to Euler angles")),
@@ -2317,11 +2549,11 @@ Model {
     }
 
     #[test]
-    fn unary_minus_and_double_conversions_import_and_integer_ones_are_refused() {
+    fn unary_minus_and_double_conversions_import_and_fixed_point_ones_are_refused() {
         let text = r#"Model { Name "d" System { Name "d"
             Block { BlockType UnaryMinus Name "neg" }
             Block { BlockType DataTypeConversion Name "toD" OutDataTypeStr "double" }
-            Block { BlockType DataTypeConversion Name "toI" OutDataTypeStr "uint16" } } }"#;
+            Block { BlockType DataTypeConversion Name "toI" OutDataTypeStr "fixdt(1,16,2)" } } }"#;
         let imp = read(text.as_bytes(), &Workspace::new(), false).unwrap();
         assert!(matches!(
             imp.model.block("neg").map(|b| &b.kind),
@@ -2332,7 +2564,7 @@ Model {
             Some(BlockKind::Gain { gain }) if *gain == 1.0
         ));
         assert!(imp.model.block("toI").is_none());
-        assert!(imp.warnings.iter().any(|w| w.contains("uint16")));
+        assert!(imp.warnings.iter().any(|w| w.contains("fixdt")));
         assert!(read(text.as_bytes(), &Workspace::new(), true).is_err());
     }
 
@@ -2490,6 +2722,204 @@ Model {
             .unwrap_err()
             .to_string();
         assert!(e.contains("simin"), "{e}");
+    }
+
+    /// A MATLAB Function block as an `.mdl` stores it: a subsystem around the Stateflow
+    /// S-Function, whose chart is in the `Stateflow` section.
+    fn matlab_function_model(script: &str, extra_data: &str) -> String {
+        format!(
+            r#"Model {{ Name "m" StopTime "1" System {{ Name "m"
+            Block {{ BlockType Constant Name "a" Value "1" }}
+            Block {{ BlockType Constant Name "b" Value "2" }}
+            Block {{ BlockType Constant Name "d" Value "4" }}
+            Block {{ BlockType Mux Name "mux" Inputs "2" }}
+            Block {{ BlockType SubSystem Name "MATLAB Function" MaskType "Stateflow"
+              System {{ Name "MATLAB Function"
+                Block {{ BlockType Inport Name "v" }}
+                Block {{ BlockType Inport Name "k" Port "2" }}
+                Block {{ BlockType "S-Function" Name " SFunction " Tag "Stateflow S-Function m 7" FunctionName "sf_sfun" }}
+                Block {{ BlockType Outport Name "y" }} }} }}
+            Block {{ BlockType Scope Name "s" NumInputPorts "1" }}
+            Line {{ SrcBlock "a" SrcPort 1 DstBlock "mux" DstPort 1 }}
+            Line {{ SrcBlock "b" SrcPort 1 DstBlock "mux" DstPort 2 }}
+            Line {{ SrcBlock "mux" SrcPort 1 DstBlock "MATLAB Function" DstPort 1 }}
+            Line {{ SrcBlock "d" SrcPort 1 DstBlock "MATLAB Function" DstPort 2 }}
+            Line {{ SrcBlock "MATLAB Function" SrcPort 1 DstBlock "s" DstPort 1 }} }} }}
+            Stateflow {{
+              machine {{ id 1 name "m" }}
+              chart {{ id 2 name "MATLAB Function" chartFileNumber 7 type EML_CHART }}
+              state {{ id 3 chart 2 eml {{ isEML 1 script "{script}" }} }}
+              data {{ id 4 name "v" linkNode [2 0 5] scope INPUT_DATA props {{ array {{ size "-1" }} }} }}
+              data {{ id 5 name "k" linkNode [2 4 6] scope INPUT_DATA }}
+              data {{ id 6 name "y" linkNode [2 5 0] scope OUTPUT_DATA }}
+              {extra_data} }}"#
+        )
+    }
+
+    #[test]
+    fn a_matlab_function_runs_its_script_and_finds_its_output_width() {
+        let text =
+            matlab_function_model("function y = fcn(v, k)\n%#codegen\ny = 2*v + k;\nend\n", "");
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        let r = simulate(&imp.model).unwrap();
+        let s = r.signal("s").unwrap();
+        assert_eq!(s.width, 2, "the output is as wide as the vector input");
+        let n = s.column(0).len();
+        assert_eq!(s.column(0)[n - 1], 6.0);
+        assert_eq!(s.column(1)[n - 1], 8.0);
+    }
+
+    #[test]
+    fn a_real_matlab_function_from_the_corpus_gives_the_value_python_gives() {
+        // The script of a motor model in the SLNET corpus (repository 89838221, `lqr.mdl`),
+        // run with v = 4 and dtheta = 100 (degrees/s). The expected value was computed apart,
+        // in Python: dtheta' = pi/180*dtheta; y = -kt*(v - km*dtheta')/rm, kt = km = 0.02797,
+        // rm = 3.3.
+        let text = r#"Model { Name "m" StopTime "1" System { Name "m"
+            Block { BlockType Constant Name "v" Value "4" }
+            Block { BlockType Constant Name "d" Value "100" }
+            Block { BlockType SubSystem Name "MATLAB Function" MaskType "Stateflow"
+              System { Name "MATLAB Function"
+                Block { BlockType Inport Name "v" }
+                Block { BlockType Inport Name "dtheta" Port "2" }
+                Block { BlockType "S-Function" Name " SFunction " Tag "Stateflow S-Function m 1" FunctionName "sf_sfun" }
+                Block { BlockType Outport Name "y" } } }
+            Block { BlockType Scope Name "s" NumInputPorts "1" }
+            Line { SrcBlock "v" SrcPort 1 DstBlock "MATLAB Function" DstPort 1 }
+            Line { SrcBlock "d" SrcPort 1 DstBlock "MATLAB Function" DstPort 2 }
+            Line { SrcBlock "MATLAB Function" SrcPort 1 DstBlock "s" DstPort 1 } } }
+            Stateflow {
+              machine { id 1 name "m" }
+              chart { id 2 name "MATLAB Function" chartFileNumber 1 type EML_CHART }
+              state { id 3 chart 2 eml { isEML 1 script "function y = fcn(v, dtheta)\ndtheta = (pi/180)*dtheta;\nkt=0.02797;\nkm=0.02797;\nrm=3.3;\ny = -kt*(v-km*dtheta)/rm;" } }
+              data { id 4 name "v" linkNode [2 0 5] scope INPUT_DATA }
+              data { id 5 name "dtheta" linkNode [2 4 6] scope INPUT_DATA }
+              data { id 6 name "y" linkNode [2 5 0] scope OUTPUT_DATA } }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        let r = simulate(&imp.model).unwrap();
+        let y = r.signal("s").unwrap().data[0];
+        assert!((y - -0.033_489_270_439_025_3).abs() < 1e-15, "{y}");
+    }
+
+    #[test]
+    fn a_matlab_function_that_cannot_run_is_refused_or_named() {
+        // Persistent variables and the code generator are refused at import.
+        for (script, why) in [
+            (
+                "function y = fcn(v, k)\npersistent n;\ny = k;\n",
+                "persistent",
+            ),
+            (
+                "function y = fcn(v, k)\ny = coder.ceval('f', k);\n",
+                "code generator",
+            ),
+        ] {
+            let text = matlab_function_model(script, "");
+            let e = read(text.as_bytes(), &Workspace::new(), true)
+                .unwrap_err()
+                .to_string();
+            assert!(e.contains(why), "{e}");
+        }
+        // A parameter or local datum is not an input: refused too.
+        let text = matlab_function_model(
+            "function y = fcn(v, k)\ny = k;\n",
+            "data { id 7 name \"g\" linkNode [2 6 0] scope PARAMETER_DATA }",
+        );
+        let e = read(text.as_bytes(), &Workspace::new(), true)
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("PARAMETER_DATA"), "{e}");
+        // A script that fails when it runs names the block and the reason.
+        let text = matlab_function_model("function y = fcn(v, k)\ny = v(7) + k;\n", "");
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        let e = simulate(&imp.model).unwrap_err().to_string();
+        assert!(e.contains("MATLAB Function"), "{e}");
+    }
+
+    #[test]
+    fn integer_conversions_round_wrap_or_saturate() {
+        use crate::blocks::integer_cast;
+        let f = RoundMode::Floor;
+        assert_eq!(integer_cast(3.7, 16, false, f, false), 3.0);
+        assert_eq!(integer_cast(-1.0, 8, false, f, false), 255.0, "wraps");
+        assert_eq!(integer_cast(-1.0, 8, false, f, true), 0.0, "saturates");
+        assert_eq!(integer_cast(200.0, 8, true, f, false), -56.0);
+        assert_eq!(integer_cast(200.0, 8, true, f, true), 127.0);
+        assert_eq!(integer_cast(65_536.5, 16, false, f, false), 0.0);
+        assert_eq!(integer_cast(-2.5, 16, true, RoundMode::Fix, false), -2.0);
+        assert_eq!(integer_cast(f64::NAN, 16, true, f, false), 0.0);
+        assert_eq!(integer_cast(f64::INFINITY, 16, true, f, false), 32_767.0);
+        let text = r#"Model { Name "q" StopTime "1" System { Name "q"
+            Block { BlockType Constant Name "c" Value "-1" }
+            Block { BlockType DataTypeConversion Name "cast" OutDataTypeStr "uint16" RndMeth "Floor" SaturateOnIntegerOverflow "off" }
+            Block { BlockType Scope Name "s" NumInputPorts "1" }
+            Line { SrcBlock "c" SrcPort 1 DstBlock "cast" DstPort 1 }
+            Line { SrcBlock "cast" SrcPort 1 DstBlock "s" DstPort 1 } } }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        let r = simulate(&imp.model).unwrap();
+        assert_eq!(r.signal("s").unwrap().data[0], 65_535.0);
+        // The block survives a round trip through `.mdl`.
+        let back = read(
+            write_mdl(&imp.model).unwrap().as_bytes(),
+            &Workspace::new(),
+            true,
+        )
+        .unwrap();
+        let mut a = imp.model.clone();
+        let mut b = back.model;
+        strip(&mut a);
+        strip(&mut b);
+        assert_eq!(a.blocks.len(), b.blocks.len());
+        assert!(b.blocks.iter().any(|x| matches!(
+            x.kind,
+            BlockKind::IntegerCast {
+                bits: 16,
+                signed: false,
+                saturate: false,
+                ..
+            }
+        )));
+    }
+
+    #[test]
+    fn a_memory_block_is_a_unit_delay_at_the_fixed_step_and_needs_one() {
+        let text = |solver: &str| {
+            format!(
+                r#"Model {{ Name "m" StopTime "0.5" {solver} System {{ Name "m"
+                Block {{ BlockType Clock Name "t" }}
+                Block {{ BlockType Memory Name "mem" InitialCondition "-7" }}
+                Block {{ BlockType Scope Name "s" NumInputPorts "1" }}
+                Line {{ SrcBlock "t" SrcPort 1 DstBlock "mem" DstPort 1 }}
+                Line {{ SrcBlock "mem" SrcPort 1 DstBlock "s" DstPort 1 }} }} }}"#
+            )
+        };
+        let fixed = text(r#"SolverType "Fixed-step" Solver "FixedStepDiscrete" FixedStep "0.1""#);
+        let imp = read(fixed.as_bytes(), &Workspace::new(), true).unwrap();
+        let r = simulate(&imp.model).unwrap();
+        let x = r.signal("s").unwrap().column(0);
+        assert_eq!(x[0], -7.0);
+        assert!((x[x.len() - 1] - 0.4).abs() < 1e-9, "{x:?}");
+        let e = read(text("").as_bytes(), &Workspace::new(), true)
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("fixed step"), "{e}");
+    }
+
+    #[test]
+    fn small_library_links_are_read_as_what_they_are() {
+        let text = r#"Model { Name "l" StopTime "1" System { Name "l"
+            Block { BlockType Constant Name "c" Value "2" }
+            Block { BlockType Reference Name "sg" SourceBlock "simulink/Math Operations/Slider Gain" Gain "3" }
+            Block { BlockType Reference Name "psd" SourceBlock "simulink_extras/Additional Sinks/Power Spectral Density" }
+            Block { BlockType Reference Name "info" SourceBlock "simulink/Model-Wide Utilities/Model Info" }
+            Block { BlockType Scope Name "s" NumInputPorts "1" }
+            Line { SrcBlock "c" SrcPort 1 DstBlock "sg" DstPort 1 }
+            Line { SrcBlock "sg" SrcPort 1 DstBlock "s" DstPort 1 }
+            Line { SrcBlock "sg" SrcPort 1 DstBlock "psd" DstPort 1 } } }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        let r = simulate(&imp.model).unwrap();
+        assert_eq!(r.signal("s").unwrap().data[0], 6.0);
+        assert!(imp.warnings.iter().any(|w| w.contains("Model Info")));
     }
 
     #[test]

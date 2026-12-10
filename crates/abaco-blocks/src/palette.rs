@@ -89,6 +89,11 @@ const ENTRIES: &[(&str, &str, &str)] = &[
     ("Math", "DeadZone", r#"{"start": -0.5, "end": 0.5}"#),
     ("Math", "Bias", r#"{"bias": 1.0}"#),
     ("Math", "Rounding", r#"{"mode": "round"}"#),
+    (
+        "Math",
+        "IntegerCast",
+        r#"{"bits": 16, "signed": false, "mode": "floor", "saturate": false}"#,
+    ),
     ("Math", "MinMax", r#"{"mode": "min", "inputs": 2}"#),
     ("Math", "Relational", r#"{"op": ">"}"#),
     ("Math", "CompareConst", r#"{"op": ">", "value": 0.0}"#),
@@ -110,6 +115,11 @@ const ENTRIES: &[(&str, &str, &str)] = &[
         "Math",
         "Lookup1D",
         r#"{"x": [0.0, 1.0, 2.0], "y": [0.0, 1.0, 4.0]}"#,
+    ),
+    (
+        "Math",
+        "MatlabFunction",
+        r#"{"script": "function y = fcn(u)\n  y = 2*u;\nend\n", "inputs": 1, "outputs": 1, "out_widths": []}"#,
     ),
     ("Math", "DotProduct", "{}"),
     ("Math", "SumElements", "{}"),

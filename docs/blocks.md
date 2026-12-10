@@ -20,7 +20,12 @@ abaco sim model.json --json
 * **Math**: `Sum`, `Gain`, `MatrixGain`, `Product`, `Math` (abs, sign, sqrt, exp, log, trigonometric
   and hyperbolic functions…), `Power`, `Mod`, `Saturation`, `DeadZone`, `Bias`, `Rounding`, `MinMax`,
   `Relational`, `CompareConst`, `Logical`, `Switch`, `Relay`, `Quantizer`, `DotProduct`,
-  `SumElements`, and the attitude-control blocks `QuatError`, `AttitudePd` (a limited PD torque law)
+  `SumElements`, `IntegerCast` (round, then wrap or saturate into an 8, 16 or 32-bit integer
+  range; the signal stays a double), `MatlabFunction` (a function written in Ábaco Script, called
+  at every evaluation: the first function of its script is the block, its parameters are the inputs
+  and its results the outputs; scalars arrive as scalars, wider signals as columns; the width of
+  each output is declared or found by one trial call; no memory, no `persistent`; one failing call
+  stops the run and names the block and the script's error) and the attitude-control blocks `QuatError`, `AttitudePd` (a limited PD torque law)
   and `QuatToEuler` (see [`aerospace.md`](aerospace.md); none has a Simulink counterpart).
 * **Routing**: `Mux`, `Demux`, `Selector`, `Goto`/`From`, and `Subsystem` (a nested diagram with
   `Inport` and `Outport` blocks). Signals are scalars or vectors; widths are inferred and checked.
@@ -111,7 +116,17 @@ the original) and exports the diagram with *Export as a Simulink model*; the CLI
   and lists every one (`--lenient` drops them instead, with a warning for each, and the lines that
   touched them). Exporting fails the same way for the blocks Simulink has no counterpart for in this
   version (Chirp, Table, Pid, Sawtooth and Triangle waves, DiscreteDerivative, Identity).
-* Not carried: triggered, enabled and action subsystems, library links and masks, Stateflow, Simscape.
+* A **MATLAB Function** block (a Simulink subsystem around a Stateflow chart whose only content is a
+  script) is read as `MatlabFunction` with its script. The chart is found by the number that ends the
+  Stateflow S-Function's `Tag` or by its block path, in `simulink/stateflow.xml` of an `.slx` or the
+  `Stateflow` section of an `.mdl`. A script that keeps `persistent` variables or calls `coder.…`,
+  a chart with parameters, constants or stored data, and `varargin`/`varargout` are refused with the
+  reason. Declared types other than double are computed as doubles, with a warning. It is not
+  exported (Simulink would need the chart files).
+* A conversion to `int8` … `uint32` is read as `IntegerCast` with its rounding and saturation; blocks
+  after it still compute in doubles. `Memory` is read as a unit delay at the model's fixed step.
+* Not carried: triggered, enabled and action subsystems, most library links and masks, Stateflow state
+  charts, Simscape.
   A `Derivative` with an infinite coefficient is approximated and warns.
 * Verified by round trips (Ábaco → `.mdl`/`.slx` → Ábaco gives the same blocks and the same
   simulation, for the worked servo example and a model of about 25 block kinds), by checking that the
@@ -124,7 +139,8 @@ the original) and exports the diagram with *Export as a Simulink model*; the CLI
 
 The editor has no undo and redo, no multiple selection, no copy and paste, no way to open a
 subsystem to edit it (it shows how many blocks it holds; edit its JSON), no routing of lines around
-blocks (they are curves), and a block cannot be dragged straight from the library. There are no Stateflow-style state machines, no
+blocks (they are curves), and a block cannot be dragged straight from the library. There are no Stateflow-style state charts (MATLAB Function blocks run, charts with states and
+transitions do not), no
 physical-network (Simscape-style) blocks, no code generation, no variable-size or integer/fixed-point
 signals (everything is `f64`), no algebraic-loop solver (loops are reported, not solved), and no
 conversion of the Simulink features listed above. The stiff solver is limited to 400 states. Nothing here is validated for

@@ -1,0 +1,118 @@
+{
+  "name": "A saturating controller written as a MATLAB Function",
+  "solver": {
+    "method": "dopri5",
+    "start_time": 0.0,
+    "stop_time": 10.0,
+    "step": null,
+    "max_step": 0.01,
+    "rtol": 1e-06,
+    "atol": 1e-08
+  },
+  "blocks": [
+    {
+      "name": "Reference",
+      "type": "Constant",
+      "value": [
+        5.0
+      ],
+      "position": [
+        0,
+        60
+      ]
+    },
+    {
+      "name": "Controller",
+      "type": "MatlabFunction",
+      "script": "function [u, err] = fcn(r, y)\n  % Proportional law, limited to +-1, with a dead band of 0.01.\n  err = r - y;\n  u = min(max(2.5*err, -1), 1);\n  if abs(err) < 0.01\n    u = 0;\n  end\nend\n",
+      "inputs": 2,
+      "outputs": 2,
+      "out_widths": [],
+      "position": [
+        170,
+        60
+      ]
+    },
+    {
+      "name": "Plant",
+      "type": "Integrator",
+      "initial": [
+        0.0
+      ],
+      "position": [
+        340,
+        60
+      ]
+    },
+    {
+      "name": "Position",
+      "type": "Scope",
+      "inputs": 1,
+      "position": [
+        510,
+        0
+      ]
+    },
+    {
+      "name": "Error",
+      "type": "Scope",
+      "inputs": 1,
+      "position": [
+        510,
+        120
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "from": [
+        "Reference",
+        0
+      ],
+      "to": [
+        "Controller",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Plant",
+        0
+      ],
+      "to": [
+        "Controller",
+        1
+      ]
+    },
+    {
+      "from": [
+        "Controller",
+        0
+      ],
+      "to": [
+        "Plant",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Plant",
+        0
+      ],
+      "to": [
+        "Position",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Controller",
+        1
+      ],
+      "to": [
+        "Error",
+        0
+      ]
+    }
+  ]
+}

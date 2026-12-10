@@ -4,7 +4,9 @@
 //! bracketed list or a bare word.
 
 use crate::error::{corrupt, limit, Result};
-use crate::simulink::{SimBlock, SimLine, SimModel, SimSystem, MAX_BLOCKS, MAX_DEPTH};
+use crate::simulink::{
+    SfChart, SfData, SimBlock, SimLine, SimModel, SimSystem, MAX_BLOCKS, MAX_DEPTH,
+};
 
 const MAX_TREE_DEPTH: usize = 4 * MAX_DEPTH + 16;
 const MAX_NODES: usize = 2_000_000;
@@ -336,7 +338,95 @@ pub fn read(text: &str) -> Result<SimModel> {
         name,
         params,
         system: system(sys, 0, &mut count)?,
+        charts: root
+            .children
+            .iter()
+            .find(|c| c.kind == "Stateflow")
+            .map(charts)
+            .unwrap_or_default(),
     })
+}
+
+/// The most Stateflow charts one model may hold.
+const MAX_CHARTS: usize = 20_000;
+
+/// The charts of a `Stateflow` section, where charts, states and data are siblings that refer
+/// to each other by id.
+fn charts(sf: &Node) -> Vec<SfChart> {
+    let mut paths: Vec<(&str, &str)> = Vec::new();
+    for inst in sf.children.iter().filter(|c| c.kind == "instance") {
+        if let (Some(chart), Some(name)) = (inst.prop("chart"), inst.prop("name")) {
+            paths.push((chart, name));
+        }
+    }
+    let list_head = |n: &Node, key: &str| -> Option<String> {
+        n.prop(key)
+            .map(|v| v.trim_matches(|c| c == '[' || c == ']').trim().to_string())
+            .and_then(|v| v.split_whitespace().next().map(str::to_string))
+    };
+    let mut out: Vec<(String, SfChart)> = Vec::new();
+    for c in sf.children.iter().filter(|c| c.kind == "chart") {
+        if out.len() >= MAX_CHARTS {
+            break;
+        }
+        let id = c.prop("id").unwrap_or("").to_string();
+        out.push((
+            id.clone(),
+            SfChart {
+                number: c
+                    .prop("chartFileNumber")
+                    .and_then(|n| n.trim().parse().ok())
+                    .unwrap_or(0),
+                path: paths
+                    .iter()
+                    .find(|(i, _)| *i == id)
+                    .map(|(_, n)| (*n).to_string())
+                    .unwrap_or_default(),
+                name: c.prop("name").unwrap_or("").to_string(),
+                kind: c.prop("type").unwrap_or("STATE_CHART").to_string(),
+                ..SfChart::default()
+            },
+        ));
+    }
+    for d in sf.children.iter().filter(|c| c.kind == "data") {
+        let Some(owner) = list_head(d, "linkNode") else {
+            continue;
+        };
+        let Some((_, chart)) = out.iter_mut().find(|(i, _)| *i == owner) else {
+            continue;
+        };
+        let props = d.children.iter().find(|c| c.kind == "props");
+        let sub = |name: &str| props.and_then(|p| p.children.iter().find(|c| c.kind == name));
+        chart.data.push(SfData {
+            name: d.prop("name").unwrap_or("").to_string(),
+            scope: d.prop("scope").unwrap_or("").to_string(),
+            size: sub("array")
+                .and_then(|a| a.prop("size"))
+                .unwrap_or("")
+                .to_string(),
+            primitive: sub("type")
+                .and_then(|t| t.prop("primitive"))
+                .unwrap_or("")
+                .to_string(),
+        });
+    }
+    for s in sf.children.iter().filter(|c| c.kind == "state") {
+        let Some(owner) = s.prop("chart") else {
+            continue;
+        };
+        let Some(script) = s
+            .children
+            .iter()
+            .find(|c| c.kind == "eml")
+            .and_then(|e| e.prop("script"))
+        else {
+            continue;
+        };
+        if let Some((_, chart)) = out.iter_mut().find(|(i, _)| i == owner) {
+            chart.script = Some(script.to_string());
+        }
+    }
+    out.into_iter().map(|(_, c)| c).collect()
 }
 
 fn quote(s: &str, out: &mut String) {

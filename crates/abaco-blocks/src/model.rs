@@ -35,6 +35,14 @@ fn two() -> usize {
 fn one_usize() -> usize {
     1
 }
+fn sixteen() -> u32 {
+    16
+}
+
+fn floor_mode() -> RoundMode {
+    RoundMode::Floor
+}
+
 fn hundred() -> f64 {
     100.0
 }
@@ -630,6 +638,37 @@ pub enum BlockKind {
     /// Roll, pitch and yaw (3-2-1, rad) of a quaternion `[q0 q1 q2 q3]` (body to reference).
     /// At pitch ±90° the roll is reported as zero.
     QuatToEuler,
+    /// A conversion to an integer type: the value is rounded, then wrapped around (or clamped,
+    /// when `saturate`) into the range of the type. The signal stays a double that holds the
+    /// integer; later blocks do not wrap or round their own results.
+    IntegerCast {
+        /// Word length: 8, 16 or 32.
+        #[serde(default = "sixteen")]
+        bits: u32,
+        /// Whether the type is signed.
+        #[serde(default)]
+        signed: bool,
+        /// How the value is rounded first (Simulink's default for this block is toward −∞).
+        #[serde(default = "floor_mode")]
+        mode: RoundMode,
+        /// Clamp to the range instead of wrapping around.
+        #[serde(default)]
+        saturate: bool,
+    },
+    /// A MATLAB Function block: the first function of `script` runs in Ábaco Script at every
+    /// evaluation, taking the input signals (a scalar, or a column when wider) and returning the
+    /// outputs. It has no memory: a function that keeps `persistent` variables is refused.
+    MatlabFunction {
+        /// The source; its first function is the block.
+        script: String,
+        /// Number of inputs (the function's parameters).
+        inputs: usize,
+        /// Number of outputs (the function's results).
+        outputs: usize,
+        /// The declared width of each output, 0 where the function decides it.
+        #[serde(default)]
+        out_widths: Vec<usize>,
+    },
     /// A derivative filtered by a pole at `-n`: `n·s/(s+n)`.
     Derivative {
         /// Filter coefficient (rad/s).

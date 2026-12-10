@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 11 · 2026-12-10 · Ábaco 0.21.0.** Rows are written from what runs and what
+verified. **Revision 12 · 2026-12-10 · Ábaco 0.22.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -25,8 +25,8 @@ references that back the row; "Not tested" says what nobody has run.
 
 | Area | State | Evidence | Gaps |
 |---|---|---|---|
-| Block diagrams and solvers | Functional | About 60 blocks; analytic solutions; fuzzed (`docs/blocks.md`) | No Stateflow, no physical networks, no code generation, no undo in the editor |
-| `.mdl` / `.slx` files | Functional | Round trips with Ábaco's own writers; 264 real models made with Simulink (SLNET) are all read with `--lenient`; Compare To Constant/Zero, PID Controller, Implies, `UnaryMinus`, boolean conversions, `ManualSwitch`, `MultiPortSwitch`, `Concatenate`, `Ramp` and `From Workspace` are read as native blocks | **Only 26 of the 264 real models simulate**: 40 contain Stateflow charts (S-Functions `sf_sfun`, no state-chart engine), of the 178 newest 26 use Simscape physical libraries, about 30 need variables from external scripts or data dictionaries, and the rest need `RateLimiter`, `Fcn`, matrix products, integer conversions or third-party library blocks. Nothing was compared with Simulink's output, and no file written here was opened in Simulink |
+| Block diagrams and solvers | Functional | About 70 blocks including `MatlabFunction` (Ábaco Script run inside the diagram; a closed loop checked against a hand-integrated one) and `IntegerCast`; analytic solutions; fuzzed (`docs/blocks.md`) | No Stateflow state charts, no physical networks, no code generation, no undo in the editor; a MATLAB Function has no memory (`persistent` is refused) |
+| `.mdl` / `.slx` files | Functional | Round trips with Ábaco's own writers; 264 real models made with Simulink (SLNET) are all read with `--lenient`; Compare To Constant/Zero, PID Controller, Implies, `UnaryMinus`, boolean and integer conversions, `ManualSwitch`, `MultiPortSwitch`, `Concatenate`, `Ramp`, `From Workspace`, `Memory` (fixed step) and **MATLAB Function** blocks are read as native blocks: 65 MATLAB Function blocks of 17 real models import, and 56 of the 71 scripts that need neither `persistent` nor `coder.…` ran under trial inputs (the rest call functions defined outside the file or depend on the real input widths); a motor model's script gives the value a separate Python calculation gives | **Only 27 of the 264 real models simulate**. Stateflow turned out to be mostly MATLAB Function blocks (17 of the 18 `.slx` models with charts; only 3 charts in 2 models are real state charts, which are not read), but none of the 17 simulates yet: they stop on other gaps (undefined variables from external scripts, `BusCreator`/`BusSelector`, data stores, third-party libraries). Of the rest, about 30 need variables from external scripts or data dictionaries, 26 use Simscape libraries, and the others need hardware libraries, `RateLimiter`, `Fcn`, matrix products or `InportShadow`. Nothing was compared with Simulink's output, and no file written here was opened in Simulink |
 
 ## Symbolic computation (Mathematica / Mathcad / Maple class)
 
@@ -82,3 +82,4 @@ references that back the row; "Not tested" says what nobody has run.
 | 9 | 2026-12-10 | Simulink library-linked blocks (Compare To Constant/Zero, PID Controller, Implies), boolean `DataTypeConversion`, model callbacks run in a sandbox; two MAT read losses fixed with MATIO files; 86 real SLNET models measured (8 simulate) |
 | 10 | 2026-12-10 | `ManualSwitch`, `MultiPortSwitch` blocks; `Concatenate`, `SignalSpecification`, `Ramp`, `XY Graph`, `RateTransition` and display sinks read from Simulink; 264 real SLNET models measured (24 simulate, causes counted) |
 | 11 | 2026-12-10 | `From Workspace` and models with an infinite stop time read from Simulink; Stateflow measured as the largest gap (40 of 264 real models); 26 simulate |
+| 12 | 2026-12-10 | `MatlabFunction` block (Ábaco Script inside a diagram) and its import from `.slx`/`.mdl` charts; `IntegerCast` (integer conversions), `Memory`, Slider Gain, spectrum sinks and Model Info from Simulink; real Stateflow census: nearly all charts are MATLAB Function blocks; 27 of 264 real models simulate |
