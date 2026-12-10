@@ -208,6 +208,14 @@ fn solver_config(cx: &mut Cx, sim: &SimModel) -> SolverConfig {
     if let Some(v) = model_num(cx, sim, "StopTime") {
         s.stop_time = v;
     }
+    if s.stop_time == f64::INFINITY && s.start_time.is_finite() {
+        // A model that runs until it is stopped (real-time and hardware models).
+        s.stop_time = s.start_time + 10.0;
+        cx.warnings.push(
+            "the model runs until stopped (StopTime inf); 10 s are simulated, set the stop time to change it"
+                .into(),
+        );
+    }
     if !s.start_time.is_finite() || !s.stop_time.is_finite() {
         cx.problems
             .push("the start and stop times must be finite".into());
@@ -400,6 +408,34 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
                 return Err("a matrix constant is not supported (use a vector)".into());
             }
             BlockKind::Constant { value: m.re() }
+        }
+        "FromWorkspace" => {
+            let name = p.text("VariableName", "simulink_input");
+            let rows = p.ws.get(name.trim()).ok_or_else(|| {
+                format!("the variable `{name}` is not defined; give it a value in the workspace")
+            })?;
+            if rows.len() < 2 || rows.iter().any(|r| r.len() != 2) {
+                return Err(format!(
+                    "`{name}` must be a matrix of times and values with two columns (timeseries and structures are not supported)"
+                ));
+            }
+            let after = p.text("OutputAfterFinalValue", "Extrapolation");
+            if !matches!(after.as_str(), "Holding final value" | "Extrapolation") {
+                return Err(format!(
+                    "the output after the final value \"{after}\" is not supported"
+                ));
+            }
+            if after == "Extrapolation" {
+                p.warn("a From Workspace block that extrapolates holds its final value here");
+            }
+            let times: Vec<f64> = rows.iter().filter_map(|r| r.first().copied()).collect();
+            let values: Vec<f64> = rows.iter().filter_map(|r| r.get(1).copied()).collect();
+            check_table(&times, &values)?;
+            BlockKind::Table {
+                times,
+                values,
+                hold: !p.on("Interpolate", "on"),
+            }
         }
         "Step" => BlockKind::Step {
             time: p.num("Time", "1")?,
@@ -2431,6 +2467,41 @@ Model {
             .iter()
             .any(|w| w.contains("ToFile") && w.contains("terminated")));
         assert!(imp.warnings.iter().any(|w| w.contains("Rate Transition")));
+    }
+
+    #[test]
+    fn from_workspace_reads_a_time_value_matrix_and_names_a_missing_one() {
+        let text = r#"Model { Name "f" System { Name "f"
+            Block { BlockType FromWorkspace Name "in" VariableName "simin" OutputAfterFinalValue "Holding final value" }
+            Block { BlockType Scope Name "s" NumInputPorts "1" }
+            Line { SrcBlock "in" SrcPort 1 DstBlock "s" DstPort 1 } }
+            StopTime "3" }"#;
+        let mut ws = Workspace::new();
+        ws.insert(
+            "simin".into(),
+            vec![vec![0.0, 0.0], vec![1.0, 10.0], vec![2.0, 4.0]],
+        );
+        let imp = read(text.as_bytes(), &ws, true).unwrap();
+        let r = simulate(&imp.model).unwrap();
+        let s = r.signal("s").unwrap();
+        let x = s.column(0);
+        assert_eq!(x[x.len() - 1], 4.0, "holds the final value");
+        let e = read(text.as_bytes(), &Workspace::new(), true)
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("simin"), "{e}");
+    }
+
+    #[test]
+    fn a_model_that_runs_until_stopped_gets_ten_seconds_and_a_warning() {
+        let text = r#"Model { Name "i" StopTime "inf" System { Name "i"
+            Block { BlockType Constant Name "c" Value "1" } } }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        assert_eq!(imp.model.solver.stop_time, 10.0);
+        assert!(imp
+            .warnings
+            .iter()
+            .any(|w| w.contains("runs until stopped")));
     }
 
     #[test]
