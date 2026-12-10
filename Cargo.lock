@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "abaco-app"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "abaco-blocks",
  "abaco-doc",
@@ -32,7 +32,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-blocks"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "abaco-formats",
  "abaco-script",
@@ -46,7 +46,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-cli"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "abaco-blocks",
  "abaco-doc",
@@ -60,7 +60,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-doc"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "abaco-expr",
  "nodalia-units",
@@ -72,7 +72,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-expr"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "nodalia-numerics",
  "nodalia-units",
@@ -84,7 +84,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-formats"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "proptest",
  "thiserror 2.0.21",
@@ -92,7 +92,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-script"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "abaco-formats",
  "nodalia-aerospace",
@@ -104,7 +104,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-symbolic"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "nodalia-numerics",
  "proptest",
@@ -1970,7 +1970,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-aerospace"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "nodalia-numerics",
  "proptest",
@@ -1988,7 +1988,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-knowledge"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "nodalia-trace",
  "nodalia-units",
@@ -1997,7 +1997,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-numerics"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "nodalia-trace",
  "num-complex",
@@ -2026,7 +2026,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-trace"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "serde",
  "serde_json",
@@ -2035,7 +2035,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-units"
-version = "0.22.0"
+version = "0.23.0-dev"
 dependencies = [
  "proptest",
  "thiserror 2.0.21",
