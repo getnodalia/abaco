@@ -475,6 +475,7 @@ fn read_file(path: &str) -> Result<Vec<u8>, String> {
 fn load_model(
     path: &str,
     vars: Option<&str>,
+    init: &[String],
     lenient: bool,
 ) -> Result<(Model, Vec<String>), String> {
     let bytes = read_file(path)?;
@@ -496,10 +497,40 @@ fn load_model(
     };
     let calls = abaco_blocks::simulink::callbacks(&bytes).map_err(|e| format!("{path}: {e}"))?;
     let (ws, mut notes) = abaco_script::workspace::from_callbacks(&ws, &calls);
+    let (ws, more) = run_init(&ws, init)?;
+    notes.extend(more);
     let import =
         abaco_blocks::simulink::read(&bytes, &ws, !lenient).map_err(|e| format!("{path}: {e}"))?;
     notes.extend(import.warnings);
     Ok((import.model, notes))
+}
+
+/// Runs the `--init` scripts, each from its own folder, and returns the variables they define.
+fn run_init(
+    base: &abaco_script::workspace::Variables,
+    init: &[String],
+) -> Result<(abaco_script::workspace::Variables, Vec<String>), String> {
+    if init.is_empty() {
+        return Ok((base.clone(), Vec::new()));
+    }
+    let home =
+        std::env::current_dir().map_err(|e| format!("cannot find the current folder: {e}"))?;
+    let mut ws = base.clone();
+    let mut notes = Vec::new();
+    for file in init {
+        let src = String::from_utf8_lossy(&read_file(file)?).into_owned();
+        let abs = home.join(file);
+        if let Some(dir) = abs.parent() {
+            std::env::set_current_dir(dir)
+                .map_err(|e| format!("cannot enter the folder of `{file}`: {e}"))?;
+        }
+        let (next, more) = abaco_script::workspace::from_scripts(&ws, &[(file.clone(), src)]);
+        ws = next;
+        notes.extend(more);
+        std::env::set_current_dir(&home)
+            .map_err(|e| format!("cannot return to the current folder: {e}"))?;
+    }
+    Ok((ws, notes))
 }
 
 fn convert(a: &ConvertArgs, o: Options) -> ExitCode {
@@ -536,7 +567,7 @@ fn convert(a: &ConvertArgs, o: Options) -> ExitCode {
             }
         }
         ("json" | "mdl" | "slx", "json" | "mdl" | "slx") => {
-            let (model, warnings) = match load_model(&a.input, a.vars.as_deref(), a.lenient) {
+            let (model, warnings) = match load_model(&a.input, a.vars.as_deref(), &a.init, a.lenient) {
                 Ok(r) => r,
                 Err(e) => return fail(e),
             };
@@ -780,7 +811,7 @@ fn run_notebook(
 }
 
 fn sim(a: &SimArgs, o: Options) -> ExitCode {
-    let (mut model, warnings) = match load_model(&a.file, a.vars.as_deref(), a.lenient) {
+    let (mut model, warnings) = match load_model(&a.file, a.vars.as_deref(), &a.init, a.lenient) {
         Ok(r) => r,
         Err(e) => {
             err(&format!("error: {e}"));

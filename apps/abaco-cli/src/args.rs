@@ -77,6 +77,8 @@ pub struct SimArgs {
     pub csv: Option<String>,
     /// `--vars FILE.mat`: the variables that a Simulink model's parameters name.
     pub vars: Option<String>,
+    /// `--init FILE.m` (repeatable): scripts run first to define the variables the model uses.
+    pub init: Vec<String>,
     /// `--lenient`: drop Simulink blocks that have no equivalent (with a warning) instead of
     /// failing.
     pub lenient: bool,
@@ -91,6 +93,8 @@ pub struct ConvertArgs {
     pub output: String,
     /// `--vars FILE.mat`, as for `sim`.
     pub vars: Option<String>,
+    /// `--init FILE.m`, as for `sim`.
+    pub init: Vec<String>,
     /// `--lenient`, as for `sim`.
     pub lenient: bool,
     /// `--mat-version 4|6|7|7.3`: the level of a MAT-file written.
@@ -164,6 +168,7 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
     let mut stop: Option<f64> = None;
     let mut csv: Option<String> = None;
     let mut vars: Option<String> = None;
+    let mut init: Vec<String> = Vec::new();
     let mut lenient = false;
     let mut mat_version: Option<String> = None;
     let mut out_file: Option<String> = None;
@@ -228,6 +233,13 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                 vars = Some(
                     it.next()
                         .ok_or_else(|| "`--vars` needs a MAT-file name".to_string())?
+                        .clone(),
+                );
+            }
+            "--init" => {
+                init.push(
+                    it.next()
+                        .ok_or_else(|| "`--init` needs a script file name".to_string())?
                         .clone(),
                 );
             }
@@ -349,6 +361,7 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                     stop,
                     csv,
                     vars,
+                    init,
                     lenient,
                 },
                 opts,
@@ -369,6 +382,7 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                     input: input.clone(),
                     output: output.clone(),
                     vars,
+                    init,
                     lenient,
                     mat_version,
                 },
@@ -451,8 +465,8 @@ USAGE
     abaco run <file.abaco> [--json] [--digits N]
     abaco script <file.m | -> | --code '<source>' [--svg figure.svg]
     abaco wl <file.nb|.wl|.m | -> | --code '<source>' [--out result.nb] [--svg picture.svg]
-    abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
-    abaco convert <in> <out> [--vars v.mat] [--lenient] [--mat-version 4|6|7|7.3]
+    abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--init script.m] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
+    abaco convert <in> <out> [--vars v.mat] [--init script.m] [--lenient] [--mat-version 4|6|7|7.3]
     abaco repl
     abaco functions [--json]
     abaco units list [--json]
@@ -527,7 +541,7 @@ fails (the message and position go to standard error), 2 when a file cannot be r
     abaco wl --code 'Plot[Sin[x], {x, 0, 6 Pi}]' --svg sine.svg"
             .to_string(),
         Some("sim") => "\
-abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
+abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--init script.m] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
 
 Simulates a block diagram (Ábaco Blocks JSON, or a Simulink .mdl or .slx file) with the model's own solver and prints the final
 value of every logged signal (scopes, outports, ToWorkspace) with the solver's statistics.
@@ -539,11 +553,12 @@ run fails (algebraic loop, a non-finite signal, a step that cannot be taken), wi
     abaco sim plant.slx --vars params.mat
 
 A Simulink model is converted first. --vars names a MAT-file whose variables the block parameters
-use (`Gain = K`). A block with no equivalent makes the command fail and lists every one;
+use (`Gain = K`); --init names a script (repeatable) that runs first, from its own folder, and
+defines them (`load`, `readmatrix` and other scripts work there). A block with no equivalent makes the command fail and lists every one;
 --lenient drops them instead and prints a warning for each."
             .to_string(),
         Some("convert") => "\
-abaco convert <in> <out> [--vars v.mat] [--lenient] [--mat-version 4|6|7|7.3]
+abaco convert <in> <out> [--vars v.mat] [--init script.m] [--lenient] [--mat-version 4|6|7|7.3]
 
 Converts a file; the extensions say the formats.
 
@@ -600,6 +615,7 @@ mod tests {
                     stop: Some(2.5),
                     csv: Some("o.csv".into()),
                     vars: None,
+                    init: Vec::new(),
                     lenient: false,
                 },
                 Options {
@@ -625,6 +641,7 @@ mod tests {
                     input: "a.slx".into(),
                     output: "b.mdl".into(),
                     vars: Some("v.mat".into()),
+                    init: Vec::new(),
                     lenient: true,
                     mat_version: None,
                 },

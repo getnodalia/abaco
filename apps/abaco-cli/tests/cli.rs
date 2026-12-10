@@ -649,3 +649,21 @@ fn convert_moves_between_notebooks_and_packages() {
     assert!(stdout(&o).contains("Out[2]= 9"), "{}", stdout(&o));
     assert_eq!(code(&abaco(&["wl", "--code", "1", "--out", "x.nb"])), 2);
 }
+
+#[test]
+fn sim_init_scripts_define_the_variables_a_model_uses() {
+    let model = temp_file(
+        "init-model.mdl",
+        r#"Model { Name "m" StopTime "1" System { Name "m"
+            Block { BlockType Constant Name "c" Value "K" }
+            Block { BlockType Scope Name "s" NumInputPorts "1" }
+            Line { SrcBlock "c" SrcPort 1 DstBlock "s" DstPort 1 } } }"#,
+    );
+    let m = model.to_str().unwrap();
+    assert_eq!(code(&abaco(&["sim", m])), 2);
+    let script = temp_file("init-vars.m", "base = 2;\nK = base * 4;\n");
+    let o = abaco(&["sim", m, "--init", script.to_str().unwrap(), "--json"]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert!(stdout(&o).contains('8'), "{}", stdout(&o));
+    assert_eq!(code(&abaco(&["sim", m, "--init"])), 2);
+}

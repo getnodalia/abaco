@@ -538,6 +538,25 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
         "Outport" => BlockKind::Outport {
             index: p.count("Port", "1")?.max(1),
         },
+        // Another reading of an input: with an Inport of the same number beside it, the
+        // importer joins the two; alone, it is the input itself.
+        "InportShadow" => BlockKind::Inport {
+            index: p.count("Port", "1")?.max(1),
+        },
+        "SignalViewerScope" => {
+            p.warn("a signal viewer shows nothing here; its signal is only terminated");
+            BlockKind::Terminator
+        }
+        "Fcn" => {
+            let expr = p.text("Expr", "sin(u[1])");
+            let body = fcn_expression(&expr)?;
+            BlockKind::MatlabFunction {
+                script: format!("function y = fcn(u)\n  y = {body};\nend\n"),
+                inputs: 1,
+                outputs: 1,
+                out_widths: vec![1],
+            }
+        }
         "Scope" => {
             let n = match p.raw("NumInputPorts") {
                 Some(_) => p.count("NumInputPorts", "1")?,
@@ -1266,6 +1285,26 @@ fn convert_system(cx: &mut Cx, sys: &SimSystem, path: &str) -> Model {
 
     let pow_folds = fold_powers(sys);
     let mut dropped: BTreeSet<&str> = BTreeSet::new();
+    // An InportShadow repeats the signal of the Inport with its number: its lines start there.
+    let mut alias: HashMap<&str, &str> = HashMap::new();
+    let mut numbered: Vec<(usize, &str)> = Vec::new();
+    for b in sys.blocks.iter().filter(|b| b.block_type == "Inport") {
+        let n = b
+            .param("Port")
+            .and_then(|t| t.trim().parse::<usize>().ok())
+            .unwrap_or(numbered.len() + 1);
+        numbered.push((n, b.name.as_str()));
+    }
+    for shadow in sys.blocks.iter().filter(|b| b.block_type == "InportShadow") {
+        let port = shadow
+            .param("Port")
+            .and_then(|t| t.trim().parse::<usize>().ok())
+            .unwrap_or(1);
+        if let Some(&(_, real)) = numbered.iter().find(|(n, _)| *n == port) {
+            alias.insert(shadow.name.as_str(), real);
+            dropped.insert(shadow.name.as_str());
+        }
+    }
     let mut folded_lines: BTreeSet<usize> = BTreeSet::new();
     let (mut next_in, mut next_out) = (0usize, 0usize);
     for (idx, b) in sys.blocks.iter().enumerate() {
@@ -1367,11 +1406,20 @@ fn convert_system(cx: &mut Cx, sys: &SimSystem, path: &str) -> Model {
         }
     }
 
+    // Inputs whose line was lost here: grounding those would hide the loss.
+    let mut lost: BTreeSet<(String, usize)> = BTreeSet::new();
     for (i, l) in sys.lines.iter().enumerate() {
         if folded_lines.contains(&i) {
             continue;
         }
-        let (src, dst) = (l.src.0.as_str(), l.dst.0.as_str());
+        let src = alias
+            .get(l.src.0.as_str())
+            .copied()
+            .unwrap_or(l.src.0.as_str());
+        let dst = l.dst.0.as_str();
+        if let Some(to) = names.get(dst) {
+            lost.insert((to.clone(), l.dst.1));
+        }
         if dropped.contains(src) || dropped.contains(dst) {
             if !cx.strict {
                 cx.warnings.push(format!(
@@ -1405,12 +1453,59 @@ fn convert_system(cx: &mut Cx, sys: &SimSystem, path: &str) -> Model {
             }
             continue;
         }
+        lost.remove(&(to.clone(), l.dst.1));
         model.lines.push(Line {
             from: (from.clone(), l.src.1 - 1),
             to: (to.clone(), l.dst.1 - 1),
         });
     }
+    if !cx.strict {
+        ground_unconnected(cx, &mut model, &lost, path);
+    }
     model
+}
+
+/// Simulink ties an input that nothing drives to zero and only warns; so does this, but only for
+/// inputs the file itself leaves open (not for ones whose line went with a dropped block).
+fn ground_unconnected(
+    cx: &mut Cx,
+    model: &mut Model,
+    lost: &BTreeSet<(String, usize)>,
+    path: &str,
+) {
+    let mut wired: BTreeSet<(String, usize)> = BTreeSet::new();
+    for l in &model.lines {
+        wired.insert((l.to.0.clone(), l.to.1 + 1));
+    }
+    let mut open: Vec<(String, usize)> = Vec::new();
+    for b in &model.blocks {
+        let Ok((ins, _)) = crate::compile::port_counts(&b.name, &b.kind) else {
+            continue;
+        };
+        for port in 1..=ins {
+            let key = (b.name.clone(), port);
+            if !wired.contains(&key) && !lost.contains(&key) {
+                open.push(key);
+            }
+        }
+    }
+    let mut used: BTreeSet<String> = model.blocks.iter().map(|b| b.name.clone()).collect();
+    for (name, port) in open {
+        let g = clean_name("Ground", &mut used);
+        cx.warnings.push(format!(
+            "{}: input {port} of \"{name}\" is not connected; it is tied to zero, as Simulink does",
+            if path.is_empty() { "(model)" } else { path }
+        ));
+        model.blocks.push(Block {
+            name: g.clone(),
+            kind: BlockKind::Ground,
+            position: None,
+        });
+        model.lines.push(Line {
+            from: (g, 0),
+            to: (name, port - 1),
+        });
+    }
 }
 
 /// The Stateflow chart a subsystem wraps, if it wraps one: a subsystem holding the Stateflow
@@ -1505,6 +1600,44 @@ fn matlab_function(
         outputs,
         out_widths,
     })
+}
+
+/// A Fcn block's expression of `u` (C-like: `u[1]`, `^`, `&&`) as an Ábaco Script expression.
+fn fcn_expression(expr: &str) -> std::result::Result<String, String> {
+    let chars: Vec<char> = expr.trim().chars().collect();
+    let mut out = String::new();
+    let mut stack: Vec<bool> = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        let prev_word = i > 0 && (chars[i - 1].is_alphanumeric() || chars[i - 1] == '_');
+        if c == 'u' && !prev_word && chars.get(i + 1) == Some(&'[') {
+            out.push_str("u(");
+            stack.push(true);
+            i += 2;
+            continue;
+        }
+        match c {
+            '[' => {
+                stack.push(false);
+                out.push('[');
+            }
+            ']' => match stack.pop() {
+                Some(true) => out.push(')'),
+                Some(false) => out.push(']'),
+                None => return Err(format!("the expression \"{expr}\" has an unmatched `]`")),
+            },
+            _ => out.push(c),
+        }
+        i += 1;
+    }
+    if !stack.is_empty() {
+        return Err(format!("the expression \"{expr}\" has an unmatched `[`"));
+    }
+    if out.contains(';') || out.contains('\n') {
+        return Err("a Fcn expression must be a single expression".into());
+    }
+    Ok(out)
 }
 
 /// Whether `script` uses `word` outside comments.
@@ -2920,6 +3053,87 @@ Model {
         let r = simulate(&imp.model).unwrap();
         assert_eq!(r.signal("s").unwrap().data[0], 6.0);
         assert!(imp.warnings.iter().any(|w| w.contains("Model Info")));
+    }
+
+    #[test]
+    fn a_fcn_block_is_its_expression_of_u() {
+        let text = r#"Model { Name "f" StopTime "1" System { Name "f"
+            Block { BlockType Constant Name "c" Value "[3 4]" }
+            Block { BlockType Fcn Name "f" Expr "sqrt(u[1]^2 + u[2]^2) + (u[1] > 2)" }
+            Block { BlockType Scope Name "s" NumInputPorts "1" }
+            Line { SrcBlock "c" SrcPort 1 DstBlock "f" DstPort 1 }
+            Line { SrcBlock "f" SrcPort 1 DstBlock "s" DstPort 1 } } }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        let r = simulate(&imp.model).unwrap();
+        assert_eq!(r.signal("s").unwrap().data[0], 6.0);
+        let bad = r#"Model { Name "f" System { Name "f"
+            Block { BlockType Fcn Name "f" Expr "u[1" } } }"#;
+        assert!(read(bad.as_bytes(), &Workspace::new(), true).is_err());
+    }
+
+    #[test]
+    fn an_inport_shadow_is_an_inport_and_a_signal_viewer_is_terminated() {
+        let text = r#"Model { Name "i" StopTime "1" System { Name "i"
+            Block { BlockType InportShadow Name "u" Port "1" }
+            Block { BlockType SignalViewerScope Name "v" }
+            Block { BlockType Outport Name "y" Port "1" }
+            Line { SrcBlock "u" SrcPort 1 DstBlock "v" DstPort 1 }
+            Line { SrcBlock "u" SrcPort 1 DstBlock "y" DstPort 1 } } }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        assert!(imp
+            .model
+            .blocks
+            .iter()
+            .any(|b| matches!(b.kind, BlockKind::Inport { index: 1 })));
+        assert!(imp.warnings.iter().any(|w| w.contains("signal viewer")));
+        // Beside an Inport of the same number it only repeats that signal.
+        let twin = r#"Model { Name "i" StopTime "1" System { Name "i"
+            Block { BlockType Inport Name "u" Port "1" }
+            Block { BlockType InportShadow Name "u shadow" Port "1" }
+            Block { BlockType Gain Name "g" Gain "3" }
+            Block { BlockType Outport Name "y" Port "1" }
+            Line { SrcBlock "u shadow" SrcPort 1 DstBlock "g" DstPort 1 }
+            Line { SrcBlock "g" SrcPort 1 DstBlock "y" DstPort 1 } } }"#;
+        let imp = read(twin.as_bytes(), &Workspace::new(), true).unwrap();
+        assert_eq!(
+            imp.model
+                .blocks
+                .iter()
+                .filter(|b| matches!(b.kind, BlockKind::Inport { .. }))
+                .count(),
+            1
+        );
+        assert!(imp.model.lines.iter().any(|l| l.from.0 == "u"));
+    }
+
+    #[test]
+    fn an_input_the_file_leaves_open_is_tied_to_zero_only_when_lenient() {
+        let text = r#"Model { Name "g" StopTime "1" System { Name "g"
+            Block { BlockType Constant Name "c" Value "2" }
+            Block { BlockType Sum Name "sum" Inputs "++" }
+            Block { BlockType Scope Name "s" NumInputPorts "1" }
+            Line { SrcBlock "c" SrcPort 1 DstBlock "sum" DstPort 1 }
+            Line { SrcBlock "sum" SrcPort 1 DstBlock "s" DstPort 1 } } }"#;
+        let lenient = read(text.as_bytes(), &Workspace::new(), false).unwrap();
+        assert!(lenient
+            .warnings
+            .iter()
+            .any(|w| w.contains("input 2 of \"sum\" is not connected")));
+        assert_eq!(
+            simulate(&lenient.model).unwrap().signal("s").unwrap().data[0],
+            2.0
+        );
+        // A line lost with a dropped block is not an open input: that would hide the loss.
+        let dropped = r#"Model { Name "g" StopTime "1" System { Name "g"
+            Block { BlockType Constant Name "c" Value "2" }
+            Block { BlockType Mystery Name "m" }
+            Block { BlockType Sum Name "sum" Inputs "++" }
+            Block { BlockType Scope Name "s" NumInputPorts "1" }
+            Line { SrcBlock "c" SrcPort 1 DstBlock "sum" DstPort 1 }
+            Line { SrcBlock "m" SrcPort 1 DstBlock "sum" DstPort 2 }
+            Line { SrcBlock "sum" SrcPort 1 DstBlock "s" DstPort 1 } } }"#;
+        let imp = read(dropped.as_bytes(), &Workspace::new(), false).unwrap();
+        assert!(simulate(&imp.model).is_err());
     }
 
     #[test]
