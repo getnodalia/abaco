@@ -494,9 +494,12 @@ fn load_model(
         }
         None => abaco_blocks::expr::Workspace::new(),
     };
-    abaco_blocks::simulink::read(&bytes, &ws, !lenient)
-        .map(|i| (i.model, i.warnings))
-        .map_err(|e| format!("{path}: {e}"))
+    let calls = abaco_blocks::simulink::callbacks(&bytes).map_err(|e| format!("{path}: {e}"))?;
+    let (ws, mut notes) = abaco_script::workspace::from_callbacks(&ws, &calls);
+    let import =
+        abaco_blocks::simulink::read(&bytes, &ws, !lenient).map_err(|e| format!("{path}: {e}"))?;
+    notes.extend(import.warnings);
+    Ok((import.model, notes))
 }
 
 fn convert(a: &ConvertArgs, o: Options) -> ExitCode {

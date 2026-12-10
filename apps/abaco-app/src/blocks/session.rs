@@ -517,13 +517,16 @@ pub fn read_diagram(path: &Path) -> Result<Loaded, String> {
             .and_then(|b| abaco_formats::mat::read(&b).ok())
             .map(|f| abaco_blocks::simulink::workspace_from_mat(&f.vars))
             .unwrap_or_default();
+        let calls = abaco_blocks::simulink::callbacks(&bytes).map_err(|e| e.to_string())?;
+        let (workspace, mut notes) = abaco_script::workspace::from_callbacks(&workspace, &calls);
         let import =
             abaco_blocks::simulink::read(&bytes, &workspace, false).map_err(|e| e.to_string())?;
         let text = import.model.to_json().map_err(|e| e.to_string())?;
+        notes.extend(import.warnings);
         return Ok(Loaded {
             text,
             imported: true,
-            notes: import.warnings,
+            notes,
         });
     }
     let bytes = read_bounded(path, abaco_blocks::model::MAX_FILE_BYTES as u64)?;

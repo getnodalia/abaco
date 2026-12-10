@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 8 · 2026-12-09 · Ábaco 0.18.0.** Rows are written from what runs and what
+verified. **Revision 9 · 2026-12-10 · Ábaco 0.19.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -19,14 +19,14 @@ references that back the row; "Not tested" says what nobody has run.
 | Optimisation, interpolation, statistics, signals | Functional | Standard test functions, closed forms | No constrained nonlinear programming or QP |
 | Control systems | Functional | Closed-form step responses, margins, LQR, Riccati and Lyapunov residuals | SISO interconnection only |
 | Plots | Partially functional | Checked by eye in a software-rendered window; parametric `surf(X, Y, Z)` (sphere radius and torus extents), depth sorting and SVG structure tested | PNG export, reference-image tests, lighting, perspective, surfaces that interpenetrate (painter's algorithm), the app view does not read `view` |
-| File formats (MAT, `.m`) | Functional | Checked against SciPy and h5py and the 111 MAT-files they ship, and the 28 MATLAB-written files of pymatreader's tests (v4, v6, v7, v7.3: the v7.3 files read the same as their v7 twins, including a 15 MB FieldTrip structure). Four real losses were found and fixed in 0.18.0 (UTF-8 text shape, object class names, missing char data, non-ASCII text on write). 53 elementary-function checks from GNU Octave's library run through `abaco script`: 45 pass, the rest need complex degree arguments or Octave-only syntax | N-d arrays (left out on load, with a warning), string arrays, `datetime` and other MCOS objects (refused on save), sparse (held as full), struct arrays (held as a cell of structs), 64-bit integers (held as double); compressed v7.3 output; nothing opened in MATLAB |
+| File formats (MAT, `.m`) | Functional | Checked against SciPy and h5py and the 111 MAT-files they ship, and the 28 MATLAB-written files of pymatreader's tests (v4, v6, v7, v7.3: the v7.3 files read the same as their v7 twins, including a 15 MB FieldTrip structure). Four real losses were found and fixed in 0.18.0 (UTF-8 text shape, object class names, missing char data, non-ASCII text on write) and two more in 0.19.0 with about 70 files from MATIO (null elements in cells, all-zero v7.3 sparse). 53 elementary-function checks from GNU Octave's library run through `abaco script`: 45 pass, the rest need complex degree arguments or Octave-only syntax | N-d arrays (left out on load, with a warning), string arrays, `datetime` and other MCOS objects (refused on save), sparse (held as full), struct arrays (held as a cell of structs), 64-bit integers (held as double); compressed v7.3 output; nothing opened in MATLAB |
 
 ## System modelling (Simulink class)
 
 | Area | State | Evidence | Gaps |
 |---|---|---|---|
 | Block diagrams and solvers | Functional | About 60 blocks; analytic solutions; fuzzed (`docs/blocks.md`) | No Stateflow, no physical networks, no code generation, no undo in the editor |
-| `.mdl` / `.slx` files | Functional | Round trips with Ábaco's own writers | No file written here was opened in Simulink, and **no real `.slx` or `.mdl` made by Simulink could be downloaded** in the build environment (only a few hosts are reachable), so reading real models is untested |
+| `.mdl` / `.slx` files | Functional | Round trips with Ábaco's own writers; 86 real models made with Simulink (SLNET) are all read with `--lenient`, and Compare To Constant/Zero, PID Controller, Implies, `UnaryMinus` and boolean conversions are read as native blocks | **Only 8 of the 86 real models simulate**: the rest need external scripts or data dictionaries, third-party library blocks, `InportShadow`, `MultiPortSwitch`, `ManualSwitch`, integer conversions or S-Functions. Nothing was compared with Simulink's output, and no file written here was opened in Simulink |
 
 ## Symbolic computation (Mathematica / Mathcad / Maple class)
 
@@ -79,3 +79,4 @@ references that back the row; "Not tested" says what nobody has run.
 | 6 | 2026-12-09 | SDP4: deep-space SGP4 (geostationary, GPS, Molniya, Tundra), checked against an independent implementation |
 | 7 | 2026-12-09 | Parametric `surf(X, Y, Z)` (full matrices), `view(az, el)`, 3-D figures exported to SVG, 3-D lines hidden behind surfaces, axis names with ranges in 3-D; `examples/earth-globe.m` |
 | 8 | 2026-12-09 | Steady-flight trim (`trimflight`, `sixdofderiv`, `nodalia_aerospace::trim`) and four attitude-control blocks (`RigidBodyAttitude`, `QuatError`, `AttitudePd`, `QuatToEuler`); the figures panel keeps three or more stacked plots readable; 21 elementary functions that real scripts call (`sech`, `acoth`, `asind`, `sinpi`, …), `isdiag`, `repelem`, `erase`, `polyvalm`, `idivide`, `permute`, `cellstr`, `movprod`/`movvar`/`movmad`; `tanh` on the imaginary axis; `assert` with complex tolerance; four MAT fixes found with real files |
+| 9 | 2026-12-10 | Simulink library-linked blocks (Compare To Constant/Zero, PID Controller, Implies), boolean `DataTypeConversion`, model callbacks run in a sandbox; two MAT read losses fixed with MATIO files; 86 real SLNET models measured (8 simulate) |

@@ -47,6 +47,22 @@ pub fn read(bytes: &[u8], workspace: &Workspace, strict: bool) -> Result<Import>
     from_simulink(&sim, workspace, strict)
 }
 
+/// The callbacks of a Simulink model that may define the variables its blocks use, in the order
+/// Simulink runs them: `PreLoadFcn`, `PostLoadFcn`, `InitFcn`. Those the model leaves empty are
+/// left out.
+pub fn callbacks(bytes: &[u8]) -> Result<Vec<(String, String)>> {
+    let sim = abaco_formats::simulink::read(bytes).map_err(|e| BlockError::Model(e.to_string()))?;
+    Ok(["PreLoadFcn", "PostLoadFcn", "InitFcn"]
+        .iter()
+        .filter_map(|k| {
+            sim.param(k)
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+                .map(|t| ((*k).to_string(), t.to_string()))
+        })
+        .collect())
+}
+
 /// The model as `.mdl` text.
 pub fn write_mdl(model: &Model) -> Result<String> {
     Ok(abaco_formats::mdl::write(&to_simulink(model)?))
@@ -521,6 +537,12 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
             let target = p.text("OutDataTypeStr", "Inherit: Inherit via back propagation");
             if target == "double" || target == "single" || target.starts_with("Inherit") {
                 BlockKind::Gain { gain: 1.0 }
+            } else if target == "boolean" {
+                // A boolean is 1 for any non-zero input and 0 otherwise, which is `u ~= 0`.
+                BlockKind::CompareConst {
+                    op: RelOp::Ne,
+                    value: 0.0,
+                }
             } else {
                 return Err(format!(
                     "a conversion to \"{target}\" is not supported (every signal is a double)"
@@ -895,15 +917,99 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
                 sample_time: p.ts("SampleTime", "1")?,
             }
         }
-        "Reference" => {
-            return Err(
-                "a link to a library block is not supported (open the library and copy the block)"
-                    .into(),
-            )
-        }
+        "Reference" => reference_kind(p)?,
         "ModelReference" => return Err("a model reference is not supported".into()),
         "" => return Err("the block has no type".into()),
         other => return Err(format!("the block type \"{other}\" is not supported")),
+    })
+}
+
+/// A block linked to a library: the ones whose behaviour is known are read as their native
+/// equivalent, using the parameters the link carries.
+fn reference_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
+    let source = p.text("SourceBlock", "");
+    let source = source.split_whitespace().collect::<Vec<_>>().join(" ");
+    let named = |tail: &str| source.ends_with(tail);
+    if named("Logic and Bit Operations/Compare To Constant") {
+        return Ok(BlockKind::CompareConst {
+            op: rel_op(&p.text("relop", "<="))?,
+            value: p.num("const", "3.0")?,
+        });
+    }
+    if named("Logic and Bit Operations/Compare To Zero") {
+        return Ok(BlockKind::CompareConst {
+            op: rel_op(&p.text("relop", "<="))?,
+            value: 0.0,
+        });
+    }
+    if named("Verification Utilities/Implies") {
+        p.warn("an Implies block is read as `u1 <= u2`, which is exact for boolean signals");
+        return Ok(BlockKind::Relational { op: RelOp::Le });
+    }
+    if named("Objectives and Constraints/Proof Objective")
+        || named("Objectives and Constraints/Test Objective")
+    {
+        p.warn("a verification objective is not evaluated; its signal is only terminated");
+        return Ok(BlockKind::Terminator);
+    }
+    if named("Continuous/PID Controller") {
+        return pid_controller(p);
+    }
+    if source.is_empty() {
+        return Err("a link to a library block that names no source is not supported".into());
+    }
+    Err(format!(
+        "a link to the library block \"{source}\" is not supported (open the library and copy the block)"
+    ))
+}
+
+/// The continuous parallel-form PID Controller of the Simulink library.
+fn pid_controller(p: &mut P) -> std::result::Result<BlockKind, String> {
+    if p.text("TimeDomain", "Continuous-time") != "Continuous-time" {
+        return Err("a discrete-time PID Controller is not supported".into());
+    }
+    if p.text("Form", "Parallel") != "Parallel" {
+        return Err("a PID Controller in ideal form is not supported".into());
+    }
+    if p.on("LimitOutput", "off") || p.text("ExternalReset", "none") != "none" {
+        return Err(
+            "a PID Controller with output limits or an external reset is not supported".into(),
+        );
+    }
+    if p.text("InitialConditionSource", "internal") != "internal" {
+        return Err("a PID Controller with an external initial condition is not supported".into());
+    }
+    let controller = p.text("Controller", "PID");
+    let (has_p, has_i, has_d) = match controller.as_str() {
+        "PID" => (true, true, true),
+        "PI" => (true, true, false),
+        "PD" => (true, false, true),
+        "P" => (true, false, false),
+        "I" => (false, true, false),
+        other => {
+            return Err(format!(
+                "the PID controller type \"{other}\" is not supported"
+            ))
+        }
+    };
+    let gain = |p: &P, k: &str, d: &str, on: bool| -> std::result::Result<f64, String> {
+        if on {
+            p.num(k, d)
+        } else {
+            Ok(0.0)
+        }
+    };
+    let n = if has_d { p.num("N", "100")? } else { 100.0 };
+    Ok(BlockKind::Pid {
+        kp: gain(p, "P", "1", has_p)?,
+        ki: gain(p, "I", "1", has_i)?,
+        kd: gain(p, "D", "0", has_d)?,
+        n,
+        initial: if has_i {
+            p.num("InitialConditionForIntegrator", "0")?
+        } else {
+            0.0
+        },
     })
 }
 
@@ -2130,6 +2236,68 @@ Model {
         assert!(imp.model.block("toI").is_none());
         assert!(imp.warnings.iter().any(|w| w.contains("uint16")));
         assert!(read(text.as_bytes(), &Workspace::new(), true).is_err());
+    }
+
+    #[test]
+    fn library_links_of_known_blocks_read_as_native_ones() {
+        let text = r#"Model { Name "l" System { Name "l"
+            Block { BlockType Reference Name "gt" SourceBlock "simulink/Logic and Bit\nOperations/Compare To Constant" relop ">=" const "2" }
+            Block { BlockType Reference Name "z" SourceBlock "simulink/Logic and Bit Operations/Compare To Zero" relop "~=" }
+            Block { BlockType Reference Name "imp" SourceBlock "sldvlib/Verification Utilities/Implies" }
+            Block { BlockType Reference Name "po" SourceBlock "sldvlib/Objectives and Constraints/Proof Objective" }
+            Block { BlockType DataTypeConversion Name "b" OutDataTypeStr "boolean" }
+            Block { BlockType Reference Name "odd" SourceBlock "powerlib/Elements/Ground" } } }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), false).unwrap();
+        let kind = |n: &str| imp.model.block(n).map(|b| b.kind.clone());
+        assert!(matches!(
+            kind("gt"),
+            Some(BlockKind::CompareConst { op: RelOp::Ge, value }) if value == 2.0
+        ));
+        assert!(matches!(
+            kind("z"),
+            Some(BlockKind::CompareConst { op: RelOp::Ne, value }) if value == 0.0
+        ));
+        assert!(matches!(
+            kind("imp"),
+            Some(BlockKind::Relational { op: RelOp::Le })
+        ));
+        assert!(matches!(kind("po"), Some(BlockKind::Terminator)));
+        assert!(matches!(
+            kind("b"),
+            Some(BlockKind::CompareConst { op: RelOp::Ne, value }) if value == 0.0
+        ));
+        assert!(kind("odd").is_none());
+        assert!(imp
+            .warnings
+            .iter()
+            .any(|w| w.contains("powerlib/Elements/Ground")));
+    }
+
+    #[test]
+    fn a_library_pid_controller_closes_a_loop_like_the_analytic_response() {
+        // Plant x' = u, controller P = 2 only: x' = 2 (1 - x), so x(t) = 1 - exp(-2 t).
+        let text = r#"Model { Name "p" System { Name "p"
+            Block { BlockType Constant Name "r" Value "1" }
+            Block { BlockType Sum Name "e" Inputs "+-" }
+            Block { BlockType Reference Name "pid" SourceBlock "simulink/Continuous/PID Controller" Controller "P" P "2" }
+            Block { BlockType Integrator Name "x" }
+            Block { BlockType Scope Name "s" NumInputPorts "1" }
+            Line { SrcBlock "r" SrcPort 1 DstBlock "e" DstPort 1 }
+            Line { SrcBlock "e" SrcPort 1 DstBlock "pid" DstPort 1 }
+            Line { SrcBlock "pid" SrcPort 1 DstBlock "x" DstPort 1 }
+            Line { SrcBlock "x" SrcPort 1 DstBlock "e" DstPort 2 }
+            Line { SrcBlock "x" SrcPort 1 DstBlock "s" DstPort 1 } }
+            StopTime "2" }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        let r = simulate(&imp.model).unwrap();
+        let x = r.signal("s").unwrap().column(0);
+        let last = x[x.len() - 1];
+        assert!((last - (1.0 - (-4.0f64).exp())).abs() < 1e-3, "{last}");
+        let discrete = text.replace(
+            "Controller \"P\"",
+            "Controller \"P\" TimeDomain \"Discrete-time\"",
+        );
+        assert!(read(discrete.as_bytes(), &Workspace::new(), true).is_err());
     }
 
     #[test]

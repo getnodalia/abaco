@@ -19,6 +19,7 @@ pub mod plot;
 pub mod plotmath;
 pub mod svg;
 pub mod value;
+pub mod workspace;
 
 pub use error::{Error, Result, Span};
 pub use interp::{Event, Interp, Limits};
