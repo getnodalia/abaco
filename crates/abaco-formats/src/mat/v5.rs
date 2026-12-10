@@ -178,6 +178,17 @@ fn matrix(payload: &[u8], cx: &mut Ctx, depth: usize) -> Result<(String, MatValu
     if depth > MAX_DEPTH {
         return corrupt("cells and structs are nested too deeply");
     }
+    if payload.is_empty() {
+        // MATLAB stores an element a cell or struct never filled in as a zero-size array
+        // element ("null matrix"); it reads as `[]`.
+        let empty = MatValue::Numeric {
+            class: NumClass::Double,
+            dims: vec![0, 0],
+            re: Vec::new(),
+            im: None,
+        };
+        return Ok((String::new(), empty));
+    }
     let (fty, fdata, mut pos) = element(payload, 0, cx)?;
     if fty != MI_UINT32 || fdata.len() < 8 {
         return corrupt("an array has no flags");
@@ -832,6 +843,31 @@ mod tests {
         bytes.extend(body);
         let f = read_v5(&bytes).unwrap();
         assert_eq!(f.vars, vec![("x".to_string(), chars(&[1, 1], " "))]);
+    }
+
+    #[test]
+    fn a_zero_size_array_element_in_a_cell_or_struct_reads_as_empty() {
+        // The matio test files hold cells whose elements are zero-size array elements.
+        let mut body = Vec::new();
+        header(&mut body, MX_CELL, 0, 0, &[1, 2], "c");
+        for _ in 0..2 {
+            body.extend_from_slice(&MI_MATRIX.to_le_bytes());
+            body.extend_from_slice(&0u32.to_le_bytes());
+        }
+        let mut bytes = write_v5(&[], "", false).unwrap();
+        bytes.extend_from_slice(&MI_MATRIX.to_le_bytes());
+        bytes.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        bytes.extend(body);
+        let f = read_v5(&bytes).unwrap();
+        match f.vars.first() {
+            Some((n, MatValue::Cell { dims, items })) => {
+                assert_eq!(n, "c");
+                assert_eq!(dims, &vec![1, 2]);
+                assert_eq!(items.len(), 2);
+                assert!(items.iter().all(|v| v.dims() == vec![0, 0]));
+            }
+            other => panic!("{other:?}"),
+        }
     }
 
     #[test]

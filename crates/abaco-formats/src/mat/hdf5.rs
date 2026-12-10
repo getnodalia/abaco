@@ -396,12 +396,27 @@ fn read_group(
     let members = ctx.f.members(addr)?;
     let find = |name: &str| members.iter().find(|(n, _)| n == name).map(|(_, a)| *a);
     if let Some(rows) = attr_uint(attrs, "MATLAB_sparse") {
-        let (Some(d), Some(ir), Some(jc)) = (find("data"), find("ir"), find("jc")) else {
-            return corrupt("a sparse matrix is missing data, ir or jc");
+        let Some(jc) = find("jc") else {
+            return corrupt("a sparse matrix is missing jc");
+        };
+        let jc = ctx.f.dataset(jc)?;
+        let (Some(d), Some(ir)) = (find("data"), find("ir")) else {
+            // MATLAB stores an all-zero or empty sparse matrix with only `jc`.
+            let cols = jc.dims.iter().product::<usize>().saturating_sub(1);
+            let rows =
+                usize::try_from(rows).map_or_else(|_| limit("a sparse matrix is too large"), Ok)?;
+            return Ok(MatValue::Sparse {
+                rows,
+                cols,
+                row_idx: Vec::new(),
+                col_ptr: vec![0; cols + 1],
+                re: Vec::new(),
+                im: None,
+                logical: class.as_deref() == Some("logical"),
+            });
         };
         let data = ctx.f.dataset(d)?;
         let ir = ctx.f.dataset(ir)?;
-        let jc = ctx.f.dataset(jc)?;
         let nnz = data.dims.iter().product::<usize>();
         let (re, im) = numbers(&data, nnz)?;
         let idx = |ds: &Dataset| -> Vec<usize> {
@@ -793,8 +808,11 @@ fn build(o: &mut Out, v: &MatValue, depth: usize) -> Result<usize> {
                     .collect(),
                 Vec::new(),
             );
-            o.w.link(g, "data", data);
-            o.w.link(g, "ir", ir);
+            // MATLAB writes an all-zero or empty sparse matrix with `jc` alone.
+            if n > 0 {
+                o.w.link(g, "data", data);
+                o.w.link(g, "ir", ir);
+            }
             o.w.link(g, "jc", jc);
             Ok(g)
         }
@@ -905,6 +923,18 @@ mod tests {
                     dims: vec![1, 2],
                     fields: vec!["u".into()],
                     values: vec![MatValue::scalar(10.0), MatValue::scalar(20.0)],
+                },
+            ),
+            (
+                "sz".into(),
+                MatValue::Sparse {
+                    rows: 4,
+                    cols: 2,
+                    row_idx: Vec::new(),
+                    col_ptr: vec![0, 0, 0],
+                    re: Vec::new(),
+                    im: None,
+                    logical: false,
                 },
             ),
             (
