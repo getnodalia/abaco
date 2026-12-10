@@ -125,6 +125,15 @@ the original) and exports the diagram with *Export as a Simulink model*; the CLI
   exported (Simulink would need the chart files).
 * A conversion to `int8` … `uint32` is read as `IntegerCast` with its rounding and saturation; blocks
   after it still compute in doubles. `Memory` is read as a unit delay at the model's fixed step.
+* A **Fcn** block is read as a one-input `MatlabFunction` of its expression (`u[1]` becomes `u(1)`).
+  An **InportShadow** repeats the signal of the Inport with its number (alone, it is the input);
+  a signal viewer is terminated with a warning.
+* In lenient mode an input the file itself leaves unconnected is tied to zero with a warning, as
+  Simulink does. An input whose line went with a dropped block is not: that would hide the loss and
+  the model still fails, naming it.
+* `abaco sim --init script.m` (repeatable) runs scripts first, from their own folder, to define the
+  variables a model uses; `load`, `readmatrix` and other scripts work there (model callbacks stay
+  sandboxed with no file access).
 * Not carried: triggered, enabled and action subsystems, most library links and masks, Stateflow state
   charts, Simscape.
   A `Derivative` with an infinite coefficient is approximated and warns.

@@ -17,9 +17,23 @@ pub fn from_callbacks(
     base: &Variables,
     callbacks: &[(String, String)],
 ) -> (Variables, Vec<String>) {
+    run_scripts(base, callbacks, false)
+}
+
+/// Runs scripts the person named (`abaco sim --init`): as [`from_callbacks`], but the scripts may
+/// read files (`load`, `readmatrix`, other `.m` files) relative to the current folder.
+pub fn from_scripts(base: &Variables, scripts: &[(String, String)]) -> (Variables, Vec<String>) {
+    run_scripts(base, scripts, true)
+}
+
+fn run_scripts(
+    base: &Variables,
+    callbacks: &[(String, String)],
+    files: bool,
+) -> (Variables, Vec<String>) {
     let mut interp = Interp::with_limits(Limits {
         max_steps: 5_000_000,
-        files: false,
+        files,
         ..Limits::default()
     });
     for (name, rows) in base {
@@ -41,7 +55,11 @@ pub fn from_callbacks(
             continue;
         }
         if let Err(e) = interp.run(src) {
-            warnings.push(format!("the model's {name} callback stopped: {e}"));
+            warnings.push(if files {
+                format!("the script {name} stopped: {e}")
+            } else {
+                format!("the model's {name} callback stopped: {e}")
+            });
         }
     }
     let mut out = base.clone();
@@ -93,6 +111,21 @@ mod tests {
         assert!(!ws.contains_key("s") && !ws.contains_key("d"));
         assert_eq!(warnings.len(), 1);
         assert!(warnings[0].contains("InitFcn"), "{warnings:?}");
+    }
+
+    #[test]
+    fn named_scripts_may_read_files_but_callbacks_may_not() {
+        let dir = std::env::temp_dir().join(format!("abaco-ws-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let data = dir.join("k.txt");
+        std::fs::write(&data, "7 8\n").unwrap();
+        let src = format!("v = readmatrix('{}');", data.display());
+        let named = vec![("init.m".to_string(), src.clone())];
+        let (ws, warnings) = from_scripts(&Variables::new(), &named);
+        assert_eq!(ws.get("v"), Some(&vec![vec![7.0, 8.0]]), "{warnings:?}");
+        let (ws, warnings) = from_callbacks(&Variables::new(), &named);
+        assert!(!ws.contains_key("v") && warnings.len() == 1);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
