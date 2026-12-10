@@ -131,6 +131,11 @@ the original) and exports the diagram with *Export as a Simulink model*; the CLI
 * In lenient mode an input the file itself leaves unconnected is tied to zero with a warning, as
   Simulink does. An input whose line went with a dropped block is not: that would hide the loss and
   the model still fails, naming it.
+* The **model workspace** of an `.slx` (`simulink/modelworkspace.mat`) is read: its numeric and
+  logical variables reach the blocks' parameters, and a text variable that is an expression
+  (`param_1 = '5'`, used as `eval(param_1)`) is the number it evaluates to. Variables the caller
+  supplies stay; text that is no expression is left out. An `.slx` saved by Ábaco keeps it. A model
+  workspace in an `.mdl` and variables that a toolbox injects at run time are not read.
 * `abaco sim --init script.m` (repeatable) runs scripts first, from their own folder, to define the
   variables a model uses; `load`, `readmatrix` and other scripts work there (model callbacks stay
   sandboxed with no file access).

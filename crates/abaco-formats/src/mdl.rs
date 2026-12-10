@@ -344,6 +344,7 @@ pub fn read(text: &str) -> Result<SimModel> {
             .find(|c| c.kind == "Stateflow")
             .map(charts)
             .unwrap_or_default(),
+        workspace: Vec::new(),
     })
 }
 

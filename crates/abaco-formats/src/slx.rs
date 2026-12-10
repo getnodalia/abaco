@@ -209,11 +209,23 @@ pub fn read(bytes: &[u8]) -> Result<SimModel> {
         true => charts(&xml::parse_bytes(&zip.read("simulink/stateflow.xml")?)?),
         false => Vec::new(),
     };
+    // A workspace that cannot be read leaves the model with the base workspace alone: the blocks
+    // that needed it name the variable that is missing.
+    let workspace = if zip.contains("simulink/modelworkspace.mat") {
+        zip.read("simulink/modelworkspace.mat")
+            .ok()
+            .and_then(|b| crate::mat::read(&b).ok())
+            .map(|f| f.vars)
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     Ok(SimModel {
         name: name.clone(),
         params,
         system: SimSystem { name, ..system },
         charts,
+        workspace,
     })
 }
 
@@ -390,6 +402,15 @@ pub fn write(m: &SimModel) -> Result<Vec<u8>> {
     info.push(model);
     o.zip
         .add("simulink/blockdiagram.xml", info.to_document().as_bytes())?;
+    if !m.workspace.is_empty() {
+        let file = crate::mat::MatFile {
+            version: crate::mat::MatVersion::V7,
+            description: String::new(),
+            vars: m.workspace.clone(),
+        };
+        o.zip
+            .add("simulink/modelworkspace.mat", &crate::mat::write(&file)?)?;
+    }
     let types = r#"<?xml version="1.0" encoding="utf-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
@@ -464,7 +485,38 @@ mod tests {
             params: vec![("StopTime".into(), "5".into())],
             system: sys,
             charts: Vec::new(),
+            workspace: Vec::new(),
         }
+    }
+
+    #[test]
+    fn the_model_workspace_is_kept_in_a_round_trip() {
+        let mut m = sample();
+        m.workspace = vec![
+            (
+                "gain".into(),
+                crate::mat::MatValue::Numeric {
+                    class: crate::mat::NumClass::Double,
+                    dims: vec![1, 1],
+                    re: vec![2.5],
+                    im: None,
+                },
+            ),
+            (
+                "p".into(),
+                crate::mat::MatValue::Char {
+                    dims: vec![1, 1],
+                    data: vec![u16::from(b'5')],
+                },
+            ),
+        ];
+        let back = read(&write(&m).unwrap()).unwrap();
+        assert_eq!(back.workspace, m.workspace);
+        // A model without one writes no such part.
+        assert!(read(&write(&sample()).unwrap())
+            .unwrap()
+            .workspace
+            .is_empty());
     }
 
     #[test]
