@@ -1171,7 +1171,7 @@ fn the_palette_offers_every_kind_with_valid_defaults() {
     // Every entry parsed (a bad default would be dropped), and the categories are the listed ones.
     assert_eq!(
         entries.len(),
-        65,
+        67,
         "an entry failed to parse or was added without updating this"
     );
     for e in &entries {

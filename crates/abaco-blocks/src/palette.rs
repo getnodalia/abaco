@@ -94,6 +94,12 @@ const ENTRIES: &[(&str, &str, &str)] = &[
     ("Math", "CompareConst", r#"{"op": ">", "value": 0.0}"#),
     ("Math", "Logical", r#"{"op": "and", "inputs": 2}"#),
     ("Math", "Switch", r#"{"rule": ">=", "threshold": 0.0}"#),
+    ("Math", "ManualSwitch", r#"{"selected": 0}"#),
+    (
+        "Math",
+        "MultiPortSwitch",
+        r#"{"inputs": 3, "zero_based": false}"#,
+    ),
     (
         "Math",
         "Relay",

@@ -696,6 +696,24 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
                 threshold: p.num("Threshold", "0")?,
             }
         }
+        "ManualSwitch" => BlockKind::ManualSwitch {
+            selected: usize::from(p.num("sw", "1")? == 0.0),
+        },
+        "MultiPortSwitch" => {
+            let order = p.text("DataPortOrder", "Zero-based contiguous");
+            let zero_based = match order.as_str() {
+                "Zero-based contiguous" => true,
+                "One-based contiguous" => false,
+                other => return Err(format!("the data port order \"{other}\" is not supported")),
+            };
+            if p.text("DataPortForDefault", "Last data port") != "Last data port" {
+                return Err("a MultiPortSwitch with a default data port is not supported".into());
+            }
+            BlockKind::MultiPortSwitch {
+                inputs: p.count("Inputs", "3")?.max(1),
+                zero_based,
+            }
+        }
         "Relay" => BlockKind::Relay {
             on_switch: p.num("OnSwitchValue", "eps")?,
             off_switch: p.num("OffSwitchValue", "eps")?,
@@ -737,6 +755,26 @@ fn block_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
             BlockKind::Lookup1D { x, y }
         }
         "DotProduct" => BlockKind::DotProduct,
+        "Concatenate" => {
+            if p.text("Mode", "Vector") != "Vector" {
+                return Err("a Concatenate block in multidimensional mode is not supported".into());
+            }
+            BlockKind::Mux {
+                inputs: p.count("NumInputs", "2")?.max(1),
+            }
+        }
+        "SignalSpecification" => BlockKind::Gain { gain: 1.0 },
+        "RateTransition" => {
+            p.warn("a Rate Transition is read as a pass-through; the change of sample rate is not modelled");
+            BlockKind::Gain { gain: 1.0 }
+        }
+        "ToFile" | "LinearGaugeBlock" | "LampBlock" | "DisplayBlock" => {
+            let what = p.b.block_type.clone();
+            p.warn(format!(
+                "a {what} block shows or saves nothing here; its signal is only terminated"
+            ));
+            BlockKind::Terminator
+        }
         "Mux" => BlockKind::Mux {
             inputs: p.count("Inputs", "4")?.max(1),
         },
@@ -951,6 +989,17 @@ fn reference_kind(p: &mut P) -> std::result::Result<BlockKind, String> {
     {
         p.warn("a verification objective is not evaluated; its signal is only terminated");
         return Ok(BlockKind::Terminator);
+    }
+    if named("Sinks/XY Graph") {
+        p.warn("an XY Graph is read as a two-trace scope");
+        return Ok(BlockKind::Scope { inputs: 2 });
+    }
+    if named("Sources/Ramp") {
+        return Ok(BlockKind::Ramp {
+            slope: p.num("slope", "1")?,
+            start: p.num("start", "0")?,
+            initial: p.num("X0", "0")?,
+        });
     }
     if named("Continuous/PID Controller") {
         return pid_controller(p);
@@ -1587,6 +1636,19 @@ fn emit_kind(path: &str, kind: &BlockKind, name: &str) -> Result<Emit> {
                 },
             )
             .n("Threshold", *threshold),
+        BlockKind::ManualSwitch { selected } => {
+            Emit::new("ManualSwitch").p("sw", if *selected == 0 { "1" } else { "0" })
+        }
+        BlockKind::MultiPortSwitch { inputs, zero_based } => {
+            Emit::new("MultiPortSwitch").n("Inputs", *inputs as f64).p(
+                "DataPortOrder",
+                if *zero_based {
+                    "Zero-based contiguous"
+                } else {
+                    "One-based contiguous"
+                },
+            )
+        }
         BlockKind::Relay {
             on_switch,
             off_switch,
@@ -2298,6 +2360,77 @@ Model {
             "Controller \"P\" TimeDomain \"Discrete-time\"",
         );
         assert!(read(discrete.as_bytes(), &Workspace::new(), true).is_err());
+    }
+
+    #[test]
+    fn switches_pick_the_right_input_and_round_trip_through_mdl() {
+        let text = r#"Model { Name "w" System { Name "w"
+            Block { BlockType Constant Name "a" Value "10" }
+            Block { BlockType Constant Name "b" Value "20" }
+            Block { BlockType Constant Name "c" Value "30" }
+            Block { BlockType Constant Name "k" Value "1" }
+            Block { BlockType ManualSwitch Name "man" sw "0" }
+            Block { BlockType MultiPortSwitch Name "mp" Inputs "3" DataPortOrder "Zero-based contiguous" }
+            Block { BlockType Concatenate Name "cat" NumInputs "2" }
+            Block { BlockType Scope Name "s1" NumInputPorts "1" }
+            Block { BlockType Scope Name "s2" NumInputPorts "1" }
+            Block { BlockType Scope Name "s3" NumInputPorts "1" }
+            Line { SrcBlock "a" SrcPort 1 DstBlock "man" DstPort 1 }
+            Line { SrcBlock "b" SrcPort 1 DstBlock "man" DstPort 2 }
+            Line { SrcBlock "k" SrcPort 1 DstBlock "mp" DstPort 1 }
+            Line { SrcBlock "a" SrcPort 1 DstBlock "mp" DstPort 2 }
+            Line { SrcBlock "b" SrcPort 1 DstBlock "mp" DstPort 3 }
+            Line { SrcBlock "c" SrcPort 1 DstBlock "mp" DstPort 4 }
+            Line { SrcBlock "a" SrcPort 1 DstBlock "cat" DstPort 1 }
+            Line { SrcBlock "c" SrcPort 1 DstBlock "cat" DstPort 2 }
+            Line { SrcBlock "man" SrcPort 1 DstBlock "s1" DstPort 1 }
+            Line { SrcBlock "mp" SrcPort 1 DstBlock "s2" DstPort 1 }
+            Line { SrcBlock "cat" SrcPort 1 DstBlock "s3" DstPort 1 } }
+            StopTime "1" }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        let r = simulate(&imp.model).unwrap();
+        let last = |n: &str, c: usize| {
+            let s = r.signal(n).unwrap();
+            s.column(c)[s.column(c).len() - 1]
+        };
+        assert_eq!(last("s1", 0), 20.0, "sw 0 passes the second input");
+        assert_eq!(
+            last("s2", 0),
+            20.0,
+            "control 1, zero based, passes the second data input"
+        );
+        assert_eq!((last("s3", 0), last("s3", 1)), (10.0, 30.0));
+        let mdl = write_mdl(&imp.model).unwrap();
+        let again = read(mdl.as_bytes(), &Workspace::new(), true).unwrap();
+        let r = simulate(&again.model).unwrap();
+        let s = r.signal("s2").unwrap();
+        assert_eq!(s.column(0)[s.column(0).len() - 1], 20.0);
+    }
+
+    #[test]
+    fn display_blocks_are_terminated_with_a_warning_and_rate_transitions_pass_through() {
+        let text = r#"Model { Name "d" System { Name "d"
+            Block { BlockType ToFile Name "f" }
+            Block { BlockType RateTransition Name "rt" }
+            Block { BlockType Reference Name "ramp" SourceBlock "simulink/Sources/Ramp" slope "2" start "1" X0 "3" } } }"#;
+        let imp = read(text.as_bytes(), &Workspace::new(), true).unwrap();
+        assert!(matches!(
+            imp.model.block("f").map(|b| &b.kind),
+            Some(BlockKind::Terminator)
+        ));
+        assert!(matches!(
+            imp.model.block("rt").map(|b| &b.kind),
+            Some(BlockKind::Gain { gain }) if *gain == 1.0
+        ));
+        assert!(matches!(
+            imp.model.block("ramp").map(|b| &b.kind),
+            Some(BlockKind::Ramp { slope, start, initial }) if *slope == 2.0 && *start == 1.0 && *initial == 3.0
+        ));
+        assert!(imp
+            .warnings
+            .iter()
+            .any(|w| w.contains("ToFile") && w.contains("terminated")));
+        assert!(imp.warnings.iter().any(|w| w.contains("Rate Transition")));
     }
 
     #[test]

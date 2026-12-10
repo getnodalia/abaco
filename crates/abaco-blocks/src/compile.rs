@@ -183,6 +183,11 @@ pub(crate) fn port_counts(name: &str, kind: &BlockKind) -> Result<(usize, usize)
             _ => (count(name, "the number of inputs", *inputs, 64)?, 1),
         },
         K::Switch { .. } => (3, 1),
+        K::ManualSwitch { .. } => (2, 1),
+        K::MultiPortSwitch { inputs, .. } => (
+            count(name, "the number of data inputs", *inputs, 64)?.saturating_add(1),
+            1,
+        ),
         K::Mux { inputs } => (count(name, "the number of inputs", *inputs, 256)?, 1),
         K::Demux { outputs } => (1, count(name, "the number of outputs", *outputs, 256)?),
         K::Subsystem { .. } => (0, 0),
@@ -591,6 +596,8 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
         | K::DiscreteDerivative { .. } => same(),
         K::MatrixGain { matrix } => Ok(vec![Some(rect(name, "the matrix", matrix)?.0)]),
         K::DotProduct | K::SumElements => scalar(),
+        K::ManualSwitch { selected } => Ok(vec![in_w.get(*selected).copied().flatten()]),
+        K::MultiPortSwitch { .. } => Ok(vec![broadcast(name, in_w.get(1..).unwrap_or(&[]))?]),
         K::Mux { .. } => {
             if in_w.iter().all(Option::is_some) {
                 Ok(vec![Some(in_w.iter().flatten().sum())])
