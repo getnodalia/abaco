@@ -1,0 +1,17 @@
+[package]
+name = "nodalia-trace"
+description = "Calculation trace contract: what an engine actually did, tagged analytic, numerical, empirical, experimental or AI-assisted. Shared Nodalia contract."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true
