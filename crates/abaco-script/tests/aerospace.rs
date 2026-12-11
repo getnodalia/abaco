@@ -173,7 +173,7 @@ fn precise_frames_match_the_textbook_example() {
 }
 
 #[test]
-fn sgp4_reproduces_the_verification_vectors_and_refuses_deep_space() {
+fn sgp4_reproduces_the_verification_vectors_and_refuses_bad_sets() {
     let setup = "l1 = '1 00005U 58002B   00179.78495062  .00000023  00000-0  28098-4 0  4753';
          l2 = '2 00005  34.2682 348.7242 1859667 331.7664  19.3264 10.82419157413667';";
     let i = run(&format!(
@@ -319,4 +319,137 @@ fn plotearth_adds_a_wireframe_to_the_3d_axes() {
         1.0,
     );
     assert!(fails("plotearth('miles')").contains("plotearth"));
+}
+
+// ---- ephemerides, time scales and launch windows ------------------------------------------
+
+const AU: f64 = 1.495_978_707e11;
+
+#[test]
+fn planets_sit_where_their_orbits_put_them() {
+    // 2020-01-04 is near the Earth's perihelion: about 0.9833 AU from the Sun, moving at about 30.3 km/s.
+    let i = run(
+        "jd = juliandate(2020, 1, 4); [r, v] = planetpos('earth', jd); d = norm(r); s = norm(v);",
+    );
+    near(num(&i, "d") / AU, 0.9833, 2e-3);
+    near(num(&i, "s") / 1e3, 30.3, 0.2);
+    // The ecliptic frame keeps the Earth in the plane (z within a few thousand km); the equatorial one tilts it.
+    let j = run(
+        "jd = juliandate(2020, 7, 1); [re] = planetpos('earth', jd); [rq] = planetpos('earth', jd, 'equatorial'); \
+         a = norm(re) - norm(rq); z = re(3); zq = rq(3);",
+    );
+    near(num(&j, "a"), 0.0, 1.0);
+    assert!(num(&j, "z").abs() < 2.0e7);
+    assert!(num(&j, "zq").abs() > 1.0e10); // 0.4 * 1 AU * sin(lon) is far larger
+                                           // Several dates give 3-by-n matrices.
+    let k = run("[r, v] = planetpos('mars', juliandate(2020, 1, 1) + (0:2)); n = size(r, 2); m = size(v, 1);");
+    near(num(&k, "n"), 3.0, 0.0);
+    near(num(&k, "m"), 3.0, 0.0);
+}
+
+#[test]
+fn the_moon_and_the_sun_are_at_their_distances() {
+    let i = run(
+        "jd = juliandate(2020, 1, 1) + (0:0.5:30); [r, v] = moonpos(jd); d = sqrt(sum(r.^2)); \
+         lo = min(d); hi = max(d); [rs, vs] = sunpos(juliandate(2020, 7, 4)); ds = norm(rs);",
+    );
+    // The lunar distance stays between perigee and apogee limits (356 400 and 406 700 km).
+    assert!(num(&i, "lo") > 3.5e8 && num(&i, "hi") < 4.1e8);
+    // The Sun is at its farthest (about 1.0167 AU) in early July.
+    near(num(&i, "ds") / AU, 1.0167, 2e-3);
+}
+
+#[test]
+fn time_scales_use_the_published_offsets() {
+    let i = run(
+        "jd = juliandate(2020, 1, 1); dat = taiminusutc(jd); tt = utc2tt(jd); dt = (tt - jd) * 86400; \
+         tdb = tt2tdb(tt); ddb = abs(tdb - tt) * 86400;",
+    );
+    near(num(&i, "dat"), 37.0, 0.0);
+    near(num(&i, "dt"), 69.184, 1e-3);
+    assert!(num(&i, "ddb") < 2.0e-3);
+    // Leap seconds step on the published dates.
+    let j =
+        run("a = taiminusutc(juliandate(2016, 12, 31)); b = taiminusutc(juliandate(2017, 1, 1));");
+    near(num(&j, "b") - num(&j, "a"), 1.0, 0.0);
+    // Vectors keep their shape.
+    let k = run(
+        "x = utc2tt([2459000.5 2459001.5; 2459002.5 2459003.5]); r = size(x, 1); c = size(x, 2);",
+    );
+    near(num(&k, "r"), 2.0, 0.0);
+    near(num(&k, "c"), 2.0, 0.0);
+}
+
+#[test]
+fn ephemeris_and_time_errors_say_what_to_fix() {
+    assert!(fails("planetpos('pluto', 2459000.5)").contains("unknown body"));
+    assert!(fails("planetpos('earth', 2459000.5, 'galactic')").contains("frame"));
+    assert!(fails("planetpos('earth', 1.0e9)").contains("planetpos"));
+    assert!(fails("moonpos(NaN)").contains("moonpos"));
+    assert!(fails("taiminusutc(2400000.5)").contains("taiminusutc"));
+    assert!(fails("porkchop('earth', 'earth', 2459000.5, 2459300.5)").contains("different bodies"));
+}
+
+#[test]
+fn porkchop_finds_the_2020_mars_window() {
+    let i = run(
+        "jd0 = juliandate(2020, 5, 1); dep = jd0 + (0:4:160); arr = jd0 + 120 + (0:6:300); \
+         [vd, va] = porkchop('earth', 'mars', dep, arr); c3 = (vd / 1e3).^2; \
+         [best, k] = min(c3(:)); [ia, id] = ind2sub(size(c3), k); \
+         nr = size(vd, 1); nc = size(vd, 2); late = dep(id) - jd0; fly = arr(ia) - dep(id);",
+    );
+    near(num(&i, "nr"), 51.0, 0.0);
+    near(num(&i, "nc"), 41.0, 0.0);
+    // The missions of 2020 launched in July and spent about 7 months en route, at C3 of 9 to 15.
+    assert!(
+        num(&i, "best") > 8.0 && num(&i, "best") < 16.0,
+        "{}",
+        num(&i, "best")
+    );
+    assert!(num(&i, "late") > 50.0 && num(&i, "late") < 100.0);
+    assert!(num(&i, "fly") > 150.0 && num(&i, "fly") < 260.0);
+    // Arriving before leaving is not a transfer.
+    let j = run("[vd, va] = porkchop('earth', 'mars', 2459000.5, 2458900.5); n = isnan(vd);");
+    near(num(&j, "n"), 1.0, 0.0);
+}
+
+#[test]
+fn sdp4_propagates_deep_space_sets() {
+    // A Molniya-type set (12-hour resonance) and a geostationary one (24-hour resonance); the
+    // reference states come from an independent implementation of the same model.
+    let i = run(
+        "l1 = '1 00001U 00001A   20100.50000000  .00000000  00000-0 00000-0 0  999 0';
+         l2 = '2 00001  63.4000 120.0000 7400000 270.0000  10.0000  2.00614000    14';
+         [r, v] = sgp4(l1, l2, [0 720 10000]);
+         s = tleread(l1, l2); per = s.period / 60;
+         g1 = '1 00003U 00001A   20300.50000000  .00000000  00000-0 00000-0 0  999 4';
+         g2 = '2 00003   0.0500  75.0000 0001000 100.0000 200.0000  1.00270000    17';
+         rg = sgp4(g1, g2, 1440); apogee = max(sqrt(sum(r.^2))); gperiod = tleread(g1, g2).period / 60;",
+    );
+    let r = vecs(&i, "r");
+    for (g, w) in r
+        .iter()
+        .skip(3)
+        .take(3)
+        .zip([-4520762.206909, 9513056.558995, -1638490.543265])
+    {
+        near(*g, w, 1e-2);
+    }
+    for (g, w) in r
+        .iter()
+        .skip(6)
+        .take(3)
+        .zip([5770815.420043, -11150549.763912, 680288.333592])
+    {
+        near(*g, w, 1e-2);
+    }
+    near(num(&i, "per"), 1440.0 / 2.00614, 1e-3);
+    let rg = vecs(&i, "rg");
+    for (g, w) in rg
+        .iter()
+        .zip([40545021.055828, 11588761.385028, -23310.340486])
+    {
+        near(*g, w, 1e-2);
+    }
+    assert!(num(&i, "gperiod") > 1430.0);
 }

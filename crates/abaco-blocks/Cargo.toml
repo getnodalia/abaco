@@ -10,6 +10,7 @@ authors.workspace = true
 
 [dependencies]
 abaco-formats = { path = "../abaco-formats" }
+abaco-script = { path = "../abaco-script" }
 nodalia-numerics = { path = "../nodalia-numerics" }
 nodalia-aerospace = { path = "../nodalia-aerospace" }
 serde = { workspace = true }

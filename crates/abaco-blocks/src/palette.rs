@@ -89,11 +89,22 @@ const ENTRIES: &[(&str, &str, &str)] = &[
     ("Math", "DeadZone", r#"{"start": -0.5, "end": 0.5}"#),
     ("Math", "Bias", r#"{"bias": 1.0}"#),
     ("Math", "Rounding", r#"{"mode": "round"}"#),
+    (
+        "Math",
+        "IntegerCast",
+        r#"{"bits": 16, "signed": false, "mode": "floor", "saturate": false}"#,
+    ),
     ("Math", "MinMax", r#"{"mode": "min", "inputs": 2}"#),
     ("Math", "Relational", r#"{"op": ">"}"#),
     ("Math", "CompareConst", r#"{"op": ">", "value": 0.0}"#),
     ("Math", "Logical", r#"{"op": "and", "inputs": 2}"#),
     ("Math", "Switch", r#"{"rule": ">=", "threshold": 0.0}"#),
+    ("Math", "ManualSwitch", r#"{"selected": 0}"#),
+    (
+        "Math",
+        "MultiPortSwitch",
+        r#"{"inputs": 3, "zero_based": false}"#,
+    ),
     (
         "Math",
         "Relay",
@@ -105,7 +116,14 @@ const ENTRIES: &[(&str, &str, &str)] = &[
         "Lookup1D",
         r#"{"x": [0.0, 1.0, 2.0], "y": [0.0, 1.0, 4.0]}"#,
     ),
+    (
+        "Math",
+        "MatlabFunction",
+        r#"{"script": "function y = fcn(u)\n  y = 2*u;\nend\n", "inputs": 1, "outputs": 1, "out_widths": []}"#,
+    ),
     ("Math", "DotProduct", "{}"),
+    ("Math", "MatrixProduct", r#"{"m": 1, "n": 1, "p": 1}"#),
+    ("Math", "MatrixTranspose", r#"{"rows": 1, "cols": 1}"#),
     ("Math", "SumElements", "{}"),
     ("Routing", "Mux", r#"{"inputs": 2}"#),
     ("Routing", "Demux", r#"{"outputs": 2}"#),
@@ -124,6 +142,18 @@ const ENTRIES: &[(&str, &str, &str)] = &[
         "RigidBody6Dof",
         r#"{"mass": 1.0, "inertia": [1.0, 1.0, 1.0], "initial": []}"#,
     ),
+    (
+        "Continuous",
+        "RigidBodyAttitude",
+        r#"{"inertia": [1.0, 1.0, 1.0], "initial": []}"#,
+    ),
+    ("Math", "QuatError", "{}"),
+    (
+        "Math",
+        "AttitudePd",
+        r#"{"kp": [1.0, 1.0, 1.0], "kd": [1.0, 1.0, 1.0]}"#,
+    ),
+    ("Math", "QuatToEuler", "{}"),
     (
         "Continuous",
         "TransferFcn",
@@ -176,6 +206,11 @@ const ENTRIES: &[(&str, &str, &str)] = &[
         r#"{"a": [[0.5]], "b": [[1.0]], "c": [[1.0]], "d": [[0.0]], "x0": [0.0], "sample_time": 1.0}"#,
     ),
     ("Discrete", "DiscreteDerivative", r#"{"sample_time": 1.0}"#),
+    (
+        "Discrete",
+        "RateLimiter",
+        r#"{"rising": 1.0, "falling": -1.0, "initial": 0.0, "sample_time": 1.0}"#,
+    ),
 ];
 
 /// Every block an editor offers, in listing order.

@@ -119,6 +119,7 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
             dims,
             fields,
             values,
+            ..
         } => {
             let (r, c) = shape(dims, warns)?;
             let n = checked_len(r, c)?;
@@ -275,6 +276,7 @@ fn convert_out(v: &Value, name: &str, warns: &mut Vec<String>, depth: usize) -> 
                 }));
             }
             MatValue::Struct {
+                class_name: None,
                 dims: vec![1, 1],
                 fields: s.fields.iter().map(|(f, _)| f.clone()).collect(),
                 values,

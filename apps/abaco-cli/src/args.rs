@@ -29,7 +29,7 @@ pub enum Command {
     /// `abaco run <file>`.
     Run(String, Options),
     /// `abaco script <file>` or `abaco script --code <source>`, optionally writing its figures.
-    Script(ScriptSource, Options, Option<FigureOut>),
+    Script(ScriptSource, Options, ScriptOut),
     /// `abaco wl <file.nb|.wl|.m>` or `abaco wl --code <source>`.
     Wolfram(WolframArgs, Options),
     /// `abaco sim <model>`.
@@ -44,6 +44,37 @@ pub enum Command {
     UnitsList(Options),
     /// `abaco units convert <quantity> <unit>`.
     UnitsConvert(String, String, Options),
+    /// `abaco formula ...`: the versioned formula library.
+    Formula(FormulaCommand, Options),
+}
+
+/// What `abaco formula` was asked to do.
+#[derive(Debug, PartialEq, Clone)]
+pub enum FormulaCommand {
+    /// `formula list`.
+    List,
+    /// `formula show <id>`.
+    Show(String),
+    /// `formula check`: every reference example of the catalogue.
+    Check,
+    /// `formula eval <id> <inputs...> [--trace FILE]`.
+    Eval {
+        /// The formula id.
+        id: String,
+        /// One quantity (or plain SI number) per input, in the formula's order.
+        inputs: Vec<String>,
+        /// `--trace FILE.json|FILE.md`: write the calculation trace there.
+        trace: Option<String>,
+    },
+}
+
+/// What `abaco script` writes besides its text: the figures, and the calculation trace.
+#[derive(Debug, PartialEq, Eq, Clone, Default)]
+pub struct ScriptOut {
+    /// `--svg FILE`.
+    pub figures: Option<FigureOut>,
+    /// `--trace FILE.json|FILE.md`: what the `formula` calls recorded.
+    pub trace: Option<String>,
 }
 
 /// Where `abaco script --svg` writes the figures a script drew, and how big.
@@ -77,6 +108,8 @@ pub struct SimArgs {
     pub csv: Option<String>,
     /// `--vars FILE.mat`: the variables that a Simulink model's parameters name.
     pub vars: Option<String>,
+    /// `--init FILE.m` (repeatable): scripts run first to define the variables the model uses.
+    pub init: Vec<String>,
     /// `--lenient`: drop Simulink blocks that have no equivalent (with a warning) instead of
     /// failing.
     pub lenient: bool,
@@ -91,6 +124,8 @@ pub struct ConvertArgs {
     pub output: String,
     /// `--vars FILE.mat`, as for `sim`.
     pub vars: Option<String>,
+    /// `--init FILE.m`, as for `sim`.
+    pub init: Vec<String>,
     /// `--lenient`, as for `sim`.
     pub lenient: bool,
     /// `--mat-version 4|6|7|7.3`: the level of a MAT-file written.
@@ -106,7 +141,7 @@ pub enum ScriptSource {
     Code(String),
 }
 
-const COMMANDS: [&str; 10] = [
+const COMMANDS: [&str; 11] = [
     "eval",
     "run",
     "script",
@@ -116,6 +151,7 @@ const COMMANDS: [&str; 10] = [
     "repl",
     "functions",
     "units",
+    "formula",
     "help",
 ];
 
@@ -153,6 +189,54 @@ fn figure_out(path: Option<String>, size: Option<(u32, u32)>) -> Result<Option<F
     }
 }
 
+/// Reads what follows `abaco formula`.
+fn parse_formula<'a>(
+    mut rest: impl Iterator<Item = &'a str>,
+    trace: Option<String>,
+    opts: Options,
+) -> Result<Parsed, String> {
+    let cmd = match rest.next() {
+        Some("list") => FormulaCommand::List,
+        Some("check") => FormulaCommand::Check,
+        Some("show") => FormulaCommand::Show(
+            rest.next()
+                .ok_or("`formula show` needs a formula id, see `abaco formula list`")?
+                .to_string(),
+        ),
+        Some("eval") => FormulaCommand::Eval {
+            id: rest
+                .next()
+                .ok_or("`formula eval` needs a formula id, see `abaco formula list`")?
+                .to_string(),
+            inputs: Vec::new(),
+            trace: trace.clone(),
+        },
+        Some(other) => {
+            return Err(format!(
+                "unknown `formula` command `{other}`; use `list`, `show`, `check` or `eval`"
+            ))
+        }
+        None => return Err("`formula` needs `list`, `show`, `check` or `eval`".into()),
+    };
+    let cmd = match cmd {
+        FormulaCommand::Eval { id, trace, .. } => FormulaCommand::Eval {
+            id,
+            inputs: rest.by_ref().map(str::to_string).collect(),
+            trace,
+        },
+        other => {
+            if rest.next().is_some() {
+                return Err("`formula list`, `show` and `check` take no more arguments".into());
+            }
+            other
+        }
+    };
+    if trace.is_some() && !matches!(cmd, FormulaCommand::Eval { .. }) {
+        return Err("`--trace` goes with `formula eval`".into());
+    }
+    Ok(Parsed::Command(Command::Formula(cmd, opts)))
+}
+
 /// Parses the arguments after the program name.
 pub fn parse(argv: &[String]) -> Result<Parsed, String> {
     let mut opts = Options::default();
@@ -164,10 +248,12 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
     let mut stop: Option<f64> = None;
     let mut csv: Option<String> = None;
     let mut vars: Option<String> = None;
+    let mut init: Vec<String> = Vec::new();
     let mut lenient = false;
     let mut mat_version: Option<String> = None;
     let mut out_file: Option<String> = None;
     let mut svg: Option<String> = None;
+    let mut trace: Option<String> = None;
     let mut size: Option<(u32, u32)> = None;
     let mut it = argv.iter();
     while let Some(a) = it.next() {
@@ -210,6 +296,13 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                         .clone(),
                 );
             }
+            "--trace" => {
+                trace = Some(
+                    it.next()
+                        .ok_or_else(|| "`--trace` needs a file name (.json or .md)".to_string())?
+                        .clone(),
+                );
+            }
             "--svg" => {
                 svg = Some(
                     it.next()
@@ -228,6 +321,13 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                 vars = Some(
                     it.next()
                         .ok_or_else(|| "`--vars` needs a MAT-file name".to_string())?
+                        .clone(),
+                );
+            }
+            "--init" => {
+                init.push(
+                    it.next()
+                        .ok_or_else(|| "`--init` needs a script file name".to_string())?
                         .clone(),
                 );
             }
@@ -288,11 +388,15 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
             }
             Ok(Parsed::Command(Command::Run(file.clone(), opts)))
         }
-        Some("script") => match (code, rest.next()) {
+        Some("script") => {
+            let trace = trace.take();
+            let figures = figure_out(svg.take(), size)?;
+            let outs = ScriptOut { figures, trace };
+            match (code, rest.next()) {
             (Some(src), None) => Ok(Parsed::Command(Command::Script(
                 ScriptSource::Code(src),
                 opts,
-                figure_out(svg.take(), size)?,
+                outs,
             ))),
             (Some(_), Some(_)) => Err("`script` takes a file or --code, not both".into()),
             (None, Some(file)) => {
@@ -302,14 +406,15 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                 Ok(Parsed::Command(Command::Script(
                     ScriptSource::File(file.clone()),
                     opts,
-                    figure_out(svg.take(), size)?,
+                    outs,
                 )))
             }
             (None, None) => Err(
                 "`script` needs a file (or `-` for standard input) or --code '<source>', for example: abaco script analysis.m"
                     .into(),
             ),
-        },
+            }
+        }
         Some("wl") => {
             let source = match (code, rest.next()) {
                 (Some(src), None) => ScriptSource::Code(src),
@@ -349,6 +454,7 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                     stop,
                     csv,
                     vars,
+                    init,
                     lenient,
                 },
                 opts,
@@ -369,6 +475,7 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
                     input: input.clone(),
                     output: output.clone(),
                     vars,
+                    init,
                     lenient,
                     mat_version,
                 },
@@ -387,6 +494,7 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
             }
             Ok(Parsed::Command(Command::Functions(opts)))
         }
+        Some("formula") => parse_formula(rest.map(String::as_str), trace, opts),
         Some("units") => match rest.next().map(String::as_str) {
             Some("list") => {
                 if rest.next().is_some() {
@@ -449,14 +557,15 @@ abaco: evaluate maths with units from the command line
 USAGE
     abaco eval '<expression>' [--json] [--digits N]
     abaco run <file.abaco> [--json] [--digits N]
-    abaco script <file.m | -> | --code '<source>' [--svg figure.svg]
+    abaco script <file.m | -> | --code '<source>' [--svg figure.svg] [--trace calc.md]
     abaco wl <file.nb|.wl|.m | -> | --code '<source>' [--out result.nb] [--svg picture.svg]
-    abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
-    abaco convert <in> <out> [--vars v.mat] [--lenient] [--mat-version 4|6|7|7.3]
+    abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--init script.m] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
+    abaco convert <in> <out> [--vars v.mat] [--init script.m] [--lenient] [--mat-version 4|6|7|7.3]
     abaco repl
     abaco functions [--json]
     abaco units list [--json]
     abaco units convert '<quantity>' '<unit>' [--json] [--digits N]
+    abaco formula list|show <id>|check|eval <id> '<quantity>'... [--trace out.json|out.md] [--json]
 
 OPTIONS
     --json        machine-readable output
@@ -492,6 +601,7 @@ cell has an error. With --json the whole report is printed as JSON."
         Some("script") => "\
 abaco script <file | -> [--svg figure.svg [--size 800x500]]
 abaco script --code '<source>' [--svg figure.svg [--size 800x500]]
+abaco script <file | -> --trace calc.json|calc.md
 
 Runs a script in Ábaco Script, the matrix language: variables, matrices, functions, loops,
 cells, structs and the numerical library (`abaco functions` lists it). Printed output goes to
@@ -499,10 +609,16 @@ standard output, warnings to standard error. `-` reads the script from standard 
 
 With --svg FILE the figures the script drew are written as SVG (--size WIDTHxHEIGHT, 800x520 by
 default): one figure goes to FILE, several to FILE with the figure number before the extension
-(`figure-2.svg`). 3-D axes are not drawn in SVG; their cell says so.
+(`figure-2.svg`). 3-D axes are drawn from the camera `view` set (the default angle otherwise).
 
     abaco script --code 'A = [4 -2; 1 1]; disp(eig(A))'
     abaco script --code 'x = 0:0.1:6; plot(x, sin(x)); grid on' --svg sine.svg
+
+With --trace FILE (.json or .md) the calculations that record themselves are written out: today
+every `formula('id', inputs in SI...)` call, with the formula and revision, its inputs, output and
+hypotheses (the formula library is `abaco formula list`).
+
+    abaco script --code 'disp(formula(\"orbital.vis_viva.speed\", 3.986e14, 7e6, 7e6))' --trace v.md
 
 On an error the message, line and column go to standard error and the exit code is 1."
             .to_string(),
@@ -527,7 +643,7 @@ fails (the message and position go to standard error), 2 when a file cannot be r
     abaco wl --code 'Plot[Sin[x], {x, 0, 6 Pi}]' --svg sine.svg"
             .to_string(),
         Some("sim") => "\
-abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
+abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--init script.m] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
 
 Simulates a block diagram (Ábaco Blocks JSON, or a Simulink .mdl or .slx file) with the model's own solver and prints the final
 value of every logged signal (scopes, outports, ToWorkspace) with the solver's statistics.
@@ -539,11 +655,12 @@ run fails (algebraic loop, a non-finite signal, a step that cannot be taken), wi
     abaco sim plant.slx --vars params.mat
 
 A Simulink model is converted first. --vars names a MAT-file whose variables the block parameters
-use (`Gain = K`). A block with no equivalent makes the command fail and lists every one;
+use (`Gain = K`); --init names a script (repeatable) that runs first, from its own folder, and
+defines them (`load`, `readmatrix` and other scripts work there). A block with no equivalent makes the command fail and lists every one;
 --lenient drops them instead and prints a warning for each."
             .to_string(),
         Some("convert") => "\
-abaco convert <in> <out> [--vars v.mat] [--lenient] [--mat-version 4|6|7|7.3]
+abaco convert <in> <out> [--vars v.mat] [--init script.m] [--lenient] [--mat-version 4|6|7|7.3]
 
 Converts a file; the extensions say the formats.
 
@@ -578,6 +695,23 @@ abaco units convert '<quantity>' '<unit>' [--json] [--digits N]
 `list` shows every unit symbol the engine knows, with its name and dimension. `convert`
 converts a quantity: abaco units convert '60 mph' 'm/s'"
             .to_string(),
+        Some("formula") => "\
+abaco formula list [--json]
+abaco formula show <id> [--json]
+abaco formula check
+abaco formula eval <id> '<quantity>'... [--trace out.json|out.md] [--json] [--digits N]
+
+The versioned formula library: every formula has a stable id, an SI unit for each variable, its
+sources, the hypotheses it rests on, a validity domain and reference examples. `check` runs every
+example. `eval` takes one quantity per variable in the order `show` gives: a quantity with a unit
+is converted to the variable's unit (and a unit of another dimension is an error), a plain number
+is taken as already in that unit. A value outside the formula's domain is an error that says which.
+--trace writes the calculation record (formula and revision, inputs, output, assumptions) as JSON
+or Markdown, by the extension.
+
+    abaco formula eval fluids.reynolds.number '1000 kg/m^3' '2 m/s' '0.05 m' '1e-3 Pa*s'
+    abaco formula eval orbital.vis_viva.speed 3.986e14 7e6 7e6 --trace speed.md"
+            .to_string(),
         _ => general.to_string(),
     }
 }
@@ -600,6 +734,7 @@ mod tests {
                     stop: Some(2.5),
                     csv: Some("o.csv".into()),
                     vars: None,
+                    init: Vec::new(),
                     lenient: false,
                 },
                 Options {
@@ -625,6 +760,7 @@ mod tests {
                     input: "a.slx".into(),
                     output: "b.mdl".into(),
                     vars: Some("v.mat".into()),
+                    init: Vec::new(),
                     lenient: true,
                     mat_version: None,
                 },
@@ -693,7 +829,7 @@ mod tests {
             Ok(Parsed::Command(Command::Script(
                 ScriptSource::File("a.m".into()),
                 Options::default(),
-                None
+                ScriptOut::default()
             )))
         );
         assert_eq!(
@@ -701,7 +837,7 @@ mod tests {
             Ok(Parsed::Command(Command::Script(
                 ScriptSource::Code("x = 1".into()),
                 Options::default(),
-                None
+                ScriptOut::default()
             )))
         );
         assert_eq!(
@@ -709,11 +845,14 @@ mod tests {
             Ok(Parsed::Command(Command::Script(
                 ScriptSource::File("a.m".into()),
                 Options::default(),
-                Some(FigureOut {
-                    path: "f.svg".into(),
-                    width: 640,
-                    height: 400
-                })
+                ScriptOut {
+                    figures: Some(FigureOut {
+                        path: "f.svg".into(),
+                        width: 640,
+                        height: 400
+                    }),
+                    trace: None
+                }
             )))
         );
         assert!(p(&["script", "a.m", "--size", "640x400"]).is_err());

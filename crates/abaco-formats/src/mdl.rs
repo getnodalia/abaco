@@ -4,7 +4,9 @@
 //! bracketed list or a bare word.
 
 use crate::error::{corrupt, limit, Result};
-use crate::simulink::{SimBlock, SimLine, SimModel, SimSystem, MAX_BLOCKS, MAX_DEPTH};
+use crate::simulink::{
+    SfChart, SfData, SimBlock, SimLine, SimModel, SimSystem, MAX_BLOCKS, MAX_DEPTH,
+};
 
 const MAX_TREE_DEPTH: usize = 4 * MAX_DEPTH + 16;
 const MAX_NODES: usize = 2_000_000;
@@ -229,7 +231,10 @@ fn collect_config(n: &Node, out: &mut Vec<(String, String)>, depth: usize) {
         if c.kind == "System" {
             continue;
         }
-        if c.prop("ClassName").is_some_and(|k| k.contains("Solver")) {
+        // A solver object is written as `Simulink.SolverCC { … }` (the class is its section name)
+        // or, in other releases, as a section carrying a `ClassName`.
+        if c.kind.contains("SolverCC") || c.prop("ClassName").is_some_and(|k| k.contains("Solver"))
+        {
             for (k, v) in &c.props {
                 if SOLVER_KEYS.contains(&k.as_str()) && !out.iter().any(|(n, _)| n == k) {
                     out.push((k.clone(), v.clone()));
@@ -336,7 +341,96 @@ pub fn read(text: &str) -> Result<SimModel> {
         name,
         params,
         system: system(sys, 0, &mut count)?,
+        charts: root
+            .children
+            .iter()
+            .find(|c| c.kind == "Stateflow")
+            .map(charts)
+            .unwrap_or_default(),
+        workspace: Vec::new(),
     })
+}
+
+/// The most Stateflow charts one model may hold.
+const MAX_CHARTS: usize = 20_000;
+
+/// The charts of a `Stateflow` section, where charts, states and data are siblings that refer
+/// to each other by id.
+fn charts(sf: &Node) -> Vec<SfChart> {
+    let mut paths: Vec<(&str, &str)> = Vec::new();
+    for inst in sf.children.iter().filter(|c| c.kind == "instance") {
+        if let (Some(chart), Some(name)) = (inst.prop("chart"), inst.prop("name")) {
+            paths.push((chart, name));
+        }
+    }
+    let list_head = |n: &Node, key: &str| -> Option<String> {
+        n.prop(key)
+            .map(|v| v.trim_matches(|c| c == '[' || c == ']').trim().to_string())
+            .and_then(|v| v.split_whitespace().next().map(str::to_string))
+    };
+    let mut out: Vec<(String, SfChart)> = Vec::new();
+    for c in sf.children.iter().filter(|c| c.kind == "chart") {
+        if out.len() >= MAX_CHARTS {
+            break;
+        }
+        let id = c.prop("id").unwrap_or("").to_string();
+        out.push((
+            id.clone(),
+            SfChart {
+                number: c
+                    .prop("chartFileNumber")
+                    .and_then(|n| n.trim().parse().ok())
+                    .unwrap_or(0),
+                path: paths
+                    .iter()
+                    .find(|(i, _)| *i == id)
+                    .map(|(_, n)| (*n).to_string())
+                    .unwrap_or_default(),
+                name: c.prop("name").unwrap_or("").to_string(),
+                kind: c.prop("type").unwrap_or("STATE_CHART").to_string(),
+                ..SfChart::default()
+            },
+        ));
+    }
+    for d in sf.children.iter().filter(|c| c.kind == "data") {
+        let Some(owner) = list_head(d, "linkNode") else {
+            continue;
+        };
+        let Some((_, chart)) = out.iter_mut().find(|(i, _)| *i == owner) else {
+            continue;
+        };
+        let props = d.children.iter().find(|c| c.kind == "props");
+        let sub = |name: &str| props.and_then(|p| p.children.iter().find(|c| c.kind == name));
+        chart.data.push(SfData {
+            name: d.prop("name").unwrap_or("").to_string(),
+            scope: d.prop("scope").unwrap_or("").to_string(),
+            size: sub("array")
+                .and_then(|a| a.prop("size"))
+                .unwrap_or("")
+                .to_string(),
+            primitive: sub("type")
+                .and_then(|t| t.prop("primitive"))
+                .unwrap_or("")
+                .to_string(),
+        });
+    }
+    for s in sf.children.iter().filter(|c| c.kind == "state") {
+        let Some(owner) = s.prop("chart") else {
+            continue;
+        };
+        let Some(script) = s
+            .children
+            .iter()
+            .find(|c| c.kind == "eml")
+            .and_then(|e| e.prop("script"))
+        else {
+            continue;
+        };
+        if let Some((_, chart)) = out.iter_mut().find(|(i, _)| i == owner) {
+            chart.script = Some(script.to_string());
+        }
+    }
+    out.into_iter().map(|(_, c)| c).collect()
 }
 
 fn quote(s: &str, out: &mut String) {
@@ -506,6 +600,21 @@ Model {
         assert_eq!(m.system.blocks[3].system.as_ref().unwrap().blocks.len(), 1);
         assert_eq!(m.system.lines.len(), 3);
         assert_eq!(m.system.lines[2].dst, ("Sub".to_string(), 1));
+    }
+
+    #[test]
+    fn the_solver_settings_of_a_config_set_object_are_read() {
+        // Real files write `Simulink.SolverCC { … }`; the class is the section's name.
+        let text = r#"Model { Name "m" StopTime "5"
+            Array { Type "Handle" Dimension 1 Simulink.ConfigSet {
+              Array { Type "Handle" Dimension 1 Simulink.SolverCC {
+                FixedStep "0.25" Solver "FixedStepDiscrete" SolverType "Fixed-step" StopTime "9" } } } }
+            System { Name "m" } }"#;
+        let m = read(text).unwrap();
+        assert_eq!(m.param("FixedStep"), Some("0.25"));
+        assert_eq!(m.param("Solver"), Some("FixedStepDiscrete"));
+        // The model's own setting wins over the object's.
+        assert_eq!(m.param("StopTime"), Some("5"));
     }
 
     #[test]

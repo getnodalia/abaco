@@ -4,7 +4,9 @@
 //! the diagram inline). Lines refer to blocks by `SID`; this module maps them to names.
 
 use crate::error::{corrupt, limit, unsupported, Result};
-use crate::simulink::{SimBlock, SimLine, SimModel, SimSystem, MAX_BLOCKS, MAX_DEPTH};
+use crate::simulink::{
+    SfChart, SfData, SimBlock, SimLine, SimModel, SimSystem, MAX_BLOCKS, MAX_DEPTH,
+};
 use crate::xml::{self, Element};
 use crate::zip::{Archive, Writer};
 
@@ -203,11 +205,97 @@ pub fn read(bytes: &[u8]) -> Result<SimModel> {
         }
         None => return corrupt("the model has no System"),
     };
+    let charts = match zip.contains("simulink/stateflow.xml") {
+        true => charts(&xml::parse_bytes(&zip.read("simulink/stateflow.xml")?)?),
+        false => Vec::new(),
+    };
+    // A workspace that cannot be read leaves the model with the base workspace alone: the blocks
+    // that needed it name the variable that is missing.
+    let workspace = if zip.contains("simulink/modelworkspace.mat") {
+        zip.read("simulink/modelworkspace.mat")
+            .ok()
+            .and_then(|b| crate::mat::read(&b).ok())
+            .map(|f| f.vars)
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     Ok(SimModel {
         name: name.clone(),
         params,
         system: SimSystem { name, ..system },
+        charts,
+        workspace,
     })
+}
+
+/// The value of a `<P Name="key">` child.
+fn p_child(e: &Element, key: &str) -> Option<String> {
+    e.named("P")
+        .find(|p| p.attr("Name") == Some(key))
+        .map(p_value)
+}
+
+/// The most Stateflow charts one model may hold.
+const MAX_CHARTS: usize = 20_000;
+
+/// The charts of `simulink/stateflow.xml`.
+fn charts(root: &Element) -> Vec<SfChart> {
+    let mut paths: Vec<(String, String)> = Vec::new();
+    for inst in root.named("instance") {
+        if let (Some(id), Some(name)) = (p_child(inst, "chart"), p_child(inst, "name")) {
+            paths.push((id, name));
+        }
+    }
+    let mut out = Vec::new();
+    for machine in root.named("machine") {
+        let Some(kids) = machine.child("Children") else {
+            continue;
+        };
+        for c in kids.named("chart") {
+            if out.len() >= MAX_CHARTS {
+                return out;
+            }
+            let id = c.attr("id").unwrap_or("");
+            let mut chart = SfChart {
+                number: p_child(c, "chartFileNumber")
+                    .and_then(|n| n.trim().parse().ok())
+                    .unwrap_or(0),
+                path: paths
+                    .iter()
+                    .find(|(i, _)| i == id)
+                    .map(|(_, n)| n.clone())
+                    .unwrap_or_default(),
+                name: p_child(c, "name").unwrap_or_default(),
+                kind: p_child(c, "type").unwrap_or_else(|| "STATE_CHART".into()),
+                ..SfChart::default()
+            };
+            if let Some(inner) = c.child("Children") {
+                for d in inner.named("data") {
+                    let props = d.child("props");
+                    chart.data.push(SfData {
+                        name: d.attr("name").unwrap_or("").to_string(),
+                        scope: p_child(d, "scope").unwrap_or_default(),
+                        size: props
+                            .and_then(|p| p.child("array"))
+                            .and_then(|a| p_child(a, "size"))
+                            .unwrap_or_default(),
+                        primitive: props
+                            .and_then(|p| p.child("type"))
+                            .and_then(|t| p_child(t, "primitive"))
+                            .unwrap_or_default(),
+                    });
+                }
+                for s in inner.named("state") {
+                    if let Some(script) = s.child("eml").and_then(|e| p_child(e, "script")) {
+                        chart.script = Some(script);
+                    }
+                }
+            }
+            out.push(chart);
+        }
+    }
+    out
 }
 
 struct Out {
@@ -314,6 +402,15 @@ pub fn write(m: &SimModel) -> Result<Vec<u8>> {
     info.push(model);
     o.zip
         .add("simulink/blockdiagram.xml", info.to_document().as_bytes())?;
+    if !m.workspace.is_empty() {
+        let file = crate::mat::MatFile {
+            version: crate::mat::MatVersion::V7,
+            description: String::new(),
+            vars: m.workspace.clone(),
+        };
+        o.zip
+            .add("simulink/modelworkspace.mat", &crate::mat::write(&file)?)?;
+    }
     let types = r#"<?xml version="1.0" encoding="utf-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
@@ -387,7 +484,77 @@ mod tests {
             name: "demo".into(),
             params: vec![("StopTime".into(), "5".into())],
             system: sys,
+            charts: Vec::new(),
+            workspace: Vec::new(),
         }
+    }
+
+    #[test]
+    fn the_model_workspace_is_kept_in_a_round_trip() {
+        let mut m = sample();
+        m.workspace = vec![
+            (
+                "gain".into(),
+                crate::mat::MatValue::Numeric {
+                    class: crate::mat::NumClass::Double,
+                    dims: vec![1, 1],
+                    re: vec![2.5],
+                    im: None,
+                },
+            ),
+            (
+                "p".into(),
+                crate::mat::MatValue::Char {
+                    dims: vec![1, 1],
+                    data: vec![u16::from(b'5')],
+                },
+            ),
+        ];
+        let back = read(&write(&m).unwrap()).unwrap();
+        assert_eq!(back.workspace, m.workspace);
+        // A model without one writes no such part.
+        assert!(read(&write(&sample()).unwrap())
+            .unwrap()
+            .workspace
+            .is_empty());
+    }
+
+    #[test]
+    fn charts_come_from_stateflow_xml() {
+        let doc = xml::parse(
+            r#"<Stateflow><machine id="1"><Children>
+              <chart id="25"><P Name="name">Sub/Fn</P><P Name="type">EML_CHART</P>
+                <P Name="chartFileNumber">3</P>
+                <Children>
+                  <state SSID="1"><eml><P Name="script">function y = f(u)&#10;y = u + 1;</P></eml></state>
+                  <data SSID="2" name="u"><P Name="scope">INPUT_DATA</P>
+                    <props><array><P Name="size">-1</P></array>
+                      <type><P Name="primitive">SF_DOUBLE_TYPE</P></type></props></data>
+                  <data SSID="3" name="y"><P Name="scope">OUTPUT_DATA</P></data>
+                </Children></chart>
+              <chart id="30"><P Name="name">Other</P></chart>
+            </Children></machine>
+            <instance id="9"><P Name="name">Model/Sub/Fn</P><P Name="chart">25</P></instance>
+            </Stateflow>"#,
+        )
+        .unwrap();
+        let cs = charts(&doc);
+        assert_eq!(cs.len(), 2);
+        assert_eq!(cs[0].number, 3);
+        assert_eq!(cs[0].path, "Model/Sub/Fn");
+        assert_eq!(cs[0].kind, "EML_CHART");
+        assert_eq!(
+            cs[0].script.as_deref(),
+            Some("function y = f(u)\ny = u + 1;")
+        );
+        assert_eq!(cs[0].data.len(), 2);
+        assert_eq!(cs[0].data[0].scope, "INPUT_DATA");
+        assert_eq!(cs[0].data[0].size, "-1");
+        assert_eq!(cs[0].data[0].primitive, "SF_DOUBLE_TYPE");
+        assert_eq!(
+            cs[1].kind, "STATE_CHART",
+            "a chart with no type is a state chart"
+        );
     }
 
     #[test]

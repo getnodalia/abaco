@@ -16,6 +16,9 @@ pub const MAX_DEPTH: usize = 16;
 /// Most blocks in a compiled (flattened) model.
 pub const MAX_BLOCKS: usize = 20_000;
 
+fn minus_one() -> f64 {
+    -1.0
+}
 fn one() -> f64 {
     1.0
 }
@@ -35,6 +38,14 @@ fn two() -> usize {
 fn one_usize() -> usize {
     1
 }
+fn sixteen() -> u32 {
+    16
+}
+
+fn floor_mode() -> RoundMode {
+    RoundMode::Floor
+}
+
 fn hundred() -> f64 {
     100.0
 }
@@ -401,6 +412,24 @@ pub enum BlockKind {
         /// Row-major matrix.
         matrix: Vec<Vec<f64>>,
     },
+    /// The matrix product `A·B` of two matrix signals. A matrix signal is a flat vector in
+    /// column-major order, as Simulink stores it: `A` is `m`×`n` (width `m·n`), `B` is `n`×`p`
+    /// (width `n·p`) and the output is `m`×`p`.
+    MatrixProduct {
+        /// Rows of `A` and of the result.
+        m: usize,
+        /// Columns of `A`, rows of `B`.
+        n: usize,
+        /// Columns of `B` and of the result.
+        p: usize,
+    },
+    /// Transposes a `rows`×`cols` matrix signal (flat, column-major) into a `cols`×`rows` one.
+    MatrixTranspose {
+        /// Rows of the input.
+        rows: usize,
+        /// Columns of the input.
+        cols: usize,
+    },
     /// Multiplies and divides: `ops` is one of `*` or `/` per input.
     Product {
         /// For example `"*/"`.
@@ -487,6 +516,21 @@ pub enum BlockKind {
         /// The threshold.
         #[serde(default)]
         threshold: f64,
+    },
+    /// Passes one of two inputs, the one a person chose in the model (a manual switch).
+    ManualSwitch {
+        /// The chosen input, counted from 0.
+        #[serde(default)]
+        selected: usize,
+    },
+    /// Passes the data input that the first input (the control) numbers.
+    MultiPortSwitch {
+        /// Number of data inputs.
+        #[serde(default = "two")]
+        inputs: usize,
+        /// `true` when the control counts the data inputs from 0, `false` from 1.
+        #[serde(default)]
+        zero_based: bool,
     },
     /// A relay with hysteresis.
     Relay {
@@ -581,6 +625,70 @@ pub enum BlockKind {
         /// Initial state (13 values); level, at rest and at the origin when empty.
         #[serde(default)]
         initial: Vec<f64>,
+    },
+    /// The attitude of a rigid body under torque alone (Euler's equations with quaternion
+    /// kinematics; no translation). The input is the body-axis torque `[Mx My Mz]` (N·m); the
+    /// output is `[q0 q1 q2 q3 p q r]`: the attitude quaternion body to reference, scalar first,
+    /// and the body rates (rad/s).
+    RigidBodyAttitude {
+        /// Principal moments of inertia `[Ix, Iy, Iz]`, kg·m².
+        #[serde(default = "unit_inertia")]
+        inertia: [f64; 3],
+        /// Initial `[q0 q1 q2 q3 p q r]` (7 values); the identity attitude at rest when empty.
+        #[serde(default)]
+        initial: Vec<f64>,
+    },
+    /// The attitude error between a commanded and a current quaternion. Inputs: the commanded
+    /// `[q0 q1 q2 q3]` and the current one. Output: `2·sign(e0)·[e1 e2 e3]` of
+    /// `e = q⁻¹ ⊗ q_cmd`, the rotation (small-angle rotation vector, rad) in body axes that takes
+    /// the body to the command by the shorter way round.
+    QuatError,
+    /// A proportional-derivative attitude law: `M = clamp(Kp·e − Kd·ω)` per axis. Inputs: the
+    /// error `[ex ey ez]` (from `QuatError`) and the body rates `[p q r]`. Output: the torque.
+    AttitudePd {
+        /// Proportional gains per axis, N·m/rad.
+        #[serde(default = "unit_inertia")]
+        kp: [f64; 3],
+        /// Rate gains per axis, N·m·s/rad.
+        #[serde(default = "unit_inertia")]
+        kd: [f64; 3],
+        /// Largest torque magnitude per axis, N·m (unlimited when absent).
+        #[serde(default)]
+        limit: Option<f64>,
+    },
+    /// Roll, pitch and yaw (3-2-1, rad) of a quaternion `[q0 q1 q2 q3]` (body to reference).
+    /// At pitch ±90° the roll is reported as zero.
+    QuatToEuler,
+    /// A conversion to an integer type: the value is rounded, then wrapped around (or clamped,
+    /// when `saturate`) into the range of the type. The signal stays a double that holds the
+    /// integer; later blocks do not wrap or round their own results.
+    IntegerCast {
+        /// Word length: 8, 16 or 32.
+        #[serde(default = "sixteen")]
+        bits: u32,
+        /// Whether the type is signed.
+        #[serde(default)]
+        signed: bool,
+        /// How the value is rounded first (Simulink's default for this block is toward −∞).
+        #[serde(default = "floor_mode")]
+        mode: RoundMode,
+        /// Clamp to the range instead of wrapping around.
+        #[serde(default)]
+        saturate: bool,
+    },
+    /// A MATLAB Function block: the first function of `script` runs in Ábaco Script at every
+    /// evaluation, taking the input signals (a scalar, or a column when wider) and returning the
+    /// outputs. It has no memory: a function that keeps `persistent` variables is refused.
+    MatlabFunction {
+        /// The source; its first function is the block.
+        script: String,
+        /// Number of inputs (the function's parameters).
+        inputs: usize,
+        /// Number of outputs (the function's results).
+        outputs: usize,
+        /// The declared width of each output, 0 where the function decides it.
+        #[serde(default)]
+        out_widths: Vec<usize>,
     },
     /// A derivative filtered by a pole at `-n`: `n·s/(s+n)`.
     Derivative {
@@ -719,6 +827,22 @@ pub enum BlockKind {
     },
     /// `(u[n] − u[n−1]) / Ts`.
     DiscreteDerivative {
+        /// Sample time.
+        #[serde(default = "one")]
+        sample_time: f64,
+    },
+    /// Limits how fast the signal may rise or fall between samples: the output moves from its
+    /// previous value towards the input by at most `rising · Ts` up or `falling · Ts` down.
+    RateLimiter {
+        /// The largest rise per unit time.
+        #[serde(default = "one")]
+        rising: f64,
+        /// The largest fall per unit time (negative).
+        #[serde(default = "minus_one")]
+        falling: f64,
+        /// The output before the first sample.
+        #[serde(default)]
+        initial: f64,
         /// Sample time.
         #[serde(default = "one")]
         sample_time: f64,

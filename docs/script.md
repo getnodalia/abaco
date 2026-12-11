@@ -37,26 +37,28 @@ coexist. Units inside scripts are planned.
 | Area | Functions |
 |---|---|
 | Creation | `zeros ones eye rand randn randi randperm rng linspace logspace colon meshgrid ndgrid magic toeplitz hankel vander hilb pascal wilkinson compan blkdiag perms diag triu tril kron repmat reshape cat horzcat vertcat circshift flip* rot90` |
-| Elementwise maths | trigonometric and hyperbolic (and inverses, degree variants), `exp log log2 log10 sqrt abs sign floor ceil round fix mod rem hypot atan2 nthroot gamma lgamma erf erfc factorial nchoosek gcd lcm isprime primes factor`, complex parts |
+| Elementwise maths | trigonometric and hyperbolic (reciprocals `sec csc cot sech csch coth` and their inverses, degree variants `sind … acotd atan2d`, `sinpi cospi`), `exp log log2 log10 sqrt abs sign floor ceil round fix mod rem hypot atan2 nthroot gamma lgamma erf erfc factorial nchoosek gcd lcm isprime primes factor`, complex parts |
+| Structure and rounding | `isdiag istril istriu isbanded repelem erase pow2 idivide permute (2-D) cellstr polyvalm` |
 | Reductions | `accumarray gradient sum prod mean median mode var std range min max cumsum cumprod cummax cummin diff dot cross trapz cumtrapz any all find nnz sort sortrows unique histc cov corrcoef prctile` |
 | Linear algebra | `det inv \ linsolve trace rank pinv null orth cond rcond norm svd eig chol lu qr expm issymmetric` |
 | Polynomials | `roots poly polyval polyfit polyder polyint conv deconv conv2` |
 | Fourier and filtering | `fft ifft fft2 ifft2 fftshift ifftshift nextpow2 filter filtfilt freqz xcorr findpeaks detrend unwrap sinc` |
 | Filter design and windows | `butter cheby1 fir1 hamming hann bartlett blackman kaiser rectwin` |
 | Interpolation | `interp1 interp2 spline pchip ppval mkpp` |
-| Statistics | `skewness kurtosis quantile iqr mad rms zscore rescale bounds corr histcounts movmean movsum movmedian movmax movmin movstd` |
+| Statistics | `skewness kurtosis quantile iqr mad rms zscore rescale bounds corr histcounts movmean movsum movmedian movmax movmin movstd movprod movvar movmad` |
 | Distributions and special functions | `normpdf normcdf norminv normrnd exppdf expcdf expinv unifpdf unifcdf chi2pdf chi2cdf tpdf tcdf fcdf binopdf binocdf poisspdf poisscdf erfinv erfcinv gammainc betainc beta betaln` |
 | Calculus | `integral quad quadgk integral2 fzero` |
 | Optimisation | `fminsearch fminunc fminbnd fsolve lsqnonlin lsqcurvefit linprog optimset optimget` |
 | Differential equations | `ode45 ode23 ode113 ode23s ode15s ode23t odeset odeget` |
 | Control systems | `tf zpk ss tfdata zpkdata ssdata tf2ss ss2tf pole zero pzmap damp dcgain isstable evalfr freqresp series parallel feedback pid c2d ctrb obsv step impulse initial lsim stepinfo bode nyquist margin rlocus place lqr dlqr care dare lyap dlyap` |
-| Aeronautics and space | `stdatm geopotential pressalt airspeed stallspeed ldmax breguet phugoid shortperiod kepler coe2rv rv2coe orbitprop lambert lambertn lambertrevs hohmann bielliptic planechange ssoinc visviva orbperiod j2rates bodyconst rocketdv rocketmass staging juliandate gmst gast nutation precession eci2ecef ecef2eci lla2ecef ecef2lla lookangles coverage walker tleread sgp4 plotearth eul2quat quat2eul quat2dcm dcm2quat quatmultiply quatconj quatrotate axang2quat quaterr rigidbody sixdof jacobianfd flightmodes` (reference in [`aerospace.md`](aerospace.md)) |
+| Aeronautics and space | `stdatm geopotential pressalt airspeed stallspeed ldmax breguet phugoid shortperiod kepler coe2rv rv2coe orbitprop lambert lambertn lambertrevs hohmann bielliptic planechange ssoinc visviva orbperiod j2rates bodyconst rocketdv rocketmass staging juliandate gmst gast nutation precession eci2ecef ecef2eci lla2ecef ecef2lla lookangles coverage walker tleread sgp4 plotearth planetpos moonpos sunpos taiminusutc utc2tt tt2tdb porkchop eul2quat quat2eul quat2dcm dcm2quat quatmultiply quatconj quatrotate axang2quat quaterr rigidbody sixdof sixdofderiv trimflight jacobianfd flightmodes` (reference in [`aerospace.md`](aerospace.md)) |
+| Formula library | `formula(id, inputs...)`: a formula of the versioned library (`abaco formula list`, `show`) with its inputs in SI, domain-checked; every call is recorded in a calculation trace that `abaco script --trace calc.md` (or `.json`) writes (formula and revision, inputs, output, hypotheses) |
 | Text | `sprintf printf fprintf disp display num2str int2str mat2str str2double str2num upper lower strtrim strrep strsplit strjoin strcat strtok strcmp strcmpi strncmp contains startsWith endsWith strfind regexp regexpi regexprep dec2bin bin2dec dec2hex hex2dec` |
 | Cells and structs | `cell struct fieldnames isfield rmfield getfield setfield struct2cell cell2struct num2cell cell2mat deal cellfun arrayfun structfun isequal isequaln ismember union intersect setdiff setxor` |
 | Files | `readmatrix writematrix csvread csvwrite dlmread dlmwrite fileread isfile save load addpath rmpath path pwd run` |
 | Indices | `sub2ind ind2sub` |
 | System | `error warning assert rethrow MException lasterr tic toc clock now cputime eval evalc exist isvarname who format bitand bitor bitxor bitshift intmax intmin` |
-| Plots (recorded) | `plot plot3 scatter stem stairs bar hist semilogx semilogy loglog surf mesh contour imagesc fplot title xlabel ylabel zlabel legend grid axis xlim ylim hold figure close clf cla subplot` |
+| Plots (recorded) | `plot plot3 scatter stem stairs bar hist semilogx semilogy loglog surf mesh contour imagesc fplot title xlabel ylabel zlabel legend grid axis view xlim ylim hold figure close clf cla subplot` |
 
 Plot commands do not draw: they record series and surfaces in `Interp::figures` and emit an
 `Event::Figure`. The app draws them; the CLI ignores them.
@@ -150,8 +152,9 @@ chemistry (`tests/optode.rs`), a textbook linear program, a falling ball stopped
 * **Workspace**: every variable with its class, size and a one-line summary; selecting one shows what
   `disp` would print for it, and the bin button forgets it.
 * **Figures**: one tab per figure. 2-D axes draw lines, markers, stems, stairs, bars and histograms
-  with ticks, grid, legend, log axes and `axis equal`; 3-D axes draw `surf`/`mesh` and `plot3`, and
-  dragging turns the view.
+  with ticks, grid, legend, log axes and `axis equal`; 3-D axes draw `surf`/`mesh` and `plot3`
+  (`surf(X, Y, Z)` takes full matrices for parametric surfaces such as a sphere or a torus), and
+  dragging turns the view. `view(az, el)` (or `view(2)`, `view(3)`) sets the angle of the SVG export.
 * The interpreter lives on its own thread for the whole session, so variables survive between runs. A
   run is stopped by a flag the interpreter checks at every step.
 

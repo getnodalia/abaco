@@ -66,10 +66,31 @@ math!(f_acos, "acos", f64::acos, C::acos, |x| x.abs() <= 1.0);
 math!(f_atan, "atan", f64::atan, C::atan, all);
 math!(f_sinh, "sinh", f64::sinh, C::sinh, all);
 math!(f_cosh, "cosh", f64::cosh, C::cosh, all);
-math!(f_tanh, "tanh", f64::tanh, C::tanh, all);
+/// `tanh` of a complex number. The library routine returns `NaN + Inf i` on the imaginary
+/// axis at odd multiples of pi/2 (where the true value is a very large imaginary number), so
+/// the ratio of `sinh` and `cosh` is used whenever it cannot overflow.
+fn tanh_c(z: C) -> C {
+    if z.re.abs() < 20.0 {
+        z.sinh() / z.cosh()
+    } else {
+        z.tanh()
+    }
+}
+
+math!(f_tanh, "tanh", f64::tanh, tanh_c, all);
 math!(f_asinh, "asinh", f64::asinh, C::asinh, all);
 math!(f_acosh, "acosh", f64::acosh, C::acosh, |x| x >= 1.0);
-math!(f_atanh, "atanh", f64::atanh, C::atanh, |x| x.abs() < 1.0);
+/// `atanh` of a complex number; a real argument beyond ±1 lands on the upper side of the
+/// branch cut, as MATLAB returns it (`atanh(2) = 0.5493 + 1.5708i`).
+fn atanh_c(z: C) -> C {
+    if z.im == 0.0 && z.re.abs() > 1.0 {
+        let re = 0.5 * ((1.0 + z.re) / (1.0 - z.re)).abs().ln();
+        return C::new(re, std::f64::consts::FRAC_PI_2);
+    }
+    z.atanh()
+}
+
+math!(f_atanh, "atanh", f64::atanh, atanh_c, |x| x.abs() < 1.0);
 math!(f_exp, "exp", f64::exp, C::exp, all);
 math!(f_expm1, "expm1", f64::exp_m1, |z| z.exp() - 1.0, all);
 math!(f_log, "log", f64::ln, C::ln, |x| x >= 0.0);
@@ -87,6 +108,51 @@ math!(f_sqrt, "sqrt", f64::sqrt, C::sqrt, |x| x >= 0.0);
 math!(f_sec, "sec", |x| 1.0 / x.cos(), |z| 1.0 / z.cos(), all);
 math!(f_csc, "csc", |x| 1.0 / x.sin(), |z| 1.0 / z.sin(), all);
 math!(f_cot, "cot", |x| 1.0 / x.tan(), |z| 1.0 / z.tan(), all);
+math!(f_sech, "sech", |x| 1.0 / x.cosh(), |z| 1.0 / z.cosh(), all);
+math!(f_csch, "csch", |x| 1.0 / x.sinh(), |z| 1.0 / z.sinh(), all);
+math!(f_coth, "coth", |x| 1.0 / x.tanh(), |z| 1.0 / tanh_c(z), all);
+math!(
+    f_asec,
+    "asec",
+    |x| (1.0 / x).acos(),
+    |z| (1.0 / z).acos(),
+    |x| x.abs() >= 1.0
+);
+math!(
+    f_acsc,
+    "acsc",
+    |x| (1.0 / x).asin(),
+    |z| (1.0 / z).asin(),
+    |x| x.abs() >= 1.0
+);
+math!(
+    f_acot,
+    "acot",
+    |x| (1.0 / x).atan(),
+    |z| (1.0 / z).atan(),
+    all
+);
+math!(
+    f_asech,
+    "asech",
+    |x| (1.0 / x).acosh(),
+    |z| (1.0 / z).acosh(),
+    |x| (0.0..=1.0).contains(&x) && x != 0.0
+);
+math!(
+    f_acsch,
+    "acsch",
+    |x| (1.0 / x).asinh(),
+    |z| (1.0 / z).asinh(),
+    all
+);
+math!(
+    f_acoth,
+    "acoth",
+    |x| (1.0 / x).atanh(),
+    |z| atanh_c(1.0 / z),
+    |x| x.abs() > 1.0
+);
 
 trait Log10C {
     fn log10_c(self) -> C;
@@ -258,52 +324,161 @@ fn deg_reduce(x: f64) -> f64 {
     x.rem_euclid(360.0)
 }
 
-fn f_sind(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    arity(a, 1, 1, "sind")?;
-    real_out(real_arg(a, 0, "sind")?.map(|&x| {
-        let r = deg_reduce(x);
-        if r % 180.0 == 0.0 {
-            0.0
-        } else if r == 90.0 {
-            1.0
-        } else if r == 270.0 {
-            -1.0
-        } else {
-            r.to_radians().sin()
-        }
-    }))
+/// `sin` of an angle in degrees: odd, exact at multiples of 90, and folded into 0..=90 so
+/// that `sind(-x) == -sind(x)` to the last bit.
+fn sind_x(x: f64) -> f64 {
+    if !x.is_finite() {
+        return f64::NAN;
+    }
+    let mut r = x.abs() % 360.0;
+    let mut sign = if x < 0.0 { -1.0 } else { 1.0 };
+    if r >= 180.0 {
+        r -= 180.0;
+        sign = -sign;
+    }
+    if r > 90.0 {
+        r = 180.0 - r;
+    }
+    if r == 0.0 {
+        return 0.0;
+    }
+    sign * if r == 90.0 { 1.0 } else { r.to_radians().sin() }
 }
 
-fn f_cosd(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    arity(a, 1, 1, "cosd")?;
-    real_out(real_arg(a, 0, "cosd")?.map(|&x| {
-        let r = deg_reduce(x);
-        if r == 90.0 || r == 270.0 {
-            0.0
-        } else if r == 0.0 {
-            1.0
-        } else if r == 180.0 {
-            -1.0
-        } else {
-            r.to_radians().cos()
-        }
-    }))
+/// `cos` of an angle in degrees: even, exact at multiples of 90.
+fn cosd_x(x: f64) -> f64 {
+    if !x.is_finite() {
+        return f64::NAN;
+    }
+    let mut r = x.abs() % 360.0;
+    if r > 180.0 {
+        r = 360.0 - r;
+    }
+    let mut sign = 1.0;
+    if r > 90.0 {
+        r = 180.0 - r;
+        sign = -1.0;
+    }
+    sign * if r == 90.0 {
+        0.0
+    } else if r == 0.0 {
+        1.0
+    } else {
+        r.to_radians().cos()
+    }
 }
 
-fn f_tand(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    arity(a, 1, 1, "tand")?;
-    real_out(real_arg(a, 0, "tand")?.map(|&x| {
-        let r = deg_reduce(x);
-        if r % 180.0 == 0.0 {
-            0.0
-        } else if r == 90.0 {
-            f64::INFINITY
-        } else if r == 270.0 {
-            f64::NEG_INFINITY
-        } else {
-            r.to_radians().tan()
+fn tand_x(x: f64) -> f64 {
+    let r = deg_reduce(x);
+    if r % 180.0 == 0.0 {
+        0.0
+    } else if r == 90.0 {
+        f64::INFINITY
+    } else if r == 270.0 {
+        f64::NEG_INFINITY
+    } else {
+        r.to_radians().tan()
+    }
+}
+
+/// `sin(pi*x)`, exact at integers and half integers.
+fn sinpi_x(x: f64) -> f64 {
+    if !x.is_finite() {
+        return f64::NAN;
+    }
+    let r = x.rem_euclid(2.0);
+    if r == 0.0 || r == 1.0 {
+        0.0
+    } else if r == 0.5 {
+        1.0
+    } else if r == 1.5 {
+        -1.0
+    } else {
+        (std::f64::consts::PI * r).sin()
+    }
+}
+
+/// `cos(pi*x)`, exact at integers and half integers.
+fn cospi_x(x: f64) -> f64 {
+    if !x.is_finite() {
+        return f64::NAN;
+    }
+    let r = x.rem_euclid(2.0);
+    if r == 0.5 || r == 1.5 {
+        0.0
+    } else if r == 0.0 {
+        1.0
+    } else if r == 1.0 {
+        -1.0
+    } else {
+        (std::f64::consts::PI * r).cos()
+    }
+}
+
+macro_rules! realfn {
+    ($fname:ident, $name:literal, $f:expr) => {
+        fn $fname(_: &mut Interp, a: &[Value], _: usize) -> Out {
+            arity(a, 1, 1, $name)?;
+            real_out(real_arg(a, 0, $name)?.map(|&x| $f(x)))
         }
-    }))
+    };
+}
+
+realfn!(f_sind, "sind", sind_x);
+realfn!(f_cosd, "cosd", cosd_x);
+realfn!(f_tand, "tand", tand_x);
+realfn!(f_secd, "secd", |x| 1.0 / cosd_x(x));
+realfn!(f_cscd, "cscd", |x| 1.0 / sind_x(x));
+realfn!(f_cotd, "cotd", |x: f64| if deg_reduce(x) % 180.0 == 0.0 {
+    f64::INFINITY
+} else {
+    cosd_x(x) / sind_x(x)
+});
+realfn!(f_sinpi, "sinpi", sinpi_x);
+realfn!(f_cospi, "cospi", cospi_x);
+
+/// Radians-to-degrees conversion leaves `60.00000000000001` for `acosd(0.5)`; a result within
+/// four ulp of a whole degree is that rounding error and is returned as the whole degree.
+fn snap_degrees(d: f64) -> f64 {
+    let r = d.round();
+    if d.is_finite() && (d - r).abs() <= 4.0 * f64::EPSILON * d.abs() {
+        r
+    } else {
+        d
+    }
+}
+
+/// Runs an inverse trigonometric built-in and turns its radians into degrees.
+fn in_degrees(interp: &mut Interp, a: &[Value], f: Bf) -> Out {
+    let out = f(interp, a, 1)?;
+    out.into_iter()
+        .map(|v| match v {
+            Value::Cplx(c) => Ok(Value::cplx(c.map(|z| z * (180.0 / std::f64::consts::PI)))),
+            other => {
+                let r = real_arg(std::slice::from_ref(&other), 0, "degrees")?;
+                Ok(Value::Num(r.map(|x| snap_degrees(x.to_degrees()))))
+            }
+        })
+        .collect()
+}
+
+macro_rules! indeg {
+    ($fname:ident, $inner:ident) => {
+        fn $fname(i: &mut Interp, a: &[Value], _: usize) -> Out {
+            in_degrees(i, a, $inner)
+        }
+    };
+}
+
+indeg!(f_asind, f_asin);
+indeg!(f_acosd, f_acos);
+indeg!(f_atand, f_atan);
+indeg!(f_asecd, f_asec);
+indeg!(f_acscd, f_acsc);
+indeg!(f_acotd, f_acot);
+
+fn f_atan2d(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    real2(a, "atan2d", |y, x| y.atan2(x).to_degrees())
 }
 
 // ---------- predicates ----------
@@ -720,6 +895,27 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("sec", f_sec),
     ("csc", f_csc),
     ("cot", f_cot),
+    ("sech", f_sech),
+    ("csch", f_csch),
+    ("coth", f_coth),
+    ("asec", f_asec),
+    ("acsc", f_acsc),
+    ("acot", f_acot),
+    ("asech", f_asech),
+    ("acsch", f_acsch),
+    ("acoth", f_acoth),
+    ("secd", f_secd),
+    ("cscd", f_cscd),
+    ("cotd", f_cotd),
+    ("asind", f_asind),
+    ("acosd", f_acosd),
+    ("atand", f_atand),
+    ("asecd", f_asecd),
+    ("acscd", f_acscd),
+    ("acotd", f_acotd),
+    ("atan2d", f_atan2d),
+    ("sinpi", f_sinpi),
+    ("cospi", f_cospi),
     ("floor", f_floor),
     ("ceil", f_ceil),
     ("round", f_round),

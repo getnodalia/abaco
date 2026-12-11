@@ -9,6 +9,7 @@ pub mod ast;
 pub mod builtins;
 pub mod display;
 pub mod error;
+pub mod function;
 pub mod index;
 pub mod interp;
 pub mod lexer;
@@ -19,6 +20,7 @@ pub mod plot;
 pub mod plotmath;
 pub mod svg;
 pub mod value;
+pub mod workspace;
 
 pub use error::{Error, Result, Span};
 pub use interp::{Event, Interp, Limits};

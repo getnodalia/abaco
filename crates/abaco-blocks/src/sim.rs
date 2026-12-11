@@ -168,6 +168,9 @@ impl<'a> Machine<'a> {
                 blocks::outputs(nd, &ctx, &ins, xc_of(nd, xc), xd_of(nd, xd), &mut self.tmp);
             }
             if self.tmp.iter().any(|v| !v.is_finite()) {
+                if let Some(msg) = blocks::take_failure() {
+                    return Err(BlockError::block(&nd.name, msg));
+                }
                 return Err(BlockError::NonFinite {
                     block: nd.name.clone(),
                     t,

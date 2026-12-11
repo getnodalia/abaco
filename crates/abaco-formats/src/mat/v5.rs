@@ -178,6 +178,17 @@ fn matrix(payload: &[u8], cx: &mut Ctx, depth: usize) -> Result<(String, MatValu
     if depth > MAX_DEPTH {
         return corrupt("cells and structs are nested too deeply");
     }
+    if payload.is_empty() {
+        // MATLAB stores an element a cell or struct never filled in as a zero-size array
+        // element ("null matrix"); it reads as `[]`.
+        let empty = MatValue::Numeric {
+            class: NumClass::Double,
+            dims: vec![0, 0],
+            re: Vec::new(),
+            im: None,
+        };
+        return Ok((String::new(), empty));
+    }
     let (fty, fdata, mut pos) = element(payload, 0, cx)?;
     if fty != MI_UINT32 || fdata.len() < 8 {
         return corrupt("an array has no flags");
@@ -214,9 +225,11 @@ fn matrix(payload: &[u8], cx: &mut Ctx, depth: usize) -> Result<(String, MatValu
             MatValue::Cell { dims, items }
         }
         MX_STRUCT | MX_OBJECT => {
+            let mut class_name = None;
             if class == MX_OBJECT {
-                let (_, _, p) = element(payload, pos, cx)?;
+                let (_, cn, p) = element(payload, pos, cx)?;
                 pos = p;
+                class_name = Some(text_bytes(cn));
             }
             let (_, lend, p) = element(payload, pos, cx)?;
             pos = p;
@@ -238,6 +251,7 @@ fn matrix(payload: &[u8], cx: &mut Ctx, depth: usize) -> Result<(String, MatValu
                 values.push(matrix(d, cx, depth + 1)?.1);
             }
             MatValue::Struct {
+                class_name,
                 dims,
                 fields,
                 values,
@@ -266,12 +280,14 @@ fn matrix(payload: &[u8], cx: &mut Ctx, depth: usize) -> Result<(String, MatValu
             // at all): the missing ones are NUL, as MATLAB reads them.
             let mut data = data;
             if ty != MI_UTF8 && data.len() < total {
-                data.resize(total, 0);
+                data.resize(total, b' '.into());
             }
             if ty != MI_UTF8 {
                 check_dims(&dims, data.len())?;
             }
-            let dims = if ty == MI_UTF8 {
+            // UTF-8 data keeps the stored shape when it has one character for each element (a
+            // character matrix of text rows); otherwise it is read as one row of text.
+            let dims = if ty == MI_UTF8 && data.len() != total {
                 vec![usize::from(!data.is_empty()), data.len()]
             } else {
                 dims
@@ -538,8 +554,19 @@ fn matrix_bytes(name: &str, v: &MatValue) -> Result<Vec<u8>> {
         MatValue::Char { dims, data } => {
             check_dims(dims, data.len())?;
             header(&mut body, MX_CHAR, 0, 0, dims, name);
-            let b: Vec<u8> = data.iter().flat_map(|c| c.to_le_bytes()).collect();
-            put_elem(&mut body, MI_UINT16, &b);
+            // Text with characters beyond ASCII is stored as UTF-8, as MATLAB's level 7 files
+            // do (and as readers decode it); one character per element, so a lone surrogate
+            // (which UTF-8 cannot hold) keeps the 16-bit form.
+            let text = String::from_utf16(data)
+                .ok()
+                .filter(|s| !s.is_ascii() && s.chars().all(|c| c.len_utf16() == 1));
+            match text {
+                Some(s) => put_elem(&mut body, MI_UTF8, s.as_bytes()),
+                None => {
+                    let b: Vec<u8> = data.iter().flat_map(|c| c.to_le_bytes()).collect();
+                    put_elem(&mut body, MI_UINT16, &b);
+                }
+            }
         }
         MatValue::Cell { dims, items } => {
             check_dims(dims, items.len())?;
@@ -549,6 +576,7 @@ fn matrix_bytes(name: &str, v: &MatValue) -> Result<Vec<u8>> {
             }
         }
         MatValue::Struct {
+            class_name,
             dims,
             fields,
             values,
@@ -557,7 +585,13 @@ fn matrix_bytes(name: &str, v: &MatValue) -> Result<Vec<u8>> {
             if values.len() != n * fields.len() {
                 return corrupt("a struct array has the wrong number of values");
             }
-            header(&mut body, MX_STRUCT, 0, 0, dims, name);
+            match class_name {
+                Some(c) => {
+                    header(&mut body, MX_OBJECT, 0, 0, dims, name);
+                    put_elem(&mut body, MI_INT8, c.as_bytes());
+                }
+                None => header(&mut body, MX_STRUCT, 0, 0, dims, name),
+            }
             let longest = fields.iter().map(|f| f.len()).max().unwrap_or(0);
             let fl = if longest < 32 {
                 32
@@ -705,6 +739,7 @@ mod tests {
             (
                 "st".into(),
                 MatValue::Struct {
+                    class_name: None,
                     dims: vec![1, 1],
                     fields: vec!["u".into(), "v".into()],
                     values: vec![MatValue::scalar(1.0), MatValue::text("hi")],
@@ -743,6 +778,95 @@ mod tests {
                     MatVersion::V6
                 }
             );
+        }
+    }
+
+    fn chars(dims: &[usize], text: &str) -> MatValue {
+        MatValue::Char {
+            dims: dims.to_vec(),
+            data: text.encode_utf16().collect(),
+        }
+    }
+
+    #[test]
+    fn text_beyond_ascii_keeps_its_shape_and_its_characters() {
+        // Found with real files: a 3 x 5 character matrix and a block of Japanese text came back
+        // as one scrambled row, and readers of the written file saw garbage.
+        let vars = vec![
+            ("rows".to_string(), chars(&[3, 2], "aebüc\u{df}")),
+            ("jp".to_string(), chars(&[1, 5], "日本語のテ")),
+            ("plain".to_string(), chars(&[3, 5], "ottnwheor  e  e")),
+            (
+                "lone".to_string(),
+                MatValue::Char {
+                    dims: vec![1, 1],
+                    data: vec![0xD800],
+                },
+            ),
+        ];
+        for compress in [false, true] {
+            let f = read_v5(&write_v5(&vars, "", compress).unwrap()).unwrap();
+            assert_eq!(f.vars, vars, "compress={compress}");
+        }
+    }
+
+    #[test]
+    fn an_object_keeps_its_class_name_and_a_v73_file_refuses_it() {
+        let obj = MatValue::Struct {
+            class_name: Some("inline".into()),
+            dims: vec![1, 1],
+            fields: vec!["expr".into()],
+            values: vec![MatValue::text("x^2")],
+        };
+        let vars = vec![("f".to_string(), obj)];
+        let f = read_v5(&write_v5(&vars, "", false).unwrap()).unwrap();
+        assert_eq!(f.vars, vars);
+        let e = super::super::write(&MatFile {
+            version: MatVersion::V73,
+            description: String::new(),
+            vars,
+        })
+        .unwrap_err()
+        .to_string();
+        assert!(e.contains("inline"), "{e}");
+    }
+
+    #[test]
+    fn a_char_array_written_without_its_characters_reads_as_blanks() {
+        // MATLAB-side writers leave the data out of a 1 x 1 char; readers show a blank.
+        let mut body = Vec::new();
+        header(&mut body, MX_CHAR, 0, 0, &[1, 1], "x");
+        put_elem(&mut body, MI_UINT16, &[]);
+        let mut bytes = write_v5(&[], "", false).unwrap();
+        bytes.extend_from_slice(&MI_MATRIX.to_le_bytes());
+        bytes.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        bytes.extend(body);
+        let f = read_v5(&bytes).unwrap();
+        assert_eq!(f.vars, vec![("x".to_string(), chars(&[1, 1], " "))]);
+    }
+
+    #[test]
+    fn a_zero_size_array_element_in_a_cell_or_struct_reads_as_empty() {
+        // The matio test files hold cells whose elements are zero-size array elements.
+        let mut body = Vec::new();
+        header(&mut body, MX_CELL, 0, 0, &[1, 2], "c");
+        for _ in 0..2 {
+            body.extend_from_slice(&MI_MATRIX.to_le_bytes());
+            body.extend_from_slice(&0u32.to_le_bytes());
+        }
+        let mut bytes = write_v5(&[], "", false).unwrap();
+        bytes.extend_from_slice(&MI_MATRIX.to_le_bytes());
+        bytes.extend_from_slice(&(body.len() as u32).to_le_bytes());
+        bytes.extend(body);
+        let f = read_v5(&bytes).unwrap();
+        match f.vars.first() {
+            Some((n, MatValue::Cell { dims, items })) => {
+                assert_eq!(n, "c");
+                assert_eq!(dims, &vec![1, 2]);
+                assert_eq!(items.len(), 2);
+                assert!(items.iter().all(|v| v.dims() == vec![0, 0]));
+            }
+            other => panic!("{other:?}"),
         }
     }
 

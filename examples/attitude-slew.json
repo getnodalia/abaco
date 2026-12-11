@@ -1,0 +1,243 @@
+{
+  "name": "Attitude slew with a PD law",
+  "solver": {
+    "method": "dopri5",
+    "start_time": 0.0,
+    "stop_time": 40.0,
+    "step": null,
+    "max_step": null,
+    "rtol": 1e-06,
+    "atol": 1e-08
+  },
+  "blocks": [
+    {
+      "name": "Command",
+      "type": "Constant",
+      "value": [
+        0.573576436,
+        0.273050681,
+        0.546101363,
+        0.546101363
+      ],
+      "position": [
+        0,
+        60
+      ]
+    },
+    {
+      "name": "Error",
+      "type": "QuatError",
+      "position": [
+        150,
+        60
+      ]
+    },
+    {
+      "name": "Law",
+      "type": "AttitudePd",
+      "kp": [
+        3.0,
+        4.5,
+        5.5
+      ],
+      "kd": [
+        12.0,
+        18.0,
+        22.0
+      ],
+      "limit": 2.0,
+      "position": [
+        300,
+        60
+      ]
+    },
+    {
+      "name": "Satellite",
+      "type": "RigidBodyAttitude",
+      "inertia": [
+        12.0,
+        18.0,
+        22.0
+      ],
+      "initial": [],
+      "position": [
+        450,
+        60
+      ]
+    },
+    {
+      "name": "Attitude",
+      "type": "Selector",
+      "indices": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "position": [
+        600,
+        0
+      ]
+    },
+    {
+      "name": "Rates",
+      "type": "Selector",
+      "indices": [
+        5,
+        6,
+        7
+      ],
+      "position": [
+        600,
+        120
+      ]
+    },
+    {
+      "name": "Euler",
+      "type": "QuatToEuler",
+      "position": [
+        750,
+        0
+      ]
+    },
+    {
+      "name": "Roll pitch yaw",
+      "type": "Scope",
+      "inputs": 1,
+      "position": [
+        900,
+        0
+      ]
+    },
+    {
+      "name": "Body rates",
+      "type": "Scope",
+      "inputs": 1,
+      "position": [
+        900,
+        120
+      ]
+    },
+    {
+      "name": "Torque",
+      "type": "Scope",
+      "inputs": 1,
+      "position": [
+        300,
+        180
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "from": [
+        "Command",
+        0
+      ],
+      "to": [
+        "Error",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Attitude",
+        0
+      ],
+      "to": [
+        "Error",
+        1
+      ]
+    },
+    {
+      "from": [
+        "Error",
+        0
+      ],
+      "to": [
+        "Law",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Rates",
+        0
+      ],
+      "to": [
+        "Law",
+        1
+      ]
+    },
+    {
+      "from": [
+        "Law",
+        0
+      ],
+      "to": [
+        "Satellite",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Satellite",
+        0
+      ],
+      "to": [
+        "Attitude",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Satellite",
+        0
+      ],
+      "to": [
+        "Rates",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Attitude",
+        0
+      ],
+      "to": [
+        "Euler",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Euler",
+        0
+      ],
+      "to": [
+        "Roll pitch yaw",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Rates",
+        0
+      ],
+      "to": [
+        "Body rates",
+        0
+      ]
+    },
+    {
+      "from": [
+        "Law",
+        0
+      ],
+      "to": [
+        "Torque",
+        0
+      ]
+    }
+  ]
+}

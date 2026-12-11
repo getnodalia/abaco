@@ -156,6 +156,8 @@ pub struct Interp {
     pub last_error: Option<Error>,
     /// Figures drawn by plotting commands.
     pub figures: crate::plot::Figures,
+    /// What the calculations that record themselves (`formula`) did, in order.
+    pub trace: nodalia_trace::Trace,
     stack_base: usize,
     search_path: Vec<PathBuf>,
     file_funcs: HashSet<String>,
@@ -195,6 +197,7 @@ impl Interp {
             format_long: false,
             last_error: None,
             figures: crate::plot::Figures::default(),
+            trace: nodalia_trace::Trace::new("abaco-script", env!("CARGO_PKG_VERSION")),
             stack_base: 0,
             search_path: Vec::new(),
             file_funcs: HashSet::new(),
@@ -369,6 +372,12 @@ impl Interp {
             return err("Abaco:limit", "the expression or the chain of calls is nested too deeply; simplify it or split it up");
         }
         Ok(())
+    }
+
+    /// Starts a new step budget, for a host that calls functions one after another.
+    pub fn reset_budget(&mut self) {
+        self.steps = 0;
+        self.out_chars = 0;
     }
 
     /// Counts `n` steps against the limit and checks for cancellation.

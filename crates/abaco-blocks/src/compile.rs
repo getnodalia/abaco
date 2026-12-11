@@ -12,7 +12,7 @@ use crate::error::{BlockError, Result};
 use crate::model::{
     BlockKind, DiscreteRule, LogicOp, Model, SolverConfig, WaveShape, MAX_BLOCKS, MAX_DEPTH,
 };
-use crate::rigid_body;
+use crate::{attitude, rigid_body};
 
 /// Most switching times kept for the solver to land on exactly.
 const MAX_BREAKPOINTS: usize = 200_000;
@@ -171,15 +171,36 @@ pub(crate) fn port_counts(name: &str, kind: &BlockKind) -> Result<(usize, usize)
         | K::Goto { .. } => (1, 0),
         K::Sum { signs } => (sum_signs(name, signs)?.len(), 1),
         K::Product { ops } => (product_ops(name, ops)?.len(), 1),
-        K::Atan2 | K::Mod | K::Relational { .. } | K::DotProduct => (2, 1),
+        K::Atan2
+        | K::Mod
+        | K::Relational { .. }
+        | K::DotProduct
+        | K::MatrixProduct { .. }
+        | K::QuatError
+        | K::AttitudePd { .. } => (2, 1),
         K::MinMax { inputs, .. } => (count(name, "the number of inputs", *inputs, 64)?, 1),
         K::Logical { op, inputs } => match op {
             LogicOp::Not => (1, 1),
             _ => (count(name, "the number of inputs", *inputs, 64)?, 1),
         },
         K::Switch { .. } => (3, 1),
+        K::ManualSwitch { .. } => (2, 1),
+        K::MultiPortSwitch { inputs, .. } => (
+            count(name, "the number of data inputs", *inputs, 64)?.saturating_add(1),
+            1,
+        ),
         K::Mux { inputs } => (count(name, "the number of inputs", *inputs, 256)?, 1),
         K::Demux { outputs } => (1, count(name, "the number of outputs", *outputs, 256)?),
+        K::MatlabFunction {
+            inputs, outputs, ..
+        } => (
+            if *inputs == 0 {
+                0
+            } else {
+                count(name, "the number of inputs", *inputs, 64)?
+            },
+            count(name, "the number of outputs", *outputs, 64)?,
+        ),
         K::Subsystem { .. } => (0, 0),
         _ => (1, 1),
     })
@@ -574,6 +595,7 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
         | K::DeadZone { .. }
         | K::Bias { .. }
         | K::Rounding { .. }
+        | K::IntegerCast { .. }
         | K::CompareConst { .. }
         | K::Relay { .. }
         | K::Quantizer { .. }
@@ -583,9 +605,24 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
         | K::Delay { .. }
         | K::ZeroOrderHold { .. }
         | K::DiscreteIntegrator { .. }
+        | K::RateLimiter { .. }
         | K::DiscreteDerivative { .. } => same(),
         K::MatrixGain { matrix } => Ok(vec![Some(rect(name, "the matrix", matrix)?.0)]),
         K::DotProduct | K::SumElements => scalar(),
+        K::MatrixProduct { m, n, p } => {
+            if *m == 0 || *n == 0 || *p == 0 {
+                return Err(BlockError::block(name, "a matrix dimension is zero"));
+            }
+            Ok(vec![m.checked_mul(*p).filter(|&w| w <= MAX_WIDTH)])
+        }
+        K::MatrixTranspose { rows, cols } => {
+            if *rows == 0 || *cols == 0 {
+                return Err(BlockError::block(name, "a matrix dimension is zero"));
+            }
+            Ok(vec![rows.checked_mul(*cols).filter(|&w| w <= MAX_WIDTH)])
+        }
+        K::ManualSwitch { selected } => Ok(vec![in_w.get(*selected).copied().flatten()]),
+        K::MultiPortSwitch { .. } => Ok(vec![broadcast(name, in_w.get(1..).unwrap_or(&[]))?]),
         K::Mux { .. } => {
             if in_w.iter().all(Option::is_some) {
                 Ok(vec![Some(in_w.iter().flatten().sum())])
@@ -608,7 +645,10 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
             Ok(vec![Some(indices.len())])
         }
         K::Integrator { initial, .. } | K::UnitDelay { initial, .. } => init_or(initial),
+        K::MatlabFunction { .. } => matlab_widths(name, kind, in_w),
         K::RigidBody6Dof { .. } => Ok(vec![Some(rigid_body::N_STATE)]),
+        K::RigidBodyAttitude { .. } => Ok(vec![Some(attitude::N_STATE)]),
+        K::QuatError | K::AttitudePd { .. } | K::QuatToEuler => Ok(vec![Some(3)]),
         K::TransferFcn { .. }
         | K::ZeroPole { .. }
         | K::Pid { .. }
@@ -618,6 +658,42 @@ fn out_widths(name: &str, kind: &BlockKind, in_w: &[Option<usize>]) -> Result<Ve
         }
         K::Subsystem { .. } => Ok(vec![]),
     }
+}
+
+/// The output widths of a MATLAB Function block: those declared, and for the others the widths of
+/// the results of one trial call once every input width is known.
+fn matlab_widths(
+    name: &str,
+    kind: &BlockKind,
+    in_w: &[Option<usize>],
+) -> Result<Vec<Option<usize>>> {
+    let BlockKind::MatlabFunction {
+        script,
+        outputs,
+        out_widths,
+        ..
+    } = kind
+    else {
+        return Ok(Vec::new());
+    };
+    let declared = |k: usize| out_widths.get(k).copied().filter(|&w| w > 0);
+    if (0..*outputs).all(|k| declared(k).is_some()) {
+        return Ok((0..*outputs).map(declared).collect());
+    }
+    if in_w.iter().any(Option::is_none) {
+        return Ok((0..*outputs).map(declared).collect());
+    }
+    let probe: Vec<Vec<f64>> = in_w.iter().flatten().map(|&w| vec![0.5; w]).collect();
+    let slices: Vec<&[f64]> = probe.iter().map(Vec::as_slice).collect();
+    let got = crate::blocks::matlab_call(script, &slices).map_err(|e| {
+        BlockError::block(
+            name,
+            format!("the output widths cannot be found by running the function once: {e}"),
+        )
+    })?;
+    Ok((0..*outputs)
+        .map(|k| declared(k).or_else(|| got.get(k).map(Vec::len)))
+        .collect())
 }
 
 /// Checks the input widths once all are known.
@@ -631,6 +707,16 @@ fn check_inputs(name: &str, kind: &BlockKind, in_w: &[usize]) -> Result<()> {
             ))
         } else {
             Ok(())
+        }
+    };
+    let need_width = |w: usize, n: usize, what: &str| -> Result<()> {
+        if w == n {
+            Ok(())
+        } else {
+            Err(BlockError::block(
+                name,
+                format!("{what}, {n} wide, but this one is {w} wide"),
+            ))
         }
     };
     let w0 = in_w.first().copied().unwrap_or(1);
@@ -649,6 +735,28 @@ fn check_inputs(name: &str, kind: &BlockKind, in_w: &[usize]) -> Result<()> {
                 ))
             }
         }
+        K::RigidBodyAttitude { .. } => need_width(w0, 3, "the input is the torque [Mx My Mz]"),
+        K::QuatError => {
+            for w in in_w {
+                need_width(
+                    *w,
+                    4,
+                    "the inputs are the commanded and current quaternions [q0 q1 q2 q3]",
+                )?;
+            }
+            Ok(())
+        }
+        K::AttitudePd { .. } => {
+            for w in in_w {
+                need_width(
+                    *w,
+                    3,
+                    "the inputs are the error [ex ey ez] and the rates [p q r]",
+                )?;
+            }
+            Ok(())
+        }
+        K::QuatToEuler => need_width(w0, 4, "the input is the quaternion [q0 q1 q2 q3]"),
         K::Atan2
         | K::Mod
         | K::Relational { .. }
@@ -681,6 +789,39 @@ fn check_inputs(name: &str, kind: &BlockKind, in_w: &[usize]) -> Result<()> {
                 return Err(BlockError::block(
                     name,
                     format!("the matrix has {cols} columns but the input is {w0} wide"),
+                ));
+            }
+            Ok(())
+        }
+        K::MatrixProduct { m, n, p } => {
+            let (wa, wb, wo) = (m.checked_mul(*n), n.checked_mul(*p), m.checked_mul(*p));
+            if [wa, wb, wo].iter().any(|w| w.is_none_or(|w| w > MAX_WIDTH)) {
+                return Err(BlockError::block(name, "the matrix is too large"));
+            }
+            let a = in_w.first().copied();
+            let b = in_w.get(1).copied();
+            if a != wa || b != wb {
+                return Err(BlockError::block(
+                    name,
+                    format!(
+                        "a {m}x{n} matrix times a {n}x{p} matrix needs inputs of width {} and {}, but they are {} and {} wide",
+                        m.saturating_mul(*n),
+                        n.saturating_mul(*p),
+                        a.map_or("unknown".into(), |w| w.to_string()),
+                        b.map_or("unknown".into(), |w| w.to_string()),
+                    ),
+                ));
+            }
+            Ok(())
+        }
+        K::MatrixTranspose { rows, cols } => {
+            if rows.checked_mul(*cols) != Some(w0) {
+                return Err(BlockError::block(
+                    name,
+                    format!(
+                        "a {rows}x{cols} matrix is {} wide, but the input is {w0} wide",
+                        rows.saturating_mul(*cols)
+                    ),
                 ));
             }
             Ok(())
@@ -742,6 +883,7 @@ fn state_counts(
         K::Integrator { .. } | K::Derivative { .. } => (w, 0),
         K::Pid { .. } => (2, 0),
         K::RigidBody6Dof { .. } => (rigid_body::N_STATE, 0),
+        K::RigidBodyAttitude { .. } => (attitude::N_STATE, 0),
         K::TransferFcn { .. } | K::ZeroPole { .. } | K::StateSpace { .. } => {
             (lti.map_or(0, |l| l.n), 0)
         }
@@ -750,6 +892,7 @@ fn state_counts(
         | K::ZeroOrderHold { .. }
         | K::DiscreteIntegrator { .. }
         | K::DiscreteDerivative { .. }
+        | K::RateLimiter { .. }
         | K::Relay { .. } => (0, w),
         K::Delay { length, .. } => {
             if *length == 0 || length.saturating_mul(w) > 1_000_000 {
@@ -770,6 +913,7 @@ fn feedthrough(kind: &BlockKind, lti: Option<&Lti>) -> bool {
     match kind {
         K::Integrator { .. }
         | K::RigidBody6Dof { .. }
+        | K::RigidBodyAttitude { .. }
         | K::TransportDelay { .. }
         | K::UnitDelay { .. }
         | K::Delay { .. }
@@ -797,6 +941,7 @@ fn sample_time(name: &str, kind: &BlockKind) -> Result<Option<f64>> {
         | K::DiscreteTransferFcn { sample_time, .. }
         | K::DiscreteStateSpace { sample_time, .. }
         | K::DiscreteDerivative { sample_time }
+        | K::RateLimiter { sample_time, .. }
         | K::Noise { sample_time, .. } => *sample_time,
         _ => return Ok(None),
     };
@@ -1185,6 +1330,12 @@ fn validate_params(nd: &Node) -> Result<()> {
             inertia,
             initial,
         } => rigid_body::check(*mass, *inertia, initial).map_err(|m| BlockError::block(name, m)),
+        K::RigidBodyAttitude { inertia, initial } => {
+            attitude::check_body(*inertia, initial).map_err(|m| BlockError::block(name, m))
+        }
+        K::AttitudePd { kp, kd, limit } => {
+            attitude::check_pd(*kp, *kd, *limit).map_err(|m| BlockError::block(name, m))
+        }
         K::Derivative { n } | K::Pid { n, .. } => {
             if !(n.is_finite() && *n > 0.0) {
                 return Err(BlockError::block(
@@ -1213,6 +1364,21 @@ fn validate_params(nd: &Node) -> Result<()> {
         }
         K::UnitDelay { initial, .. } => fin(initial),
         K::Delay { initial, .. } => fin(&[*initial]),
+        K::RateLimiter {
+            rising,
+            falling,
+            initial,
+            ..
+        } => {
+            fin(&[*rising, *falling, *initial])?;
+            if rising < falling {
+                return Err(BlockError::block(
+                    name,
+                    "the rising slew rate must not be below the falling one",
+                ));
+            }
+            Ok(())
+        }
         K::DiscreteIntegrator { gain, initial, .. } => fin(&[*gain, *initial]),
         K::Table { times, values, .. } => {
             if times.len() != values.len()
@@ -1247,6 +1413,18 @@ fn validate_params(nd: &Node) -> Result<()> {
         K::CompareConst { value, .. } => fin(&[*value]),
         K::Power { exponent } => fin(&[*exponent]),
         K::Wave { amplitude, .. } | K::Pulse { amplitude, .. } => fin(&[*amplitude]),
+        K::MatrixProduct { m, n, p } => {
+            if *m == 0 || *n == 0 || *p == 0 {
+                return Err(BlockError::block(name, "a matrix dimension is zero"));
+            }
+            Ok(())
+        }
+        K::MatrixTranspose { rows, cols } => {
+            if *rows == 0 || *cols == 0 {
+                return Err(BlockError::block(name, "a matrix dimension is zero"));
+            }
+            Ok(())
+        }
         K::MatrixGain { matrix } => {
             let flat: Vec<f64> = matrix.iter().flatten().copied().collect();
             if flat.is_empty() {
@@ -1305,13 +1483,21 @@ fn infer_widths(nodes: &mut [Node]) -> Result<()> {
         // A loop of state blocks with scalar defaults and nothing to fix their width: scalar.
         // Any other unanchored loop (an algebraic one, reported later) defaults to scalar too.
         let unresolved = |i: usize| known.get(i).is_some_and(|v| v.iter().any(Option::is_none));
+        // A Demux with N outputs and no widths splits its input evenly: when nothing else says
+        // how wide that is, one element each is the reading the input width then has to confirm
+        // (`check_inputs` refuses it otherwise).
         let stuck = (0..n)
-            .find(|&i| {
-                unresolved(i)
-                    && matches!(
-                        nodes[i].kind,
-                        BlockKind::Integrator { .. } | BlockKind::UnitDelay { .. }
-                    )
+            .find(|&i| unresolved(i) && matches!(nodes[i].kind, BlockKind::Demux { .. }))
+            .or_else(|| {
+                (0..n).find(|&i| {
+                    unresolved(i)
+                        && matches!(
+                            nodes[i].kind,
+                            BlockKind::Integrator { .. }
+                                | BlockKind::UnitDelay { .. }
+                                | BlockKind::Delay { .. }
+                        )
+                })
             })
             .or_else(|| (0..n).find(|&i| unresolved(i)));
         match stuck {

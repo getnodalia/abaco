@@ -129,7 +129,7 @@ pub fn side_panel(
     settings_changed
 }
 
-fn search_field(ui: &mut Ui, look: &Look, text: &mut String, hint: &str) {
+pub(crate) fn search_field(ui: &mut Ui, look: &Look, text: &mut String, hint: &str) {
     crate::widgets::field(look).show(ui, |ui| {
         ui.add(
             egui::TextEdit::singleline(text)

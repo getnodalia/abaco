@@ -555,6 +555,12 @@ fn call(name: &str, args: &[Mat]) -> R<Mat> {
         }
     };
     match name {
+        // A text variable is already its value here (the model workspace is read that way), so
+        // `eval` of it is the value itself.
+        "eval" => match args {
+            [a] => Ok(a.clone()),
+            _ => Err("`eval` takes one argument".into()),
+        },
         "sqrt" => {
             let [a] = args else {
                 return Err("`sqrt` takes one argument".into());

@@ -649,3 +649,103 @@ fn convert_moves_between_notebooks_and_packages() {
     assert!(stdout(&o).contains("Out[2]= 9"), "{}", stdout(&o));
     assert_eq!(code(&abaco(&["wl", "--code", "1", "--out", "x.nb"])), 2);
 }
+
+#[test]
+fn sim_init_scripts_define_the_variables_a_model_uses() {
+    let model = temp_file(
+        "init-model.mdl",
+        r#"Model { Name "m" StopTime "1" System { Name "m"
+            Block { BlockType Constant Name "c" Value "K" }
+            Block { BlockType Scope Name "s" NumInputPorts "1" }
+            Line { SrcBlock "c" SrcPort 1 DstBlock "s" DstPort 1 } } }"#,
+    );
+    let m = model.to_str().unwrap();
+    assert_eq!(code(&abaco(&["sim", m])), 2);
+    let script = temp_file("init-vars.m", "base = 2;\nK = base * 4;\n");
+    let o = abaco(&["sim", m, "--init", script.to_str().unwrap(), "--json"]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert!(stdout(&o).contains('8'), "{}", stdout(&o));
+    assert_eq!(code(&abaco(&["sim", m, "--init"])), 2);
+}
+
+#[test]
+fn formula_eval_converts_units_checks_the_domain_and_writes_its_trace() {
+    let o = abaco(&["formula", "check"]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert!(stdout(&o).contains("15 formulas"), "{}", stdout(&o));
+
+    let trace = temp_file("re-trace.md", "");
+    let args = [
+        "formula",
+        "eval",
+        "fluids.reynolds.number",
+        "1000 kg/m^3",
+        "2 m/s",
+        "5 cm",
+        "1 mPa*s",
+    ];
+    let mut with_trace = args.to_vec();
+    with_trace.extend(["--trace", trace.to_str().unwrap(), "--json"]);
+    let o = abaco(&with_trace);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    let v: Value = serde_json::from_str(&stdout(&o)).unwrap();
+    // rho V L / mu = 1000 * 2 * 0.05 / 0.001; centimetres and millipascal-seconds reach the formula in SI.
+    assert!((v["value"].as_f64().unwrap() - 100_000.0).abs() < 1e-6);
+    let md = std::fs::read_to_string(&trace).unwrap();
+    assert!(md.contains("fluids.reynolds.number@1") && md.contains("Uniform fluid properties"));
+
+    // A unit of the wrong dimension and a value outside the domain are errors that say what.
+    let o = abaco(&[
+        "formula",
+        "eval",
+        "fluids.reynolds.number",
+        "1000 kg/m^3",
+        "2 s",
+        "0.05 m",
+        "1e-3 Pa*s",
+    ]);
+    assert_eq!(code(&o), 1);
+    assert!(stderr(&o).contains("`V`"), "{}", stderr(&o));
+    let o = abaco(&[
+        "formula",
+        "eval",
+        "fluids.reynolds.number",
+        "1000",
+        "2",
+        "0.05",
+        "-1",
+    ]);
+    assert_eq!(code(&o), 1);
+    assert!(stderr(&o).contains("valid range"), "{}", stderr(&o));
+    assert_eq!(code(&abaco(&["formula", "show", "no.such.formula"])), 1);
+    assert_eq!(
+        code(&abaco(&["formula", "eval", "fluids.reynolds.number", "1"])),
+        1
+    );
+    assert_eq!(code(&abaco(&["formula", "list", "--trace", "x.md"])), 2);
+}
+
+#[test]
+fn script_formula_calls_are_recorded_in_the_trace() {
+    let trace = temp_file("script-trace.json", "");
+    let o = abaco(&[
+        "script",
+        "--code",
+        "v = formula('orbital.vis_viva.speed', 3.986e14, 7e6, 7e6); printf('%.1f\\n', v);",
+        "--trace",
+        trace.to_str().unwrap(),
+    ]);
+    assert_eq!(code(&o), 0, "{}", stderr(&o));
+    assert!(stdout(&o).contains("7546.0"), "{}", stdout(&o));
+    let t: Value = serde_json::from_str(&std::fs::read_to_string(&trace).unwrap()).unwrap();
+    assert_eq!(t["steps"].as_array().unwrap().len(), 1);
+    assert_eq!(t["steps"][0]["formula"], "orbital.vis_viva.speed@1");
+    // A value outside the formula's domain is a script error naming the variable.
+    let o = abaco(&[
+        "script",
+        "--code",
+        "formula('fluids.reynolds.number', 1000, 2, 0.05, -1)",
+    ]);
+    assert_eq!(code(&o), 1);
+    assert!(stderr(&o).contains("mu"), "{}", stderr(&o));
+}

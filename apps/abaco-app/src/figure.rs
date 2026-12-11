@@ -4,8 +4,9 @@
 //! [`abaco_app::script::plot`], and this paints the result with theme colours.
 
 use abaco_app::script::plot::{
-    cycle_slot, equalize, grid_cell, is_3d, log_ticks, nice_ticks, ranges, ranges_3d, tick_text,
-    unit, Camera, Dash, Hue, LineSpec, Marker, Range,
+    axis_captions, cycle_slot, equalize, grid_cell, is_3d, lines_meet_surface, log_ticks,
+    nice_ticks, ranges, ranges_3d, scene_items, surface_quads, tick_text, unit, Camera, Dash, Hue,
+    Item, LineSpec, Marker, Projection, Quad, Range, CUBE_EDGES,
 };
 use abaco_script::plot::{Axes, Figure, Kind, Series};
 use egui::epaint::TextShape;
@@ -17,15 +18,6 @@ use nodalia_theme::for_egui::color;
 #[derive(Default)]
 pub struct FigureView {
     pub camera: Camera,
-}
-
-/// One cell of a surface, projected.
-struct Quad {
-    depth: f64,
-    pts: [Pos2; 4],
-    level: f64,
-    last_col: bool,
-    last_row: bool,
 }
 
 /// Longest polyline drawn in one piece; longer ones are thinned to this many points.
@@ -108,9 +100,22 @@ pub fn show(ui: &mut Ui, look: &Look, figure: &Figure, view: &mut FigureView, id
                 view.camera,
             );
         } else {
+            // A heat map gets a colour scale to the right of the plot.
+            let scale = axes.surfaces.iter().find(|s| s.flat).and_then(value_range);
+            let area = if scale.is_some() && area.width() > 200.0 {
+                Rect::from_min_max(
+                    area.min,
+                    pos2(area.right() - COLOUR_BAR_ROOM, area.bottom()),
+                )
+            } else {
+                area
+            };
             let plot_rect = frame(&painter, look, area, axes, true);
             draw_2d(&painter, look, plot_rect, axes);
             legend(&painter, look, plot_rect, axes);
+            if let Some((lo, hi)) = scale.filter(|_| area.width() > 120.0) {
+                colour_bar(&painter, look, plot_rect, lo, hi);
+            }
         }
     }
 }
@@ -122,9 +127,29 @@ fn text(painter: &Painter, at: Pos2, anchor: Align2, s: &str, font: egui::FontId
 /// The plotting rectangle inside `area`, with the title and labels drawn around it.
 fn frame(painter: &Painter, look: &Look, area: Rect, axes: &Axes, ticks: bool) -> Rect {
     let p = &look.palette;
-    let left = if ticks { 52.0 } else { 14.0 } + if axes.ylabel.is_empty() { 0.0 } else { 16.0 };
-    let bottom = if ticks { 26.0 } else { 12.0 } + if axes.xlabel.is_empty() { 0.0 } else { 18.0 };
-    let top = if axes.title.is_empty() { 8.0 } else { 28.0 };
+    // A 3-D axes (`ticks` off) names its axes inside the drawing, with their ranges.
+    let (xlabel, ylabel) = if ticks {
+        (axes.xlabel.as_str(), axes.ylabel.as_str())
+    } else {
+        ("", "")
+    };
+    let left = if ticks { 52.0 } else { 14.0 } + if ylabel.is_empty() { 0.0 } else { 16.0 };
+    // A short cell (three or more plots stacked in a panel) drops the x-axis name so that the
+    // plot itself keeps some height.
+    let roomy = area.height() >= 140.0;
+    let bottom = if ticks { 26.0 } else { 12.0 }
+        + if xlabel.is_empty() || !roomy {
+            0.0
+        } else {
+            18.0
+        };
+    let top = if axes.title.is_empty() {
+        8.0
+    } else if roomy {
+        28.0
+    } else {
+        22.0
+    };
     let plot = Rect::from_min_max(
         pos2(area.left() + left, area.top() + top),
         pos2(area.right() - 10.0, area.bottom() - bottom),
@@ -149,19 +174,19 @@ fn frame(painter: &Painter, look: &Look, area: Rect, axes: &Axes, ticks: bool) -
             color(p.text_primary),
         );
     }
-    if !axes.xlabel.is_empty() {
+    if !xlabel.is_empty() && roomy {
         text(
             painter,
             pos2(plot.center().x, area.bottom() - 2.0),
             Align2::CENTER_BOTTOM,
-            &axes.xlabel,
+            xlabel,
             eng::caption(),
             color(p.text_secondary),
         );
     }
-    if !axes.ylabel.is_empty() {
+    if !ylabel.is_empty() {
         let galley =
-            painter.layout_no_wrap(axes.ylabel.clone(), eng::caption(), color(p.text_secondary));
+            painter.layout_no_wrap(ylabel.to_owned(), eng::caption(), color(p.text_secondary));
         let at = pos2(area.left() + 2.0, plot.center().y + galley.size().x / 2.0);
         painter.add(
             TextShape::new(at, galley, color(p.text_secondary))
@@ -518,14 +543,68 @@ fn series(
     }
 }
 
+/// Room kept to the right of a heat map for its colour scale.
+const COLOUR_BAR_ROOM: f32 = 78.0;
+
+/// The smallest and largest finite value of a surface, if it has any.
+fn value_range(s: &abaco_script::plot::Surface) -> Option<(f64, f64)> {
+    let finite = s.z.iter().copied().filter(|z| z.is_finite());
+    let lo = finite.clone().fold(f64::INFINITY, f64::min);
+    let hi = finite.fold(f64::NEG_INFINITY, f64::max);
+    (lo.is_finite() && hi.is_finite()).then_some((lo, hi))
+}
+
+/// The colour scale of a heat map: the ramp from the smallest to the largest value, with labels.
+fn colour_bar(painter: &Painter, look: &Look, plot: Rect, lo: f64, hi: f64) {
+    let p = &look.palette;
+    let bar = Rect::from_min_max(
+        pos2(plot.right() + 14.0, plot.top()),
+        pos2(plot.right() + 26.0, plot.bottom()),
+    );
+    let steps = 48;
+    for k in 0..steps {
+        let t0 = f64::from(k) / f64::from(steps);
+        let t1 = f64::from(k + 1) / f64::from(steps);
+        let seg = Rect::from_min_max(
+            pos2(bar.left(), bar.bottom() - bar.height() * t1 as f32),
+            pos2(bar.right(), bar.bottom() - bar.height() * t0 as f32),
+        );
+        painter.rect_filled(seg, 0.0, ramp(look, (t0 + t1) / 2.0));
+    }
+    painter.rect_stroke(
+        bar,
+        0.0,
+        Stroke::new(1.0, color(p.border_default)),
+        egui::StrokeKind::Middle,
+    );
+    for v in nice_ticks(lo, hi, 5) {
+        if v < lo || v > hi || hi <= lo {
+            continue;
+        }
+        let y = bar.bottom() - bar.height() * ((v - lo) / (hi - lo)) as f32;
+        painter.line_segment(
+            [pos2(bar.right(), y), pos2(bar.right() + 4.0, y)],
+            Stroke::new(1.0, color(p.border_default)),
+        );
+        text(
+            painter,
+            pos2(bar.right() + 7.0, y),
+            Align2::LEFT_CENTER,
+            &tick_text(v),
+            eng::caption(),
+            color(p.text_secondary),
+        );
+    }
+}
+
 fn heat_map(painter: &Painter, look: &Look, map: &Map, s: &abaco_script::plot::Surface) {
     let (nx, ny) = (s.x.len(), s.y.len());
     if nx == 0 || ny == 0 || s.z.len() < nx.saturating_mul(ny) {
         return;
     }
-    let finite = s.z.iter().copied().filter(|z| z.is_finite());
-    let lo = finite.clone().fold(f64::INFINITY, f64::min);
-    let hi = finite.fold(f64::NEG_INFINITY, f64::max);
+    let Some((lo, hi)) = value_range(s) else {
+        return;
+    };
     let span = if hi > lo { hi - lo } else { 1.0 };
     let edge = |v: &[f64], i: usize, up: bool| -> f64 {
         let at = v.get(i).copied().unwrap_or(0.0);
@@ -621,133 +700,97 @@ fn draw_3d(painter: &Painter, look: &Look, rect: Rect, axes: &Axes, camera: Came
         return;
     };
     // Fit the projected cube in the rectangle, keeping its shape.
-    let mut extent = 0.0f64;
-    for corner in 0..8u8 {
-        let (r, u, _) = camera.project(
-            f64::from(corner & 1),
-            f64::from((corner >> 1) & 1),
-            f64::from((corner >> 2) & 1),
-        );
-        extent = extent.max(r.abs()).max(u.abs());
-    }
-    let scale = f64::from(rect.width().min(rect.height())) * 0.46 / extent.max(1e-6);
+    let proj = Projection::fit(
+        camera,
+        f64::from(rect.center().x),
+        f64::from(rect.center().y),
+        f64::from(rect.width()),
+        f64::from(rect.height()),
+    );
     let to_screen = |x: f64, y: f64, z: f64| -> (Pos2, f64) {
-        let (r, u, d) = camera.project(x, y, z);
-        (
-            pos2(
-                rect.center().x + (r * scale) as f32,
-                rect.center().y - (u * scale) as f32,
-            ),
-            d,
-        )
+        let ((px, py), d) = proj.apply(x, y, z);
+        (pos2(px as f32, py as f32), d)
     };
     let norm = |v: f64, r: Range| unit(v, r, false);
     let edge = Stroke::new(1.0, color(p.border_default));
-    for (a, b) in [
-        ((0., 0., 0.), (1., 0., 0.)),
-        ((0., 1., 0.), (1., 1., 0.)),
-        ((0., 0., 1.), (1., 0., 1.)),
-        ((0., 1., 1.), (1., 1., 1.)),
-        ((0., 0., 0.), (0., 1., 0.)),
-        ((1., 0., 0.), (1., 1., 0.)),
-        ((0., 0., 1.), (0., 1., 1.)),
-        ((1., 0., 1.), (1., 1., 1.)),
-        ((0., 0., 0.), (0., 0., 1.)),
-        ((1., 0., 0.), (1., 0., 1.)),
-        ((0., 1., 0.), (0., 1., 1.)),
-        ((1., 1., 0.), (1., 1., 1.)),
-    ] {
+    for (a, b) in CUBE_EDGES {
         painter.line_segment(
             [to_screen(a.0, a.1, a.2).0, to_screen(b.0, b.1, b.2).0],
             edge,
         );
     }
-    let label = |painter: &Painter, at: (f64, f64, f64), s: &str| {
-        if !s.is_empty() {
-            text(
-                painter,
-                to_screen(at.0, at.1, at.2).0,
-                Align2::CENTER_CENTER,
-                s,
-                eng::caption(),
-                color(p.text_secondary),
-            );
+    for ((x, y), s) in axis_captions(
+        &cube,
+        [&axes.xlabel, &axes.ylabel, &axes.zlabel],
+        &proj,
+        22.0,
+    ) {
+        // Keep the whole caption inside the drawing; a long one would be cut at the edge.
+        let half = s.lines().map(|l| l.chars().count()).max().unwrap_or(0) as f32 * 3.4;
+        let x = (x as f32).clamp(
+            rect.left() + half + 4.0,
+            (rect.right() - half - 4.0).max(rect.left() + half + 4.0),
+        );
+        text(
+            painter,
+            pos2(x, y as f32),
+            Align2::CENTER_CENTER,
+            &s,
+            eng::caption(),
+            color(p.text_secondary),
+        );
+    }
+    let zr = cube[2];
+    let mesh = Stroke::new(0.5, color(p.control_field_bg).gamma_multiply(0.6));
+    let paint_cell = |q: &Quad| {
+        // A mesh, not a feathered polygon: the anti-aliasing fringe of a nearly edge-on quad
+        // grows a long spike at its sharp corners.
+        let fill = ramp(look, q.level);
+        let mut quad = egui::Mesh::default();
+        let pts = q.pts.map(|(x, y)| pos2(x as f32, y as f32));
+        for pt in pts {
+            quad.colored_vertex(pt, fill);
+        }
+        quad.add_triangle(0, 1, 2);
+        quad.add_triangle(0, 2, 3);
+        painter.add(Shape::mesh(quad));
+        // The mesh lines are plain segments, drawn after each cell so nearer cells cover them.
+        let [a, b, c, d] = pts;
+        painter.line_segment([a, b], mesh);
+        painter.line_segment([a, d], mesh);
+        if q.last_col {
+            painter.line_segment([b, c], mesh);
+        }
+        if q.last_row {
+            painter.line_segment([d, c], mesh);
         }
     };
-    label(painter, (0.5, -0.1, 0.0), &axes.xlabel);
-    label(painter, (1.1, 0.5, 0.0), &axes.ylabel);
-    label(painter, (-0.1, -0.1, 0.5), &axes.zlabel);
-    let zr = cube[2];
-    for s in &axes.surfaces {
-        if s.flat {
-            continue;
-        }
-        let (nx, ny) = (s.x.len(), s.y.len());
-        if nx < 2 || ny < 2 || s.z.len() < nx.saturating_mul(ny) {
-            continue;
-        }
-        let point = |ix: usize, iy: usize| -> Option<(Pos2, f64)> {
-            let z = *s.z.get(iy * nx + ix)?;
-            if !z.is_finite() {
-                return None;
-            }
-            let (pos, _) = to_screen(norm(s.x[ix], cube[0]), norm(s.y[iy], cube[1]), norm(z, zr));
-            Some((pos, norm(z, zr)))
-        };
-        // Quads from the far side to the near, so nearer ones cover farther ones.
-        let mut quads: Vec<Quad> = Vec::new();
-        for iy in 0..ny - 1 {
-            for ix in 0..nx - 1 {
-                let corners = [
-                    point(ix, iy),
-                    point(ix + 1, iy),
-                    point(ix + 1, iy + 1),
-                    point(ix, iy + 1),
-                ];
-                if corners.iter().any(Option::is_none) {
-                    continue;
+    // With a surface in the scene the lines are sorted among its cells, so the surface hides
+    // what is behind it; otherwise they are plain polylines (dashes and all).
+    let sorted = lines_meet_surface(axes);
+    if sorted {
+        for item in scene_items(axes, &cube, &proj) {
+            match item {
+                Item::Cell(q) => paint_cell(&q),
+                Item::Segment {
+                    from, to, series, ..
+                } => {
+                    let spec = LineSpec::parse(&axes.series[series].spec);
+                    let stroke = stroke_for(look, &spec, cycle_slot(axes, series));
+                    painter.line_segment(
+                        [
+                            pos2(from.0 as f32, from.1 as f32),
+                            pos2(to.0 as f32, to.1 as f32),
+                        ],
+                        stroke,
+                    );
                 }
-                let c: Vec<(Pos2, f64)> = corners.into_iter().flatten().collect();
-                let depth = [(ix, iy), (ix + 1, iy), (ix + 1, iy + 1), (ix, iy + 1)]
-                    .iter()
-                    .map(|&(a, b)| {
-                        let z = s.z.get(b * nx + a).copied().unwrap_or(0.0);
-                        to_screen(norm(s.x[a], cube[0]), norm(s.y[b], cube[1]), norm(z, zr)).1
-                    })
-                    .sum::<f64>()
-                    / 4.0;
-                let level = c.iter().map(|q| q.1).sum::<f64>() / 4.0;
-                quads.push(Quad {
-                    depth,
-                    pts: [c[0].0, c[1].0, c[2].0, c[3].0],
-                    level,
-                    last_col: ix + 2 == nx,
-                    last_row: iy + 2 == ny,
-                });
             }
         }
-        quads.sort_by(|a, b| b.depth.total_cmp(&a.depth));
-        // The mesh lines are plain segments, drawn after each cell so nearer cells cover them.
-        let mesh = Stroke::new(0.5, color(p.control_field_bg).gamma_multiply(0.6));
-        for q in quads {
-            // A mesh, not a feathered polygon: the anti-aliasing fringe of a nearly edge-on quad
-            // grows a long spike at its sharp corners.
-            let fill = ramp(look, q.level);
-            let mut quad = egui::Mesh::default();
-            for pt in q.pts {
-                quad.colored_vertex(pt, fill);
-            }
-            quad.add_triangle(0, 1, 2);
-            quad.add_triangle(0, 2, 3);
-            painter.add(Shape::mesh(quad));
-            let [a, b, c, d] = q.pts;
-            painter.line_segment([a, b], mesh);
-            painter.line_segment([a, d], mesh);
-            if q.last_col {
-                painter.line_segment([b, c], mesh);
-            }
-            if q.last_row {
-                painter.line_segment([d, c], mesh);
+    } else {
+        for s in axes.surfaces.iter().filter(|s| !s.flat) {
+            for q in surface_quads(s, &cube, &proj) {
+                paint_cell(&q);
             }
         }
     }
@@ -767,16 +810,9 @@ fn draw_3d(painter: &Painter, look: &Look, rect: Rect, axes: &Axes, camera: Came
                 .0
             })
             .collect();
-        polyline(
-            painter,
-            &pts,
-            stroke,
-            if spec.dash == Dash::None {
-                Dash::None
-            } else {
-                spec.dash
-            },
-        );
+        if !sorted {
+            polyline(painter, &pts, stroke, spec.dash);
+        }
         if let Some(m) = spec.marker {
             for pt in &pts {
                 marker(painter, *pt, m, stroke.color, color(p.control_field_bg));

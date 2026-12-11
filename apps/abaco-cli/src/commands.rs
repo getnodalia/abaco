@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! What each command does.
 
-use crate::args::{Command, ConvertArgs, FigureOut, Options, ScriptSource, SimArgs, WolframArgs};
+use crate::args::{
+    Command, ConvertArgs, FigureOut, Options, ScriptOut, ScriptSource, SimArgs, WolframArgs,
+};
 use crate::{err, out};
 use abaco_blocks::{Model, SimResult};
 use abaco_doc::{error_json, CellError, CellKind, Document, DEFAULT_SIGNIFICANT_DIGITS};
@@ -15,7 +17,7 @@ pub fn run(cmd: &Command) -> ExitCode {
     match cmd {
         Command::Eval(expr, o) => eval(expr, *o),
         Command::Run(file, o) => run_file(file, *o),
-        Command::Script(src, o, out) => script(src, *o, out.as_ref()),
+        Command::Script(src, o, out) => script(src, *o, out),
         Command::Wolfram(a, o) => wolfram(a, *o),
         Command::Sim(a, o) => sim(a, *o),
         Command::Convert(a, o) => convert(a, *o),
@@ -23,6 +25,7 @@ pub fn run(cmd: &Command) -> ExitCode {
         Command::Functions(o) => functions(*o),
         Command::UnitsList(o) => units_list(*o),
         Command::UnitsConvert(q, u, o) => units_convert(q, u, *o),
+        Command::Formula(c, o) => crate::formula::run(c, *o),
     }
 }
 
@@ -311,7 +314,7 @@ fn write_figures(interp: &Interp, out: &FigureOut) -> Result<(), String> {
     Ok(())
 }
 
-fn script(src: &ScriptSource, _o: Options, figures: Option<&FigureOut>) -> ExitCode {
+fn script(src: &ScriptSource, _o: Options, outs: &ScriptOut) -> ExitCode {
     let text = match read_script(src) {
         Ok(t) => t,
         Err(e) => {
@@ -319,7 +322,8 @@ fn script(src: &ScriptSource, _o: Options, figures: Option<&FigureOut>) -> ExitC
             return ExitCode::from(2);
         }
     };
-    let figures = figures.cloned();
+    let figures = outs.figures.clone();
+    let trace = outs.trace.clone();
     let worker = std::thread::Builder::new()
         .stack_size(SCRIPT_STACK)
         .spawn(move || {
@@ -327,13 +331,23 @@ fn script(src: &ScriptSource, _o: Options, figures: Option<&FigureOut>) -> ExitC
             let result = interp.run(&text);
             flush_events(&mut interp);
             match result {
-                Ok(()) => match figures.as_ref().map(|f| write_figures(&interp, f)) {
-                    Some(Err(e)) => {
-                        err(&format!("error: {e}"));
-                        ExitCode::from(1)
+                Ok(()) => {
+                    let written = figures
+                        .as_ref()
+                        .map_or(Ok(()), |f| write_figures(&interp, f))
+                        .and_then(|()| {
+                            trace
+                                .as_deref()
+                                .map_or(Ok(()), |p| crate::formula::write_trace(&interp.trace, p))
+                        });
+                    match written {
+                        Err(e) => {
+                            err(&format!("error: {e}"));
+                            ExitCode::from(1)
+                        }
+                        Ok(()) => ExitCode::SUCCESS,
                     }
-                    _ => ExitCode::SUCCESS,
-                },
+                }
                 Err(e) => {
                     err(&e.render(&text));
                     ExitCode::from(1)
@@ -475,6 +489,7 @@ fn read_file(path: &str) -> Result<Vec<u8>, String> {
 fn load_model(
     path: &str,
     vars: Option<&str>,
+    init: &[String],
     lenient: bool,
 ) -> Result<(Model, Vec<String>), String> {
     let bytes = read_file(path)?;
@@ -494,9 +509,42 @@ fn load_model(
         }
         None => abaco_blocks::expr::Workspace::new(),
     };
-    abaco_blocks::simulink::read(&bytes, &ws, !lenient)
-        .map(|i| (i.model, i.warnings))
-        .map_err(|e| format!("{path}: {e}"))
+    let calls = abaco_blocks::simulink::callbacks(&bytes).map_err(|e| format!("{path}: {e}"))?;
+    let (ws, mut notes) = abaco_script::workspace::from_callbacks(&ws, &calls);
+    let (ws, more) = run_init(&ws, init)?;
+    notes.extend(more);
+    let import =
+        abaco_blocks::simulink::read(&bytes, &ws, !lenient).map_err(|e| format!("{path}: {e}"))?;
+    notes.extend(import.warnings);
+    Ok((import.model, notes))
+}
+
+/// Runs the `--init` scripts, each from its own folder, and returns the variables they define.
+fn run_init(
+    base: &abaco_script::workspace::Variables,
+    init: &[String],
+) -> Result<(abaco_script::workspace::Variables, Vec<String>), String> {
+    if init.is_empty() {
+        return Ok((base.clone(), Vec::new()));
+    }
+    let home =
+        std::env::current_dir().map_err(|e| format!("cannot find the current folder: {e}"))?;
+    let mut ws = base.clone();
+    let mut notes = Vec::new();
+    for file in init {
+        let src = String::from_utf8_lossy(&read_file(file)?).into_owned();
+        let abs = home.join(file);
+        if let Some(dir) = abs.parent() {
+            std::env::set_current_dir(dir)
+                .map_err(|e| format!("cannot enter the folder of `{file}`: {e}"))?;
+        }
+        let (next, more) = abaco_script::workspace::from_scripts(&ws, &[(file.clone(), src)]);
+        ws = next;
+        notes.extend(more);
+        std::env::set_current_dir(&home)
+            .map_err(|e| format!("cannot return to the current folder: {e}"))?;
+    }
+    Ok((ws, notes))
 }
 
 fn convert(a: &ConvertArgs, o: Options) -> ExitCode {
@@ -533,7 +581,7 @@ fn convert(a: &ConvertArgs, o: Options) -> ExitCode {
             }
         }
         ("json" | "mdl" | "slx", "json" | "mdl" | "slx") => {
-            let (model, warnings) = match load_model(&a.input, a.vars.as_deref(), a.lenient) {
+            let (model, warnings) = match load_model(&a.input, a.vars.as_deref(), &a.init, a.lenient) {
                 Ok(r) => r,
                 Err(e) => return fail(e),
             };
@@ -777,7 +825,7 @@ fn run_notebook(
 }
 
 fn sim(a: &SimArgs, o: Options) -> ExitCode {
-    let (mut model, warnings) = match load_model(&a.file, a.vars.as_deref(), a.lenient) {
+    let (mut model, warnings) = match load_model(&a.file, a.vars.as_deref(), &a.init, a.lenient) {
         Ok(r) => r,
         Err(e) => {
             err(&format!("error: {e}"));

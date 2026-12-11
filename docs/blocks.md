@@ -17,19 +17,28 @@ abaco sim model.json --json
 * **Sources**: `Constant`, `Step`, `Ramp`, `Sine`, `Pulse`, `Wave` (square, sawtooth, triangle),
   `Chirp`, `Clock`, `Ground`, `Noise` (seeded, deterministic), `Table` (lookup by time, linear interpolation), `Inport`.
 * **Sinks**: `Scope` (one or more inputs), `ToWorkspace`, `Display`, `Terminator`, `Stop`, `Outport`.
-* **Math**: `Sum`, `Gain`, `MatrixGain`, `Product`, `Math` (abs, sign, sqrt, exp, log, trigonometric
+* **Math**: `Sum`, `Gain`, `MatrixGain`, `MatrixProduct`, `MatrixTranspose`, `Product`, `Math` (abs, sign, sqrt, exp, log, trigonometric
   and hyperbolic functions…), `Power`, `Mod`, `Saturation`, `DeadZone`, `Bias`, `Rounding`, `MinMax`,
   `Relational`, `CompareConst`, `Logical`, `Switch`, `Relay`, `Quantizer`, `DotProduct`,
-  `SumElements`.
+  `SumElements`, `IntegerCast` (round, then wrap or saturate into an 8, 16 or 32-bit integer
+  range; the signal stays a double), `MatlabFunction` (a function written in Ábaco Script, called
+  at every evaluation: the first function of its script is the block, its parameters are the inputs
+  and its results the outputs; scalars arrive as scalars, wider signals as columns; the width of
+  each output is declared or found by one trial call; no memory, no `persistent`; one failing call
+  stops the run and names the block and the script's error) and the attitude-control blocks `QuatError`, `AttitudePd` (a limited PD torque law)
+  and `QuatToEuler` (see [`aerospace.md`](aerospace.md); none has a Simulink counterpart).
 * **Routing**: `Mux`, `Demux`, `Selector`, `Goto`/`From`, and `Subsystem` (a nested diagram with
   `Inport` and `Outport` blocks). Signals are scalars or vectors; widths are inferred and checked.
 * **Continuous**: `Integrator` (with limits and a vector initial value), `Derivative`,
   `TransferFcn`, `ZeroPole`, `StateSpace`, `Pid` (with filtered derivative), `TransportDelay` and
   `RigidBody6Dof` (a 13-state six-degree-of-freedom rigid body over a flat Earth; see
-  [`aerospace.md`](aerospace.md); it has no Simulink counterpart and is refused on export).
+  [`aerospace.md`](aerospace.md); it has no Simulink counterpart and is refused on export) and
+  `RigidBodyAttitude` (a body that only rotates, with quaternion attitude; same note).
 * **Discrete**: `UnitDelay`, `Delay`, `ZeroOrderHold`, `DiscreteIntegrator` (forward, backward and
-  trapezoidal), `DiscreteTransferFcn`, `DiscreteStateSpace` and `DiscreteDerivative`. Each block has
-  its own sample time and samples exactly at `t₀ + k·Ts`.
+  trapezoidal), `DiscreteTransferFcn`, `DiscreteStateSpace`, `DiscreteDerivative` and `RateLimiter`
+  (the output moves from its previous value towards the input by at most `rising·Ts` up or
+  `falling·Ts` down; the first previous value is `initial`). Each block has its own sample time and
+  samples exactly at `t₀ + k·Ts`.
 
 ## Solvers
 
@@ -109,7 +118,47 @@ the original) and exports the diagram with *Export as a Simulink model*; the CLI
   and lists every one (`--lenient` drops them instead, with a warning for each, and the lines that
   touched them). Exporting fails the same way for the blocks Simulink has no counterpart for in this
   version (Chirp, Table, Pid, Sawtooth and Triangle waves, DiscreteDerivative, Identity).
-* Not carried: triggered, enabled and action subsystems, library links and masks, Stateflow, Simscape.
+* A **MATLAB Function** block (a Simulink subsystem around a Stateflow chart whose only content is a
+  script) is read as `MatlabFunction` with its script. The chart is found by the number that ends the
+  Stateflow S-Function's `Tag` or by its block path, in `simulink/stateflow.xml` of an `.slx` or the
+  `Stateflow` section of an `.mdl`. A script that keeps `persistent` variables or calls `coder.…`,
+  a chart with parameters, constants or stored data, and `varargin`/`varargout` are refused with the
+  reason. Declared types other than double are computed as doubles, with a warning. It is not
+  exported (Simulink would need the chart files).
+* A conversion to `int8` … `uint32` is read as `IntegerCast` with its rounding and saturation; blocks
+  after it still compute in doubles. `Memory` is read as a unit delay at the model's fixed step.
+* A **Fcn** block is read as a one-input `MatlabFunction` of its expression (`u[1]` becomes `u(1)`).
+  An **InportShadow** repeats the signal of the Inport with its number (alone, it is the input);
+  a signal viewer is terminated with a warning.
+* In lenient mode an input the file itself leaves unconnected is tied to zero with a warning, as
+  Simulink does. An input whose line went with a dropped block is not: that would hide the loss and
+  the model still fails, naming it.
+* **Inherited sample times.** A discrete block with sample time `-1` takes the model's fixed step. In a
+  variable-step model it takes the rate of the discrete blocks that drive it, followed through subsystem
+  ports: every signal reaching it must be discrete or constant, and several rates must be whole multiples
+  of the fastest. A block fed by a continuous block, by nothing, or only by constants keeps being refused
+  with the usual message: Simulink resolves those cases by rules that are not reproduced here. A Rate
+  Limiter in `continuous` mode is refused too.
+* **Matrix signals.** A signal is a flat vector and a matrix is stored column-major, as Simulink stores
+  it; `MatrixProduct` (`m`, `n`, `p`) and `MatrixTranspose` (`rows`, `cols`) state their own shape and
+  refuse an input of another width. From a Simulink file, the shape of a signal is only taken when
+  it is certain: a matrix `Constant`, a `Reshape` (read as a pass-through, since the flat values do
+  not change), a Math Function `transpose`, a matrix-mode `Product`, and elementwise blocks that keep
+  their input's shape. A `Constant` is 2-D when it is a true matrix, or a row or column with
+  *Interpret vector parameters as 1-D* off. A 1-D vector is never read as a row or a column, and a
+  matrix `Product` whose input shape is not certain is refused saying so. Not yet: multi-dimensional
+  `Concatenate`, `Selector` on matrices, shapes through subsystem ports, matrix division, N-d signals,
+  and Simulink export of the matrix blocks.
+* The **model workspace** of an `.slx` (`simulink/modelworkspace.mat`) is read: its numeric and
+  logical variables reach the blocks' parameters, and a text variable that is an expression
+  (`param_1 = '5'`, used as `eval(param_1)`) is the number it evaluates to. Variables the caller
+  supplies stay; text that is no expression is left out. An `.slx` saved by Ábaco keeps it. A model
+  workspace in an `.mdl` and variables that a toolbox injects at run time are not read.
+* `abaco sim --init script.m` (repeatable) runs scripts first, from their own folder, to define the
+  variables a model uses; `load`, `readmatrix` and other scripts work there (model callbacks stay
+  sandboxed with no file access).
+* Not carried: triggered, enabled and action subsystems, most library links and masks, Stateflow state
+  charts, Simscape.
   A `Derivative` with an infinite coefficient is approximated and warns.
 * Verified by round trips (Ábaco → `.mdl`/`.slx` → Ábaco gives the same blocks and the same
   simulation, for the worked servo example and a model of about 25 block kinds), by checking that the
@@ -122,7 +171,8 @@ the original) and exports the diagram with *Export as a Simulink model*; the CLI
 
 The editor has no undo and redo, no multiple selection, no copy and paste, no way to open a
 subsystem to edit it (it shows how many blocks it holds; edit its JSON), no routing of lines around
-blocks (they are curves), and a block cannot be dragged straight from the library. There are no Stateflow-style state machines, no
+blocks (they are curves), and a block cannot be dragged straight from the library. There are no Stateflow-style state charts (MATLAB Function blocks run, charts with states and
+transitions do not), no
 physical-network (Simscape-style) blocks, no code generation, no variable-size or integer/fixed-point
 signals (everything is `f64`), no algebraic-loop solver (loops are reported, not solved), and no
 conversion of the Simulink features listed above. The stiff solver is limited to 400 states. Nothing here is validated for

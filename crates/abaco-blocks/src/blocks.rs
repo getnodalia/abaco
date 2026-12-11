@@ -2,13 +2,17 @@
 //! What each block computes: its outputs, its state derivatives, its discrete updates and the
 //! functions whose sign changes mark a discontinuity the solver must land on.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::f64::consts::PI;
+
+use abaco_script::function::ScriptFunction;
 
 use crate::compile::{product_ops, sum_signs, Lti, Node};
 use crate::model::{
     BlockKind, DiscreteRule, Extremum, LogicOp, MathFunc, RelOp, RoundMode, SwitchRule, WaveShape,
 };
-use crate::rigid_body;
+use crate::{attitude, rigid_body};
 
 /// The values a transport delay has seen, one row per accepted time.
 #[derive(Clone, Debug, Default)]
@@ -77,6 +81,49 @@ impl History {
     }
 }
 
+/// Evaluation steps one call of a MATLAB Function may take.
+const MATLAB_STEPS: u64 = 5_000_000;
+/// The most distinct MATLAB Function scripts kept ready at once.
+const MATLAB_CACHE: usize = 256;
+
+thread_local! {
+    static MATLAB: RefCell<HashMap<String, ScriptFunction>> = RefCell::new(HashMap::new());
+    static FAILURE: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// Calls the first function of `script` with the signals `ins`; each result is flattened column
+/// by column. The parsed function is kept for the next call.
+pub(crate) fn matlab_call(script: &str, ins: &[&[f64]]) -> Result<Vec<Vec<f64>>, String> {
+    MATLAB.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if !cache.contains_key(script) {
+            if cache.len() >= MATLAB_CACHE {
+                cache.clear();
+            }
+            let f = ScriptFunction::new(script, MATLAB_STEPS).map_err(|e| e.to_string())?;
+            cache.insert(script.to_string(), f);
+        }
+        let Some(f) = cache.get_mut(script) else {
+            return Err("the function is not available".into());
+        };
+        let r = f.call(ins).map_err(|e| e.to_string());
+        if r.is_err() {
+            // An interpreter that stopped half way may hold stale frames: start it afresh.
+            cache.remove(script);
+        }
+        r
+    })
+}
+
+/// What went wrong in the last block evaluation that failed without an error to return.
+pub(crate) fn take_failure() -> Option<String> {
+    FAILURE.with(|f| f.borrow_mut().take())
+}
+
+fn fail(msg: String) {
+    FAILURE.with(|f| *f.borrow_mut() = Some(msg));
+}
+
 /// What a block can see while it computes.
 pub(crate) struct Ctx<'a> {
     pub t: f64,
@@ -112,6 +159,38 @@ fn frac(x: f64, tol: f64) -> f64 {
     } else {
         f
     }
+}
+
+/// `u` as an integer of `bits` bits: rounded as `mode` says, then clamped or wrapped into range.
+/// A NaN becomes 0, as in a C cast to an integer.
+pub(crate) fn integer_cast(
+    u: f64,
+    bits: u32,
+    signed: bool,
+    mode: RoundMode,
+    saturate: bool,
+) -> f64 {
+    if u.is_nan() {
+        return 0.0;
+    }
+    let bits = bits.clamp(1, 52);
+    let span = (1u64 << bits) as f64;
+    let (lo, hi) = if signed {
+        (-span / 2.0, span / 2.0 - 1.0)
+    } else {
+        (0.0, span - 1.0)
+    };
+    let r = match mode {
+        RoundMode::Floor => u.floor(),
+        RoundMode::Ceil => u.ceil(),
+        RoundMode::Round => u.round(),
+        RoundMode::Fix => u.trunc(),
+    };
+    if saturate || !r.is_finite() {
+        return r.clamp(lo, hi);
+    }
+    let w = (r - lo).rem_euclid(span) + lo;
+    w.clamp(lo, hi)
 }
 
 fn apply_math(f: MathFunc, u: f64) -> f64 {
@@ -223,6 +302,11 @@ pub(crate) fn init_xc(nd: &Node, x: &mut [f64]) {
                 *v = s;
             }
         }
+        BlockKind::RigidBodyAttitude { initial, .. } => {
+            for (v, s) in x.iter_mut().zip(attitude::initial_state(initial)) {
+                *v = s;
+            }
+        }
         BlockKind::TransferFcn { .. }
         | BlockKind::ZeroPole { .. }
         | BlockKind::StateSpace { .. } => {
@@ -243,7 +327,9 @@ pub(crate) fn init_xd(nd: &Node, x: &mut [f64]) {
                 *v = el(initial, i);
             }
         }
-        BlockKind::Delay { initial, .. } => x.fill(*initial),
+        BlockKind::Delay { initial, .. } | BlockKind::RateLimiter { initial, .. } => {
+            x.fill(*initial)
+        }
         BlockKind::DiscreteIntegrator { initial, .. } => x.fill(*initial),
         BlockKind::DiscreteTransferFcn { .. } | BlockKind::DiscreteStateSpace { .. } => {
             if let Some(l) = &nd.lti {
@@ -495,6 +581,12 @@ pub(crate) fn outputs(
             RoundMode::Round => u.round(),
             RoundMode::Fix => u.trunc(),
         }),
+        K::IntegerCast {
+            bits,
+            signed,
+            mode,
+            saturate,
+        } => map1(out, &|u| integer_cast(u, *bits, *signed, *mode, *saturate)),
         K::MinMax { mode, .. } => {
             for (i, o) in out.iter_mut().enumerate() {
                 let mut it = ins.iter().map(|u| el(u, i));
@@ -541,6 +633,28 @@ pub(crate) fn outputs(
                 *o = if pass { el(u0, i) } else { el(u2, i) };
             }
         }
+        K::ManualSwitch { selected } => {
+            let u: &[f64] = ins.get(*selected).copied().unwrap_or(&[]);
+            for (i, o) in out.iter_mut().enumerate() {
+                *o = el(u, i);
+            }
+        }
+        K::MultiPortSwitch { inputs, zero_based } => {
+            // A control outside the data ports picks the nearest one, where Simulink stops with
+            // an error; it cannot be raised from here.
+            let c = el(u0, 0);
+            let first = if *zero_based { 0.0 } else { 1.0 };
+            let last = (*inputs).saturating_sub(1) as f64;
+            let k = if c.is_finite() {
+                (c.round() - first).clamp(0.0, last) as usize
+            } else {
+                0
+            };
+            let u: &[f64] = ins.get(k + 1).copied().unwrap_or(&[]);
+            for (i, o) in out.iter_mut().enumerate() {
+                *o = el(u, i);
+            }
+        }
         K::Relay {
             on_output,
             off_output,
@@ -570,6 +684,30 @@ pub(crate) fn outputs(
                 y0 + (y1 - y0) * (u - x0) / (x1 - x0)
             }
         }),
+        K::MatrixProduct { m, n, p } => {
+            let b: &[f64] = ins.get(1).copied().unwrap_or(&[]);
+            // Column-major: element (i, j) of an r-row matrix is at i + j·r.
+            for j in 0..*p {
+                for i in 0..*m {
+                    let mut acc = 0.0;
+                    for k in 0..*n {
+                        acc += el(u0, i + k * m) * el(b, k + j * n);
+                    }
+                    if let Some(o) = out.get_mut(i + j * m) {
+                        *o = acc;
+                    }
+                }
+            }
+        }
+        K::MatrixTranspose { rows, cols } => {
+            for j in 0..*cols {
+                for i in 0..*rows {
+                    if let Some(o) = out.get_mut(j + i * cols) {
+                        *o = el(u0, i + j * rows);
+                    }
+                }
+            }
+        }
         K::DotProduct => {
             let u1: &[f64] = ins.get(1).copied().unwrap_or(&[]);
             if let Some(o) = out.first_mut() {
@@ -597,6 +735,32 @@ pub(crate) fn outputs(
                 *o = *v;
             }
         }
+        K::MatlabFunction { script, .. } => match matlab_call(script, ins) {
+            Ok(results) => {
+                let mut at = 0;
+                for (k, &w) in nd.out_w.iter().enumerate() {
+                    let r = results.get(k).map_or(&[][..], Vec::as_slice);
+                    if r.len() != w {
+                        fail(format!(
+                            "output {} has {} element{} now, but {w} when the model was prepared",
+                            k + 1,
+                            r.len(),
+                            if r.len() == 1 { "" } else { "s" }
+                        ));
+                        out.fill(f64::NAN);
+                        return;
+                    }
+                    if let Some(dst) = out.get_mut(at..at + w) {
+                        dst.copy_from_slice(r);
+                    }
+                    at += w;
+                }
+            }
+            Err(e) => {
+                fail(e);
+                out.fill(f64::NAN);
+            }
+        },
         K::Selector { indices } => {
             for (o, &i) in out.iter_mut().zip(indices) {
                 *o = u0.get(i.saturating_sub(1)).copied().unwrap_or(0.0);
@@ -614,11 +778,20 @@ pub(crate) fn outputs(
                 *o = v;
             }
         }
-        K::RigidBody6Dof { .. } => {
+        K::RigidBody6Dof { .. } | K::RigidBodyAttitude { .. } => {
             for (o, x) in out.iter_mut().zip(xc) {
                 *o = *x;
             }
         }
+        K::QuatError => {
+            let u1: &[f64] = ins.get(1).copied().unwrap_or(&[]);
+            attitude::quat_error(u0, u1, out);
+        }
+        K::AttitudePd { kp, kd, limit } => {
+            let u1: &[f64] = ins.get(1).copied().unwrap_or(&[]);
+            attitude::pd(*kp, *kd, *limit, u0, u1, out);
+        }
+        K::QuatToEuler => attitude::euler(u0, out),
         K::Derivative { n } => {
             for (i, o) in out.iter_mut().enumerate() {
                 *o = n * (el(u0, i) - xc.get(i).copied().unwrap_or(0.0));
@@ -673,6 +846,18 @@ pub(crate) fn outputs(
                 *o = xd.get(i).copied().unwrap_or(0.0) + a * el(u0, i);
             }
         }
+        K::RateLimiter {
+            rising,
+            falling,
+            sample_time,
+            ..
+        } => {
+            // The output moves from its previous value towards the input by at most the limits.
+            for (i, o) in out.iter_mut().enumerate() {
+                let y = xd.get(i).copied().unwrap_or(0.0);
+                *o = y + (el(u0, i) - y).clamp(falling * sample_time, rising * sample_time);
+            }
+        }
         K::DiscreteDerivative { sample_time } => {
             for (i, o) in out.iter_mut().enumerate() {
                 *o = (el(u0, i) - xd.get(i).copied().unwrap_or(0.0)) / sample_time;
@@ -713,6 +898,9 @@ pub(crate) fn derivatives(nd: &Node, ins: &[&[f64]], xc: &[f64], dx: &mut [f64])
         }
         K::RigidBody6Dof { mass, inertia, .. } => {
             rigid_body::derivative(*mass, *inertia, xc, u0, dx);
+        }
+        K::RigidBodyAttitude { inertia, .. } => {
+            attitude::derivative(*inertia, xc, u0, dx);
         }
         K::TransferFcn { .. } | K::ZeroPole { .. } | K::StateSpace { .. } => {
             if let Some(l) = &nd.lti {
@@ -772,6 +960,17 @@ pub(crate) fn update(nd: &Node, ins: &[&[f64]], xd: &mut [f64]) {
     use BlockKind as K;
     let u0: &[f64] = ins.first().copied().unwrap_or(&[]);
     match &nd.kind {
+        K::RateLimiter {
+            rising,
+            falling,
+            sample_time,
+            ..
+        } => {
+            for (i, x) in xd.iter_mut().enumerate() {
+                let y = *x;
+                *x = y + (el(u0, i) - y).clamp(falling * sample_time, rising * sample_time);
+            }
+        }
         K::UnitDelay { .. } | K::DiscreteDerivative { .. } => {
             for (i, x) in xd.iter_mut().enumerate() {
                 *x = el(u0, i);

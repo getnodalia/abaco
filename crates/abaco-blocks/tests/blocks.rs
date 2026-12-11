@@ -1166,12 +1166,36 @@ fn the_bundled_servo_example_settles_on_its_reference() {
 }
 
 #[test]
+fn the_bundled_matlab_function_example_follows_its_hand_integrated_loop() {
+    // y' = clip(2.5 (5 - y), -1, 1), switched off inside a 0.01 dead band: y climbs at rate 1
+    // until the error is 0.4 (t = 4.6), decays as e^(-2.5 t) after that and stops at 4.99.
+    // Integrated apart with forward Euler at h = 1e-5 in Python: 4.99000017 at t = 10.
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/matlab-function.json");
+    let m = Model::from_json(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let r = simulate(&m).unwrap();
+    let y = r.signal("Position").unwrap();
+    let at = |t: f64| {
+        let i = r.time.iter().position(|&x| x >= t).unwrap();
+        y.row(i)[0]
+    };
+    assert!((at(2.0) - 2.0).abs() < 1e-3, "ramp phase: {}", at(2.0));
+    assert!(
+        (last(&r, "Position") - 4.99).abs() < 2e-4,
+        "{}",
+        last(&r, "Position")
+    );
+    // The second output (the error) is as wide as the function made it: one value.
+    assert_eq!(r.signal("Error").unwrap().width, 1);
+}
+
+#[test]
 fn the_palette_offers_every_kind_with_valid_defaults() {
     let entries = palette();
     // Every entry parsed (a bad default would be dropped), and the categories are the listed ones.
     assert_eq!(
         entries.len(),
-        61,
+        72,
         "an entry failed to parse or was added without updating this"
     );
     for e in &entries {
@@ -1200,6 +1224,8 @@ fn a_palette_block_runs_once_its_inputs_are_tied() {
             let width = match e.name {
                 "Demux" => 2,
                 "RigidBody6Dof" => 6,
+                "RigidBodyAttitude" | "AttitudePd" => 3,
+                "QuatError" | "QuatToEuler" => 4,
                 _ => 1,
             };
             m.add(
@@ -1326,4 +1352,669 @@ fn a_rigid_body_has_no_simulink_block() {
     let m = rigid_body_model(1.0, [1.0, 1.0, 1.0], vec![0.0; 6], 1.0);
     let e = simulink::write_mdl(&m).unwrap_err().to_string();
     assert!(e.contains("six-degree-of-freedom"), "{e}");
+}
+
+// ───────────────────── attitude control ─────────────────────
+
+use nodalia_aerospace::attitude::Quat;
+
+fn cst(m: &mut Model, name: &str, value: Vec<f64>) {
+    m.add(name, BlockKind::Constant { value }).unwrap();
+}
+
+fn axis_angle(axis: [f64; 3], angle: f64) -> Vec<f64> {
+    Quat::from_axis_angle(axis, angle).unwrap().0.to_vec()
+}
+
+/// A body with a PD attitude law around it, slewing from rest to `target`; `scope` logs the
+/// state `[q0 q1 q2 q3 p q r]` and `torque` the commanded torque.
+fn slew_model(
+    inertia: [f64; 3],
+    target: Vec<f64>,
+    kp: [f64; 3],
+    kd: [f64; 3],
+    limit: Option<f64>,
+) -> Model {
+    let mut m = Model::new("slew");
+    m.solver = SolverConfig {
+        stop_time: 40.0,
+        rtol: 1e-9,
+        atol: 1e-10,
+        ..SolverConfig::default()
+    };
+    cst(&mut m, "cmd", target);
+    m.add(
+        "body",
+        BlockKind::RigidBodyAttitude {
+            inertia,
+            initial: vec![],
+        },
+    )
+    .unwrap();
+    m.add(
+        "q",
+        BlockKind::Selector {
+            indices: vec![1, 2, 3, 4],
+        },
+    )
+    .unwrap();
+    m.add(
+        "w",
+        BlockKind::Selector {
+            indices: vec![5, 6, 7],
+        },
+    )
+    .unwrap();
+    m.add("err", BlockKind::QuatError).unwrap();
+    m.add("law", BlockKind::AttitudePd { kp, kd, limit })
+        .unwrap();
+    m.add("scope", scope()).unwrap();
+    m.add("torque", scope()).unwrap();
+    m.connect(("body", 0), ("q", 0));
+    m.connect(("body", 0), ("w", 0));
+    m.connect(("cmd", 0), ("err", 0));
+    m.connect(("q", 0), ("err", 1));
+    m.connect(("err", 0), ("law", 0));
+    m.connect(("w", 0), ("law", 1));
+    m.connect(("law", 0), ("body", 0));
+    m.connect(("body", 0), ("scope", 0));
+    m.connect(("law", 0), ("torque", 0));
+    m
+}
+
+#[test]
+fn a_pd_slew_settles_on_the_commanded_attitude() {
+    // A 100 degree slew about a skew axis of a body with three different inertias, critically
+    // damped per axis (kp = I wn^2, kd = 2 I wn, wn = 0.8): the quaternion feedback law is
+    // globally stable, so it must end on the target (either sign) with the rates at zero.
+    let inertia = [2.0, 3.0, 4.0];
+    let wn = 0.8;
+    let kp = inertia.map(|i| i * wn * wn);
+    let kd = inertia.map(|i| 2.0 * i * wn);
+    let target = axis_angle([1.0, 2.0, -1.0], 100f64.to_radians());
+    let r = simulate(&slew_model(inertia, target.clone(), kp, kd, None)).unwrap();
+    let s = r.signal("scope").unwrap();
+    let end = s.row(s.rows() - 1);
+    let dot: f64 = end[..4].iter().zip(&target).map(|(a, b)| a * b).sum();
+    assert!(
+        dot.abs() > 1.0 - 1e-9,
+        "quaternion dot with the target = {dot}"
+    );
+    assert!(
+        end[4..7].iter().all(|v| v.abs() < 1e-6),
+        "rates {:?}",
+        &end[4..7]
+    );
+    let norm: f64 = end[..4].iter().map(|v| v * v).sum();
+    assert!((norm - 1.0).abs() < 1e-8, "|q|^2 = {norm}");
+}
+
+#[test]
+fn a_torque_limit_is_respected_and_the_slew_still_arrives() {
+    let inertia = [2.0, 3.0, 4.0];
+    let target = axis_angle([0.0, 0.0, 1.0], 2.0);
+    let r = simulate(&slew_model(
+        inertia,
+        target.clone(),
+        [4.0; 3],
+        [8.0; 3],
+        Some(0.5),
+    ))
+    .unwrap();
+    let t = r.signal("torque").unwrap();
+    let peak = t.data.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+    assert!(peak <= 0.5 + 1e-12 && peak > 0.49, "peak torque {peak}");
+    let s = r.signal("scope").unwrap();
+    let end = s.row(s.rows() - 1);
+    let dot: f64 = end[..4].iter().zip(&target).map(|(a, b)| a * b).sum();
+    assert!(dot.abs() > 1.0 - 1e-6, "dot = {dot}");
+}
+
+#[test]
+fn the_shorter_way_round_is_taken_whatever_the_sign_of_the_command() {
+    // q and -q are one attitude; the error must not ask for a 360 degree detour.
+    let mut errs = vec![];
+    for sign in [1.0, -1.0] {
+        let mut m = Model::new("err");
+        let cmd: Vec<f64> = axis_angle([1.0, 0.0, 0.0], 0.3)
+            .iter()
+            .map(|v| sign * v)
+            .collect();
+        cst(&mut m, "cmd", cmd);
+        cst(&mut m, "cur", vec![1.0, 0.0, 0.0, 0.0]);
+        m.add("err", BlockKind::QuatError).unwrap();
+        m.add("scope", scope()).unwrap();
+        m.solver.stop_time = 0.1;
+        m.connect(("cmd", 0), ("err", 0));
+        m.connect(("cur", 0), ("err", 1));
+        m.connect(("err", 0), ("scope", 0));
+        let r = simulate(&m).unwrap();
+        let s = r.signal("scope").unwrap();
+        errs.push(s.row(0).to_vec());
+    }
+    assert!(
+        (errs[0][0] - 2.0 * (0.15f64).sin()).abs() < 1e-12,
+        "{:?}",
+        errs[0]
+    );
+    for (p, q) in errs[0].iter().zip(&errs[1]).take(3) {
+        assert!((p - q).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn a_torque_free_body_conserves_momentum_and_energy() {
+    // Spin about the intermediate axis with a small perturbation: the body tumbles, and Euler's
+    // equations conserve |I w| and the kinetic energy; the quaternion stays unit.
+    let inertia = [1.0, 2.0, 3.0];
+    let mut m = Model::new("free");
+    m.solver = SolverConfig {
+        stop_time: 30.0,
+        rtol: 1e-11,
+        atol: 1e-12,
+        ..SolverConfig::default()
+    };
+    cst(&mut m, "m", vec![0.0; 3]);
+    m.add(
+        "body",
+        BlockKind::RigidBodyAttitude {
+            inertia,
+            initial: vec![1.0, 0.0, 0.0, 0.0, 0.05, 2.0, 0.05],
+        },
+    )
+    .unwrap();
+    m.add("scope", scope()).unwrap();
+    m.connect(("m", 0), ("body", 0));
+    m.connect(("body", 0), ("scope", 0));
+    let r = simulate(&m).unwrap();
+    let s = r.signal("scope").unwrap();
+    let hk = |row: &[f64]| {
+        let w = &row[4..7];
+        let h: f64 = (0..3)
+            .map(|k| (inertia[k] * w[k]).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        let e: f64 = (0..3).map(|k| 0.5 * inertia[k] * w[k] * w[k]).sum();
+        (h, e)
+    };
+    let (h0, e0) = hk(s.row(0));
+    let mut moved = 0.0f64;
+    for i in 0..s.rows() {
+        let row = s.row(i);
+        let (h, e) = hk(row);
+        assert!(
+            (h - h0).abs() < 1e-7 * h0,
+            "|H| drifted at row {i}: {h} vs {h0}"
+        );
+        assert!(
+            (e - e0).abs() < 1e-7 * e0,
+            "T drifted at row {i}: {e} vs {e0}"
+        );
+        let n: f64 = row[..4].iter().map(|v| v * v).sum();
+        assert!((n - 1.0).abs() < 1e-7);
+        moved = moved.max((row[5] - 2.0).abs());
+    }
+    assert!(
+        moved > 0.5,
+        "the intermediate axis should have tumbled (moved {moved})"
+    );
+}
+
+#[test]
+fn a_constant_torque_about_a_principal_axis_follows_the_closed_form() {
+    // Iz = 2, Mz = 0.5: r = 0.25 t and the attitude is a rotation about z by 0.125 t^2.
+    let mut m = Model::new("spin");
+    m.solver = SolverConfig {
+        stop_time: 4.0,
+        rtol: 1e-11,
+        atol: 1e-12,
+        ..SolverConfig::default()
+    };
+    cst(&mut m, "m", vec![0.0, 0.0, 0.5]);
+    m.add(
+        "body",
+        BlockKind::RigidBodyAttitude {
+            inertia: [1.0, 1.5, 2.0],
+            initial: vec![],
+        },
+    )
+    .unwrap();
+    m.add("scope", scope()).unwrap();
+    m.connect(("m", 0), ("body", 0));
+    m.connect(("body", 0), ("scope", 0));
+    let r = simulate(&m).unwrap();
+    let s = r.signal("scope").unwrap();
+    let e = s.row(s.rows() - 1);
+    let theta: f64 = 0.125 * 16.0;
+    assert!((e[0] - (theta / 2.0).cos()).abs() < 1e-8, "q0 = {}", e[0]);
+    assert!((e[3] - (theta / 2.0).sin()).abs() < 1e-8, "q3 = {}", e[3]);
+    assert!((e[6] - 1.0).abs() < 1e-8, "r = {}", e[6]);
+}
+
+#[test]
+fn quaternion_to_euler_matches_the_library_and_its_inverse() {
+    let (roll, pitch, yaw) = (0.3, -0.5, 2.0);
+    let q = Quat::from_euler321(roll, pitch, yaw).unwrap();
+    let mut m = Model::new("euler");
+    m.solver.stop_time = 0.1;
+    cst(&mut m, "q", q.0.to_vec());
+    m.add("e", BlockKind::QuatToEuler).unwrap();
+    m.add("scope", scope()).unwrap();
+    m.connect(("q", 0), ("e", 0));
+    m.connect(("e", 0), ("scope", 0));
+    let r = simulate(&m).unwrap();
+    let e = r.signal("scope").unwrap().row(0).to_vec();
+    for (got, want) in e.iter().zip([roll, pitch, yaw]) {
+        assert!((got - want).abs() < 1e-12, "{e:?}");
+    }
+}
+
+#[test]
+fn the_attitude_blocks_refuse_wrong_widths_and_gains_with_a_message() {
+    let mut m = Model::new("bad");
+    cst(&mut m, "m", vec![0.0; 6]);
+    m.add(
+        "body",
+        BlockKind::RigidBodyAttitude {
+            inertia: [1.0; 3],
+            initial: vec![],
+        },
+    )
+    .unwrap();
+    m.connect(("m", 0), ("body", 0));
+    assert!(simulate(&m).unwrap_err().to_string().contains("3 wide"));
+
+    for (kp, kd, limit, what) in [
+        ([-1.0, 1.0, 1.0], [1.0; 3], None, "not negative"),
+        ([1.0; 3], [1.0; 3], Some(0.0), "limit"),
+    ] {
+        let mut m = Model::new("bad2");
+        cst(&mut m, "e", vec![0.0; 3]);
+        cst(&mut m, "w", vec![0.0; 3]);
+        m.add("law", BlockKind::AttitudePd { kp, kd, limit })
+            .unwrap();
+        m.add("t", BlockKind::Terminator).unwrap();
+        m.connect(("e", 0), ("law", 0));
+        m.connect(("w", 0), ("law", 1));
+        m.connect(("law", 0), ("t", 0));
+        assert!(simulate(&m).unwrap_err().to_string().contains(what));
+    }
+
+    for (inertia, initial, what) in [
+        ([1.0, 1.0, 5.0], vec![], "triangle"),
+        ([1.0; 3], vec![0.0; 7], "must not be zero"),
+        ([1.0; 3], vec![1.0, 0.0], "7 values"),
+    ] {
+        let mut m = Model::new("bad3");
+        cst(&mut m, "m", vec![0.0; 3]);
+        m.add("body", BlockKind::RigidBodyAttitude { inertia, initial })
+            .unwrap();
+        m.connect(("m", 0), ("body", 0));
+        assert!(
+            simulate(&m).unwrap_err().to_string().contains(what),
+            "{what}"
+        );
+    }
+}
+
+#[test]
+fn the_attitude_blocks_have_no_simulink_block() {
+    let mut m = Model::new("a");
+    m.add("e", BlockKind::QuatToEuler).unwrap();
+    let e = simulink::write_mdl(&m).unwrap_err().to_string();
+    assert!(e.contains("Euler"), "{e}");
+}
+
+/// A block name and a port number.
+type Port<'a> = (&'a str, usize);
+
+/// Runs a diagram of constants through one block for a moment and returns what `y` shows last.
+fn matrix_run(blocks: Vec<(&str, BlockKind)>, wires: &[(Port, Port)]) -> Result<Vec<f64>> {
+    let mut m = Model::new("mat");
+    m.solver = SolverConfig {
+        stop_time: 0.1,
+        step: Some(0.05),
+        method: Method::Rk4,
+        ..SolverConfig::default()
+    };
+    for (n, k) in blocks {
+        m.add(n, k).unwrap();
+    }
+    m.add("y", scope()).unwrap();
+    for (a, b) in wires {
+        m.connect(*a, *b);
+    }
+    let r = simulate(&m)?;
+    let y = r.signal("y").unwrap();
+    Ok(y.row(y.rows() - 1).to_vec())
+}
+
+#[test]
+fn matrix_product_follows_the_column_major_layout_of_simulink() {
+    // A = [1 2 3; 4 5 6] (2x3), B = [7 8; 9 10; 11 12] (3x2); A·B = [58 64; 139 154].
+    // Flat column-major: A = [1 4 2 5 3 6], B = [7 9 11 8 10 12], A·B = [58 139 64 154].
+    let y = matrix_run(
+        vec![
+            (
+                "a",
+                BlockKind::Constant {
+                    value: vec![1.0, 4.0, 2.0, 5.0, 3.0, 6.0],
+                },
+            ),
+            (
+                "b",
+                BlockKind::Constant {
+                    value: vec![7.0, 9.0, 11.0, 8.0, 10.0, 12.0],
+                },
+            ),
+            ("ab", BlockKind::MatrixProduct { m: 2, n: 3, p: 2 }),
+        ],
+        &[
+            (("a", 0), ("ab", 0)),
+            (("b", 0), ("ab", 1)),
+            (("ab", 0), ("y", 0)),
+        ],
+    )
+    .unwrap();
+    assert_eq!(y, vec![58.0, 139.0, 64.0, 154.0]);
+}
+
+#[test]
+fn a_rotation_matrix_turns_a_vector_by_the_angle() {
+    // R(90°)·[1 0]ᵀ = [0 1]ᵀ; R = [c -s; s c] flat column-major = [c s -s c].
+    let (c, s) = (
+        std::f64::consts::FRAC_PI_2.cos(),
+        std::f64::consts::FRAC_PI_2.sin(),
+    );
+    let y = matrix_run(
+        vec![
+            (
+                "r",
+                BlockKind::Constant {
+                    value: vec![c, s, -s, c],
+                },
+            ),
+            (
+                "v",
+                BlockKind::Constant {
+                    value: vec![1.0, 0.0],
+                },
+            ),
+            ("rv", BlockKind::MatrixProduct { m: 2, n: 2, p: 1 }),
+        ],
+        &[
+            (("r", 0), ("rv", 0)),
+            (("v", 0), ("rv", 1)),
+            (("rv", 0), ("y", 0)),
+        ],
+    )
+    .unwrap();
+    assert!(y[0].abs() < 1e-15 && (y[1] - 1.0).abs() < 1e-15, "{y:?}");
+}
+
+#[test]
+fn transpose_swaps_rows_and_columns_and_twice_is_the_identity() {
+    // A = [1 2 3; 4 5 6] column-major [1 4 2 5 3 6]; Aᵀ = [1 4; 2 5; 3 6] column-major [1 2 3 4 5 6].
+    let a = vec![1.0, 4.0, 2.0, 5.0, 3.0, 6.0];
+    let once = matrix_run(
+        vec![
+            ("a", BlockKind::Constant { value: a.clone() }),
+            ("t", BlockKind::MatrixTranspose { rows: 2, cols: 3 }),
+        ],
+        &[(("a", 0), ("t", 0)), (("t", 0), ("y", 0))],
+    )
+    .unwrap();
+    assert_eq!(once, vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+    let twice = matrix_run(
+        vec![
+            ("a", BlockKind::Constant { value: a.clone() }),
+            ("t", BlockKind::MatrixTranspose { rows: 2, cols: 3 }),
+            ("u", BlockKind::MatrixTranspose { rows: 3, cols: 2 }),
+        ],
+        &[
+            (("a", 0), ("t", 0)),
+            (("t", 0), ("u", 0)),
+            (("u", 0), ("y", 0)),
+        ],
+    )
+    .unwrap();
+    assert_eq!(twice, a);
+}
+
+#[test]
+fn matrix_blocks_refuse_inputs_of_the_wrong_width() {
+    let err = matrix_run(
+        vec![
+            (
+                "a",
+                BlockKind::Constant {
+                    value: vec![1.0, 2.0, 3.0],
+                },
+            ),
+            (
+                "b",
+                BlockKind::Constant {
+                    value: vec![1.0, 2.0],
+                },
+            ),
+            ("ab", BlockKind::MatrixProduct { m: 2, n: 2, p: 1 }),
+        ],
+        &[
+            (("a", 0), ("ab", 0)),
+            (("b", 0), ("ab", 1)),
+            (("ab", 0), ("y", 0)),
+        ],
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string().contains("needs inputs of width 4 and 2"),
+        "{err}"
+    );
+    let err = matrix_run(
+        vec![
+            (
+                "a",
+                BlockKind::Constant {
+                    value: vec![1.0, 2.0, 3.0],
+                },
+            ),
+            ("t", BlockKind::MatrixTranspose { rows: 2, cols: 2 }),
+        ],
+        &[(("a", 0), ("t", 0)), (("t", 0), ("y", 0))],
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("4 wide"), "{err}");
+    let err = matrix_run(
+        vec![
+            (
+                "a",
+                BlockKind::Constant {
+                    value: vec![1.0, 2.0],
+                },
+            ),
+            ("t", BlockKind::MatrixTranspose { rows: 0, cols: 2 }),
+        ],
+        &[(("a", 0), ("t", 0)), (("t", 0), ("y", 0))],
+    )
+    .unwrap_err();
+    assert!(
+        err.to_string().contains("a matrix dimension is zero"),
+        "{err}"
+    );
+}
+
+#[test]
+fn absurd_matrix_sizes_are_errors_not_overflows() {
+    for kind in [
+        BlockKind::MatrixProduct {
+            m: usize::MAX,
+            n: 2,
+            p: 2,
+        },
+        BlockKind::MatrixProduct {
+            m: 2,
+            n: usize::MAX,
+            p: 2,
+        },
+        BlockKind::MatrixProduct {
+            m: 100_000,
+            n: 1,
+            p: 100_000,
+        },
+        BlockKind::MatrixTranspose {
+            rows: usize::MAX,
+            cols: 2,
+        },
+    ] {
+        let err = matrix_run(
+            vec![
+                (
+                    "a",
+                    BlockKind::Constant {
+                        value: vec![1.0, 2.0],
+                    },
+                ),
+                ("b", kind),
+            ],
+            &[(("a", 0), ("b", 0)), (("b", 0), ("y", 0))],
+        )
+        .unwrap_err();
+        assert!(!err.to_string().is_empty());
+    }
+}
+
+// ───────────── Rate Limiter ─────────────
+
+#[test]
+fn a_rate_limiter_follows_a_step_at_the_rising_slope_and_a_drop_at_the_falling_one() {
+    // A step to 1 at t = 0 with a rising limit of 2/s sampled every 0.1 s: the output climbs 0.2 per
+    // sample (the first one too, from the initial condition 0) and stops at 1. A later step down to
+    // 0 falls 0.1 per sample at a falling limit of -1/s.
+    let mut m = Model::new("rl");
+    m.solver = SolverConfig {
+        stop_time: 2.0,
+        step: Some(0.1),
+        method: Method::Rk4,
+        ..SolverConfig::default()
+    };
+    m.add(
+        "u",
+        BlockKind::Step {
+            time: 1.0,
+            before: 1.0,
+            after: 0.0,
+        },
+    )
+    .unwrap();
+    m.add(
+        "rl",
+        BlockKind::RateLimiter {
+            rising: 2.0,
+            falling: -1.0,
+            initial: 0.0,
+            sample_time: 0.1,
+        },
+    )
+    .unwrap();
+    m.add("y", scope()).unwrap();
+    m.connect(("u", 0), ("rl", 0));
+    m.connect(("rl", 0), ("y", 0));
+    let r = simulate(&m).unwrap();
+    let at = |t: f64| {
+        let i = r
+            .time
+            .iter()
+            .position(|&x| (x - t).abs() < 1e-9)
+            .unwrap_or_else(|| panic!("no sample at {t}"));
+        r.signal("y").unwrap().row(i)[0]
+    };
+    assert!((at(0.0) - 0.2).abs() < 1e-12, "first sample {}", at(0.0));
+    assert!((at(0.3) - 0.8).abs() < 1e-12, "{}", at(0.3));
+    assert!((at(0.5) - 1.0).abs() < 1e-12, "{}", at(0.5));
+    assert!((at(0.9) - 1.0).abs() < 1e-12, "{}", at(0.9));
+    // The input drops to 0 at t = 1: the output falls 0.1 per sample.
+    assert!((at(1.1) - 0.8).abs() < 1e-9, "{}", at(1.1));
+    assert!((at(1.5) - 0.4).abs() < 1e-9, "{}", at(1.5));
+    assert!(at(2.0).abs() < 1e-9, "{}", at(2.0));
+}
+
+#[test]
+fn a_rate_limiter_with_inverted_limits_is_refused() {
+    let mut m = Model::new("rl");
+    m.add(
+        "rl",
+        BlockKind::RateLimiter {
+            rising: -1.0,
+            falling: 1.0,
+            initial: 0.0,
+            sample_time: 0.1,
+        },
+    )
+    .unwrap();
+    m.add("g", BlockKind::Ground).unwrap();
+    m.connect(("g", 0), ("rl", 0));
+    let e = simulate(&m).unwrap_err().to_string();
+    assert!(e.contains("slew rate"), "{e}");
+}
+
+#[test]
+fn a_loop_with_no_anchor_but_a_demux_takes_one_element_per_output() {
+    // gain → demux(2) → delay → mux(delay, 1) → gain: nothing but the demux says how wide the loop
+    // is, and splitting into two outputs without widths means one element each. The mux is then 2
+    // wide, which is what the demux needs to split: the guess is confirmed, not assumed.
+    let mut m = Model::new("loop");
+    m.solver = SolverConfig {
+        stop_time: 0.3,
+        step: Some(0.1),
+        method: Method::Rk4,
+        ..SolverConfig::default()
+    };
+    m.add("g", BlockKind::Gain { gain: 1.0 }).unwrap();
+    m.add("d", BlockKind::Demux { outputs: 2 }).unwrap();
+    m.add("z", BlockKind::ZeroOrderHold { sample_time: 0.1 })
+        .unwrap();
+    m.add("one", BlockKind::Constant { value: vec![1.0] })
+        .unwrap();
+    m.add("mx", BlockKind::Mux { inputs: 2 }).unwrap();
+    m.add("t", BlockKind::Terminator).unwrap();
+    m.add("y", scope()).unwrap();
+    m.connect(("g", 0), ("d", 0));
+    m.connect(("d", 0), ("z", 0));
+    m.connect(("d", 1), ("t", 0));
+    m.connect(("z", 0), ("mx", 0));
+    m.connect(("one", 0), ("mx", 1));
+    m.connect(("mx", 0), ("g", 0));
+    m.connect(("mx", 0), ("y", 0));
+    let r = simulate(&m).unwrap();
+    assert_eq!(r.signal("y").unwrap().row(0).len(), 2);
+}
+
+#[test]
+fn a_demux_guess_the_input_contradicts_is_an_error() {
+    // The same loop with a three-wide constant in it cannot be split into two equal parts.
+    let mut m = Model::new("loop");
+    m.add("g", BlockKind::Gain { gain: 1.0 }).unwrap();
+    m.add("d", BlockKind::Demux { outputs: 2 }).unwrap();
+    m.add("z", BlockKind::ZeroOrderHold { sample_time: 0.1 })
+        .unwrap();
+    m.add(
+        "three",
+        BlockKind::Constant {
+            value: vec![1.0, 2.0, 3.0],
+        },
+    )
+    .unwrap();
+    m.add("mx", BlockKind::Mux { inputs: 2 }).unwrap();
+    m.add("t", BlockKind::Terminator).unwrap();
+    m.connect(("g", 0), ("d", 0));
+    m.connect(("d", 0), ("z", 0));
+    m.connect(("d", 1), ("t", 0));
+    m.connect(("z", 0), ("mx", 0));
+    m.connect(("three", 0), ("mx", 1));
+    m.connect(("mx", 0), ("g", 0));
+    let e = simulate(&m).unwrap_err().to_string();
+    assert!(
+        e.contains("inconsistent") || e.contains("equal parts"),
+        "{e}"
+    );
 }

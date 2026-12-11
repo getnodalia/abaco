@@ -133,7 +133,13 @@ pub fn body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, out: &mut Out) 
     }
     if right {
         let r = Rect::from_min_max(pos2(body.right() - right_w, body.top()), body.max);
-        let top_h = ((r.height() - gap) * 0.55).round();
+        // Three or more stacked plots need more room than the inspector does.
+        let share = if blocks.has_result && blocks.figure.rows >= 3 {
+            0.34
+        } else {
+            0.55
+        };
+        let top_h = ((r.height() - gap) * share).round();
         let top = Rect::from_min_size(r.min, vec2(r.width(), top_h));
         let bottom = Rect::from_min_max(pos2(r.left(), top.bottom() + gap), r.max);
         island(ui, look, top, "blocks-inspector", |ui| {
@@ -724,6 +730,29 @@ fn text_field(
     current: &str,
     view: &mut BlocksView,
 ) -> Option<String> {
+    edit_text(ui, look, id, current, view, false)
+}
+
+/// Like [`text_field`], for text of several lines (a script): Enter starts a new line, and the
+/// text is committed by leaving the field.
+fn text_area(
+    ui: &mut Ui,
+    look: &Look,
+    id: Id,
+    current: &str,
+    view: &mut BlocksView,
+) -> Option<String> {
+    edit_text(ui, look, id, current, view, true)
+}
+
+fn edit_text(
+    ui: &mut Ui,
+    look: &Look,
+    id: Id,
+    current: &str,
+    view: &mut BlocksView,
+    multiline: bool,
+) -> Option<String> {
     let focused = ui.memory(|m| m.has_focus(id));
     let mut text = match &view.buffer {
         Some((b, t)) if *b == id => t.clone(),
@@ -731,11 +760,17 @@ fn text_field(
     };
     let mut committed = None;
     widgets::field(look).show(ui, |ui| {
-        let shown = egui::TextEdit::singleline(&mut text)
+        let edit = if multiline {
+            egui::TextEdit::multiline(&mut text)
+                .desired_rows(8)
+                .code_editor()
+        } else {
+            egui::TextEdit::singleline(&mut text).align(Align2::LEFT_CENTER)
+        };
+        let shown = edit
             .id(id)
             .font(eng::value_font())
             .frame(egui::Frame::NONE)
-            .align(Align2::LEFT_CENTER)
             .desired_width(f32::INFINITY)
             .show(ui);
         if shown.response.changed() || focused {
@@ -835,7 +870,12 @@ fn block_inspector(
                 }
             }
             Value::String(t) => {
-                if let Some(text) = text_field(ui, look, id, t, view) {
+                let edited = if key == "script" {
+                    text_area(ui, look, id, t, view)
+                } else {
+                    text_field(ui, look, id, t, view)
+                };
+                if let Some(text) = edited {
                     new_value = Some(Ok(Value::String(text)));
                 }
             }

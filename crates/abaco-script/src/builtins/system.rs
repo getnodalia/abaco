@@ -115,6 +115,15 @@ fn f_assert(_: &mut Interp, a: &[Value], _: usize) -> Out {
         };
         let ok = if tol == 0.0 {
             super::structs::values_equal(&a[0], &a[1])
+        } else if matches!(a[0], Value::Cplx(_)) || matches!(a[1], Value::Cplx(_)) {
+            let x = a[0].to_complex()?;
+            let y = a[1].to_complex()?;
+            x.r == y.r
+                && x.c == y.c
+                && x.d.iter().zip(&y.d).all(|(p, q)| {
+                    let bound = if tol < 0.0 { tol.abs() * q.norm() } else { tol };
+                    (p - q).norm() <= bound || (p.re.is_nan() && q.re.is_nan())
+                })
         } else {
             let x = a[0].to_real()?;
             let y = a[1].to_real()?;
