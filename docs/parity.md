@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 19 · 2026-12-10 · Ábaco 0.29.0.** Rows are written from what runs and what
+verified. **Revision 20 · 2026-12-11 · Ábaco 0.30.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -96,3 +96,4 @@ references that back the row; "Not tested" says what nobody has run.
 | 17 | 2026-12-10 | An `.mdl` in a Windows code page is read (two real files that were refused); the 264-model corpus is fixed by a SHA-256 manifest; blockers counted per model: no single missing feature unlocks more than one of the 219 failing models |
 | 18 | 2026-12-10 | Matrix signals: `MatrixProduct` and `MatrixTranspose` blocks (column-major flat signals), and the Simulink import of matrix constants, matrix-mode `Product`, Math Function `transpose` and `Reshape` when the shapes are certain; checked against analytic products and a rotation; the 12 real models that use a matrix `Product` still stop because their matrices come from multi-dimensional `Concatenate` and subsystem ports; 45 of 264 simulate |
 | 19 | 2026-12-10 | `RateLimiter` block (discrete: the output moves towards the input by at most `rising·Ts` up or `falling·Ts` down, initial condition as the first previous output; checked against a step up and down with exact values); inherited sample times (`-1`) are resolved from the discrete blocks that drive a block, through subsystem ports, in variable-step models; a loop of widths with nothing to fix it anchors on a `Demux` (one element per output, confirmed by the input width or an error) before any other block; **a real `.mdl` bug fixed: the solver settings written as `Simulink.SolverCC { … }` (FixedStep, Solver, SolverType) were ignored**; 46 of 264 simulate |
+| 20 | 2026-12-11 | Window redesign: workspace tabs above the ribbon, Preferences with the shared sidebar and search, flat controls; looked at in light and dark, not on macOS or Windows; no engine change |
