@@ -33,6 +33,7 @@ mod stats;
 mod structs;
 mod system;
 mod text;
+mod uncertainty;
 
 /// What a built-in returns.
 pub type Out = Result<Vec<Value>>;
@@ -67,6 +68,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             structs::TABLE,
             system::TABLE,
             text::TABLE,
+            uncertainty::TABLE,
         ] {
             for (name, f) in table {
                 m.insert(name, *f);
