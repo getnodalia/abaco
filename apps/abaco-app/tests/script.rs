@@ -270,6 +270,20 @@ fn formula_calls_fill_the_record_and_it_can_be_cleared() {
 }
 
 #[test]
+fn an_uncertainty_comparison_leaves_both_methods_and_its_warning_in_the_record() {
+    let mut r = Rig::new();
+    r.command("c = uncertcmp(@(x) exp(x(1)), 0, 1, 20000, 5);");
+    assert_eq!(r.session.record.steps, 2, "{:?}", r.session.lines);
+    let md = &r.session.record.markdown;
+    assert!(
+        md.contains("JCGM 100:2008") && md.contains("JCGM 101:2008"),
+        "{md}"
+    );
+    assert!(md.contains("seed 5"), "{md}");
+    assert!(md.contains("not reliable"), "{md}");
+}
+
+#[test]
 fn inserting_a_formula_call_appends_a_line_the_script_can_run() {
     let lib = nodalia_knowledge::Library::standard();
     let f = lib.get("orbital.vis_viva.speed").unwrap();

@@ -393,6 +393,9 @@ impl Trace {
             for (n, q) in &s.outputs {
                 o.push_str(&format!("  - out {n} = {} {}\n", q.value, q.unit));
             }
+            for note in &s.notes {
+                o.push_str(&format!("  - note: {note}\n"));
+            }
         }
         for c in &self.convergence {
             o.push_str(&format!(
@@ -538,5 +541,12 @@ mod tests {
         let md = t.to_markdown();
         assert!(md.contains("[analytic]") && md.contains("[empirical]"));
         assert_eq!(t.by_provenance(Provenance::Empirical).count(), 1);
+    }
+
+    #[test]
+    fn markdown_keeps_the_notes_of_a_step() {
+        let mut t = Trace::new("e", "1");
+        t.record(step("a").note("seed 4, 1000 trials")).unwrap();
+        assert!(t.to_markdown().contains("note: seed 4, 1000 trials"));
     }
 }

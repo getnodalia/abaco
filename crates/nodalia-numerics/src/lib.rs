@@ -18,11 +18,13 @@ pub mod ode;
 pub mod optim;
 pub mod qr;
 pub mod quad;
+pub mod rng;
 pub mod roots;
 pub mod scalar;
 pub mod special;
 pub mod svd;
 pub mod traced;
+pub mod uncertainty;
 
 pub use error::{NumError, Result};
 pub use lu::{solve, Lu};
