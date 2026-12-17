@@ -39,10 +39,10 @@ const MODULES: [Module; 4] = [
 impl Module {
     fn icon(self) -> &'static str {
         match self {
-            Module::Document => "file-text",
-            Module::Script => "terminal",
-            Module::Blocks => "blocks",
-            Module::Notebook => "book",
+            Module::Document => "math-document",
+            Module::Script => "math-script",
+            Module::Blocks => "math-blocks",
+            Module::Notebook => "math-notebook",
         }
     }
 
