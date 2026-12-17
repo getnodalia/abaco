@@ -362,6 +362,32 @@ impl Sparse {
         Ok(y)
     }
 
+    /// The Kronecker product `self ⊗ other`: every entry of `self` times a copy of `other`.
+    pub fn kron(&self, other: &Sparse) -> Result<Sparse> {
+        let too_large = |what: &str| NumError::TooLarge(format!("the Kronecker product ({what})"));
+        let nrows = self
+            .nrows
+            .checked_mul(other.nrows)
+            .ok_or_else(|| too_large("rows"))?;
+        let ncols = self
+            .ncols
+            .checked_mul(other.ncols)
+            .ok_or_else(|| too_large("columns"))?;
+        let entries = self
+            .nnz()
+            .checked_mul(other.nnz())
+            .filter(|&n| n <= MAX_NNZ)
+            .ok_or_else(|| too_large("entries"))?;
+        let mut triplets = Vec::with_capacity(entries);
+        let right = other.triplets();
+        for (i, j, v) in self.triplets() {
+            for &(k, l, w) in &right {
+                triplets.push((i * other.nrows + k, j * other.ncols + l, v * w));
+            }
+        }
+        Sparse::from_triplets(nrows, ncols, &triplets)
+    }
+
     /// `A · B` (Gustavson's column-by-column algorithm).
     pub fn matmul(&self, other: &Sparse) -> Result<Sparse> {
         if self.ncols != other.nrows {
@@ -1065,5 +1091,28 @@ mod tests {
         assert!((s.norm_frobenius() - d.norm_frobenius()).abs() < 1e-15);
         assert!(poisson(5).is_symmetric());
         assert!(!s.is_symmetric());
+    }
+
+    #[test]
+    fn kron_matches_the_dense_definition() {
+        let a = Sparse::from_triplets(2, 3, &[(0, 0, 1.0), (0, 2, -2.0), (1, 1, 3.0)]).unwrap();
+        let b = Sparse::from_triplets(2, 2, &[(0, 0, 4.0), (1, 0, 5.0), (1, 1, 6.0)]).unwrap();
+        let k = a.kron(&b).unwrap();
+        assert_eq!((k.nrows(), k.ncols()), (4, 6));
+        assert_eq!(k.nnz(), a.nnz() * b.nnz());
+        let (da, db) = (a.to_dense().unwrap(), b.to_dense().unwrap());
+        let dk = k.to_dense().unwrap();
+        for i in 0..4 {
+            for j in 0..6 {
+                let want = da.get(i / 2, j / 2).unwrap() * db.get(i % 2, j % 2).unwrap();
+                assert_eq!(dk.get(i, j).unwrap(), want, "entry ({i}, {j})");
+            }
+        }
+    }
+
+    #[test]
+    fn kron_refuses_what_cannot_be_held() {
+        let big = Sparse::identity(MAX_DIM);
+        assert!(big.kron(&big).is_err());
     }
 }

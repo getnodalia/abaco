@@ -403,3 +403,15 @@ impl Arr<f64> {
         self.d.len() > 1
     }
 }
+
+/// `kron(a, b)` when at least one of the two is sparse: the result is sparse.
+pub fn kron(a: &Value, b: &Value) -> Result<Value> {
+    let side = |v: &Value| -> Result<Sparse> {
+        match as_sparse(v) {
+            Some(s) => Ok(s.clone()),
+            None => Ok(from_arr(&v.to_real()?)),
+        }
+    };
+    let (x, y) = (side(a)?, side(b)?);
+    Ok(value(x.kron(&y).map_err(crate::linalg::num_err)?))
+}

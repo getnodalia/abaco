@@ -15,6 +15,7 @@ numbers that explain it; nothing returns a plausible-looking wrong answer.
 | `matfun` | Matrix exponential (Padé 13 with scaling and squaring); eigenvectors of general real matrices by inverse iteration | Rotation generators, nilpotent and diagonal matrices, `A v = λ v` |
 | `roots` | Bisection, Brent, Newton, polynomial roots via the companion matrix | √2, `cos x = x`, `(x−1)…(x−5)`, a pole is rejected as "not a root" |
 | `quad` | Adaptive Gauss–Kronrod G7/K15, infinite limits | Polynomial exactness, Gaussian and Lorentzian integrals, an endpoint singularity, a divergent integral reports failure |
+| `sparse` | Compressed-column matrices, sums, products, Kronecker product, transposition, left-looking LU with partial pivoting (Gilbert–Peierls), refinement with a residual check, conjugate gradients | The Poisson problem in 1-D and 2-D against known solutions, random systems against the dense solver, pivoting, singular and non-positive-definite matrices named, `kron` against its definition, absurd sizes refused |
 | `fft` | Radix-2 FFT and Bluestein for any length, convolution | The DFT definition for every length 1–40, round trip, Parseval, a pure tone in one bin |
 | `interp` | Linear, PCHIP and not-a-knot cubic splines as piecewise cubics | A cubic reproduced exactly, monotone data never overshoots, sine error O(h⁴) |
 | `special` | `ln Γ`, incomplete gamma and beta, `erf`, `erfc` and their inverses | Closed forms (`P(1,x)`, `I_x(2,2)`), `erf(erfinv(y)) = y`, domain errors are NaN |
@@ -25,7 +26,7 @@ numbers that explain it; nothing returns a plausible-looking wrong answer.
 
 ## Limits, stated plainly
 
-* Dense only. There are no sparse solvers yet; the circuit simulator will need them for large netlists.
+* Dense, except for `sparse`: real matrices stored by columns, with a direct LU (partial pivoting, no fill-reducing ordering) and Jacobi-preconditioned conjugate gradients. Nothing else here (eigenvalues, SVD, QR) is sparse, and the circuit simulator does not use it yet.
 * `eigen::general` returns eigenvalues only, not eigenvectors, and accuracy for defective matrices is
   limited to about `ε^(1/m)` for a Jordan block of size `m` (that is a property of the problem).
 * `ode` is explicit; use `ivp` with `Method::Rosenbrock` for stiff problems. `ivp` has no variable-order

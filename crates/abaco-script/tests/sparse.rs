@@ -267,3 +267,34 @@ fn bad_calls_name_the_problem() {
     assert!(fails("spdiags([1 2 3]', [0 1], 3, 3)").contains("diagonals"));
     assert!(fails("speye(2) * speye(3)").contains("inner dimensions"));
 }
+
+#[test]
+fn kron_of_sparse_matrices_is_sparse_and_equals_the_full_one() {
+    let i = run("A = sparse([1 2 0; 0 3 4]); B = sparse([0 5; 6 0]);\n\
+         K = kron(A, B); Kf = kron(full(A), full(B));\n\
+         s = issparse(K); d = full(K) - Kf; z = norm(d(:));\n\
+         M = kron(speye(3), [1 2; 3 4]); sm = issparse(M);\n\
+         n1 = nnz(M);");
+    assert_eq!(vecs(&i, "s"), [1.0]);
+    assert_eq!(vecs(&i, "z"), [0.0]);
+    assert_eq!(
+        vecs(&i, "sm"),
+        [1.0],
+        "a full factor next to a sparse one still gives sparse"
+    );
+    assert_eq!(vecs(&i, "n1"), [12.0]);
+}
+
+#[test]
+fn the_two_dimensional_laplacian_is_built_with_kron_and_solved() {
+    // -Δu = 1 on the unit square, 5-point stencil: u = h² · (the solution of K u = 1).
+    let i = run("m = 100; e = ones(m,1);\n\
+         T = spdiags([-e 2*e -e], [-1 0 1], m, m);\n\
+         A = kron(speye(m), T) + kron(T, speye(m));\n\
+         b = ones(m*m, 1); x = A \\ b;\n\
+         r = norm(A*x - b) / norm(b); n = m*m; nz = nnz(A);");
+    assert!(vecs(&i, "r")[0] < 1e-12);
+    assert_eq!(vecs(&i, "n"), [10000.0]);
+    // Each interior point has five entries; the count is 5n minus the missing neighbours.
+    assert_eq!(vecs(&i, "nz"), [5.0 * 10000.0 - 4.0 * 100.0]);
+}
