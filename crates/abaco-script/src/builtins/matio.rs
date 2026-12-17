@@ -156,6 +156,30 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
             im,
             logical,
         } => {
+            if im.is_none() && !*logical {
+                // A real sparse matrix stays sparse.
+                let mut t = Vec::with_capacity(re.len());
+                for j in 0..*cols {
+                    let (Some(&lo), Some(&hi)) = (col_ptr.get(j), col_ptr.get(j + 1)) else {
+                        return None;
+                    };
+                    for k in lo..hi {
+                        let (Some(&i), Some(&x)) = (row_idx.get(k), re.get(k)) else {
+                            return None;
+                        };
+                        t.push((i, j, x));
+                    }
+                }
+                return match crate::sparse_value::Sparse::from_triplets(*rows, *cols, &t) {
+                    Ok(s) => Some(crate::sparse_value::value(s)),
+                    Err(e) => {
+                        warns.push(format!(
+                            "`{name}` is a sparse matrix that was left out: {e}"
+                        ));
+                        None
+                    }
+                };
+            }
             let n = checked_len(*rows, *cols);
             let Some(n) = n else {
                 warns.push(format!(
@@ -226,6 +250,27 @@ fn convert_out(v: &Value, name: &str, warns: &mut Vec<String>, depth: usize) -> 
         return None;
     }
     Some(match v {
+        Value::Sparse(s) => {
+            let mut col_ptr = vec![0usize];
+            let mut row_idx = Vec::with_capacity(s.nnz());
+            let mut re = Vec::with_capacity(s.nnz());
+            for j in 0..s.ncols() {
+                for (i, x) in s.column(j) {
+                    row_idx.push(i);
+                    re.push(x);
+                }
+                col_ptr.push(row_idx.len());
+            }
+            MatValue::Sparse {
+                rows: s.nrows(),
+                cols: s.ncols(),
+                row_idx,
+                col_ptr,
+                re,
+                im: None,
+                logical: false,
+            }
+        }
         Value::Num(a) => MatValue::Numeric {
             class: NumClass::Double,
             dims: vec![a.r, a.c],
@@ -346,9 +391,12 @@ mod tests {
             im: None,
             logical: false,
         };
+        // A real sparse matrix stays sparse; its full form is the matrix it stands for.
+        let kept = to_value(&sp, "sp", &mut w);
+        assert!(matches!(kept, Some(Value::Sparse(_))));
         assert_eq!(
-            to_value(&sp, "sp", &mut w),
-            Some(Value::mat(2, 2, vec![0.0, 5.0, 7.0, 0.0]))
+            kept.and_then(|v| v.to_real().ok()),
+            Some(Arr::new(2, 2, vec![0.0, 5.0, 7.0, 0.0]))
         );
         let op = MatValue::Opaque {
             class: "function_handle".into(),

@@ -21,6 +21,7 @@ pub mod quad;
 pub mod rng;
 pub mod roots;
 pub mod scalar;
+pub mod sparse;
 pub mod special;
 pub mod svd;
 pub mod traced;

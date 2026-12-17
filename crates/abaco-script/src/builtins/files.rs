@@ -406,6 +406,10 @@ fn put(v: &Value, out: &mut String, depth: usize) -> Result<()> {
         return err("Abaco:save", "the value is nested too deeply to save");
     }
     match v {
+        // The text format holds full matrices; a sparse one is saved in full (MAT-files keep it sparse).
+        Value::Sparse(s) => {
+            return put(&Value::Num(crate::sparse_value::to_arr(s)?), out, depth);
+        }
         Value::Num(a) => {
             let _ = writeln!(out, "num {} {}", a.r, a.c);
             put_list(out, &a.d, |o, x| o.push_str(&format!("{x:?}")));

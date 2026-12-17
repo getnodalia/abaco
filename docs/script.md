@@ -41,6 +41,7 @@ coexist. Units inside scripts are planned.
 | Structure and rounding | `isdiag istril istriu isbanded repelem erase pow2 idivide permute (2-D) cellstr polyvalm` |
 | Reductions | `accumarray gradient sum prod mean median mode var std range min max cumsum cumprod cummax cummin diff dot cross trapz cumtrapz any all find nnz sort sortrows unique histc cov corrcoef prctile` |
 | Linear algebra | `det inv \ linsolve trace rank pinv null orth cond rcond norm svd eig chol lu qr expm issymmetric` |
+| Sparse matrices | `sparse full issparse nnz nonzeros spones speye spdiags pcg`; `kron` with a sparse factor stays sparse |
 | Polynomials | `roots poly polyval polyfit polyder polyint conv deconv conv2` |
 | Fourier and filtering | `fft ifft fft2 ifft2 fftshift ifftshift nextpow2 filter filtfilt freqz xcorr findpeaks detrend unwrap sinc` |
 | Filter design and windows | `butter cheby1 fir1 hamming hann bartlett blackman kaiser rectwin` |
@@ -113,6 +114,15 @@ chemistry (`tests/optode.rs`), a textbook linear program, a falling ball stopped
   single-input (Ackermann), `lyap` is limited to 24 states, and models stop at 400 states. `margin` reports the
   gain margin as a ratio, not in dB. There are no delays, no `ss` descriptor forms, no `minreal`, `balreal`
   or `lqg`/`kalman`.
+* Sparse matrices (`sparse`, `speye`, `spdiags`, `kron`, MAT-files) are real and stored by columns. `+ - .* *`, `.^` and
+  `^` with an integer exponent from 0 to 64, transposition, `A(i, j)` reads, `A(i, j) = x` writes, `[A B]` and
+  `[A; B]` keep the result sparse. `A\b` is a direct sparse LU with partial pivoting and no fill-reducing
+  ordering (so a matrix whose factors fill in, such as a random pattern, can be slow or refused), refined
+  once and checked: a relative residual above 1e-8 is an error, not a result. `pcg(A, b, tol, maxit)` is
+  Jacobi-preconditioned conjugate gradients for symmetric positive definite matrices and reports non-convergence
+  as an error. Everything else (`det`, `eig`, `svd`, `inv`, a least-squares `\`, functions such as `sin`)
+  works on the full matrix and refuses, saying so, when that would be too large to hold. There are no
+  `sprand`, `spalloc`, `ilu`, `ichol`, `gmres`, `bicgstab`, `eigs` or `svds`, and a 1x1 result is a plain number.
 * There are no character matrices: `char` and `num2str` of a matrix join rows with a newline.
 * Files: `readmatrix`, `writematrix`, `csvread`, `csvwrite`, `dlmread`, `dlmwrite` (delimited text; headers
   are skipped, empty or non-numeric fields read as NaN; numbers are written so they read back exactly),
@@ -124,8 +134,8 @@ chemistry (`tests/optode.rs`), a textbook linear program, a falling ball stopped
   and `load(file, 'a')` picks variables. Real and complex doubles, logicals, text, cells and scalar
   structs round-trip. What the language cannot hold is said, never dropped silently: other numeric
   classes are widened to double, character matrices become a cell column of strings, struct arrays a
-  cell of structs, sparse matrices full ones, and N-d arrays, objects and function handles are left out
-  with a warning. Integers wider than 53 bits lose precision, and `-v7.3` data is written uncompressed
+  cell of structs, and N-d arrays, objects and function handles are left out with a warning. A real
+  sparse matrix stays sparse (complex and logical sparse matrices load as full ones). Integers wider than 53 bits lose precision, and `-v7.3` data is written uncompressed
   and with variables in name order. Both are function calls only: `save file x` is not command syntax.
   There is no `fopen`/`fgetl`/`fwrite`, no `readtable`, no Excel or image files and no network functions;
   `input` and `keyboard` are refused. `pause` never blocks.

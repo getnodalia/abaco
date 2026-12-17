@@ -18,6 +18,7 @@ pub mod ops;
 pub mod parser;
 pub mod plot;
 pub mod plotmath;
+pub mod sparse_value;
 pub mod svg;
 pub mod value;
 pub mod workspace;

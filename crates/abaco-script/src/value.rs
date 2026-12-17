@@ -214,6 +214,8 @@ pub enum Value {
     Struct(Box<StructV>),
     /// A function handle.
     Fn(Arc<FnValue>),
+    /// A sparse real matrix.
+    Sparse(Arc<nodalia_numerics::sparse::Sparse>),
 }
 
 impl Default for Value {
@@ -286,6 +288,7 @@ impl Value {
             Value::Cell(_) => "cell",
             Value::Struct(_) => "struct",
             Value::Fn(_) => "function_handle",
+            Value::Sparse(_) => "double",
         }
     }
 
@@ -311,6 +314,7 @@ impl Value {
             }
             Value::Cell(a) => (a.r, a.c),
             Value::Struct(_) | Value::Fn(_) => (1, 1),
+            Value::Sparse(s) => (s.nrows(), s.ncols()),
         }
     }
 
@@ -329,7 +333,7 @@ impl Value {
     pub fn is_numeric_like(&self) -> bool {
         matches!(
             self,
-            Value::Num(_) | Value::Cplx(_) | Value::Bool(_) | Value::Str(_)
+            Value::Num(_) | Value::Cplx(_) | Value::Bool(_) | Value::Str(_) | Value::Sparse(_)
         )
     }
 
@@ -342,6 +346,7 @@ impl Value {
                 s.chars().map(|c| f64::from(u32::from(c))).collect(),
             ))
             .map(|a: Arr<f64>| if a.d.is_empty() { Arr::empty() } else { a }),
+            Value::Sparse(s) => crate::sparse_value::to_arr(s),
             Value::Cplx(_) => err(
                 "Abaco:type",
                 "a complex value is not allowed here; use real() or abs() first",
@@ -368,6 +373,7 @@ impl Value {
             Value::Bool(a) if a.d.len() == 1 => {
                 Ok(f64::from(u8::from(a.d.first().copied().unwrap_or(false))))
             }
+            Value::Sparse(s) if s.nrows() == 1 && s.ncols() == 1 => Ok(s.get(0, 0).unwrap_or(0.0)),
             other => err(
                 "Abaco:type",
                 format!("{what} must be a real scalar, got {}", other.describe()),
@@ -406,6 +412,9 @@ impl Value {
             Value::Num(a) => Ok(!a.d.is_empty() && a.d.iter().all(|&x| x != 0.0)),
             Value::Cplx(a) => Ok(!a.d.is_empty() && a.d.iter().all(|z| z.re != 0.0 || z.im != 0.0)),
             Value::Str(s) => Ok(!s.is_empty() && s.chars().all(|c| c != '\0')),
+            Value::Sparse(s) => Ok(s.nrows() > 0
+                && s.ncols() > 0
+                && s.nnz() == s.nrows().saturating_mul(s.ncols())),
             other => err(
                 "Abaco:type",
                 format!(
