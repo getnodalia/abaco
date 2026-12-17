@@ -137,6 +137,9 @@ pub fn op_symbol(op: BinOp) -> &'static str {
 
 /// `a op b`.
 pub fn binary(op: BinOp, a: &Value, b: &Value) -> Result<Value> {
+    if matches!(a, Value::Sparse(_)) || matches!(b, Value::Sparse(_)) {
+        return crate::sparse_value::binary(op, a, b);
+    }
     check_operand(op, a)?;
     check_operand(op, b)?;
     match op {
@@ -358,6 +361,13 @@ pub fn matmul(a: &Value, b: &Value) -> Result<Value> {
 
 /// A unary operator.
 pub fn unary(op: UnOp, v: &Value) -> Result<Value> {
+    if let Value::Sparse(s) = v {
+        match op {
+            UnOp::Neg => return Ok(crate::sparse_value::negate(s)),
+            UnOp::Pos => return Ok(v.clone()),
+            UnOp::Not => {}
+        }
+    }
     match op {
         UnOp::Neg => match v {
             Value::Cplx(a) => Ok(Value::Cplx(a.map(|z| -z))),
@@ -384,6 +394,7 @@ pub fn unary(op: UnOp, v: &Value) -> Result<Value> {
 /// The (conjugate) transpose.
 pub fn transpose(v: &Value, conj: bool) -> Result<Value> {
     Ok(match v {
+        Value::Sparse(s) => crate::sparse_value::transpose(s),
         Value::Num(a) => Value::Num(a.transposed()),
         Value::Bool(a) => Value::Bool(a.transposed()),
         Value::Cplx(a) => {

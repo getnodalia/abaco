@@ -28,6 +28,7 @@ mod plotting;
 mod poly;
 mod reduce;
 mod signal;
+mod sparse;
 mod special;
 mod stats;
 mod structs;
@@ -63,6 +64,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             poly::TABLE,
             reduce::TABLE,
             signal::TABLE,
+            sparse::TABLE,
             special::TABLE,
             stats::TABLE,
             structs::TABLE,

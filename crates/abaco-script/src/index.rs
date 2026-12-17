@@ -445,6 +445,7 @@ pub fn index_value(v: &Value, args: &[Sel]) -> Result<Value> {
         };
     }
     match v {
+        Value::Sparse(s) => crate::sparse_value::index(s, args),
         Value::Num(a) => go!(a, Value::Num),
         Value::Cplx(a) => go!(a, Value::cplx),
         Value::Bool(a) => go!(a, Value::Bool),
@@ -499,6 +500,13 @@ fn assign_kind(target: &Value, rhs: &Value) -> Result<&'static str> {
 
 /// `target(args) = rhs`.
 pub fn assign_value(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()> {
+    if matches!(target, Value::Sparse(_)) && crate::sparse_value::assign(target, args, rhs)? {
+        return Ok(());
+    }
+    if let Value::Sparse(_) = rhs {
+        let full = crate::sparse_value::dense(rhs)?;
+        return assign_value(target, args, &full);
+    }
     if let (Value::Struct(_), Value::Struct(_)) = (&*target, rhs) {
         if args.iter().all(|s| s.idx.iter().all(|&k| k == 0)) {
             *target = rhs.clone();
@@ -577,6 +585,9 @@ pub fn assign_value(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()>
 
 /// `target(args) = []`.
 pub fn delete_value(target: &mut Value, args: &[Sel]) -> Result<()> {
+    if matches!(target, Value::Sparse(_)) {
+        return crate::sparse_value::delete(target, args);
+    }
     macro_rules! del {
         ($a:expr) => {{
             match args {
@@ -628,7 +639,7 @@ fn kind_of(vals: &[Value]) -> Result<Kind> {
                 any_str = true;
                 all_bool = false;
             }
-            Value::Num(_) => {
+            Value::Num(_) | Value::Sparse(_) => {
                 all_bool = false;
                 if k == Kind::Bool {
                     k = Kind::Num;
@@ -720,6 +731,9 @@ fn cat_generic<T: Clone>(parts: &[Arr<T>], horizontal: bool) -> Result<Arr<T>> {
 
 /// Joins values side by side (`horizontal`) or one above the other.
 pub fn concat(vals: &[Value], horizontal: bool) -> Result<Value> {
+    if vals.len() > 1 && vals.iter().any(|v| matches!(v, Value::Sparse(_))) {
+        return crate::sparse_value::concat(vals, horizontal);
+    }
     if vals.len() == 1 {
         if let Some(v) = vals.first() {
             return Ok(v.clone());

@@ -28,7 +28,7 @@ const MAX_CONDITIONING_NOTES: usize = 8;
 
 /// Records a system whose answer is mostly rounding noise (the reciprocal condition number is
 /// below machine precision), so the interpreter can say so.
-fn note_conditioning(rcond: f64) {
+pub(crate) fn note_conditioning(rcond: f64) {
     if rcond < f64::EPSILON {
         CONDITIONING.with(|c| {
             if let Ok(mut c) = c.try_borrow_mut() {
