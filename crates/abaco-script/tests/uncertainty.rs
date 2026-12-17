@@ -126,4 +126,9 @@ fn bad_calls_name_the_problem() {
     assert!(fails("mcprop(@(x) x, 1, 0.1, 1e9)").contains("at most"));
     assert!(fails("uncert(@(x) x, [1 2; 3 4], [1 1; 1 1])").contains("vector"));
     assert!(fails("uncert(3, 1, 0.1)").contains("function handle"));
+    assert!(fails("mcprop(@(x) x, 1, 0.1, 100, 1.5)").contains("whole number"));
+    assert!(fails(
+        "uncert(@(x) x(1)+x(2)+x(3), [1;1;1], [0.1;0.1;0.1], [1 .9 .9; .9 1 -.9; .9 -.9 1])"
+    )
+    .contains("positive semi-definite"));
 }

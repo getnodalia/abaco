@@ -106,7 +106,7 @@ fn seed_arg(a: &[Value], i: usize, name: &str, default: u64) -> Result<u64> {
         Some(v) if v.is_empty() => Ok(default),
         Some(v) => {
             let s = v.scalar_f64(&format!("the seed of `{name}`"))?;
-            if !s.is_finite() || s.abs() > MAX_SEED {
+            if !s.is_finite() || s.abs() > MAX_SEED || s.fract() != 0.0 {
                 return err(
                     "Abaco:argument",
                     format!("`{name}`: the seed must be a whole number"),

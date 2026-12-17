@@ -169,6 +169,18 @@ fn check_correlation(r: &Matrix<f64>, n: usize) -> Result<()> {
             ));
         }
     }
+    // A correlation matrix is positive semi-definite; whether the model's own variance happens to
+    // come out non-negative says nothing about that.
+    let smallest = crate::eigen::symmetric(r)?
+        .values
+        .first()
+        .copied()
+        .unwrap_or(0.0);
+    if smallest < -1e-9 {
+        return invalid(format!(
+            "the correlation matrix is not positive semi-definite (smallest eigenvalue {smallest:.3e})"
+        ));
+    }
     Ok(())
 }
 
@@ -228,6 +240,14 @@ where
         xp[j] = x[j] + h;
         xm[j] = x[j] - h;
         let span = xp[j] - xm[j];
+        if !(span.is_finite() && span > 0.0) || !xp[j].is_finite() || !xm[j].is_finite() {
+            return invalid(format!(
+                "input {} = {:e} with uncertainty {:e}: the finite-difference step is not representable (the uncertainty is too small for the value, or the value is too close to the largest number)",
+                j + 1,
+                x[j],
+                u[j]
+            ));
+        }
         let (fp, fm) = (f(&xp)?, f(&xm)?);
         evaluations += 2;
         if fp.len() != m || fm.len() != m {
@@ -393,10 +413,21 @@ where
         Vec::with_capacity(m),
     );
     for c in &mut cols {
-        let mu = c.iter().sum::<f64>() / nf;
-        let var = c.iter().map(|v| (v - mu) * (v - mu)).sum::<f64>() / (nf - 1.0);
+        // Moments of the values scaled by their largest magnitude, so that finite outputs near the
+        // top of the range cannot overflow a sum or a square.
+        let top = c.iter().fold(0.0f64, |a, v| a.max(v.abs()));
+        let (mu, spread) = if top == 0.0 {
+            (0.0, 0.0)
+        } else {
+            let m = c.iter().map(|v| v / top).sum::<f64>() / nf;
+            let var = c.iter().map(|v| (v / top - m) * (v / top - m)).sum::<f64>() / (nf - 1.0);
+            (m * top, var.sqrt() * top)
+        };
+        if !mu.is_finite() || !spread.is_finite() {
+            return invalid("the mean or the standard deviation of an output is not representable");
+        }
         mean.push(mu);
-        sd.push(var.sqrt());
+        sd.push(spread);
         c.sort_by(f64::total_cmp);
         low.push(
             c.get(quantile_index(p, trials))
@@ -674,6 +705,35 @@ mod tests {
             let mut g = |x: &[f64]| -> Out { Ok(vec![x[0] + x[1]]) };
             assert!(propagate_linear(&mut g, &[1.0, 1.0], &[0.1, 0.1], Some(&bad)).is_err());
         }
+    }
+
+    #[test]
+    fn a_matrix_that_is_not_a_correlation_matrix_is_refused_even_when_the_variance_comes_out_fine()
+    {
+        // Eigenvalue -0.8 along (1, -1, -1); the sum model happens to give a positive variance.
+        let r = Matrix::from_rows(&[[1.0, 0.9, 0.9], [0.9, 1.0, -0.9], [0.9, -0.9, 1.0]]).unwrap();
+        let mut f = |x: &[f64]| -> Out { Ok(vec![x[0] + x[1] + x[2]]) };
+        let e = propagate_linear(&mut f, &[1.0, 1.0, 1.0], &[0.1, 0.1, 0.1], Some(&r)).unwrap_err();
+        assert!(e.to_string().contains("positive semi-definite"), "{e}");
+    }
+
+    #[test]
+    fn an_uncertainty_too_small_for_the_value_is_an_error_not_a_division_by_zero() {
+        let mut f = |x: &[f64]| -> Out { Ok(vec![x[0]]) };
+        let e = propagate_linear(&mut f, &[f64::MAX], &[1e300], None).unwrap_err();
+        assert!(e.to_string().contains("not representable"), "{e}");
+    }
+
+    #[test]
+    fn outputs_near_the_top_of_the_range_do_not_overflow_the_statistics() {
+        let mut f = |x: &[f64]| -> Out { Ok(vec![1e308 + 0.0 * x[0]]) };
+        let d = [Dist::new(Shape::Normal, 0.0, 1.0).unwrap()];
+        let mc = propagate_monte_carlo(&mut f, &d, 1000, 1, 0.95).unwrap();
+        assert!((mc.mean[0] - 1e308).abs() < 1e293, "{}", mc.mean[0]);
+        assert_eq!(mc.sd[0], 0.0);
+        let mut g = |x: &[f64]| -> Out { Ok(vec![if x[0] > 0.0 { 1.7e308 } else { -1.7e308 }]) };
+        let mc = propagate_monte_carlo(&mut g, &d, 1000, 1, 0.95).unwrap();
+        assert!(mc.sd[0].is_finite() && mc.sd[0] > 1e308, "{}", mc.sd[0]);
     }
 
     #[test]
