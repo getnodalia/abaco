@@ -51,46 +51,48 @@ pub fn show(ui: &mut Ui, app: &mut App) {
     let title = Rect::from_min_size(full.min, vec2(full.width(), layout::TITLE_BAR));
     title_bar(ui, title, app, &look, mode, ndl, &mut cmds);
 
+    // Home has nothing to act on, so it shows no tool bar at all.
+    let ribbon_h = if app.home { 0.0 } else { RIBBON_H };
     let ribbon = Rect::from_min_max(
         pos2(full.left() + gap, title.bottom()),
-        pos2(full.right() - gap, title.bottom() + RIBBON_H),
+        pos2(full.right() - gap, title.bottom() + ribbon_h),
     );
-    island(ui, &look, ribbon, "ribbon", |ui| {
-        let open = if app.home {
-            None
-        } else if app.notebook_mode() {
-            Some(3)
-        } else if app.blocks_mode() {
-            Some(2)
-        } else if app.script_mode() {
-            Some(1)
-        } else {
-            Some(0)
-        };
-        let tabs = [
-            Cmd::ShowDocument,
-            Cmd::ShowScript,
-            Cmd::ShowBlocks,
-            Cmd::ShowNotebook,
-        ];
-        let names: Vec<&str> = tabs.iter().map(|c| short_label(*c)).collect();
-        if let Some(i) = eng::ribbon_tabs(ui, &look, &names, open, |_| {}) {
-            if let Some(cmd) = tabs.get(i) {
-                cmds.push(*cmd);
+    if !app.home {
+        island(ui, &look, ribbon, "ribbon", |ui| {
+            let open = if app.home {
+                None
+            } else if app.notebook_mode() {
+                Some(3)
+            } else if app.blocks_mode() {
+                Some(2)
+            } else if app.script_mode() {
+                Some(1)
+            } else {
+                Some(0)
+            };
+            let tabs = [
+                Cmd::ShowDocument,
+                Cmd::ShowScript,
+                Cmd::ShowBlocks,
+                Cmd::ShowNotebook,
+            ];
+            let names: Vec<&str> = tabs.iter().map(|c| short_label(*c)).collect();
+            if let Some(i) = eng::ribbon_tabs(ui, &look, &names, open, |_| {}) {
+                if let Some(cmd) = tabs.get(i) {
+                    cmds.push(*cmd);
+                }
             }
-        }
-        if app.home {
-            home_ribbon(ui, &look, &mut cmds)
-        } else if app.notebook_mode() {
-            notebook_ribbon(ui, &look, app, &mut cmds)
-        } else if app.blocks_mode() {
-            blocks_ribbon(ui, &look, app, &mut cmds)
-        } else if app.script_mode() {
-            script_ribbon(ui, &look, app, &mut cmds)
-        } else {
-            ribbon_tools(ui, &look, app, &mut cmds)
-        }
-    });
+            if app.notebook_mode() {
+                notebook_ribbon(ui, &look, app, &mut cmds)
+            } else if app.blocks_mode() {
+                blocks_ribbon(ui, &look, app, &mut cmds)
+            } else if app.script_mode() {
+                script_ribbon(ui, &look, app, &mut cmds)
+            } else {
+                ribbon_tools(ui, &look, app, &mut cmds)
+            }
+        });
+    }
 
     let status = Rect::from_min_max(
         pos2(full.left() + gap, full.bottom() - layout::STATUS_BAR),
@@ -309,27 +311,6 @@ fn ribbon_tools(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
                 app.settings.show_side_panel
                     && app.settings.side_panel == abaco_app::settings::SidePanel::Document,
             );
-        });
-    });
-}
-
-/// The ribbon on Home: nothing is open, so the only tools are the ways in.
-fn home_ribbon(ui: &mut Ui, look: &Look, cmds: &mut Vec<Cmd>) {
-    ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
-        eng::ribbon_group(ui, look, tr("Workspace"), |ui| {
-            for cmd in [
-                Cmd::ShowDocument,
-                Cmd::ShowScript,
-                Cmd::ShowBlocks,
-                Cmd::ShowNotebook,
-            ] {
-                let name = cmd.icon().unwrap_or("more");
-                let response = eng::ribbon_tool(ui, look, name, short_label(cmd), false);
-                if response.on_hover_text(cmd.translated()).clicked() {
-                    cmds.push(cmd);
-                }
-            }
         });
     });
 }
