@@ -541,18 +541,25 @@ fn title_bar(
     } else {
         chrome::leading_inset()
     };
-    let name = app.dirty_title();
-    let documents = [Document {
-        name: &name,
-        modified: app.title_modified(),
-    }];
+    let labels: Vec<(String, bool)> = (0..app.tabs.len()).map(|i| app.tab_label(i)).collect();
+    let documents: Vec<Document> = labels
+        .iter()
+        .map(|(name, modified)| Document {
+            name,
+            modified: *modified,
+        })
+        .collect();
     let icon = app.icon(&ctx);
     let documenting = !app.script_mode() && !app.blocks_mode() && !app.notebook_mode() && !app.home;
     let title = TitleBar {
         app: abaco_app::NAME,
         icon: Some(icon),
         documents: &documents,
-        active: if app.home { None } else { Some(0) },
+        active: if app.home {
+            None
+        } else {
+            Some(app.tabs.active())
+        },
         labels: TitleLabels {
             home: tr("Home"),
             file: tr("File"),
@@ -606,10 +613,10 @@ fn title_bar(
             egui::Popup::toggle_id(&ctx, app_menu_id());
         }
         Some(TitleAction::Save) => cmds.push(Cmd::Save),
-        Some(TitleAction::NewDocument) | Some(TitleAction::CloseDocument(_)) => {
-            cmds.push(Cmd::NewBlank);
-        }
-        Some(TitleAction::Document(_)) => app.home = false,
+        // A new tab of the kind in front; closing one asks first when it has unsaved changes.
+        Some(TitleAction::NewDocument) => cmds.push(Cmd::NewBlank),
+        Some(TitleAction::CloseDocument(index)) => app.click_close_tab(index),
+        Some(TitleAction::Document(index)) => app.click_tab(index),
         Some(TitleAction::Search) => cmds.push(Cmd::CommandSearch),
         Some(TitleAction::Undo) => cmds.push(Cmd::Undo),
         Some(TitleAction::Redo) => cmds.push(Cmd::Redo),

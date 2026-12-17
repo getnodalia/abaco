@@ -562,6 +562,9 @@ fn f_tril(_: &mut Interp, a: &[Value], _: usize) -> Out {
 
 fn f_kron(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 2, 2, "kron")?;
+    if a.iter().any(|v| matches!(v, Value::Sparse(_))) {
+        return one(crate::sparse_value::kron(&a[0], &a[1])?);
+    }
     let (x, y) = (real_arg(a, 0, "kron")?, real_arg(a, 1, "kron")?);
     let (r, c) = (x.r * y.r, x.c * y.c);
     if r.saturating_mul(c) > crate::ops::MAX_ELEMENTS {

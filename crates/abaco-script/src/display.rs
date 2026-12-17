@@ -235,6 +235,13 @@ pub fn summary(v: &Value, long: bool) -> String {
             if s.fields.len() == 1 { "" } else { "s" }
         ),
         Value::Fn(f) => fn_text(f),
+        Value::Sparse(s) => format!(
+            "{}x{} sparse double with {} nonzero{}",
+            s.nrows(),
+            s.ncols(),
+            s.nnz(),
+            if s.nnz() == 1 { "" } else { "s" }
+        ),
         other => {
             let (r, c) = other.dims();
             let class = match other {
@@ -284,6 +291,7 @@ pub fn disp(v: &Value, long: bool) -> String {
             out
         }
         Value::Fn(f) => format!("{}\n", fn_text(f)),
+        Value::Sparse(s) => sparse_body(s, long),
     }
 }
 
@@ -353,5 +361,34 @@ pub fn show(name: &str, v: &Value, long: bool) -> String {
             "{name} =\n\n  function_handle with value:\n\n    {}\n\n",
             fn_text(f)
         ),
+        Value::Sparse(s) if s.nnz() == 0 => format!(
+            "{name} = All zero sparse: {}-by-{}\n\n",
+            s.nrows(),
+            s.ncols()
+        ),
+        Value::Sparse(s) => format!("{name} =\n\n{}\n", sparse_body(s, long)),
     }
+}
+
+/// The stored entries of a sparse matrix, one per line, as `(row,column)  value`.
+fn sparse_body(s: &nodalia_numerics::sparse::Sparse, long: bool) -> String {
+    const SHOWN: usize = 200;
+    let mut out = String::new();
+    let mut n = 0;
+    for j in 0..s.ncols() {
+        for (i, v) in s.column(j) {
+            if n == SHOWN {
+                out.push_str(&format!("   ... {} more entries\n", s.nnz() - SHOWN));
+                return out;
+            }
+            out.push_str(&format!(
+                "   ({},{})    {}\n",
+                i + 1,
+                j + 1,
+                fmt_scalar(v, long)
+            ));
+            n += 1;
+        }
+    }
+    out
 }

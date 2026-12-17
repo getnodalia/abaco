@@ -27,6 +27,7 @@ use nodalia_theme::{Accent, Mode};
 use crate::blocks_ui::BlocksView;
 use crate::figure::FigureView;
 use crate::panels::UnitsState;
+use crate::tabs::{Parked, Tabs};
 use crate::{chrome, ui};
 use abaco_app::files::{self, FileKind};
 
@@ -41,6 +42,8 @@ pub enum Pending {
     NewNotebook,
     /// A file that was picked, dropped or named: it opens in the workspace that reads it.
     OpenFile(PathBuf),
+    /// Closing the tab with this id.
+    CloseTab(u64),
     Quit,
 }
 
@@ -110,6 +113,9 @@ pub struct App {
     pub overlay: Overlay,
     /// The update check and the windows that offer and install a new release.
     updates: crate::updates::Updates,
+    /// The tabs in the title bar. The one in front lives in the fields below; the others are
+    /// parked in the list.
+    pub tabs: Tabs,
     /// Home (start cards and recent documents) covers the document.
     pub home: bool,
     pub toasts: Vec<Toast>,
@@ -172,32 +178,27 @@ impl App {
         let (tx, rx) = channel();
         let wake = ctx.clone();
         let engine = Engine::spawn(move || wake.request_repaint()).ok();
-        let wake = ctx.clone();
-        let script_engine = ScriptEngine::spawn(move || wake.request_repaint()).ok();
-        let wake = ctx.clone();
-        let blocks_engine = BlocksEngine::spawn(move || wake.request_repaint()).ok();
-        let wake = ctx.clone();
-        let notebook_engine = NotebookEngine::spawn(move || wake.request_repaint()).ok();
         let mut app = App {
             wb: Workbook::new(),
             engine_lost: engine.is_none(),
             engine,
             overlay: Overlay::None,
             updates: crate::updates::Updates::new(),
+            tabs: Tabs::new(Workspace::Document),
             home: false,
             toasts: Vec::new(),
             units: UnitsState::default(),
             script: Session::new(),
-            script_lost: script_engine.is_none(),
-            script_engine,
+            script_lost: false,
+            script_engine: None,
             figure_view: FigureView::default(),
             blocks: BlocksSession::new(),
-            blocks_lost: blocks_engine.is_none(),
-            blocks_engine,
+            blocks_lost: false,
+            blocks_engine: None,
             blocks_view: BlocksView::default(),
             notebook: NbSession::new(),
-            notebook_lost: notebook_engine.is_none(),
-            notebook_engine,
+            notebook_lost: false,
+            notebook_engine: None,
             tx,
             rx,
             dialog_open: false,
@@ -218,6 +219,8 @@ impl App {
         let ctx = app.ctx.clone();
         app.apply_appearance(&ctx);
         app.wb.digits = app.settings.significant_digits;
+        // The first tab is a document; the other workspaces open as tabs of their own.
+        app.settings.workspace = Workspace::Document;
         app.start(open);
         app
     }
@@ -351,6 +354,7 @@ impl App {
         for notice in std::mem::take(&mut self.wb.notices) {
             self.notice(notice);
         }
+        self.poll_parked();
         self.poll_script();
         self.poll_blocks();
         self.poll_notebook();
@@ -364,9 +368,9 @@ impl App {
                 }
                 Dialog::ScriptOpened(None) => {}
                 Dialog::ScriptOpened(Some(Ok((path, text)))) => {
-                    self.script.open(path, text);
-                    self.home = false;
-                    self.set_workspace(Workspace::Script);
+                    if self.tab_for_open(Workspace::Script, Some(&path)) == TabFor::Ready {
+                        self.script.open(path, text);
+                    }
                 }
                 Dialog::ScriptOpened(Some(Err(e))) => self.toast(read_error_text(&e)),
                 Dialog::ScriptSaveAs(Some(path)) => {
@@ -561,9 +565,9 @@ impl App {
     }
 
     fn open_notebook(&mut self, path: PathBuf, book: abaco_symbolic::notebook::Notebook) {
-        self.notebook.open(path, book);
-        self.home = false;
-        self.set_workspace(Workspace::Notebook);
+        if self.tab_for_open(Workspace::Notebook, Some(&path)) == TabFor::Ready {
+            self.notebook.open(path, book);
+        }
     }
 
     fn notebook_saved(&mut self, path: PathBuf, text: String, result: Result<(), String>) {
@@ -760,8 +764,15 @@ impl App {
         } else {
             Some(path.clone())
         };
-        match self.blocks.open(file, &loaded.text) {
+        // Read it before a tab is made for it, so that a file that does not read leaves no
+        // empty tab behind.
+        let mut diagram = BlocksSession::new();
+        match diagram.open(file.clone(), &loaded.text) {
             Ok(()) => {
+                if self.tab_for_open(Workspace::Blocks, file.as_deref()) != TabFor::Ready {
+                    return;
+                }
+                self.blocks = diagram;
                 if loaded.imported {
                     self.blocks.dirty = true;
                     let name = path
@@ -777,8 +788,6 @@ impl App {
                     self.toast(message);
                 }
                 self.blocks_view.fit_next = true;
-                self.home = false;
-                self.set_workspace(Workspace::Blocks);
             }
             Err(message) => self.toast(trf("Could not open the diagram: {}", &[&message])),
         }
@@ -999,11 +1008,7 @@ impl App {
     /// a block diagram or Simulink model, or the variables of a MAT-file.
     fn open_file(&mut self, path: PathBuf) {
         match files::kind_of(&path) {
-            FileKind::Document => {
-                self.home = false;
-                self.set_workspace(Workspace::Document);
-                self.msg(Msg::Open(path));
-            }
+            FileKind::Document => self.open_document(path),
             FileKind::Notebook => self.dialog("open-notebook", move || {
                 Dialog::NotebookOpened(Some(nb::read_file(&path).map(|book| (path, book))))
             }),
@@ -1014,8 +1019,7 @@ impl App {
                 Dialog::BlocksOpened(Some(blocks::read_diagram(&path).map(|text| (path, text))))
             }),
             FileKind::Variables => {
-                self.home = false;
-                self.set_workspace(Workspace::Script);
+                self.show(Workspace::Script);
                 let quoted = path.to_string_lossy().replace('\'', "''");
                 if let Some(job) = self.script.run_text(&format!("load('{quoted}')")) {
                     self.script_send(job);
@@ -1162,115 +1166,75 @@ impl App {
         }
     }
 
-    /// What `pending` would throw away is not saved.
+    /// What `pending` would throw away is not saved. Opening and making things go to tabs of
+    /// their own, so only closing a tab and quitting can lose work.
     fn unsaved(&self, pending: &Pending) -> bool {
         match pending {
-            Pending::NewBlank | Pending::Sample => self.wb.dirty,
-            // The dialog only picks; what the pick would replace is asked about after it.
-            Pending::OpenDialog => false,
-            Pending::OpenFile(path) => match files::kind_of(path) {
-                FileKind::Document => self.wb.dirty,
-                FileKind::Notebook => self.notebook.dirty,
-                FileKind::Script | FileKind::Variables => self.script.dirty,
-                FileKind::Blocks => self.blocks.dirty,
-                FileKind::Unsupported => false,
-            },
-            Pending::NewScript => self.script.dirty,
-            Pending::NewBlocks => self.blocks.dirty,
-            Pending::NewNotebook => self.notebook.dirty,
+            Pending::CloseTab(id) => self
+                .tabs
+                .position_of(*id)
+                .is_some_and(|i| self.tab_dirty(i)),
+            Pending::Quit => self.any_dirty(),
+            _ => false,
+        }
+    }
+
+    /// The tab whose unsaved work `pending` is about (the one in front first when it is quitting).
+    fn tab_to_save(&self, pending: &Pending) -> Option<usize> {
+        match pending {
+            Pending::CloseTab(id) => self.tabs.position_of(*id),
             Pending::Quit => {
-                self.wb.dirty || self.script.dirty || self.blocks.dirty || self.notebook.dirty
+                let front = self.tabs.active();
+                if self.tab_dirty(front) {
+                    Some(front)
+                } else {
+                    (0..self.tabs.len()).find(|i| self.tab_dirty(*i))
+                }
             }
-        }
-    }
-
-    /// Whether the unsaved work `pending` would lose is the script's (the document's comes
-    /// first when both are).
-    fn script_is_unsaved_for(&self, pending: &Pending) -> bool {
-        match pending {
-            Pending::NewScript => true,
-            Pending::OpenFile(path) => {
-                matches!(files::kind_of(path), FileKind::Script | FileKind::Variables)
-            }
-            Pending::Quit => !self.wb.dirty && self.script.dirty,
-            _ => false,
-        }
-    }
-
-    /// Whether the unsaved work `pending` would lose is the diagram's (the document's and the
-    /// script's come first).
-    fn blocks_is_unsaved_for(&self, pending: &Pending) -> bool {
-        match pending {
-            Pending::NewBlocks => true,
-            Pending::OpenFile(path) => files::kind_of(path) == FileKind::Blocks,
-            Pending::Quit => !self.wb.dirty && !self.script.dirty && self.blocks.dirty,
-            _ => false,
-        }
-    }
-
-    /// Whether the unsaved work `pending` would lose is the notebook's (the others come first).
-    fn notebook_is_unsaved_for(&self, pending: &Pending) -> bool {
-        match pending {
-            Pending::NewNotebook => true,
-            Pending::OpenFile(path) => files::kind_of(path) == FileKind::Notebook,
-            Pending::Quit => {
-                !self.wb.dirty && !self.script.dirty && !self.blocks.dirty && self.notebook.dirty
-            }
-            _ => false,
+            _ => None,
         }
     }
 
     /// The name of what is unsaved, for the question about it.
     pub fn unsaved_name(&self, pending: &Pending) -> String {
-        if self.notebook_is_unsaved_for(pending) {
-            self.notebook
-                .file_name()
-                .unwrap_or_else(|| tr("Untitled notebook").to_owned())
-        } else if self.blocks_is_unsaved_for(pending) {
-            self.blocks
-                .file_name()
-                .unwrap_or_else(|| tr("Untitled diagram").to_owned())
-        } else if self.script_is_unsaved_for(pending) {
-            self.script
-                .file_name()
-                .unwrap_or_else(|| tr("Untitled script").to_owned())
-        } else {
-            self.dirty_title_of_document()
-        }
+        let index = self.tab_to_save(pending).unwrap_or(self.tabs.active());
+        self.tab_label(index).0
     }
 
     /// Carries out what [`App::guard`] held back (or let through).
     pub fn proceed(&mut self, pending: Pending) {
         match pending {
             Pending::NewBlank => {
-                self.home = false;
-                self.set_workspace(Workspace::Document);
-                self.msg(Msg::NewBlank);
+                // Home's "New document" over a page nobody touched uses that page.
+                let blank_front = self.home
+                    && self.tabs.active_kind() == Workspace::Document
+                    && self.active_is_pristine();
+                if blank_front {
+                    self.home = false;
+                    self.set_workspace(Workspace::Document);
+                } else if self.open_tab(Workspace::Document) {
+                    self.msg(Msg::NewBlank);
+                }
             }
             Pending::Sample => {
-                self.home = false;
-                self.set_workspace(Workspace::Document);
-                self.msg(Msg::NewSample);
+                if self.tab_for_open(Workspace::Document, None) == TabFor::Ready {
+                    self.msg(Msg::NewSample);
+                }
             }
             Pending::OpenDialog => self.pick_open(),
             Pending::NewScript => {
-                self.script.new_script();
-                self.home = false;
-                self.set_workspace(Workspace::Script);
+                self.open_tab(Workspace::Script);
             }
             Pending::NewBlocks => {
-                self.blocks.new_diagram();
-                self.blocks_view.fit_next = true;
-                self.home = false;
-                self.set_workspace(Workspace::Blocks);
+                if self.open_tab(Workspace::Blocks) {
+                    self.blocks_view.fit_next = true;
+                }
             }
             Pending::NewNotebook => {
-                self.notebook = NbSession::new();
-                self.notebook_send(NbJob::Reset);
-                self.home = false;
-                self.set_workspace(Workspace::Notebook);
+                self.open_tab(Workspace::Notebook);
             }
             Pending::OpenFile(path) => self.open_file(path),
+            Pending::CloseTab(id) => self.close_tab(id),
             Pending::Quit => {
                 self.quit_ok = true;
                 self.ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -1280,18 +1244,352 @@ impl App {
 
     /// "Save" in the unsaved-changes question: save, then carry on.
     pub fn save_then(&mut self, pending: Pending) {
-        let script = self.script_is_unsaved_for(&pending);
-        let diagram = self.blocks_is_unsaved_for(&pending);
-        let book = self.notebook_is_unsaved_for(&pending);
+        if let Some(index) = self.tab_to_save(&pending) {
+            self.activate(index);
+        }
         self.after_save = Some(pending);
-        if book {
-            self.save_notebook();
-        } else if diagram {
-            self.save_blocks();
-        } else if script {
-            self.save_script();
+        match self.tabs.active_kind() {
+            Workspace::Notebook => self.save_notebook(),
+            Workspace::Blocks => self.save_blocks(),
+            Workspace::Script => self.save_script(),
+            Workspace::Document => self.save(),
+        }
+    }
+
+    // --- Tabs ---------------------------------------------------------------------------------
+
+    /// Takes the session of `kind` out of the live fields (leaving a blank one that nothing
+    /// uses while another kind is in front) together with the worker that evaluates it.
+    fn take_live(&mut self, kind: Workspace) -> Parked {
+        match kind {
+            Workspace::Document => Parked::Document {
+                wb: Box::new(std::mem::take(&mut self.wb)),
+                engine: self.engine.take(),
+                lost: std::mem::take(&mut self.engine_lost),
+            },
+            Workspace::Script => Parked::Script {
+                session: Box::new(std::mem::take(&mut self.script)),
+                engine: self.script_engine.take(),
+                lost: std::mem::take(&mut self.script_lost),
+                figure: Box::new(std::mem::take(&mut self.figure_view)),
+            },
+            Workspace::Blocks => Parked::Blocks {
+                session: Box::new(std::mem::replace(&mut self.blocks, BlocksSession::new())),
+                engine: self.blocks_engine.take(),
+                lost: std::mem::take(&mut self.blocks_lost),
+                view: Box::new(std::mem::take(&mut self.blocks_view)),
+            },
+            Workspace::Notebook => Parked::Notebook {
+                session: Box::new(std::mem::replace(&mut self.notebook, NbSession::new())),
+                engine: self.notebook_engine.take(),
+                lost: std::mem::take(&mut self.notebook_lost),
+            },
+        }
+    }
+
+    /// Puts a tab's session and worker in the live fields.
+    fn install(&mut self, parked: Parked) {
+        match parked {
+            Parked::Document { wb, engine, lost } => {
+                self.wb = *wb;
+                self.engine = engine;
+                self.engine_lost = lost;
+            }
+            Parked::Script {
+                session,
+                engine,
+                lost,
+                figure,
+            } => {
+                self.script = *session;
+                self.script_engine = engine;
+                self.script_lost = lost;
+                self.figure_view = *figure;
+            }
+            Parked::Blocks {
+                session,
+                engine,
+                lost,
+                view,
+            } => {
+                self.blocks = *session;
+                self.blocks_engine = engine;
+                self.blocks_lost = lost;
+                self.blocks_view = *view;
+            }
+            Parked::Notebook {
+                session,
+                engine,
+                lost,
+            } => {
+                self.notebook = *session;
+                self.notebook_engine = engine;
+                self.notebook_lost = lost;
+            }
+        }
+    }
+
+    /// A blank session of `kind` with a worker of its own.
+    fn fresh(&self, kind: Workspace) -> Parked {
+        let ctx = self.ctx.clone();
+        let wake = move || ctx.request_repaint();
+        match kind {
+            Workspace::Document => {
+                let engine = Engine::spawn(wake).ok();
+                let mut wb = Workbook::new();
+                wb.digits = self.settings.significant_digits;
+                Parked::Document {
+                    wb: Box::new(wb),
+                    lost: engine.is_none(),
+                    engine,
+                }
+            }
+            Workspace::Script => {
+                let engine = ScriptEngine::spawn(wake).ok();
+                Parked::Script {
+                    session: Box::default(),
+                    lost: engine.is_none(),
+                    engine,
+                    figure: Box::default(),
+                }
+            }
+            Workspace::Blocks => {
+                let engine = BlocksEngine::spawn(wake).ok();
+                Parked::Blocks {
+                    session: Box::new(BlocksSession::new()),
+                    lost: engine.is_none(),
+                    engine,
+                    view: Box::default(),
+                }
+            }
+            Workspace::Notebook => {
+                let engine = NotebookEngine::spawn(wake).ok();
+                Parked::Notebook {
+                    session: Box::new(NbSession::new()),
+                    lost: engine.is_none(),
+                    engine,
+                }
+            }
+        }
+    }
+
+    /// Parks what the tab in front holds, leaving the live fields blank.
+    fn park_active(&mut self) {
+        let kind = self.tabs.active_kind();
+        let parked = self.take_live(kind);
+        let index = self.tabs.active();
+        if let Some(tab) = self.tabs.get_mut(index) {
+            tab.parked = Some(parked);
+        }
+    }
+
+    /// Puts the tab at `index` in front.
+    pub fn activate(&mut self, index: usize) {
+        self.home = false;
+        if index != self.tabs.active() {
+            let target = self.tabs.get_mut(index).and_then(|t| t.parked.take());
+            if let Some(target) = target {
+                self.park_active();
+                self.install(target);
+                self.tabs.set_active(index);
+            }
+        }
+        self.set_workspace(self.tabs.active_kind());
+    }
+
+    /// Opens a blank tab of `kind` in front of the others. `false` when there are too many.
+    fn open_tab(&mut self, kind: Workspace) -> bool {
+        if self.tabs.is_full() {
+            self.toast(tr("Too many tabs are open. Close one first."));
+            return false;
+        }
+        self.park_active();
+        self.tabs.push(kind);
+        let fresh = self.fresh(kind);
+        self.install(fresh);
+        self.home = false;
+        self.set_workspace(kind);
+        true
+    }
+
+    /// Replaces the tab in front, which nobody has used, by a blank one of `kind`.
+    fn restart_active(&mut self, kind: Workspace) {
+        let old = self.tabs.active_kind();
+        self.take_live(old).discard();
+        self.tabs.retarget_active(kind);
+        let fresh = self.fresh(kind);
+        self.install(fresh);
+        self.home = false;
+        self.set_workspace(kind);
+    }
+
+    /// Brings a workspace of `kind` forward: the tab of that kind used last, else a new one.
+    pub fn show(&mut self, kind: Workspace) {
+        if self.tabs.active_kind() == kind {
+            self.home = false;
+            self.set_workspace(kind);
+        } else if let Some(index) = self.tabs.latest_of(kind) {
+            self.activate(index);
         } else {
-            self.save();
+            self.open_tab(kind);
+        }
+    }
+
+    /// Closes the tab with this id. The last tab is replaced by a blank document.
+    fn close_tab(&mut self, id: u64) {
+        let Some(index) = self.tabs.position_of(id) else {
+            return;
+        };
+        if self.tabs.len() == 1 {
+            self.restart_active(Workspace::Document);
+            self.msg(Msg::NewBlank);
+        } else if index == self.tabs.active() {
+            let kind = self.tabs.active_kind();
+            self.take_live(kind).discard();
+            self.tabs.remove(index);
+            let front = self.tabs.active();
+            if let Some(next) = self.tabs.get_mut(front).and_then(|t| t.parked.take()) {
+                self.install(next);
+            }
+            self.set_workspace(self.tabs.active_kind());
+        } else if let Some(tab) = self.tabs.remove(index) {
+            if let Some(parked) = tab.parked {
+                parked.discard();
+            }
+        }
+    }
+
+    /// A click on a tab in the title bar. While a file dialog is open the tab in front is what
+    /// the dialog is about, so the tabs wait.
+    pub fn click_tab(&mut self, index: usize) {
+        if !self.dialog_open {
+            self.activate(index);
+        }
+    }
+
+    /// The close button of a tab in the title bar.
+    pub fn click_close_tab(&mut self, index: usize) {
+        if self.dialog_open {
+            return;
+        }
+        if let Some(id) = self.tabs.get(index).map(|t| t.id) {
+            self.guard(Pending::CloseTab(id));
+        }
+    }
+
+    /// The tab's name and whether it has unsaved changes.
+    pub fn tab_label(&self, index: usize) -> (String, bool) {
+        if index == self.tabs.active() {
+            (self.dirty_title(), self.title_modified())
+        } else {
+            self.tabs
+                .get(index)
+                .and_then(|t| t.parked.as_ref())
+                .map_or_else(
+                    || (tr("Untitled").to_owned(), false),
+                    |p| (p.name(), p.dirty()),
+                )
+        }
+    }
+
+    fn tab_dirty(&self, index: usize) -> bool {
+        self.tab_label(index).1
+    }
+
+    /// Something in some tab is not saved.
+    pub fn any_dirty(&self) -> bool {
+        (0..self.tabs.len()).any(|i| self.tab_dirty(i))
+    }
+
+    fn tab_path(&self, index: usize) -> Option<PathBuf> {
+        if index == self.tabs.active() {
+            match self.tabs.active_kind() {
+                Workspace::Document => self.wb.path.clone(),
+                Workspace::Script => self.script.path.clone(),
+                Workspace::Blocks => self.blocks.path.clone(),
+                Workspace::Notebook => self.notebook.path.clone(),
+            }
+        } else {
+            self.tabs
+                .get(index)
+                .and_then(|t| t.parked.as_ref())
+                .and_then(Parked::path)
+        }
+    }
+
+    /// The tab in front has no file and nothing in it that is worth keeping.
+    fn active_is_pristine(&self) -> bool {
+        match self.tabs.active_kind() {
+            Workspace::Document => {
+                self.wb.path.is_none()
+                    && !self.wb.dirty
+                    && self.wb.cells.len() <= 1
+                    && self.wb.cells.iter().all(|c| c.is_blank())
+            }
+            Workspace::Script => {
+                self.script.path.is_none()
+                    && !self.script.dirty
+                    && self.script.editor.trim().is_empty()
+            }
+            Workspace::Blocks => self.blocks.path.is_none() && !self.blocks.dirty,
+            Workspace::Notebook => self.notebook.path.is_none() && !self.notebook.dirty,
+        }
+    }
+
+    /// Makes ready the tab a file of `kind` opens in: the tab that already holds it (which comes
+    /// forward and keeps what it has), the one in front when nothing is in it, or a new one.
+    fn tab_for_open(&mut self, kind: Workspace, path: Option<&Path>) -> TabFor {
+        if let Some(path) = path {
+            let held = (0..self.tabs.len()).find(|&i| {
+                self.tabs.get(i).is_some_and(|t| t.kind == kind)
+                    && self.tab_path(i).is_some_and(|p| same_file(&p, path))
+            });
+            if let Some(index) = held {
+                self.activate(index);
+                return TabFor::Existing;
+            }
+        }
+        if self.active_is_pristine() {
+            if self.tabs.active_kind() != kind {
+                self.restart_active(kind);
+            }
+            self.home = false;
+            self.set_workspace(kind);
+            TabFor::Ready
+        } else if self.open_tab(kind) {
+            TabFor::Ready
+        } else {
+            TabFor::Full
+        }
+    }
+
+    /// Opens a maths document in a tab: the one that holds it already, a blank one, or a new one.
+    fn open_document(&mut self, path: PathBuf) {
+        let pristine = self.tabs.active_kind() == Workspace::Document && self.active_is_pristine();
+        if self.tab_for_open(Workspace::Document, Some(&path)) != TabFor::Ready {
+            return;
+        }
+        if !pristine {
+            // A file that does not open leaves a blank page, not nothing.
+            self.msg(Msg::NewBlank);
+        }
+        self.msg(Msg::Open(path));
+    }
+
+    /// Folds in what the documents behind the front tab were told, so that what they hold is
+    /// current when their tab comes forward and when asking whether they are saved.
+    fn poll_parked(&mut self) {
+        for tab in self.tabs.iter_mut() {
+            if let Some(Parked::Document {
+                wb,
+                engine: Some(engine),
+                ..
+            }) = tab.parked.as_mut()
+            {
+                for reply in engine.poll() {
+                    wb.apply(reply);
+                }
+            }
         }
     }
 
@@ -1403,25 +1701,12 @@ impl App {
             }
             Cmd::ShowUnits => self.show_panel(SidePanel::Units),
             Cmd::ShowDocumentSettings => self.show_panel(SidePanel::Document),
-            Cmd::ShowDocument => {
-                self.set_workspace(Workspace::Document);
-                self.home = false;
-            }
-            Cmd::ShowScript => {
-                self.set_workspace(Workspace::Script);
-                self.home = false;
-            }
-            Cmd::ShowBlocks => {
-                self.set_workspace(Workspace::Blocks);
-                self.home = false;
-            }
-            Cmd::ShowNotebook => {
-                self.set_workspace(Workspace::Notebook);
-                self.home = false;
-            }
+            Cmd::ShowDocument => self.show(Workspace::Document),
+            Cmd::ShowScript => self.show(Workspace::Script),
+            Cmd::ShowBlocks => self.show(Workspace::Blocks),
+            Cmd::ShowNotebook => self.show(Workspace::Notebook),
             Cmd::RunNotebook => {
-                self.set_workspace(Workspace::Notebook);
-                self.home = false;
+                self.show(Workspace::Notebook);
                 if let Some(job) = self.notebook.run_all() {
                     self.notebook_send(job);
                 }
@@ -1438,8 +1723,7 @@ impl App {
             }
             Cmd::ExportPicture => self.pick_export_picture(),
             Cmd::RunBlocks => {
-                self.set_workspace(Workspace::Blocks);
-                self.home = false;
+                self.show(Workspace::Blocks);
                 if let Some(job) = self.blocks.run() {
                     self.blocks_send(job);
                 }
@@ -1452,10 +1736,10 @@ impl App {
             Cmd::DeleteBlock => self.blocks.delete_selected(),
             Cmd::ExportSimulink => self.pick_export_simulink(),
             Cmd::BlocksExample => {
-                self.blocks.open_example();
-                self.blocks_view.fit_next = true;
-                self.set_workspace(Workspace::Blocks);
-                self.home = false;
+                if self.tab_for_open(Workspace::Blocks, None) == TabFor::Ready {
+                    self.blocks.open_example();
+                    self.blocks_view.fit_next = true;
+                }
             }
             Cmd::ToggleWorkspacePanel => {
                 self.settings.show_workspace_panel = !self.settings.show_workspace_panel;
@@ -1466,8 +1750,7 @@ impl App {
                 self.save_settings();
             }
             Cmd::RunScript => {
-                self.set_workspace(Workspace::Script);
-                self.home = false;
+                self.show(Workspace::Script);
                 if let Some(job) = self.script.run_editor() {
                     self.script_send(job);
                 }
@@ -1524,12 +1807,6 @@ impl App {
         }
     }
 
-    fn dirty_title_of_document(&self) -> String {
-        self.wb
-            .file_name()
-            .unwrap_or_else(|| tr("Untitled").to_owned())
-    }
-
     /// The name the title bar shows: the document's, or the script's in the script workspace.
     pub fn dirty_title(&self) -> String {
         if self.notebook_mode() {
@@ -1545,7 +1822,9 @@ impl App {
                 .file_name()
                 .unwrap_or_else(|| tr("Untitled script").to_owned())
         } else {
-            self.dirty_title_of_document()
+            self.wb
+                .file_name()
+                .unwrap_or_else(|| tr("Untitled").to_owned())
         }
     }
 
@@ -1578,10 +1857,7 @@ impl eframe::App for App {
         }
 
         // Closing the window asks about unsaved work first.
-        if ctx.input(|i| i.viewport().close_requested())
-            && !self.quit_ok
-            && (self.wb.dirty || self.script.dirty || self.blocks.dirty || self.notebook.dirty)
-        {
+        if ctx.input(|i| i.viewport().close_requested()) && !self.quit_ok && self.any_dirty() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.overlay = Overlay::Confirm(Pending::Quit);
         }
@@ -1591,12 +1867,8 @@ impl eframe::App for App {
         self.open_from_file_manager(&ctx);
         ui::show(ui, self);
         // An install waits until nothing is unsaved and no dialog is open.
-        let safe_to_close = !(self.wb.dirty
-            || self.script.dirty
-            || self.blocks.dirty
-            || self.notebook.dirty
-            || self.dialog_open
-            || self.overlay != Overlay::None);
+        let safe_to_close =
+            !(self.any_dirty() || self.dialog_open || self.overlay != Overlay::None);
         self.updates.frame(&ctx, safe_to_close);
 
         #[cfg(target_os = "linux")]
@@ -1618,6 +1890,29 @@ impl eframe::App for App {
     fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
         visuals.window_fill.to_normalized_gamma_f32()
     }
+}
+
+#[cfg(test)]
+mod tab_tests;
+
+/// What making ready a tab for a file came to.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum TabFor {
+    /// A tab is ready for the file's content.
+    Ready,
+    /// A tab already holds the file: it came forward and keeps what it has.
+    Existing,
+    /// There are too many tabs.
+    Full,
+}
+
+/// Both paths name the same file.
+fn same_file(a: &Path, b: &Path) -> bool {
+    a == b
+        || matches!(
+            (std::fs::canonicalize(a), std::fs::canonicalize(b)),
+            (Ok(x), Ok(y)) if x == y
+        )
 }
 
 /// What went wrong reading a script, in words.
