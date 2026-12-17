@@ -29,6 +29,7 @@ mod notebook_ui;
 mod overlays;
 mod panels;
 mod script_ui;
+mod tabs;
 mod ui;
 mod updates;
 mod widgets;

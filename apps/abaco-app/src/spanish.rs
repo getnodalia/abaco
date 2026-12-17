@@ -428,6 +428,7 @@ pub const SPANISH: &[(&str, &str)] = &[
     ("Title", "Título"),
     ("To a unit (optional)", "A una unidad (opcional)"),
     ("ToWorkspace", "A espacio de trabajo"),
+    ("Too many tabs are open. Close one first.", "Hay demasiadas pestañas abiertas. Cierra alguna primero."),
     ("TransferFcn", "Función de transferencia"),
     ("TransportDelay", "Retardo de transporte"),
     ("Turns off animations and the scroll bounce", "Desactiva animaciones y el rebote del desplazamiento"),
