@@ -37,7 +37,6 @@ pub enum Pending {
     NewBlank,
     Sample,
     OpenDialog,
-    Open(PathBuf),
     NewScript,
     NewBlocks,
     NewNotebook,
@@ -248,6 +247,9 @@ impl App {
         } else {
             self.msg(Msg::NewBlank);
         }
+        // Launched on its own, Ábaco opens on Home, to pick a module; a file named by the person
+        // opens straight away.
+        self.home = true;
     }
 
     pub fn ndl_controls(&self) -> bool {
@@ -1220,7 +1222,6 @@ impl App {
                 }
             }
             Pending::OpenDialog => self.pick_open(),
-            Pending::Open(path) => self.open_document(path),
             Pending::NewScript => {
                 self.open_tab(Workspace::Script);
             }

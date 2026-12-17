@@ -37,6 +37,8 @@ fn app() -> App {
         ..Settings::default()
     };
     let mut app = App::new(&cc, settings, Vec::new(), opener);
+    // A launch opens on Home; these tests start from a document already in front.
+    app.home = false;
     settle(&mut app);
     app
 }

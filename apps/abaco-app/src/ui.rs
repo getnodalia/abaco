@@ -51,7 +51,7 @@ pub fn show(ui: &mut Ui, app: &mut App) {
     let title = Rect::from_min_size(full.min, vec2(full.width(), layout::TITLE_BAR));
     title_bar(ui, title, app, &look, mode, ndl, &mut cmds);
 
-    // Home has nothing to act on, so it shows no tool bar at all.
+    // Home has no ribbon: it only picks a module and a file.
     let ribbon_h = if app.home { 0.0 } else { RIBBON_H };
     let ribbon = Rect::from_min_max(
         pos2(full.left() + gap, title.bottom()),
@@ -219,7 +219,7 @@ fn document_body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, msgs: &mut
     island(ui, look, center, "document", |ui| {
         if app.home {
             let icon = app.icon(&ctx);
-            match panels::home(ui, look, icon, &app.settings) {
+            match crate::home::home(ui, look, icon, &app.settings) {
                 Some(panels::HomeAction::Show(cmd)) => app.run(cmd),
                 Some(action) => {
                     app.home = false;
@@ -736,12 +736,6 @@ fn toasts(ui: &mut Ui, app: &App, look: &Look) {
             Id::unique(("abaco-toast", toast.text.len())),
         ));
         painter.rect_filled(rect, 12.0, color(p.surface_overlay));
-        painter.rect_stroke(
-            rect,
-            12.0,
-            egui::Stroke::new(1.0, color(p.border_default)),
-            egui::StrokeKind::Inside,
-        );
         painter.galley(rect.min + vec2(14.0, 9.0), galley, color(p.text_primary));
         y = rect.top() - 8.0;
     }
