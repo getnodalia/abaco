@@ -36,7 +36,6 @@ pub enum Pending {
     NewBlank,
     Sample,
     OpenDialog,
-    Open(PathBuf),
     NewScript,
     NewBlocks,
     NewNotebook,
@@ -245,6 +244,9 @@ impl App {
         } else {
             self.msg(Msg::NewBlank);
         }
+        // Launched on its own, Ábaco opens on Home, to pick a module; a file named by the person
+        // opens straight away.
+        self.home = true;
     }
 
     pub fn ndl_controls(&self) -> bool {
@@ -1163,7 +1165,7 @@ impl App {
     /// What `pending` would throw away is not saved.
     fn unsaved(&self, pending: &Pending) -> bool {
         match pending {
-            Pending::NewBlank | Pending::Sample | Pending::Open(_) => self.wb.dirty,
+            Pending::NewBlank | Pending::Sample => self.wb.dirty,
             // The dialog only picks; what the pick would replace is asked about after it.
             Pending::OpenDialog => false,
             Pending::OpenFile(path) => match files::kind_of(path) {
@@ -1251,11 +1253,6 @@ impl App {
                 self.msg(Msg::NewSample);
             }
             Pending::OpenDialog => self.pick_open(),
-            Pending::Open(path) => {
-                self.home = false;
-                self.set_workspace(Workspace::Document);
-                self.msg(Msg::Open(path));
-            }
             Pending::NewScript => {
                 self.script.new_script();
                 self.home = false;

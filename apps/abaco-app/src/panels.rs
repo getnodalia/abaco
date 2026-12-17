@@ -2,7 +2,6 @@
 //! The panels around the document: the outline, the units and constants with their converter,
 //! the document's settings, the status bar and Home.
 
-use std::path::Path;
 use std::time::Duration;
 
 use abaco_app::catalog::{self, ConstantRow, UnitRow};
@@ -12,7 +11,7 @@ use abaco_app::i18n::{tr, translate, trf};
 use abaco_app::settings::{Settings, SidePanel};
 use abaco_app::workbook::{Kind, Msg, Workbook};
 use egui::{vec2, RichText, Ui};
-use nodalia_theme::engineering::{self as eng, Look, StartCard, TreeHit, TreeRow};
+use nodalia_theme::engineering::{self as eng, Look, TreeHit, TreeRow};
 use nodalia_theme::for_egui::color;
 
 use crate::app::Pending;
@@ -454,129 +453,11 @@ pub enum HomeAction {
     Sample,
     Open,
     Recent(std::path::PathBuf),
-    /// Start in another workspace.
+    NewScript,
+    NewBlocks,
+    NewNotebook,
+    /// Run a command that starts in another module (the blocks example).
     Show(Cmd),
-}
-
-pub fn home(
-    ui: &mut Ui,
-    look: &Look,
-    icon: egui::TextureId,
-    settings: &Settings,
-) -> Option<HomeAction> {
-    let mut action = None;
-    egui::ScrollArea::vertical()
-        .id_salt("home-scroll")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            ui.add_space(12.0);
-            eng::home_header(
-                ui,
-                look,
-                Some(icon),
-                abaco_app::NAME,
-                tr("Maths documents that compute as you write."),
-            );
-            ui.label(
-                RichText::new(tr("Start"))
-                    .font(eng::panel_title())
-                    .color(color(look.palette.text_primary)),
-            );
-            ui.add_space(8.0);
-            let cards = [
-                StartCard {
-                    icon: "new",
-                    name: tr("New document"),
-                    detail: tr("A blank page with one cell"),
-                },
-                StartCard {
-                    icon: "book",
-                    name: tr("Open the example"),
-                    detail: tr("A beam, a circuit, a function"),
-                },
-                StartCard {
-                    icon: "open",
-                    name: tr("Open…"),
-                    detail: tr("From your computer"),
-                },
-            ];
-            match eng::start_cards(ui, look, &cards) {
-                Some(0) => action = Some(HomeAction::New),
-                Some(1) => action = Some(HomeAction::Sample),
-                Some(2) => action = Some(HomeAction::Open),
-                _ => {}
-            }
-            ui.add_space(22.0);
-            ui.label(
-                RichText::new(tr("Workspaces"))
-                    .font(eng::panel_title())
-                    .color(color(look.palette.text_primary)),
-            );
-            ui.add_space(8.0);
-            let spaces = [
-                (Cmd::ShowDocument, tr("Document"), tr("Cells with units")),
-                (Cmd::ShowScript, tr("Script"), tr("Matrices and plots")),
-                (Cmd::ShowBlocks, tr("Blocks"), tr("Simulate a model")),
-                (Cmd::ShowNotebook, tr("Notebook"), tr("Symbolic maths")),
-            ];
-            let space_cards: Vec<StartCard> = spaces
-                .iter()
-                .map(|(cmd, name, detail)| StartCard {
-                    icon: cmd.icon().unwrap_or("more"),
-                    name,
-                    detail,
-                })
-                .collect();
-            if let Some(i) = eng::start_cards(ui, look, &space_cards) {
-                if let Some((cmd, _, _)) = spaces.get(i) {
-                    action = Some(HomeAction::Show(*cmd));
-                }
-            }
-            ui.add_space(22.0);
-            ui.label(
-                RichText::new(tr("Recent documents"))
-                    .font(eng::panel_title())
-                    .color(color(look.palette.text_primary)),
-            );
-            ui.add_space(8.0);
-            let names: Vec<(String, String)> = settings
-                .recent
-                .iter()
-                .map(|p| {
-                    (
-                        p.file_name()
-                            .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),
-                        parent_text(p),
-                    )
-                })
-                .collect();
-            let list: Vec<eng::RecentDocument> = names
-                .iter()
-                .map(|(name, folder)| eng::RecentDocument {
-                    name,
-                    folder,
-                    when: "",
-                    icon: "calculator",
-                    thumbnail: None,
-                })
-                .collect();
-            if let Some(i) = eng::recent_documents(
-                ui,
-                look,
-                &list,
-                tr("Documents you open or save appear here."),
-            ) {
-                if let Some(path) = settings.recent.get(i) {
-                    action = Some(HomeAction::Recent(path.clone()));
-                }
-            }
-        });
-    action
-}
-
-fn parent_text(path: &Path) -> String {
-    path.parent()
-        .map_or_else(String::new, |p| p.display().to_string())
 }
 
 /// What a Home action means for the app.
@@ -585,7 +466,10 @@ pub fn pending_of(action: HomeAction) -> Pending {
         HomeAction::New => Pending::NewBlank,
         HomeAction::Sample => Pending::Sample,
         HomeAction::Open => Pending::OpenDialog,
-        HomeAction::Recent(path) => Pending::Open(path),
+        HomeAction::Recent(path) => Pending::OpenFile(path),
+        HomeAction::NewScript => Pending::NewScript,
+        HomeAction::NewBlocks => Pending::NewBlocks,
+        HomeAction::NewNotebook => Pending::NewNotebook,
         HomeAction::Show(_) => Pending::NewBlank,
     }
 }

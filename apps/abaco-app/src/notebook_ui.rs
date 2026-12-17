@@ -148,11 +148,7 @@ fn card(
 ) -> Option<Rect> {
     let p = &look.palette;
     let is_input = s.cell(id)?.is_input();
-    let edge = if selected {
-        color(p.accent_default)
-    } else {
-        color(p.border_subtle)
-    };
+    let edge = color(p.accent_default);
     let fill = if is_input {
         color(p.surface_raised)
     } else {
@@ -160,14 +156,11 @@ fn card(
     };
     let frame = Frame::NONE
         .fill(fill)
-        .stroke(Stroke::new(
-            if selected { 1.5 } else { 1.0 },
-            if is_input || selected {
-                edge
-            } else {
-                Color32::TRANSPARENT
-            },
-        ))
+        .stroke(if selected {
+            Stroke::new(1.5, edge)
+        } else {
+            Stroke::NONE
+        })
         .corner_radius(CornerRadius::same(10))
         .inner_margin(Margin::symmetric(10, 8));
     // The card's own click area is registered before its contents, so the buttons, sliders and

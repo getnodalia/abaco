@@ -22,6 +22,7 @@ mod blocks_ui;
 mod cells;
 mod chrome;
 mod figure;
+mod home;
 #[cfg(target_os = "linux")]
 mod linux_menu;
 mod menu;

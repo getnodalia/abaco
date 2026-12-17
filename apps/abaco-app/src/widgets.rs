@@ -72,17 +72,26 @@ pub fn primary_button(ui: &mut Ui, look: &Look, text: &str) -> Response {
     nodalia_theme::creator::primary_button(ui, &creator(look), text, true)
 }
 
-/// A quiet button.
+/// A quiet button: a fill a shade off its panel and no outline.
 pub fn secondary_button(ui: &mut Ui, look: &Look, text: &str) -> Response {
-    nodalia_theme::creator::secondary_button(ui, &creator(look), text, true)
+    let ink = color(look.palette.text_primary);
+    ui.add(
+        egui::Button::new(
+            egui::RichText::new(text)
+                .font(nodalia_theme::engineering::label())
+                .color(ink),
+        )
+        .stroke(Stroke::NONE)
+        .corner_radius(CornerRadius::same(8))
+        .min_size(vec2(88.0, 32.0)),
+    )
 }
 
-/// The frame of a text field: the field colour, a hairline and rounded corners.
+/// The frame of a text field: a filled well a shade off the panel, rounded, with no outline.
 pub fn field(look: &Look) -> egui::Frame {
     let p = &look.palette;
     egui::Frame::NONE
-        .fill(color(p.control_field_bg))
-        .stroke(Stroke::new(1.0, color(p.border_default)))
+        .fill(color(p.control_bg))
         .corner_radius(CornerRadius::same(7))
         .inner_margin(egui::Margin::symmetric(8, 4))
 }

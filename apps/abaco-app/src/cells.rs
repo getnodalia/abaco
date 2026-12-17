@@ -114,13 +114,13 @@ fn card(
 ) -> Card {
     let p = &look.palette;
     let edge = if selected {
-        color(p.accent_default)
+        Stroke::new(1.5, color(p.accent_default))
     } else {
-        color(p.border_subtle)
+        Stroke::NONE
     };
     let frame = Frame::NONE
         .fill(color(p.surface_raised))
-        .stroke(Stroke::new(if selected { 1.5 } else { 1.0 }, edge))
+        .stroke(edge)
         .corner_radius(CornerRadius::same(10))
         .inner_margin(Margin::symmetric(10, 8));
     let out = frame.show(ui, |ui| {
@@ -135,18 +135,11 @@ fn card(
     }
 }
 
-fn field_frame(look: &Look, selected: bool) -> Frame {
+fn field_frame(look: &Look) -> Frame {
     let p = &look.palette;
     Frame::NONE
-        .fill(color(p.control_field_bg))
-        .stroke(Stroke::new(
-            1.0,
-            if selected {
-                color(p.border_focus)
-            } else {
-                color(p.border_default)
-            },
-        ))
+        .fill(color(p.surface_sunken))
+        .stroke(Stroke::NONE)
         .corner_radius(CornerRadius::same(7))
         .inner_margin(Margin::symmetric(8, 6))
 }
@@ -173,7 +166,7 @@ fn math_cell(
     let mut changed = false;
     let mut focused = false;
     let mut input = |ui: &mut Ui, cell: &mut CellState| {
-        field_frame(look, selected).show(ui, |ui| {
+        field_frame(look).show(ui, |ui| {
             ui.set_width(left - 18.0);
             let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, wrap: f32| {
                 let job = highlight_job(look, text.as_str(), span, wrap);
@@ -410,7 +403,7 @@ fn text_cell(
     if selected {
         let mut changed = false;
         let mut focused = false;
-        field_frame(look, true).show(ui, |ui| {
+        field_frame(look).show(ui, |ui| {
             ui.set_width(ui.available_width());
             let response = ui.add(
                 egui::TextEdit::multiline(&mut cell.buffer)
