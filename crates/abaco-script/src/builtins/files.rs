@@ -410,6 +410,12 @@ fn put(v: &Value, out: &mut String, depth: usize) -> Result<()> {
         Value::Sparse(s) => {
             return put(&Value::Num(crate::sparse_value::to_arr(s)?), out, depth);
         }
+        Value::Nd(_) => {
+            return err(
+                "Abaco:save",
+                "the text format holds two-dimensional arrays only; save N-d arrays in a MAT-file",
+            );
+        }
         Value::Num(a) => {
             let _ = writeln!(out, "num {} {}", a.r, a.c);
             put_list(out, &a.d, |o, x| o.push_str(&format!("{x:?}")));

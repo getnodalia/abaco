@@ -55,6 +55,19 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
             re,
             im,
         } => {
+            if dims.len() > 2 && im.is_none() {
+                if crate::nd::prod(dims) != re.len() {
+                    warns.push(format!("`{name}` is inconsistent and was left out"));
+                    return None;
+                }
+                if *class != NumClass::Double {
+                    warns.push(format!(
+                        "`{name}` is {}; it is held as double",
+                        class.name()
+                    ));
+                }
+                return crate::nd::make(dims.clone(), re.clone(), false).ok();
+            }
             let (r, c) = shape(dims, warns)?;
             if checked_len(r, c)? != re.len() {
                 warns.push(format!("`{name}` is inconsistent and was left out"));
@@ -79,6 +92,13 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
             })
         }
         MatValue::Logical { dims, data } => {
+            if dims.len() > 2 {
+                if crate::nd::prod(dims) != data.len() {
+                    return None;
+                }
+                let d = data.iter().map(|&b| f64::from(u8::from(b))).collect();
+                return crate::nd::make(dims.clone(), d, true).ok();
+            }
             let (r, c) = shape(dims, warns)?;
             (checked_len(r, c)? == data.len()).then(|| Value::Bool(Arr::new(r, c, data.clone())))
         }
@@ -271,6 +291,16 @@ fn convert_out(v: &Value, name: &str, warns: &mut Vec<String>, depth: usize) -> 
                 logical: false,
             }
         }
+        Value::Nd(a) if a.logical => MatValue::Logical {
+            dims: a.dims.clone(),
+            data: a.d.iter().map(|&x| x != 0.0).collect(),
+        },
+        Value::Nd(a) => MatValue::Numeric {
+            class: NumClass::Double,
+            dims: a.dims.clone(),
+            re: a.d.clone(),
+            im: None,
+        },
         Value::Num(a) => MatValue::Numeric {
             class: NumClass::Double,
             dims: vec![a.r, a.c],
@@ -378,7 +408,7 @@ mod tests {
             class: NumClass::Double,
             dims: vec![2, 2, 2],
             re: vec![0.0; 8],
-            im: None,
+            im: Some(vec![1.0; 8]),
         };
         assert_eq!(to_value(&nd, "nd", &mut w), None);
         assert!(w.last().is_some_and(|m| m.contains("3 dimensions")));

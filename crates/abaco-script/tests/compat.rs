@@ -143,7 +143,7 @@ fn hostile_arguments_are_errors() {
     assert!(fails("repelem(ones(2),2)").contains("rows and one for the columns"));
     assert!(fails("isbanded(eye(2),-1,0)").contains("non-negative"));
     assert!(fails("idivide(1,2,'up')").contains("rounding"));
-    assert!(fails("permute(ones(2),[3 1 2])").contains("two-dimensional"));
+    assert!(fails("permute(ones(2),[2 3])").contains("permutation"));
     assert!(fails("polyvalm([1 2],ones(2,3))").contains("square"));
     assert!(fails("cellstr(3)").contains("text"));
     assert!(fails("erase(3,'a')").contains("text"));

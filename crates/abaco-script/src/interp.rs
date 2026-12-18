@@ -97,7 +97,7 @@ pub struct Interp {
     out_chars: usize,
     /// Set from another thread to stop a run.
     pub cancel: Arc<AtomicBool>,
-    end_stack: Vec<(usize, usize, usize)>,
+    end_stack: Vec<usize>,
     /// Random number generator.
     pub rng: Rng,
     /// The start time of the last `tic`.
@@ -681,18 +681,18 @@ impl Interp {
         }
         // resolve index arguments with `end` bound to the current shape
         let mut resolved: Vec<RAcc> = Vec::with_capacity(accs.len());
-        let mut cur_val: Option<Value> = self.get(name).cloned_dims_only();
+        let mut cur_val: Option<Vec<usize>> = self.get(name).map(crate::nd::shape_of);
         for a in &accs {
             match a {
                 ExprKind::Index(_, args) => {
-                    let dims = cur_val.as_ref().map_or((0, 0), Value::dims);
-                    let vals = self.eval_args_with_end(args, dims)?;
+                    let shape = cur_val.clone().unwrap_or_else(|| vec![0, 0]);
+                    let vals = self.eval_args_with_end(args, &shape)?;
                     cur_val = None;
                     resolved.push(RAcc::Paren(vals));
                 }
                 ExprKind::CellIndex(_, args) => {
-                    let dims = cur_val.as_ref().map_or((0, 0), Value::dims);
-                    let vals = self.eval_args_with_end(args, dims)?;
+                    let shape = cur_val.clone().unwrap_or_else(|| vec![0, 0]);
+                    let vals = self.eval_args_with_end(args, &shape)?;
                     cur_val = None;
                     resolved.push(RAcc::Brace(vals));
                 }
@@ -765,19 +765,7 @@ impl Interp {
             ExprKind::Ident(name) => self.ident(name, nargout),
             ExprKind::Colon => Ok(vec![Value::text(":")]),
             ExprKind::End => match self.end_stack.last() {
-                Some(&(rows, cols, pos_nargs)) => {
-                    let (pos, n) = (pos_nargs / 1000, pos_nargs % 1000);
-                    let v = if n <= 1 {
-                        rows * cols
-                    } else if pos == 0 {
-                        rows
-                    } else if pos == 1 {
-                        cols
-                    } else {
-                        1
-                    };
-                    Ok(vec![Value::num(v as f64)])
-                }
+                Some(&v) => Ok(vec![Value::num(v as f64)]),
                 None => err("Abaco:syntax", "`end` is only valid inside an index"),
             },
             ExprKind::Tilde => err(
@@ -862,8 +850,8 @@ impl Interp {
                         format!("`{{}}` indexing needs a cell array, got {}", v.describe()),
                     );
                 };
-                let vals = self.eval_args_with_end(args, (c.r, c.c))?;
-                let sels = self.sels(&vals, (c.r, c.c))?;
+                let vals = self.eval_args_with_end(args, &[c.r, c.c])?;
+                let sels = self.sels(&vals, &[c.r, c.c])?;
                 let picked = match sels.as_slice() {
                     [s] => index::get1(c, s)?,
                     [r, cc] => index::get2(c, r, cc)?,
@@ -960,11 +948,12 @@ impl Interp {
     }
 
     /// Evaluates index arguments with `end` bound to `dims`.
-    fn eval_args_with_end(&mut self, args: &[Expr], dims: (usize, usize)) -> Result<Vec<Value>> {
+    fn eval_args_with_end(&mut self, args: &[Expr], shape: &[usize]) -> Result<Vec<Value>> {
         let n = args.len();
+        let eff = crate::nd::fold_dims(shape, n.max(1));
         let mut out = Vec::with_capacity(n);
         for (k, a) in args.iter().enumerate() {
-            self.end_stack.push((dims.0, dims.1, k * 1000 + n));
+            self.end_stack.push(eff.get(k).copied().unwrap_or(1));
             let r = self.eval_multi(a, 1);
             self.end_stack.pop();
             out.extend(r?);
@@ -972,22 +961,11 @@ impl Interp {
         Ok(out)
     }
 
-    fn sels(&self, vals: &[Value], dims: (usize, usize)) -> Result<Vec<Sel>> {
-        let n = vals.len();
+    fn sels(&self, vals: &[Value], shape: &[usize]) -> Result<Vec<Sel>> {
+        let eff = crate::nd::fold_dims(shape, vals.len().max(1));
         vals.iter()
             .enumerate()
-            .map(|(k, v)| {
-                let len = if n <= 1 {
-                    dims.0 * dims.1
-                } else if k == 0 {
-                    dims.0
-                } else if k == 1 {
-                    dims.1
-                } else {
-                    1
-                };
-                Sel::from_value(v, len)
-            })
+            .map(|(k, v)| Sel::from_value(v, eff.get(k).copied().unwrap_or(1)))
             .collect()
     }
 
@@ -1023,9 +1001,9 @@ impl Interp {
             }
             return self.call_handle(f, vals, nargout);
         }
-        let dims = v.dims();
-        let vals = self.eval_args_with_end(args, dims)?;
-        let sels = self.sels(&vals, dims)?;
+        let shape = crate::nd::shape_of(&v);
+        let vals = self.eval_args_with_end(args, &shape)?;
+        let sels = self.sels(&vals, &shape)?;
         Ok(vec![index::index_value(&v, &sels)?])
     }
 
@@ -1417,41 +1395,11 @@ enum RAcc {
     Field(String),
 }
 
-trait ClonedDims {
-    fn cloned_dims_only(self) -> Option<Value>;
-}
-
-impl ClonedDims for Option<&Value> {
-    /// A placeholder value with the same shape, which is all `end` needs.
-    fn cloned_dims_only(self) -> Option<Value> {
-        self.map(|v| {
-            let (r, c) = v.dims();
-            Value::Num(Arr {
-                r,
-                c,
-                d: Vec::new(),
-            })
-        })
-    }
-}
-
 fn dims_sel(v: &Value, vals: &[Value]) -> Result<Vec<Sel>> {
-    let dims = v.dims();
-    let n = vals.len();
+    let eff = crate::nd::fold_dims(&crate::nd::shape_of(v), vals.len().max(1));
     vals.iter()
         .enumerate()
-        .map(|(k, x)| {
-            let len = if n <= 1 {
-                dims.0 * dims.1
-            } else if k == 0 {
-                dims.0
-            } else if k == 1 {
-                dims.1
-            } else {
-                1
-            };
-            Sel::from_value(x, len)
-        })
+        .map(|(k, x)| Sel::from_value(x, eff.get(k).copied().unwrap_or(1)))
         .collect()
 }
 

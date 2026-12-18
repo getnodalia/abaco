@@ -150,6 +150,11 @@ fn grid(rows: usize, cols: usize, cells: &[String], gap: usize) -> String {
 /// Longest line count shown for large matrices; wider ones are split into column blocks.
 const MAX_SHOWN_COLS: usize = 12;
 
+/// The body of a two-dimensional matrix.
+pub fn matrix_text(v: &Value, long: bool) -> String {
+    matrix_body(v, long)
+}
+
 fn matrix_body(v: &Value, long: bool) -> String {
     let (cells, rows, cols, gap): (Vec<String>, usize, usize, usize) = match v {
         Value::Num(a) => (real_cells(a, long), a.r, a.c, 3),
@@ -235,6 +240,7 @@ pub fn summary(v: &Value, long: bool) -> String {
             if s.fields.len() == 1 { "" } else { "s" }
         ),
         Value::Fn(f) => fn_text(f),
+        Value::Nd(_) => format!("{} {}", crate::nd::shape_text(v), v.class()),
         Value::Sparse(s) => format!(
             "{}x{} sparse double with {} nonzero{}",
             s.nrows(),
@@ -292,6 +298,7 @@ pub fn disp(v: &Value, long: bool) -> String {
         }
         Value::Fn(f) => format!("{}\n", fn_text(f)),
         Value::Sparse(s) => sparse_body(s, long),
+        Value::Nd(a) => crate::nd::slices_text(a, "ans", long),
     }
 }
 
@@ -367,6 +374,7 @@ pub fn show(name: &str, v: &Value, long: bool) -> String {
             s.ncols()
         ),
         Value::Sparse(s) => format!("{name} =\n\n{}\n", sparse_body(s, long)),
+        Value::Nd(a) => format!("{name} =\n\n{}", crate::nd::slices_text(a, name, long)),
     }
 }
 

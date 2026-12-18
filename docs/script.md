@@ -89,9 +89,26 @@ table values (`crates/abaco-script/tests/science.rs`), the Rosenbrock function, 
 chemistry (`tests/optode.rs`), a textbook linear program, a falling ball stopped by an event, magic squares of every order class, `integral` of
 `e^(−x²)` over the real line, `fzero` of `cos x = x`, special-function values, and printf formatting.
 
+## N-d arrays
+
+An array with three or more dimensions behaves as in MATLAB where it is defined: column-major storage,
+`size(A)` returning one entry per dimension (`[r, c, p] = size(A)` folds the rest into the last
+output), trailing singleton dimensions dropped, and `A(i,j,k)` with `end` inside any subscript. With
+fewer subscripts than dimensions the last one runs over everything that is left, so `A(:,end)` is the
+last column of the unfolded array and `A(:)` a column. Writes may grow the array (new elements are 0)
+and `A(:,:,k) = []` removes a plane. Operators are element-wise with implicit expansion (`A + M` adds a
+matrix to every plane); `*`, `/` and `^` between arrays refuse and name the element-wise form.
+Reductions take a dimension (`sum(A, 3)`, `max(A, [], 2)` with the index as a second output); `permute`,
+`ipermute`, `squeeze`, `reshape`, `cat`, `repmat`, `meshgrid(x,y,z)`, `ndgrid`, `sub2ind` and
+`ind2sub` work in any number of dimensions, and `disp` shows one `(:,:,k) =` block per plane.
+A function that has no N-d form (`det`, `inv`, `sort`, …) says so and names the plane to use instead.
+Size is capped like every array (20 million elements) and checked before anything is allocated.
+
 ## Limits, stated plainly
 
-* Arrays are two-dimensional. There are no N-d arrays and no struct arrays (a struct is scalar).
+* Real and logical arrays may have any number of dimensions (`zeros(2,3,4)`, `cat(3, A, B)`,
+  `A(:,:,k)`; see *N-d arrays* below); text, cell and complex arrays are two-dimensional. There are no
+  struct arrays (a struct is scalar).
 * There are no integer types: `int8 … uint64` round and saturate and `single` rounds to 32 bits, but
   values are stored and displayed as doubles. `intmax`/`intmin` return the class bounds as doubles.
 * `eig` of a complex matrix and complex least squares are not supported; `svd` always returns the
@@ -134,7 +151,7 @@ chemistry (`tests/optode.rs`), a textbook linear program, a falling ball stopped
   and `load(file, 'a')` picks variables. Real and complex doubles, logicals, text, cells and scalar
   structs round-trip. What the language cannot hold is said, never dropped silently: other numeric
   classes are widened to double, character matrices become a cell column of strings, struct arrays a
-  cell of structs, and N-d arrays, objects and function handles are left out with a warning. A real
+  cell of structs, and complex N-d arrays, objects and function handles are left out with a warning. Real and logical N-d arrays round-trip. A real
   sparse matrix stays sparse (complex and logical sparse matrices load as full ones). Integers wider than 53 bits lose precision, and `-v7.3` data is written uncompressed
   and with variables in name order. Both are function calls only: `save file x` is not command syntax.
   There is no `fopen`/`fgetl`/`fwrite`, no `readtable`, no Excel or image files and no network functions;

@@ -115,7 +115,7 @@ written for Nodalia.
   are drawn from one fixed view (`view(az, el)`), with parametric surfaces and lines sorted by depth.
 
 What does not exist yet is in [`ROADMAP.md`](ROADMAP.md): undo and redo in the block editor and
-script workspace, PNG export of figures, Laplace transforms and 3-D plots in the notebook, integer and N-d arrays and low-level
+script workspace, PNG export of figures, Laplace transforms and 3-D plots in the notebook, integer arrays, complex N-d arrays and low-level
 file handles in scripts.
 
 ## Download

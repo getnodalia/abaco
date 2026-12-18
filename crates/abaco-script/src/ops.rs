@@ -137,6 +137,9 @@ pub fn op_symbol(op: BinOp) -> &'static str {
 
 /// `a op b`.
 pub fn binary(op: BinOp, a: &Value, b: &Value) -> Result<Value> {
+    if crate::nd::is_nd(a) || crate::nd::is_nd(b) {
+        return crate::nd::binary(op, a, b);
+    }
     if matches!(a, Value::Sparse(_)) || matches!(b, Value::Sparse(_)) {
         return crate::sparse_value::binary(op, a, b);
     }
@@ -361,6 +364,12 @@ pub fn matmul(a: &Value, b: &Value) -> Result<Value> {
 
 /// A unary operator.
 pub fn unary(op: UnOp, v: &Value) -> Result<Value> {
+    if crate::nd::is_nd(v) {
+        return match op {
+            UnOp::Pos => Ok(v.clone()),
+            _ => crate::nd::unary(op, v),
+        };
+    }
     if let Value::Sparse(s) = v {
         match op {
             UnOp::Neg => return Ok(crate::sparse_value::negate(s)),
@@ -409,6 +418,12 @@ pub fn transpose(v: &Value, conj: bool) -> Result<Value> {
             } else {
                 Value::Num(v.to_real()?.transposed())
             }
+        }
+        Value::Nd(_) => {
+            return err(
+                "Abaco:unsupported",
+                "transpose is not defined for arrays with more than two dimensions; use `permute`",
+            )
         }
         other => {
             return err(
