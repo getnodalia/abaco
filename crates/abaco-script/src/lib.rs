@@ -14,6 +14,7 @@ pub mod index;
 pub mod interp;
 pub mod lexer;
 pub mod linalg;
+pub mod nd;
 pub mod ops;
 pub mod parser;
 pub mod plot;

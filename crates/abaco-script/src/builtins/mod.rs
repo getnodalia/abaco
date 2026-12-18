@@ -99,6 +99,11 @@ pub fn call(
     args: &[Value],
     nargout: usize,
 ) -> Result<Option<Vec<Value>>> {
+    // arrays with more than two dimensions (and the calls that make them) first
+    if let Some(mut out) = crate::nd::call(interp, name, args, nargout)? {
+        out.truncate(nargout.max(1));
+        return Ok(Some(out));
+    }
     match lookup(name) {
         Some(f) => f(interp, args, nargout).map(|mut out| {
             // A call never yields more values than were asked for (at least one).

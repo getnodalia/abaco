@@ -216,6 +216,8 @@ pub enum Value {
     Fn(Arc<FnValue>),
     /// A sparse real matrix.
     Sparse(Arc<nodalia_numerics::sparse::Sparse>),
+    /// A real or logical array with three or more dimensions.
+    Nd(Arc<crate::nd::NdArr>),
 }
 
 impl Default for Value {
@@ -289,13 +291,24 @@ impl Value {
             Value::Struct(_) => "struct",
             Value::Fn(_) => "function_handle",
             Value::Sparse(_) => "double",
+            Value::Nd(a) => {
+                if a.logical {
+                    "logical"
+                } else {
+                    "double"
+                }
+            }
         }
     }
 
     /// A phrase for messages.
     pub fn describe(&self) -> String {
-        let (r, c) = self.dims();
-        format!("a {r}x{c} {}", self.class())
+        let shape = crate::nd::shape_of(self)
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join("x");
+        format!("a {shape} {}", self.class())
     }
 
     /// Rows and columns.
@@ -315,6 +328,11 @@ impl Value {
             Value::Cell(a) => (a.r, a.c),
             Value::Struct(_) | Value::Fn(_) => (1, 1),
             Value::Sparse(s) => (s.nrows(), s.ncols()),
+            // rows, and every other dimension folded into the columns
+            Value::Nd(a) => (
+                a.dims.first().copied().unwrap_or(0),
+                crate::nd::prod(a.dims.get(1..).unwrap_or(&[])),
+            ),
         }
     }
 
@@ -333,7 +351,12 @@ impl Value {
     pub fn is_numeric_like(&self) -> bool {
         matches!(
             self,
-            Value::Num(_) | Value::Cplx(_) | Value::Bool(_) | Value::Str(_) | Value::Sparse(_)
+            Value::Num(_)
+                | Value::Cplx(_)
+                | Value::Bool(_)
+                | Value::Str(_)
+                | Value::Sparse(_)
+                | Value::Nd(_)
         )
     }
 
@@ -347,6 +370,13 @@ impl Value {
             ))
             .map(|a: Arr<f64>| if a.d.is_empty() { Arr::empty() } else { a }),
             Value::Sparse(s) => crate::sparse_value::to_arr(s),
+            Value::Nd(_) => err(
+                "Abaco:unsupported",
+                format!(
+                    "this function does not accept {} yet: it needs a two-dimensional array",
+                    self.describe()
+                ),
+            ),
             Value::Cplx(_) => err(
                 "Abaco:type",
                 "a complex value is not allowed here; use real() or abs() first",
@@ -415,6 +445,7 @@ impl Value {
             Value::Sparse(s) => Ok(s.nrows() > 0
                 && s.ncols() > 0
                 && s.nnz() == s.nrows().saturating_mul(s.ncols())),
+            Value::Nd(a) => Ok(!a.d.is_empty() && a.d.iter().all(|&x| x != 0.0)),
             other => err(
                 "Abaco:type",
                 format!(
