@@ -8,6 +8,13 @@ use serde::{Deserialize, Serialize};
 
 /// Most recent files remembered.
 pub const MAX_RECENT: usize = 8;
+/// Fewest recent files a person can ask to keep.
+pub const MIN_RECENT_LIMIT: usize = 3;
+/// Most recent files a person can ask to keep.
+pub const MAX_RECENT_LIMIT: usize = 20;
+/// Interface size bounds, in percent.
+pub const MIN_SCALE: u16 = 80;
+pub const MAX_SCALE: u16 = 160;
 /// Largest settings file read, in bytes.
 const MAX_BYTES: u64 = 256 * 1024;
 
@@ -53,6 +60,10 @@ pub struct Settings {
     pub appearance: Appearance,
     pub high_contrast: bool,
     pub reduced_motion: bool,
+    /// The size of the interface, in percent (80 to 160).
+    pub ui_scale: u16,
+    /// How many recent files are remembered (3 to 20).
+    pub recent_limit: usize,
     /// Linux only: use the desktop's own window buttons instead of NDL's.
     pub native_window_controls: bool,
     /// `auto`, `es` or `en`.
@@ -78,6 +89,8 @@ impl Default for Settings {
             appearance: Appearance::System,
             high_contrast: false,
             reduced_motion: false,
+            ui_scale: 100,
+            recent_limit: MAX_RECENT,
             native_window_controls: false,
             language: "auto".to_owned(),
             significant_digits: abaco_doc::DEFAULT_SIGNIFICANT_DIGITS,
@@ -147,7 +160,9 @@ impl Settings {
         if !matches!(self.language.as_str(), "auto" | "es" | "en") {
             self.language = "auto".to_owned();
         }
-        self.recent.truncate(MAX_RECENT);
+        self.ui_scale = self.ui_scale.clamp(MIN_SCALE, MAX_SCALE);
+        self.recent_limit = self.recent_limit.clamp(MIN_RECENT_LIMIT, MAX_RECENT_LIMIT);
+        self.recent.truncate(self.recent_limit);
         self
     }
 
@@ -155,7 +170,8 @@ impl Settings {
     pub fn remember(&mut self, path: &Path) {
         self.recent.retain(|p| p != path);
         self.recent.insert(0, path.to_path_buf());
-        self.recent.truncate(MAX_RECENT);
+        self.recent
+            .truncate(self.recent_limit.clamp(MIN_RECENT_LIMIT, MAX_RECENT_LIMIT));
         self.last_file = Some(path.to_path_buf());
     }
 
@@ -255,5 +271,26 @@ mod tests {
         s.forget(Path::new("/tmp/5.abaco"));
         assert!(s.last_file.is_none());
         assert!(!s.recent.contains(&PathBuf::from("/tmp/5.abaco")));
+    }
+
+    #[test]
+    fn size_and_recent_limit_are_clamped_and_old_files_keep_defaults() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s.json");
+        std::fs::write(&path, r#"{"ui_scale":900,"recent_limit":0}"#).unwrap();
+        let s = Settings::load_from(&path);
+        assert_eq!(s.ui_scale, MAX_SCALE);
+        assert_eq!(s.recent_limit, MIN_RECENT_LIMIT);
+        std::fs::write(&path, r#"{"significant_digits":6}"#).unwrap();
+        let s = Settings::load_from(&path);
+        assert_eq!((s.ui_scale, s.recent_limit), (100, MAX_RECENT));
+        let mut s = Settings {
+            recent_limit: 12,
+            ..Settings::default()
+        };
+        for i in 0..30 {
+            s.remember(Path::new(&format!("/d/{i}.abaco")));
+        }
+        assert_eq!(s.recent.len(), 12);
     }
 }

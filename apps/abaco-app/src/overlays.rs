@@ -205,6 +205,7 @@ fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
                 prefs::Page::new("language", tr("Language"), tr("Interface")),
                 prefs::Page::new("numbers", tr("Numbers"), tr("Documents")),
                 prefs::Page::new("panels", tr("Panels"), tr("Documents")),
+                prefs::Page::new("files", tr("Files"), tr("Documents")),
             ];
             let id = Id::NULL.with("abaco-preferences-state");
             let mut state: prefs::State = ui.data(|d| d.get_temp(id)).unwrap_or_default();
@@ -231,6 +232,25 @@ fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
                                             if ui.selectable_label(s.appearance == a, label).clicked()
                                             {
                                                 s.appearance = a;
+                                                changed = true;
+                                            }
+                                        }
+                                    },
+                                );
+                                cx.row(
+                                    ui,
+                                    tr("Interface size"),
+                                    tr("Scales text and controls of the whole window"),
+                                    |ui| {
+                                        for percent in [150_u16, 125, 110, 100, 90, 80] {
+                                            if ui
+                                                .selectable_label(
+                                                    s.ui_scale == percent,
+                                                    format!("{percent}%"),
+                                                )
+                                                .clicked()
+                                            {
+                                                s.ui_scale = percent;
                                                 changed = true;
                                             }
                                         }
@@ -293,6 +313,43 @@ fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
                                                 .speed(0.1),
                                         )
                                         .changed()
+                                    },
+                                )
+                                .unwrap_or(false);
+                        }),
+                        "files" => cx.section(ui, tr("Recent files"), |ui| {
+                            changed |= cx
+                                .row(
+                                    ui,
+                                    tr("Recent files kept"),
+                                    tr("How many documents Home and File > Open recent list"),
+                                    |ui| {
+                                        let mut n = s.recent_limit;
+                                        let hit = ui
+                                            .add(egui::DragValue::new(&mut n).range(
+                                                abaco_app::settings::MIN_RECENT_LIMIT
+                                                    ..=abaco_app::settings::MAX_RECENT_LIMIT,
+                                            ))
+                                            .changed();
+                                        if hit {
+                                            s.recent_limit = n;
+                                            s.recent.truncate(n);
+                                        }
+                                        hit
+                                    },
+                                )
+                                .unwrap_or(false);
+                            changed |= cx
+                                .row(
+                                    ui,
+                                    tr("Forget the recent files"),
+                                    tr("Empties the list; the files stay where they are"),
+                                    |ui| {
+                                        let hit = ui.button(tr("Clear")).clicked();
+                                        if hit {
+                                            s.recent.clear();
+                                        }
+                                        hit
                                     },
                                 )
                                 .unwrap_or(false);
