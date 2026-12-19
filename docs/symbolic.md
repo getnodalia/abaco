@@ -16,7 +16,7 @@ You meet it in three places:
 
 | Area | Functions |
 |---|---|
-| Exact arithmetic | integers and rationals of any size, `Sqrt`, `Pi`, `E`, `I`, `Infinity`; `N` for machine-precision numbers |
+| Exact arithmetic | integers and rationals of any size, `Sqrt`, `Pi`, `E`, `I`, `Infinity`; `N` for machine-precision numbers and `N[x, n]` for up to 2000 confirmed digits |
 | Algebra | `Expand`, `Factor` (over the rationals), `Simplify`, `FullSimplify`, `Together`, `Cancel`, `Apart`, `Collect`, `Coefficient`, `TrigExpand`, `TrigReduce`, `PolynomialQuotient` and friends |
 | Calculus | `D`, `Integrate` (indefinite and definite, improper limits), `Limit`, `Series`, `Normal`, `Sum`, `Product`, `NIntegrate`, `NSum`, `NProduct` |
 | Equations | `Solve` (polynomial, rational, radical, exponential, logarithmic and simple trigonometric equations, and linear and polynomial systems), `NSolve`, `Roots`, `Reduce` (basic cases), `FindRoot`, `DSolve` (first-order separable, linear, homogeneous, and second-order linear with constant coefficients, with initial conditions) |
@@ -69,8 +69,15 @@ the two programs could differ in a way that is not mathematically wrong (the ord
 numbering of constants `C[k]`, the exact range of a plot, how a notebook file is laid out), Ábaco
 makes no claim to match.
 
-* **Numbers.** `N` gives machine precision (about 16 digits); `N[x, n]` with more digits is
-  accepted and still returns machine precision. `NIntegrate` checks divergence on the outermost
+* **Numbers.** `N` gives machine precision (about 16 digits). `N[x, n]` with `n` above 15 and up
+  to 2000 computes `n` significant digits with fixed-point big integers, for `Pi`, `E`,
+  `GoldenRatio`, `Degree`, exact numbers, `+ * ^`, `Sqrt`, `Exp`, `Log`, the trigonometric,
+  inverse trigonometric and hyperbolic functions and `Factorial`. The expression is evaluated at two working
+  precisions and printed only when both agree to `n` digits and the value kept enough digits;
+  anything else (an unsupported function, an intermediate that underflows, a cancellation that
+  eats the digits) is an error that says so, never machine digits passed off as more. The result
+  is a final value (`BigReal`): arithmetic on it stays symbolic. `n` of 15 or less still gives
+  machine precision. `NIntegrate` checks divergence on the outermost
   integral only and is accurate to about 1e-7 at endpoint singularities (`NProduct`: about 1e-8).
 * **A subset of the language.** What is not listed above may be missing or return unevaluated,
   which is shown as the same expression, never as a wrong value. Known gaps: `Eliminate`, `Fit`,

@@ -500,6 +500,9 @@ impl Kernel {
                 Expr::Real(v) => rationalize(*v, a.get(1).and_then(Expr::as_f64).unwrap_or(1e-10))?,
                 other => other.clone(),
             },
+            ("N", 2) if self.big_digits(&a[1]).is_some() => {
+                return self.big_n(&a[0], a[1].clone());
+            }
             ("N", 1) | ("N", 2) => return Ok(Some(self.numericize(&a[0])?)),
             ("Chop", 1) | ("Chop", 2) => {
                 chop(&a[0], a.get(1).and_then(Expr::as_f64).unwrap_or(1e-10))
@@ -807,6 +810,40 @@ impl Kernel {
     }
 
     /// Convert every exact number and named constant to a float and evaluate.
+    /// The digit count of `N[expr, digits]` when it asks for more than machine precision.
+    fn big_digits(&self, d: &Expr) -> Option<usize> {
+        let n = d.as_int()?.to_i64()?;
+        if n > 15 {
+            Some(n.min(crate::bigreal::MAX_DIGITS + 1) as usize)
+        } else {
+            None
+        }
+    }
+
+    /// `N[expr, digits]` with arbitrary precision: only values this engine can confirm are
+    /// printed, the rest are an error that says why (never machine digits passed off as more).
+    fn big_n(&mut self, e: &Expr, d: Expr) -> Res<Option<Expr>> {
+        use crate::bigreal::{big_real, evaluate, Outcome, MAX_DIGITS};
+        let digits = self.big_digits(&d).unwrap_or(0);
+        if digits as i64 > MAX_DIGITS {
+            return Err(Error::msg(format!(
+                "N: at most {MAX_DIGITS} digits are computed"
+            )));
+        }
+        match evaluate(e, digits) {
+            Outcome::Digits(t) => Ok(Some(big_real(t, digits))),
+            Outcome::Unsupported => Err(Error::msg(format!(
+                "N: cannot compute {digits} digits of this expression; arbitrary precision \
+                 covers Pi, E, GoldenRatio, Degree, exact numbers, + * ^, Sqrt, Exp, Log, \
+                 trigonometric, inverse trigonometric and hyperbolic functions"
+            ))),
+            Outcome::Unreliable => Err(Error::msg(format!(
+                "N: could not confirm {digits} digits (cancellation or an intermediate value \
+                 too small to keep digits); the result was not printed"
+            ))),
+        }
+    }
+
     pub fn numericize(&mut self, e: &Expr) -> Res<Expr> {
         fn go(e: &Expr) -> Expr {
             match e {
