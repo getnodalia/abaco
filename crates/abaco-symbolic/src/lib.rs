@@ -14,6 +14,7 @@
 pub mod algebra;
 pub mod arith;
 pub mod bigint;
+pub mod bigreal;
 pub mod builtins;
 mod calculus;
 mod cmath;
