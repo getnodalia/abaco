@@ -143,7 +143,7 @@ pub struct App {
     /// What to do once the save that was asked for finishes.
     after_save: Option<Pending>,
     quit_ok: bool,
-    applied: Option<(Appearance, bool, bool)>,
+    applied: Option<(Appearance, bool, bool, u16)>,
     decorated: Option<bool>,
     #[cfg(target_os = "linux")]
     menu: Option<crate::linux_menu::GlobalMenu>,
@@ -288,11 +288,13 @@ impl App {
             self.settings.appearance,
             self.settings.high_contrast,
             self.settings.reduced_motion,
+            self.settings.ui_scale,
         );
         if self.applied == Some(key) {
             return;
         }
         self.applied = Some(key);
+        ctx.set_zoom_factor(f32::from(self.settings.ui_scale) / 100.0);
         let appearance = |dark: bool| NdlAppearance {
             mode: mode_for(dark, self.settings.high_contrast),
             accent: Accent::Abaco,
