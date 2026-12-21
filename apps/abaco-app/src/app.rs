@@ -163,15 +163,24 @@ pub fn mode_for(dark: bool, high_contrast: bool) -> Mode {
     }
 }
 
+/// Whether `appearance` means dark on this computer now.
+pub fn is_dark(appearance: Appearance, ctx: &egui::Context) -> bool {
+    match appearance {
+        Appearance::System => ctx.theme() == egui::Theme::Dark,
+        Appearance::Light => false,
+        Appearance::Dark => true,
+    }
+}
+
 impl App {
     pub fn new(
-        cc: &eframe::CreationContext<'_>,
+        ctx: &egui::Context,
         settings: Settings,
         open: Vec<PathBuf>,
         opener: nodalia_open::Opener,
     ) -> App {
         i18n::set(Lang::from_setting(&settings.language));
-        let ctx = cc.egui_ctx.clone();
+        let ctx = ctx.clone();
         let wake = ctx.clone();
         opener.set_wake(move || wake.request_repaint());
         eng::install_fonts(&ctx);
@@ -247,9 +256,9 @@ impl App {
         } else {
             self.msg(Msg::NewBlank);
         }
-        // Launched on its own, Ábaco opens on Home, to pick a module; a file named by the person
-        // opens straight away.
-        self.home = true;
+        // Launched on its own, Ábaco opens on Home, to pick a module, unless the person chose to go
+        // straight to the document; a file named by the person always does.
+        self.home = self.settings.start_on_home;
     }
 
     pub fn ndl_controls(&self) -> bool {
@@ -257,11 +266,7 @@ impl App {
     }
 
     pub fn dark(&self, ctx: &egui::Context) -> bool {
-        match self.settings.appearance {
-            Appearance::System => ctx.theme() == egui::Theme::Dark,
-            Appearance::Light => false,
-            Appearance::Dark => true,
-        }
+        is_dark(self.settings.appearance, ctx)
     }
 
     /// The colours to draw with, following the system theme when asked to.

@@ -29,6 +29,8 @@ nodalia-trace = { path = "../../crates/nodalia-trace" }
 nodalia-units = { path = "../../crates/nodalia-units" }
 eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "system_fonts", "wayland", "x11"] }
 egui = "0.37"
+# The loading banner and the eframe wrapper that shows it while the app gets ready.
+nodalia-splash = { git = "https://github.com/getnodalia/nodalia-design", rev = "d8b2920ad19dc8a1684ed037fea18437dcc6ac99", features = ["glow", "jpeg"] }
 nodalia-theme = { git = "https://github.com/getnodalia/nodalia-design", rev = "3910658a333d02dbb2ae47b54def4e8fd00c51a6", features = ["egui", "engineering", "creator"] }
 # Files opened from the file manager: the command line, the macOS open-documents Apple event and
 # the hand-over to the Ábaco already running.

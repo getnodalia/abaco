@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 24 · 2026-12-19 · Ábaco 0.34.0.** Rows are written from what runs and what
+verified. **Revision 25 · 2026-12-21 · Ábaco 0.35.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -116,3 +116,4 @@ Nothing below is claimed as exclusive: equivalents exist and are named.
 | 22 | 2026-12-17 | Sparse matrices (`nodalia_numerics::sparse`, Script `Value::Sparse`: construction, operators, indexing, `kron`, direct LU `\`, `pcg`, MAT-files) and real tabs in the app's title bar (one session and one worker thread per tab; the plus and close buttons used to replace the document). Sparse is checked against the same computation on the full matrix and a Poisson problem with a known solution, not against MATLAB or SciPy; the tabs are tested through the app's own commands without a window and looked at in light and dark, not on macOS or Windows. A/B/C scores and measured/estimated flags still wait for the shared scheme |
 | 23 | 2026-12-18 | N-d arrays (`Value::Nd`, `nd.rs`): real and logical arrays with three or more dimensions, previously not representable. State: not supported to functional. Evidence level 1 (own synthetic tests): 23 tests in `crates/abaco-script/tests/nd.rs` with hand-computed values, one hostile-input sweep, `cargo test --workspace` 1177 passed, clippy clean. Linux only; the app was exercised under a virtual display. Remaining limits: see the N-d arrays row. Compatibility: two-dimensional arrays are untouched (a result with trailing singleton dimensions is an ordinary matrix); the one behaviour that changed is that `permute(A, [3 1 2])` on a matrix used to be refused and now works. A/B/C scores wait for the shared method |
 | 24 | 2026-12-19 | Arbitrary-precision `N[x, n]` in the Wolfram Language engine (`crates/abaco-symbolic/src/bigreal.rs`), previously accepted and silently machine precision. State: not supported to functional for the listed functions. Evidence level 1 with an outside oracle (mpmath, 117 expressions × 3 precisions, plus 2000 and 1000 digit full-string comparisons), 13 new tests, `cargo test --workspace` passing, clippy clean. Limits as in the row above. Linux only. Compatibility: `N[x, n]` with `n` up to 15 unchanged; above 15 it used to return machine precision and now returns `n` digits or an error |
+| 25 | 2026-12-21 | Release 0.35.0: loading banner while the window gets ready, choice of what to start with, interface size and recent files in Preferences. No row changed state. |

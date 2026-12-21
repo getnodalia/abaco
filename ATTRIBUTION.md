@@ -33,6 +33,7 @@ Every asset in this repository, with its author, source and licence. Code is `MI
 | `docs/images/abaco-sdp4-light.png` | Documentation screenshot: the same SDP4 figure, light theme | Nodalia contributors | Screenshot of the running app on an original sample script, taken for this documentation | `MIT OR Apache-2.0`; no third-party content |
 | `docs/images/abaco-lambert-dark.png` | README screenshot: one-revolution Lambert transfers, both branches (`examples/lambert-multirev.m`), dark theme | Nodalia contributors | Screenshot of the running app on an original sample script, taken for this documentation | `MIT OR Apache-2.0`; no third-party content |
 | `docs/images/abaco-lambert-light.png` | README screenshot: the same figure, light theme | Nodalia contributors | Screenshot of the running app on an original sample script, taken for this documentation | `MIT OR Apache-2.0`; no third-party content |
+| `assets/splash/abaco.jpg` | Loading banner background: *Melencolia I* (1514), a detail with the polyhedron and the magic square, 1280 px wide. SHA-256 `bb7788cfd52e658e21d377a1e13c8ca75e07235cc6cc18ca171e9e67fbf08dc8` | Albrecht Dürer | [The Metropolitan Museum of Art, object 336228](https://www.metmuseum.org/art/collection/search/336228) | CC0-1.0 (The Met Open Access; public domain) |
 
 Sora is by the Sora Project Authors, [OFL-1.1](https://openfontlicense.org), taken from
 [nodalia-design](https://github.com/getnodalia/nodalia-design) (`packages/fonts/sora`). Only its
