@@ -284,6 +284,17 @@ fn an_uncertainty_comparison_leaves_both_methods_and_its_warning_in_the_record()
 }
 
 #[test]
+fn a_quadrature_comparison_leaves_its_methods_and_choice_in_the_record() {
+    let mut r = Rig::new();
+    r.command("c = integralcmp(@(x) 1./sqrt(x), 0, 1);");
+    assert!(r.session.record.steps >= 1, "{:?}", r.session.lines);
+    let md = &r.session.record.markdown;
+    for part in ["Gauss-Kronrod", "double exponential", "Romberg"] {
+        assert!(md.contains(part), "no {part} in {md}");
+    }
+}
+
+#[test]
 fn inserting_a_formula_call_appends_a_line_the_script_can_run() {
     let lib = nodalia_knowledge::Library::standard();
     let f = lib.get("orbital.vis_viva.speed").unwrap();

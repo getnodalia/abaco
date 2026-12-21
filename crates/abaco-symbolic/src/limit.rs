@@ -122,7 +122,7 @@ fn exp_lv(a: &Lv) -> Res<Option<Lv>> {
     })
 }
 
-fn side_of(spec: &Expr) -> Option<i8> {
+pub(crate) fn side_of(spec: &Expr) -> Option<i8> {
     match spec {
         Expr::Str(s) if s == "FromAbove" => Some(1),
         Expr::Str(s) if s == "FromBelow" => Some(-1),

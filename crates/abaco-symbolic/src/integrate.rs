@@ -15,6 +15,7 @@ use crate::kernel::Kernel;
 use crate::numeric::{nintegrate, numeval};
 use crate::poly::{collect_gens, from_expr};
 use crate::ratfun;
+use crate::solve::complex_value;
 
 /// Calls allowed for one top-level integral; every rule attempt costs one.
 const BUDGET: u32 = 400;
@@ -806,6 +807,12 @@ impl Kernel {
         Ok(Some(cur))
     }
 
+    /// The value of an expression as real and imaginary parts.
+    fn complex_number(&mut self, e: &Expr) -> Option<(f64, f64)> {
+        let n = self.numericize(e).ok()?;
+        complex_value(&n)
+    }
+
     fn integrate_one(&mut self, f: &Expr, spec: &Expr) -> Res<Option<Expr>> {
         if f.is_list() {
             let mut out = Vec::new();
@@ -861,16 +868,37 @@ impl Kernel {
         f.free_symbols(&mut free);
         free.retain(|s| s != xs);
         if free.is_empty() {
-            if let (Some(a), Some(b), Some(exact)) =
-                (numeval(lo, &[]), numeval(hi, &[]), numeval(&value, &[]))
-            {
+            if let (Some(a), Some(b)) = (numeval(lo, &[]), numeval(hi, &[])) {
                 let g = |t: f64| numeval(f, &[(xs, t)]);
-                match nintegrate(&g, a, b, 1e-9) {
-                    Some((num, _)) if (num - exact).abs() <= 1e-5 * (1.0 + exact.abs()) => {}
-                    _ => return Ok(None),
+                let confirmed = if let Some(exact) = numeval(&value, &[]) {
+                    confirms(&g, a, b, exact)
+                } else if let Some((re, im)) = self.complex_number(&value) {
+                    // An antiderivative evaluated across a pole (`1/x` from -1 to 1) gives a
+                    // complex number for an integral that does not exist, so each part has to be
+                    // what the integrand itself adds up to.
+                    let k = std::cell::RefCell::new(&mut *self);
+                    let part = |t: f64| match g(t) {
+                        Some(v) => Some((v, 0.0)),
+                        None => k.borrow_mut().complex_number(&f.subst(xs, &Expr::Real(t))),
+                    };
+                    confirms(&|t| part(t).map(|p| p.1), a, b, im)
+                        && confirms(&|t| part(t).map(|p| p.0), a, b, re)
+                } else {
+                    true
+                };
+                if !confirmed {
+                    return Ok(None);
                 }
             }
         }
         Ok(Some(value))
     }
+}
+
+/// Whether quadrature converges, and to `exact`: a value reached without convergence can be the
+/// principal value of an integral that diverges.
+fn confirms(f: &dyn Fn(f64) -> Option<f64>, a: f64, b: f64, exact: f64) -> bool {
+    let limit = 1e-5 * (1.0 + exact.abs());
+    nintegrate(f, a, b, 1e-9)
+        .is_some_and(|(num, error)| (num - exact).abs() <= limit && error <= limit)
 }
