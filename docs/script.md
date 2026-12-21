@@ -48,7 +48,7 @@ coexist. Units inside scripts are planned.
 | Interpolation | `interp1 interp2 spline pchip ppval mkpp` |
 | Statistics | `skewness kurtosis quantile iqr mad rms zscore rescale bounds corr histcounts movmean movsum movmedian movmax movmin movstd movprod movvar movmad` |
 | Distributions and special functions | `normpdf normcdf norminv normrnd exppdf expcdf expinv unifpdf unifcdf chi2pdf chi2cdf tpdf tcdf fcdf binopdf binocdf poisspdf poisscdf erfinv erfcinv gammainc betainc beta betaln` |
-| Calculus | `integral quad quadgk integral2 fzero` |
+| Calculus | `integral quad quadgk integral2 fzero`; `r = integralcmp(f, a, b [, abstol [, reltol]])` integrates with three unrelated methods (adaptive Gauss–Kronrod, double exponential, Romberg) and returns a struct: `value`, `error`, the `method` chosen and the `reason`, a `verdict` (`agree`, `unconfirmed` when only one method got there, `disagree`, `failed`), `methods`/`values`/`errors`/`evaluations` of each, and `findings` in words (peaks, singularities, oscillation, a likely divergence). A method that gives nothing is `NaN`, never a guess; the run is recorded in the calculation trace |
 | Optimisation | `fminsearch fminunc fminbnd fsolve lsqnonlin lsqcurvefit linprog optimset optimget` |
 | Differential equations | `ode45 ode23 ode113 ode23s ode15s ode23t odeset odeget` |
 | Control systems | `tf zpk ss tfdata zpkdata ssdata tf2ss ss2tf pole zero pzmap damp dcgain isstable evalfr freqresp series parallel feedback pid c2d ctrb obsv step impulse initial lsim stepinfo bode nyquist margin rlocus place lqr dlqr care dare lyap dlyap` |

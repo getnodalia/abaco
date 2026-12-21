@@ -17,7 +17,7 @@ use crate::ratfun::apart;
 use crate::rational::Q;
 
 /// Largest number of terms added one by one.
-const MAX_TERMS: i64 = 20_000;
+pub(crate) const MAX_TERMS: i64 = 20_000;
 
 /// Highest power of the index summed in closed form.
 const MAX_DEGREE: i64 = 200;
@@ -822,7 +822,7 @@ fn integral_converges(f: &dyn Fn(f64) -> Option<f64>, l: f64, h: f64) -> bool {
 }
 
 /// `sum_{k >= lo} f(k)`: Euler–Maclaurin with a numeric tail, else Wynn's epsilon algorithm.
-fn infinite_series(f: &dyn Fn(f64) -> Option<f64>, lo: i64) -> Option<f64> {
+pub(crate) fn infinite_series(f: &dyn Fn(f64) -> Option<f64>, lo: i64) -> Option<f64> {
     let lo_f = lo as f64;
     // A tail that does not shrink by powers of ten diverges (or is hopelessly slow).
     let tail_shrinks = {

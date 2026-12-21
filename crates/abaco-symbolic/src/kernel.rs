@@ -73,8 +73,9 @@ fn hold_of(name: &str) -> Hold {
         | "ParametricPlot3D" | "Clear" | "ClearAll" | "Unevaluated" | "Timing"
         | "AbsoluteTiming" | "Condition" | "NIntegrate" | "FindRoot" | "And" | "Or"
         | "CompoundExpression" | "Which" | "Switch" | "If" | "RuleDelayed" | "ReleaseHold"
-        | "NSum" | "NProduct" | "Array" | "Quiet" | "Check" | "Catch" | "Trace" | "Defer"
-        | "Pattern" | "Blank" | "WhenEvent" | "ParametricFunction" | "Manipulate" => {
+        | "NSum" | "NProduct" | "CompareNumeric" | "Array" | "Quiet" | "Check" | "Catch"
+        | "Trace" | "Defer" | "Pattern" | "Blank" | "WhenEvent" | "ParametricFunction"
+        | "Manipulate" => {
             if matches!(name, "If" | "Switch" | "RuleDelayed" | "Array") {
                 if name == "Array" {
                     Hold::None

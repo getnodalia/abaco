@@ -18,7 +18,7 @@ You meet it in three places:
 |---|---|
 | Exact arithmetic | integers and rationals of any size, `Sqrt`, `Pi`, `E`, `I`, `Infinity`; `N` for machine-precision numbers and `N[x, n]` for up to 2000 confirmed digits |
 | Algebra | `Expand`, `Factor` (over the rationals), `Simplify`, `FullSimplify`, `Together`, `Cancel`, `Apart`, `Collect`, `Coefficient`, `TrigExpand`, `TrigReduce`, `PolynomialQuotient` and friends |
-| Calculus | `D`, `Integrate` (indefinite and definite, improper limits), `Limit`, `Series`, `Normal`, `Sum`, `Product`, `NIntegrate`, `NSum`, `NProduct` |
+| Calculus | `D`, `Integrate` (indefinite and definite, improper limits), `Limit`, `Series`, `Normal`, `Sum`, `Product`, `NIntegrate`, `NSum`, `NProduct`; `CompareNumeric` (Ábaco's own, below) |
 | Equations | `Solve` (polynomial, rational, radical, exponential, logarithmic and simple trigonometric equations, and linear and polynomial systems), `NSolve`, `Roots`, `Reduce` (basic cases), `FindRoot`, `DSolve` (first-order separable, linear, homogeneous, and second-order linear with constant coefficients, with initial conditions) |
 | Linear algebra | `Det`, `Inverse`, `LinearSolve`, `MatrixPower`, `Dot`, `Transpose`, `Tr`, `RowReduce`, `NullSpace`, `MatrixRank`, `CharacteristicPolynomial`, `Eigenvalues` (up to 8 × 8, each repeated by its multiplicity) |
 | Number theory | `Prime`, `PrimeQ`, `FactorInteger`, `Divisors`, `GCD`, `LCM`, `Mod`, `Binomial`, `Factorial`, `Gamma`, `Zeta` at exact arguments |
@@ -49,6 +49,25 @@ $ abaco wl examples/oscillator.wl --svg oscillator.svg
 
 `examples/calculus.wl` and `examples/oscillator.wl` are packages you can open in the app, run from
 the command line, or convert to a notebook with `abaco convert examples/oscillator.wl osc.nb`.
+
+## Checking an answer: `CompareNumeric`
+
+`CompareNumeric` is Ábaco's own, not part of the Wolfram Language. It works out an `Integrate`, `D`,
+`Sum` or `Limit` exactly, computes the same thing numerically by a route that does not use the
+exact answer, and says whether the two agree. It can also check an answer of yours:
+
+```console
+$ abaco wl --code '"Verdict" /. CompareNumeric[Integrate[1/(1+x^2), {x, 0, 1}]]'
+Out[1]= "agree"
+$ abaco wl --code '"Verdict" /. CompareNumeric[D[Sin[x]^2, x], 2 Sin[x], {x -> 0.7}]'
+Out[1]= "disagree"
+```
+
+The result is a list of rules: `"Verdict"` (`agree`, `disagree`, `inconclusive`), `"Exact"`,
+`"ExactValue"`, `"NumericValue"`, `"Difference"`, `"ErrorEstimate"`, `"Method"` and
+`"Explanation"`. Symbols need a value (`{a -> 2}`), and so does the variable of a derivative or an
+indefinite integral. Agreement at one point is evidence, not a proof. Real values only; orders up to 4
+for `D`; a multiple integral has a single numerical method and an assumed error.
 
 ## Files
 
@@ -87,7 +106,9 @@ makes no claim to match.
   `Apart` works over the rationals with single-variable denominators.
 * **`Integrate`** has no Risch implementation: it uses substitution, parts, partial fractions,
   tables, and trigonometric and radical rules, and returns the integral unevaluated when none
-  applies. It can fail on integrals Mathematica solves.
+  applies. It can fail on integrals Mathematica solves. A definite integral is given a value only
+  when quadrature converges to it, real and imaginary parts both; one that diverges inside the range,
+  such as `1/x` over `{x, -1, 1}`, stays unevaluated.
 * **`Limit`** uses Laurent series, L'Hôpital's rule for `0/0`, `∞/∞` and `0·∞`, and the option
   `Direction`; each answer is checked numerically, and some limits come back unevaluated.
 * **`Series`** works in one variable and gives up on essential singularities and logarithmic terms.

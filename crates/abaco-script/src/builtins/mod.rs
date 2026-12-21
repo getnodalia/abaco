@@ -26,6 +26,7 @@ mod odesuite;
 mod optimize;
 mod plotting;
 mod poly;
+mod quadcmp;
 mod reduce;
 mod signal;
 mod sparse;
@@ -62,6 +63,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             optimize::TABLE,
             plotting::TABLE,
             poly::TABLE,
+            quadcmp::TABLE,
             reduce::TABLE,
             signal::TABLE,
             sparse::TABLE,
