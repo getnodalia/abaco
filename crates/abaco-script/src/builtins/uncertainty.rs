@@ -134,7 +134,7 @@ fn trials_arg(a: &[Value], i: usize, name: &str) -> Result<usize> {
     Ok(n as usize)
 }
 
-fn next_id(i: &Interp, prefix: &str) -> String {
+pub(super) fn next_id(i: &Interp, prefix: &str) -> String {
     let n = (i.trace.steps().len() as u64).saturating_add(i.trace.dropped_steps);
     format!("{prefix}-{}", n.saturating_add(1))
 }

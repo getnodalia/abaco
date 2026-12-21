@@ -18,6 +18,7 @@ pub mod bigreal;
 pub mod builtins;
 mod calculus;
 mod cmath;
+mod compare;
 mod deriv;
 mod dsolve;
 pub mod error;
