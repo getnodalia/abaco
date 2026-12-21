@@ -64,7 +64,7 @@ written for Nodalia.
 <td width="50%" valign="top"><img src="docs/images/abaco-orbit-dark.png" alt="The script workspace in the dark theme: a low Earth orbit drawn in 3-D around a wireframe Earth" width="100%"><p align="center"><sub><b>Orbits.</b> A J2-perturbed low Earth orbit in 3-D, and its ground track in the second figure.</sub></p></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/abaco-notebook-dark.png" alt="The notebook workspace in the dark theme: an integral, a differential equation solved exactly and the plot of a damped oscillation" width="100%"><p align="center"><sub><b>Notebooks.</b> Wolfram Language cells with exact results and plots, in place.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/abaco-notebook-dark.png" alt="The notebook workspace in the dark theme: a differential equation solved exactly and a plot of a damped oscillation driven by two sliders" width="100%"><p align="center"><sub><b>Notebooks.</b> Wolfram Language cells with exact results and plots, in place.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/abaco-notebook-light.png" alt="The same notebook in the light theme" width="100%"><p align="center"><sub><b>Notebooks, light theme.</b> Same notebook, following the system or your choice in Preferences.</sub></p></td>
 </tr>
 </table>
