@@ -1851,6 +1851,7 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.apply_appearance(&ctx);
+        crate::style::set(&ctx, &self.settings);
         self.poll();
 
         let decorated = !self.ndl_controls();
@@ -1874,7 +1875,8 @@ impl eframe::App for App {
         // An install waits until nothing is unsaved and no dialog is open.
         let safe_to_close =
             !(self.any_dirty() || self.dialog_open || self.overlay != Overlay::None);
-        self.updates.frame(&ctx, safe_to_close);
+        self.updates
+            .frame(&ctx, safe_to_close, self.settings.check_updates);
 
         #[cfg(target_os = "linux")]
         if let Some(menu) = &self.menu {
