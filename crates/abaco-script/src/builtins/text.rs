@@ -185,18 +185,13 @@ fn format_number(x: f64, sp: &Spec) -> String {
     }
     let body = match sp.conv {
         'd' | 'i' | 'u' => {
-            if x.fract() == 0.0 && x.abs() < 1e18 {
+            if x.fract() != 0.0 {
+                // as in MATLAB, a non-integer under %d is written with %e
+                exp_form(x, sp.prec.unwrap_or(6), false)
+            } else if x.abs() < 1e18 {
                 format!("{}", x as i64)
-            } else if let Some(p) = sp.prec {
-                format!("{x:.p$}")
             } else {
-                // a non-integer under %d prints in the shortest form that round-trips
-                let t = format!("{x}");
-                if t.len() > 12 {
-                    general_form(x, Some(17), false, false)
-                } else {
-                    t
-                }
+                format!("{x:.0}")
             }
         }
         'f' | 'F' => format!("{:.*}", sp.prec.unwrap_or(6), x),
@@ -343,12 +338,8 @@ pub(crate) fn sprintf(fmt: &str, args: &[Value]) -> Result<String> {
                     let t = if x.fract() == 0.0 && (0.0..1_114_112.0).contains(&x) {
                         char::from_u32(x as u32).map_or_else(|| format!("{x}"), |ch| ch.to_string())
                     } else {
-                        general_form(
-                            x,
-                            sp.prec.or(Some(5)).filter(|_| false).or(Some(6)),
-                            false,
-                            false,
-                        )
+                        // as in MATLAB, any other number is written with %e
+                        exp_form(x, sp.prec.unwrap_or(6), false)
                     };
                     out.push_str(&pad(t, &sp, false));
                 }
@@ -434,6 +425,19 @@ fn fmt_g(x: f64, digits: usize) -> String {
     }
 }
 
+/// A whole number as `num2str` writes it: in full, unless it is astronomically large.
+fn integer_text(x: f64) -> String {
+    if !x.is_finite() {
+        fmt_g(x, 6)
+    } else if x.abs() < 9e15 {
+        format!("{}", x as i64)
+    } else if x.abs() < 1e21 {
+        format!("{x:.0}")
+    } else {
+        fmt_g(x, 15)
+    }
+}
+
 fn num2str_real(a: &Arr<f64>, prec: Option<usize>) -> String {
     let finite: Vec<f64> = a.d.iter().copied().filter(|x| x.is_finite()).collect();
     let maxabs = finite.iter().fold(0.0f64, |m, x| m.max(x.abs()));
@@ -448,13 +452,7 @@ fn num2str_real(a: &Arr<f64>, prec: Option<usize>) -> String {
         a.d.iter()
             .map(|&x| match prec {
                 Some(p) => fmt_g(x, p),
-                None if all_int => {
-                    if x.is_finite() {
-                        format!("{}", x as i64)
-                    } else {
-                        fmt_g(x, 6)
-                    }
-                }
+                None if all_int => integer_text(x),
                 None => fmt_g(x, (mag + 5).clamp(5, 16) as usize),
             })
             .collect();
