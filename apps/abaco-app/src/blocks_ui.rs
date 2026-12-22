@@ -322,7 +322,7 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
     });
     let rect = ui.available_rect_before_wrap();
     let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, 10.0, color(p.surface_sunken));
+    painter.rect_filled(rect, eng::layout::ISLAND_RADIUS, color(p.surface_sunken));
     let origin = rect.min;
 
     // Where each block is, on screen.
