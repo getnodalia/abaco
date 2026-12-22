@@ -74,11 +74,105 @@ fn attach_coef(c: Expr, rest: Expr) -> Expr {
 }
 
 fn is_infinity(e: &Expr) -> bool {
-    e.as_sym() == Some("Infinity")
-        || (e.is_head("Times")
-            && e.args().len() == 2
-            && e.args()[1].as_sym() == Some("Infinity")
-            && e.args()[0].is_number())
+    infinite_sign(e).is_some()
+}
+
+/// `1` for `Infinity`, `-1` for `-Infinity`, `None` for anything else.
+pub(crate) fn infinite_sign(e: &Expr) -> Option<i64> {
+    if e.as_sym() == Some("Infinity") {
+        return Some(1);
+    }
+    match e {
+        Expr::App(h, a) if h.as_sym() == Some("Times") => match a.as_slice() {
+            [c, inf] if c.is_number() && inf.as_sym() == Some("Infinity") => {
+                Some(if c.is_negative_number() { -1 } else { 1 })
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn indeterminate() -> Expr {
+    Expr::sym("Indeterminate")
+}
+
+/// A product with `Infinity`, `ComplexInfinity` or `Indeterminate` among its factors. `None`
+/// when there is none, or when the sign of the rest is not known.
+fn infinite_product(flat: &[Expr]) -> Res<Option<Expr>> {
+    let is = |e: &Expr, name: &str| e.as_sym() == Some(name);
+    if flat.iter().any(|e| is(e, "Indeterminate")) {
+        return Ok(Some(indeterminate()));
+    }
+    let (inf, rest): (Vec<&Expr>, Vec<&Expr>) = flat
+        .iter()
+        .partition(|e| is(e, "Infinity") || is(e, "ComplexInfinity"));
+    if inf.is_empty() {
+        return Ok(None);
+    }
+    if rest.iter().any(|e| e.is_zero()) {
+        return Ok(Some(indeterminate()));
+    }
+    if !rest.iter().all(|e| crate::funcs::const_f64(e).is_some()) {
+        return Ok(None);
+    }
+    if inf.iter().any(|e| is(e, "ComplexInfinity")) {
+        return Ok(Some(Expr::sym("ComplexInfinity")));
+    }
+    let mut sign = 1;
+    for r in rest {
+        match crate::funcs::const_sign(r) {
+            Some(s) if s != 0 => sign *= s,
+            _ => return Ok(None),
+        }
+    }
+    Ok(Some(signed_infinity(sign)))
+}
+
+fn signed_infinity(sign: i32) -> Expr {
+    if sign < 0 {
+        Expr::app("Times", vec![Expr::int(-1), Expr::sym("Infinity")])
+    } else {
+        Expr::sym("Infinity")
+    }
+}
+
+/// `b^e` when either is infinite or `Indeterminate`; `None` when neither is, or when the value
+/// is not known.
+fn infinite_power(b: &Expr, e: &Expr) -> Option<Expr> {
+    let is = |x: &Expr, name: &str| x.as_sym() == Some(name);
+    if is(b, "Indeterminate") || is(e, "Indeterminate") {
+        return Some(indeterminate());
+    }
+    if is(e, "ComplexInfinity") {
+        return Some(indeterminate());
+    }
+    if let Some(s) = infinite_sign(e) {
+        if infinite_sign(b).is_some() || is(b, "ComplexInfinity") {
+            return None;
+        }
+        let v = crate::funcs::const_f64(b).filter(|v| v.is_finite())?;
+        // Powers of a negative base turn around: no single value unless they shrink to zero.
+        let grows = (v.abs() > 1.0) == (s > 0);
+        return if v.abs() == 1.0 {
+            Some(indeterminate())
+        } else if !grows {
+            Some(Expr::int(0))
+        } else if v > 0.0 {
+            Some(Expr::sym("Infinity"))
+        } else {
+            Some(Expr::sym("ComplexInfinity"))
+        };
+    }
+    let complex = is(b, "ComplexInfinity");
+    if !complex && !is(b, "Infinity") {
+        return None;
+    }
+    match crate::funcs::const_sign(e)? {
+        0 => Some(indeterminate()),
+        1 => Some(b.clone()),
+        _ => Some(Expr::int(0)),
+    }
 }
 
 /// `Plus[args...]` in canonical form.
@@ -90,6 +184,20 @@ pub fn add(args: Vec<Expr>) -> Res<Expr> {
         } else {
             flat.push(a);
         }
+    }
+    if flat.iter().any(|t| t.as_sym() == Some("Indeterminate")) {
+        return Ok(indeterminate());
+    }
+    let complex = flat
+        .iter()
+        .filter(|t| t.as_sym() == Some("ComplexInfinity"))
+        .count();
+    if complex > 0 {
+        return Ok(if complex > 1 || flat.iter().any(is_infinity) {
+            indeterminate()
+        } else {
+            Expr::sym("ComplexInfinity")
+        });
     }
     if flat.iter().any(is_infinity) {
         let pos = flat
@@ -151,6 +259,9 @@ pub fn mul(args: Vec<Expr>) -> Res<Expr> {
             } else {
                 flat.push(a);
             }
+        }
+        if let Some(r) = infinite_product(&flat)? {
+            return Ok(r);
         }
         flat = gaussian_product(flat)?;
         let mut coef = Expr::int(1);
@@ -310,10 +421,28 @@ fn cplx(re: f64, im: f64) -> Expr {
     }
 }
 
+/// The `k`-th power as a polynomial term: `x^0` is the constant 1 even at `x = 0`, where the
+/// expression `0^0` is `Indeterminate`.
+pub(crate) fn monomial(x: &Expr, k: usize) -> Res<Expr> {
+    if k == 0 {
+        return Ok(Expr::int(1));
+    }
+    pow(x, &Expr::int(k as i64))
+}
+
 /// `base^exp` in canonical form.
 pub fn pow(b: &Expr, e: &Expr) -> Res<Expr> {
     if e.is_exact_number() && e.is_zero() {
-        return Ok(Expr::int(1));
+        // 0^0 has no value, and neither has a power of something infinite.
+        let undefined = b.is_zero() || is_infinity(b) || b.as_sym() == Some("ComplexInfinity");
+        return Ok(if undefined || b.as_sym() == Some("Indeterminate") {
+            indeterminate()
+        } else {
+            Expr::int(1)
+        });
+    }
+    if let Some(r) = infinite_power(b, e) {
+        return Ok(r);
     }
     if e.is_exact_number() && e.is_one() {
         return Ok(b.clone());
@@ -333,7 +462,11 @@ pub fn pow(b: &Expr, e: &Expr) -> Res<Expr> {
             if x < 0.0 {
                 return Ok(Expr::sym("ComplexInfinity"));
             }
-            return Ok(Expr::int(0));
+            return Ok(if x == 0.0 && e.is_number() {
+                indeterminate()
+            } else {
+                Expr::int(0)
+            });
         }
         return Ok(Expr::app("Power", vec![b.clone(), e.clone()]));
     }
@@ -362,6 +495,9 @@ pub fn pow(b: &Expr, e: &Expr) -> Res<Expr> {
     // Floating point.
     if let (Some(x), Some(y)) = (b.as_f64(), e.as_f64()) {
         if b.is_number() && e.is_number() {
+            if x == 0.0 && y == 0.0 {
+                return Ok(indeterminate());
+            }
             if x >= 0.0 || y.fract() == 0.0 {
                 let r = x.powf(y);
                 return Ok(if r.is_finite() {
@@ -773,7 +909,7 @@ mod tests {
         assert_eq!(ev("I * I"), "-1");
         assert_eq!(ev("(1/4)^(1/2)"), "1/2");
         assert_eq!(ev("2^(-1/2)"), "Sqrt[2]/2");
-        assert_eq!(ev("0^0"), "1");
+        assert_eq!(ev("0^0"), "Indeterminate");
         assert_eq!(ev("0^-1"), "ComplexInfinity");
         assert_eq!(ev("2.0^3"), "8.0");
     }

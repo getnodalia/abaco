@@ -17,6 +17,7 @@ dependencies = [
  "nodalia-global-menu",
  "nodalia-knowledge",
  "nodalia-open",
+ "nodalia-splash",
  "nodalia-theme",
  "nodalia-trace",
  "nodalia-units",
@@ -1641,6 +1642,8 @@ dependencies = [
  "num-traits",
  "png",
  "tiff",
+ "zune-core",
+ "zune-jpeg",
 ]
 
 [[package]]
@@ -2023,9 +2026,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "nodalia-splash"
+version = "0.2.0-alpha.1"
+source = "git+https://github.com/getnodalia/nodalia-design?rev=a996063857f50d350b2d3acd0d3f9867caa31c02#a996063857f50d350b2d3acd0d3f9867caa31c02"
+dependencies = [
+ "eframe",
+ "egui",
+ "image",
+]
+
+[[package]]
 name = "nodalia-theme"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/getnodalia/nodalia-design?rev=62225977ce37989a774e50f7b345f6f7adc2f3ae#62225977ce37989a774e50f7b345f6f7adc2f3ae"
+source = "git+https://github.com/getnodalia/nodalia-design?rev=a147495efec47bbbcaf91ff03cf00efe2176cf86#a147495efec47bbbcaf91ff03cf00efe2176cf86"
 dependencies = [
  "egui",
 ]

@@ -23,6 +23,8 @@ enum Lv {
     Zero(i8),
     /// Plus or minus infinity.
     Inf(i8),
+    /// Oscillates without a limit but stays bounded, as `Sin[1/x]` does.
+    Bounded,
 }
 
 fn sgn(e: &Expr) -> i8 {
@@ -56,6 +58,7 @@ fn expr_of(l: &Lv) -> Expr {
     match l {
         Lv::Fin(e) => e.clone(),
         Lv::Zero(_) => Expr::int(0),
+        Lv::Bounded => Expr::sym("Indeterminate"),
         Lv::Inf(s) if *s >= 0 => Expr::sym("Infinity"),
         Lv::Inf(_) => Expr::app("Times", vec![Expr::int(-1), Expr::sym("Infinity")]),
     }
@@ -68,6 +71,7 @@ fn plus_lv(a: &Lv, b: &Lv) -> Res<Option<Lv>> {
         (Lv::Zero(s), Lv::Zero(t)) => Some(Lv::Zero(if s == t { *s } else { 0 })),
         (Lv::Inf(s), Lv::Inf(t)) => (s == t).then_some(Lv::Inf(*s)),
         (Lv::Inf(s), _) | (_, Lv::Inf(s)) => Some(Lv::Inf(*s)),
+        (Lv::Bounded, _) | (_, Lv::Bounded) => Some(Lv::Bounded),
     })
 }
 
@@ -81,6 +85,9 @@ fn times_lv(a: &Lv, b: &Lv) -> Res<Option<Lv>> {
             (k != 0).then_some(Lv::Inf(s * k))
         }
         (Lv::Inf(s), Lv::Inf(t)) => Some(Lv::Inf(s * t)),
+        (Lv::Bounded, Lv::Zero(_)) | (Lv::Zero(_), Lv::Bounded) => Some(Lv::Zero(0)),
+        (Lv::Bounded, Lv::Inf(_)) | (Lv::Inf(_), Lv::Bounded) => None,
+        (Lv::Bounded, _) | (_, Lv::Bounded) => Some(Lv::Bounded),
         (Lv::Zero(_), Lv::Inf(_)) | (Lv::Inf(_), Lv::Zero(_)) => None,
     })
 }
@@ -91,6 +98,7 @@ fn power_int(a: &Lv, n: i64) -> Res<Option<Lv>> {
     }
     let odd = n % 2 != 0;
     Ok(match a {
+        Lv::Bounded => (n > 0).then_some(Lv::Bounded),
         Lv::Fin(c) => Some(fin(pow(c, &Expr::int(n))?)),
         Lv::Zero(s) => {
             let side = if odd { *s } else { 1 };
@@ -119,6 +127,7 @@ fn exp_lv(a: &Lv) -> Res<Option<Lv>> {
         Lv::Zero(_) => Some(Lv::Fin(Expr::int(1))),
         Lv::Inf(1) => Some(Lv::Inf(1)),
         Lv::Inf(_) => Some(Lv::Zero(1)),
+        Lv::Bounded => None,
     })
 }
 
@@ -270,7 +279,9 @@ impl Kernel {
                             Lv::Fin(v)
                         }))
                     }
+                    Lv::Bounded => Ok(matches!(name, "Sin" | "Cos").then_some(Lv::Bounded)),
                     Lv::Inf(s) => Ok(match name {
+                        "Sin" | "Cos" => Some(Lv::Bounded),
                         "ArcTan" => Some(Lv::Fin(mul(vec![
                             Expr::int(i64::from(s)),
                             Expr::rational(1, 2),
@@ -291,7 +302,7 @@ impl Kernel {
         let Some(inv) = (match den {
             Lv::Fin(c) => Some(fin(pow(c, &Expr::int(-1))?)),
             Lv::Zero(s) if *s != 0 => Some(Lv::Inf(*s)),
-            Lv::Zero(_) => None,
+            Lv::Zero(_) | Lv::Bounded => None,
             Lv::Inf(_) => Some(Lv::Zero(match den {
                 Lv::Inf(s) => *s,
                 _ => 0,
@@ -369,7 +380,7 @@ impl Kernel {
             match self.lim_simple(f, x, xl, 0)? {
                 Some(Lv::Zero(_)) => zeros.push(f.clone()),
                 Some(Lv::Inf(_)) => infs.push(f.clone()),
-                Some(Lv::Fin(_)) => rest.push(f.clone()),
+                Some(Lv::Fin(_) | Lv::Bounded) => rest.push(f.clone()),
                 None => return Ok(None),
             }
         }
@@ -403,9 +414,39 @@ impl Kernel {
         }
     }
 
+    /// `f` with each `Abs[g]` written as `g` or `-g` where the sign of `g` near the point is
+    /// known, and each such `Sign[g]` as 1 or -1.
+    fn signed_abs(&mut self, f: &Expr, x: &Expr, xl: &Lv) -> Res<Expr> {
+        let Expr::App(h, a) = f else {
+            return Ok(f.clone());
+        };
+        let mut args = Vec::with_capacity(a.len());
+        for t in a {
+            args.push(self.signed_abs(t, x, xl)?);
+        }
+        if let (Some(name @ ("Abs" | "Sign")), [g]) = (h.as_sym(), args.as_slice()) {
+            let s = match self.lim_simple(g, x, xl, 0)? {
+                Some(Lv::Zero(s) | Lv::Inf(s)) => s,
+                Some(Lv::Fin(c)) => sgn(&c),
+                _ => 0,
+            };
+            if s != 0 {
+                let s = Expr::int(i64::from(s));
+                return if name == "Sign" {
+                    Ok(s)
+                } else {
+                    self.eval(&mul(vec![s, g.clone()])?)
+                };
+            }
+        }
+        self.eval(&Expr::App(h.clone(), args))
+    }
+
     /// `f` is the function in the original variable and `ft` the same function moved so that
     /// the limit point is zero; `xl` says what the variable tends to in `f`.
     fn limit_value(&mut self, f: &Expr, ft: &Expr, x: &Expr, xl: &Lv, side: i8) -> Res<Option<Lv>> {
+        let zero = Lv::Zero(side);
+        let (f, ft) = (&self.signed_abs(f, x, xl)?, &self.signed_abs(ft, x, &zero)?);
         if let Some(l) = self.lim_simple(f, x, xl, 0)? {
             return Ok(Some(l));
         }
@@ -478,13 +519,65 @@ impl Kernel {
         } else {
             ft.clone()
         };
-        let Some(l) = self.limit_value(&f_orig, &ft, &x, &xl, side)? else {
-            return Ok(None);
-        };
-        if !self.limit_sane(&ft, xs, side, &l) {
+        if let Some(l) = self.limit_checked(&f_orig, &ft, &x, &xl, side)? {
+            return Ok(Some(expr_of(&l)));
+        }
+        if side != 0 {
             return Ok(None);
         }
-        Ok(Some(expr_of(&l)))
+        self.limit_two_sided(&ft, &x)
+    }
+
+    /// The limit found symbolically, once samples close to the point agree with it.
+    fn limit_checked(
+        &mut self,
+        f: &Expr,
+        ft: &Expr,
+        x: &Expr,
+        xl: &Lv,
+        side: i8,
+    ) -> Res<Option<Lv>> {
+        let xs = x.as_sym().unwrap_or("x");
+        Ok(self
+            .limit_value(f, ft, x, xl, side)?
+            .filter(|l| *l != Lv::Bounded && self.limit_sane(ft, xs, side, l)))
+    }
+
+    /// The limit at zero from both sides when it has to be worked out one side at a time: the
+    /// common value, `Indeterminate` when the sides differ, and the limit over the reals when
+    /// the function is real on one side only (`x Log[x]`).
+    fn limit_two_sided(&mut self, ft: &Expr, x: &Expr) -> Res<Option<Expr>> {
+        let xs = x.as_sym().unwrap_or("x");
+        let mut found = Vec::new();
+        for side in [1_i8, -1] {
+            let real = [1e-6, 1e-4, 1e-3]
+                .iter()
+                .any(|t| numeval(ft, &[(xs, f64::from(side) * t)]).is_some());
+            if real {
+                match self.limit_checked(ft, ft, x, &Lv::Zero(side), side)? {
+                    Some(l) => found.push(l),
+                    None => return Ok(None),
+                }
+            }
+        }
+        let [a, rest @ ..] = found.as_slice() else {
+            return Ok(None);
+        };
+        let Some(b) = rest.first() else {
+            return Ok(Some(expr_of(a)));
+        };
+        let (ea, eb) = (expr_of(a), expr_of(b));
+        if ea == eb {
+            return Ok(Some(ea));
+        }
+        let differ = match (a, b) {
+            (Lv::Inf(_), _) | (_, Lv::Inf(_)) => true,
+            _ => match (numeval(&ea, &[]), numeval(&eb, &[])) {
+                (Some(p), Some(q)) => (p - q).abs() > 1e-6 * (1.0 + p.abs()),
+                _ => false,
+            },
+        };
+        Ok(differ.then(|| Expr::sym("Indeterminate")))
     }
 
     /// Sample the function close to the limit point; a candidate that is far from the samples is
@@ -496,9 +589,18 @@ impl Kernel {
             let Some(v) = numeval(ft, &[(xs, t)]) else {
                 continue;
             };
+            // Logarithms move slowly: what is not yet small or large must be getting there.
+            let closer = numeval(ft, &[(xs, f64::from(s) * 1e-12)]);
             let ok = match l {
-                Lv::Zero(_) => v.abs() < 1e-2,
-                Lv::Inf(k) => v.abs() > 50.0 && (v > 0.0) == (*k > 0),
+                Lv::Bounded => false,
+                Lv::Zero(_) => {
+                    v.abs() < 1e-2 || closer.is_some_and(|c| c.abs() < 1e-2 && c.abs() < v.abs())
+                }
+                Lv::Inf(k) => {
+                    (v > 0.0) == (*k > 0)
+                        && (v.abs() > 50.0
+                            || closer.is_some_and(|c| c * v > 0.0 && c.abs() > 1.5 * v.abs()))
+                }
                 Lv::Fin(c) => match numeval(c, &[]) {
                     Some(c) => (v - c).abs() <= 1e-2 * (1.0 + c.abs()),
                     None => true,

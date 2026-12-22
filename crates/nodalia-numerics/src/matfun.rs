@@ -27,6 +27,9 @@ const B: [f64; 14] = [
     1.0,
 ];
 
+/// The most solves spent on one eigenvector.
+const MAX_INVERSE_ITERATIONS: usize = 16;
+
 /// `exp(A)` for a real square matrix.
 pub fn expm(a: &Matrix<f64>) -> Result<Matrix<f64>> {
     if !a.is_square() {
@@ -83,6 +86,106 @@ pub fn expm(a: &Matrix<f64>) -> Result<Matrix<f64>> {
     Ok(r)
 }
 
+/// `f(A) = V f(D) V⁻¹` for a real square matrix with a full set of eigenvectors.
+///
+/// The decomposition is checked before it is used: it has to give `A` back, and the
+/// eigenvectors must be far enough from dependent for the answer to keep its digits. A
+/// defective matrix, one that is nearly so, and a non-Hermitian one with repeated eigenvalues
+/// are reported as errors rather than answered with a wrong matrix.
+pub fn eigen_function(
+    a: &Matrix<f64>,
+    f: impl Fn(Complex64) -> Complex64,
+) -> Result<Matrix<Complex64>> {
+    fn at<T: crate::Scalar>(m: &Matrix<T>, i: usize, j: usize) -> Result<T> {
+        m.get(i, j)
+            .ok_or_else(|| NumError::DimensionMismatch("matrix index".into()))
+    }
+    let n = a.rows();
+    let scale = a.norm_frobenius();
+    let symmetric = n == a.cols() && (0..n).all(|i| (0..i).all(|j| a.get(i, j) == a.get(j, i)));
+    let (values, v) = if symmetric {
+        let e = eigen::symmetric(a)?;
+        let mut v = Matrix::<Complex64>::zeros(n, n)?;
+        for i in 0..n {
+            for j in 0..n {
+                v.set(i, j, Complex64::new(at(&e.vectors, i, j)?, 0.0))?;
+            }
+        }
+        let values = e.values.iter().map(|&x| Complex64::new(x, 0.0)).collect();
+        (values, v)
+    } else {
+        eig_general(a)?
+    };
+    let lu = Lu::factor(&v)?;
+    if lu.rcond_estimate() < 1e-8 {
+        return Err(NumError::InvalidInput(
+            "the matrix does not have a well-conditioned set of eigenvectors".into(),
+        ));
+    }
+    let inverse = lu.inverse()?;
+    // The diagonal of `V⁻¹ A V` has the eigenvalues to second order in the error of `V`.
+    let mut ca = Matrix::<Complex64>::zeros(n, n)?;
+    for i in 0..n {
+        for j in 0..n {
+            ca.set(i, j, Complex64::new(at(a, i, j)?, 0.0))?;
+        }
+    }
+    let diagonal = inverse.matmul(&ca.matmul(&v)?)?;
+    let mut values: Vec<Complex64> = values;
+    for (k, z) in values.iter_mut().enumerate() {
+        let better = at(&diagonal, k, k)?;
+        *z = Complex64::new(better.re, if z.im == 0.0 { 0.0 } else { better.im });
+    }
+    let rebuild = |d: &[Complex64]| -> Result<Matrix<Complex64>> {
+        let mut vd = v.clone();
+        for i in 0..n {
+            for (j, x) in d.iter().enumerate() {
+                vd.set(i, j, at(&v, i, j)? * x)?;
+            }
+        }
+        vd.matmul(&inverse)
+    };
+    let back = rebuild(&values)?;
+    let mut worst = 0.0f64;
+    for i in 0..n {
+        for j in 0..n {
+            worst = worst.max((at(&back, i, j)? - at(a, i, j)?).norm());
+        }
+    }
+    if worst > 1e-10 * scale {
+        return Err(NumError::NoConvergence {
+            iterations: 4,
+            residual: worst / scale,
+        });
+    }
+    // Rounding leaves an eigenvalue that is zero as a tiny number of either sign.
+    let floor = 4.0 * n as f64 * f64::EPSILON * scale;
+    let d: Vec<Complex64> = values
+        .iter()
+        .map(|&z| {
+            f(if z.norm() <= floor {
+                Complex64::new(0.0, 0.0)
+            } else {
+                z
+            })
+        })
+        .collect();
+    if d.iter().any(|z| !(z.re.is_finite() && z.im.is_finite())) {
+        return Err(NumError::NonFinite("a function of an eigenvalue"));
+    }
+    // A real matrix without negative eigenvalues has a real power, root and logarithm.
+    let real = values.iter().all(|z| z.im != 0.0 || z.re >= -floor);
+    let mut out = rebuild(&d)?;
+    if real {
+        for i in 0..n {
+            for j in 0..n {
+                out.set(i, j, Complex64::new(at(&out, i, j)?.re, 0.0))?;
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// Eigenvalues and unit-norm eigenvectors of a general real square matrix.
 ///
 /// Eigenvectors come from inverse iteration with a complex shift just off each eigenvalue, so
@@ -118,7 +221,12 @@ pub fn eig_general(a: &Matrix<f64>) -> Result<(Vec<Complex64>, Matrix<Complex64>
         let mut x: Vec<Complex64> = (0..n)
             .map(|i| Complex64::new(1.0 + 0.1 * i as f64, 0.0))
             .collect();
-        for _ in 0..4 {
+        // One solve magnifies the wanted direction by 1/|shift - eigenvalue|. A start vector with
+        // almost nothing in that direction needs more solves before it shows, so the count
+        // starts when the full magnification does.
+        let offset = (shift - lam).norm();
+        let mut settled = 0;
+        for _ in 0..MAX_INVERSE_ITERATIONS {
             x = lu.solve(&x)?;
             let nrm = x.iter().map(|z| z.norm_sqr()).sum::<f64>().sqrt();
             if !(nrm.is_finite() && nrm > 0.0) {
@@ -126,6 +234,12 @@ pub fn eig_general(a: &Matrix<f64>) -> Result<(Vec<Complex64>, Matrix<Complex64>
             }
             for z in &mut x {
                 *z /= nrm;
+            }
+            if nrm * offset > 0.1 {
+                settled += 1;
+            }
+            if settled == 3 {
+                break;
             }
         }
         // normalise the phase: largest component real and positive
@@ -182,6 +296,22 @@ mod tests {
         let e = expm(&a).unwrap();
         assert!((e.get(0, 0).unwrap() / 10f64.exp() - 1.0).abs() < 1e-12);
         assert!((e.get(1, 1).unwrap() / (-10f64).exp() - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn eigenvectors_converge_from_an_orthogonal_start() {
+        // The start vector (1, 1.1, 1.2) has nothing along the eigenvector of 2.
+        let a = Matrix::from_rows(&[[1.0, 2.0, 0.0], [0.0, 3.0, 1.0], [1.0, 0.0, 4.0]]).unwrap();
+        let (vals, vecs) = eig_general(&a).unwrap();
+        for (k, lam) in vals.iter().enumerate() {
+            for i in 0..3 {
+                let av: Complex64 = (0..3)
+                    .map(|j| vecs.get(j, k).unwrap() * a.get(i, j).unwrap())
+                    .sum();
+                let r = (av - lam * vecs.get(i, k).unwrap()).norm();
+                assert!(r < 1e-14, "residual {r} for {lam}");
+            }
+        }
     }
 
     #[test]

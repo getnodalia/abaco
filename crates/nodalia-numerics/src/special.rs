@@ -9,7 +9,74 @@ use std::f64::consts::PI;
 const EPS: f64 = 1e-16;
 const MAX_ITER: usize = 10_000;
 
-/// `ln |Γ(x)|` (Lanczos approximation, reflection for `x < 0.5`).
+/// Lanczos coefficients for `g = 7`.
+const LANCZOS_G: f64 = 7.0;
+const LANCZOS: [f64; 9] = [
+    0.999_999_999_999_809_9,
+    676.520_368_121_885_1,
+    -1_259.139_216_722_402_8,
+    771.323_428_777_653_1,
+    -176.615_029_162_140_6,
+    12.507_343_278_686_905,
+    -0.138_571_095_265_720_12,
+    9.984_369_578_019_572e-6,
+    1.505_632_735_149_311_6e-7,
+];
+
+/// The Lanczos sum at `x = y - 1`.
+fn lanczos_sum(x: f64) -> f64 {
+    let mut a = LANCZOS[0];
+    for (i, &c) in LANCZOS.iter().enumerate().skip(1) {
+        a += c / (x + i as f64);
+    }
+    a
+}
+
+/// `ζ(k) - 1` for `k = 2, 3, …`, the Taylor coefficients of `ln Γ` about 2.
+const ZETA_M1: [f64; 28] = [
+    0.644_934_066_848_226_4,
+    0.202_056_903_159_594_3,
+    0.082_323_233_711_138_19,
+    0.036_927_755_143_369_93,
+    0.017_343_061_984_449_14,
+    0.008_349_277_381_922_827,
+    0.004_077_356_197_944_34,
+    0.002_008_392_826_082_214_3,
+    0.000_994_575_127_818_085_3,
+    0.000_494_188_604_119_464_5,
+    0.000_246_086_553_308_048_3,
+    0.000_122_713_347_578_489_15,
+    6.124_813_505_870_483e-5,
+    3.058_823_630_702_049e-5,
+    1.528_225_940_865_187e-5,
+    7.637_197_637_899_763e-6,
+    3.817_293_264_999_84e-6,
+    1.908_212_716_553_939e-6,
+    9.539_620_338_727_962e-7,
+    4.769_329_867_878_064e-7,
+    2.384_505_027_277_33e-7,
+    1.192_199_259_653_110_6e-7,
+    5.960_818_905_125_948e-8,
+    2.980_350_351_465_228e-8,
+    1.490_155_482_836_504_3e-8,
+    7.450_711_789_835_43e-9,
+    3.725_334_024_788_457e-9,
+    1.862_659_723_513_049e-9,
+];
+
+/// `ln Γ(2 + w)` for `|w| <= 0.5`, with full relative accuracy where it goes through zero.
+fn ln_gamma_near_two(w: f64) -> f64 {
+    const EULER_GAMMA: f64 = 0.577_215_664_901_532_9;
+    let mut sum = 0.0;
+    for (i, &c) in ZETA_M1.iter().enumerate().rev() {
+        let k = i as f64 + 2.0;
+        sum = -sum * w + c / k;
+    }
+    w * ((1.0 - EULER_GAMMA) + w * sum)
+}
+
+/// `ln |Γ(x)|` (Lanczos approximation, a series around its zeros at 1 and 2, reflection for
+/// `x < 0.5`).
 pub fn ln_gamma(x: f64) -> f64 {
     if x.is_nan() {
         return f64::NAN;
@@ -21,25 +88,41 @@ pub fn ln_gamma(x: f64) -> f64 {
         // Γ(x) Γ(1-x) = π / sin(πx)
         return (PI / (PI * x).sin().abs()).ln() - ln_gamma(1.0 - x);
     }
-    const G: f64 = 7.0;
-    const C: [f64; 9] = [
-        0.999_999_999_999_809_9,
-        676.520_368_121_885_1,
-        -1_259.139_216_722_402_8,
-        771.323_428_777_653_1,
-        -176.615_029_162_140_6,
-        12.507_343_278_686_905,
-        -0.138_571_095_265_720_12,
-        9.984_369_578_019_572e-6,
-        1.505_632_735_149_311_6e-7,
-    ];
-    let x = x - 1.0;
-    let mut a = C[0];
-    let t = x + G + 0.5;
-    for (i, &c) in C.iter().enumerate().skip(1) {
-        a += c / (x + i as f64);
+    if x <= 1.5 {
+        // Γ(x) = Γ(x + 1) / x
+        return ln_gamma_near_two(x - 1.0) - (x - 1.0).ln_1p();
     }
-    0.5 * (2.0 * PI).ln() + (x + 0.5) * t.ln() - t + a.ln()
+    if x <= 2.5 {
+        return ln_gamma_near_two(x - 2.0);
+    }
+    let x = x - 1.0;
+    let t = x + LANCZOS_G + 0.5;
+    0.5 * (2.0 * PI).ln() + (x + 0.5) * t.ln() - t + lanczos_sum(x).ln()
+}
+
+/// `Γ(x)`: exact factorials at whole numbers, `+∞` at zero and past the largest value a double
+/// holds (`x > 171.62`), NaN at the negative whole numbers.
+pub fn gamma(x: f64) -> f64 {
+    if x.is_nan() || x == f64::NEG_INFINITY {
+        return f64::NAN;
+    }
+    if x <= 0.0 && x == x.floor() {
+        return if x == 0.0 { f64::INFINITY } else { f64::NAN };
+    }
+    if x > 171.7 {
+        return f64::INFINITY;
+    }
+    if x == x.floor() {
+        return (2..x as u32).fold(1.0, |p, k| p * f64::from(k));
+    }
+    if x < 0.5 {
+        return PI / ((PI * x).sin() * gamma(1.0 - x));
+    }
+    let x = x - 1.0;
+    let t = x + LANCZOS_G + 0.5;
+    // `t^(x + 1/2)` alone overflows from x = 142 on, long before the product does.
+    let half = t.powf(0.5 * (x + 0.5));
+    (2.0 * PI).sqrt() * half * (-t).exp() * lanczos_sum(x) * half
 }
 
 /// The regularised lower incomplete gamma function `P(a, x)` for `a > 0`, `x >= 0`.
@@ -288,6 +371,47 @@ mod tests {
         close(ln_gamma(0.5), PI.sqrt().ln(), 1e-13);
         close(ln_gamma(10.0), 362_880f64.ln(), 1e-13);
         close(ln_gamma(-0.5), (2.0 * PI.sqrt()).ln(), 1e-12);
+    }
+
+    #[test]
+    fn gamma_reaches_the_end_of_the_double_range() {
+        // Reference values: mpmath with 25 digits.
+        for (x, want) in [
+            (170.5, 5.56209241456e+305),
+            (171.5, 9.4833675668248e+307),
+            (143.3, 1.1937110698383078e+246),
+            (0.5, 1.772_453_850_905_516),
+            (-1.5, 2.363271801207355),
+        ] {
+            assert!((gamma(x) / want - 1.0).abs() < 1e-12, "{x}: {}", gamma(x));
+        }
+        assert_eq!(gamma(171.0), (2..171).fold(1.0, |p, k| p * f64::from(k)));
+        assert_eq!(gamma(171.7), f64::INFINITY);
+        assert!(gamma(-2.0).is_nan());
+    }
+
+    #[test]
+    fn ln_gamma_keeps_its_digits_around_its_zeros() {
+        assert_eq!(ln_gamma(1.0), 0.0);
+        assert_eq!(ln_gamma(2.0), 0.0);
+        // Reference values: mpmath with 25 digits.
+        for (x, want) in [
+            (1.000001, -5.772148423874147e-07),
+            (0.999, 0.0005780385328913802),
+            (1.25, -0.09827183642181316),
+            (1.4999, -0.12078588195849393),
+            (1.5001, -0.12077858396397449),
+            (1.9999, -4.227520877215346e-05),
+            (2.001, 0.000423106734800117),
+            (2.4999, 0.28461255726068263),
+            (0.51, 0.5529738179298007),
+        ] {
+            assert!(
+                (ln_gamma(x) / want - 1.0).abs() < 2e-15,
+                "{x}: {}",
+                ln_gamma(x)
+            );
+        }
     }
 
     #[test]
