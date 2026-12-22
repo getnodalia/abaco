@@ -119,10 +119,10 @@ pub(crate) struct OptionSet {
 impl OptionSet {
     pub fn set(&mut self, name: &str, v: &Value) -> Result<()> {
         let slot = match name.to_ascii_lowercase().as_str() {
-            "tolx" => &mut self.tol_x,
-            "tolfun" => &mut self.tol_f,
-            "maxiter" => &mut self.max_iter,
-            "maxfunevals" => &mut self.max_evals,
+            "tolx" | "steptolerance" => &mut self.tol_x,
+            "tolfun" | "optimalitytolerance" | "functiontolerance" => &mut self.tol_f,
+            "maxiter" | "maxiterations" => &mut self.max_iter,
+            "maxfunevals" | "maxfunctionevaluations" => &mut self.max_evals,
             _ => return Ok(()),
         };
         if let Value::Num(a) = v {
@@ -152,11 +152,11 @@ impl OptionSet {
     }
 }
 
-fn shaped(x: &[f64], like: &Arr<f64>) -> Value {
+pub(super) fn shaped(x: &[f64], like: &Arr<f64>) -> Value {
     Value::Num(Arr::new(like.r, like.c, x.to_vec()))
 }
 
-fn output_struct(iterations: usize, evals: usize, algorithm: &str) -> Value {
+pub(super) fn output_struct(iterations: usize, evals: usize, algorithm: &str) -> Value {
     let mut s = StructV::default();
     s.set("iterations", Value::num(iterations as f64));
     s.set("funcCount", Value::num(evals as f64));
@@ -164,7 +164,7 @@ fn output_struct(iterations: usize, evals: usize, algorithm: &str) -> Value {
     Value::Struct(Box::new(s))
 }
 
-fn start_point(a: &[Value], i: usize, name: &str) -> Result<Arr<f64>> {
+pub(super) fn start_point(a: &[Value], i: usize, name: &str) -> Result<Arr<f64>> {
     let x0 = super::real_arg(a, i, name)?;
     if x0.d.is_empty() || x0.d.iter().any(|v| !v.is_finite()) {
         return err(
@@ -292,12 +292,13 @@ fn fit(
     set: &OptionSet,
     name: &str,
     extra: Option<(&Value, &Value)>,
+    bounds: (&[f64], &[f64]),
 ) -> Result<(Fit, usize, usize)> {
     let cancel = i.cancel.clone();
     let mut c = Caller::new(i, f, name)?;
     let like = x0.clone();
     let mut shape = (0usize, 0usize);
-    let r = optim::levenberg_marquardt(
+    let r = optim::bounded_least_squares(
         |x| {
             let xv = shaped(x, &like);
             let args = match extra {
@@ -336,6 +337,8 @@ fn fit(
             }
         },
         &x0.d,
+        bounds.0,
+        bounds.1,
         &set.build(&cancel),
     );
     c.finish()?;
@@ -367,7 +370,15 @@ fn f_fsolve(i: &mut Interp, a: &[Value], _: usize) -> Out {
     let x0 = start_point(a, 1, "fsolve")?;
     let mut set = lsq_defaults();
     read_options(a, 2, &mut set)?;
-    let (r, rr, rc) = fit(i, arg(a, 0, "fsolve")?, &x0, &set, "fsolve", None)?;
+    let (r, rr, rc) = fit(
+        i,
+        arg(a, 0, "fsolve")?,
+        &x0,
+        &set,
+        "fsolve",
+        None,
+        (&[], &[]),
+    )?;
     let worst = r.residual.iter().fold(0.0f64, |m, v| m.max(v.abs()));
     let flag = if worst <= 1e-6_f64.max(set.tol_f) {
         1.0
@@ -396,20 +407,33 @@ fn lsq_outputs(r: Fit, x0: &Arr<f64>, rr: usize, rc: usize) -> Out {
     ])
 }
 
+/// Optional lower and upper bounds at `from`, then an options struct. The struct may also come
+/// straight after the data, without the bounds.
+fn bounds_and_options(a: &[Value], from: usize, set: &mut OptionSet) -> Result<[Vec<f64>; 2]> {
+    if let Some(Value::Struct(_)) = a.get(from) {
+        read_options(a, from, set)?;
+        return Ok([vec![], vec![]]);
+    }
+    read_options(a, from + 2, set)?;
+    let side = |k: usize| a.get(k).map_or(Ok(vec![]), |v| v.to_real().map(|m| m.d));
+    Ok([side(from)?, side(from + 1)?])
+}
+
 fn f_lsqnonlin(i: &mut Interp, a: &[Value], _: usize) -> Out {
-    arity(a, 2, 3, "lsqnonlin")?;
+    arity(a, 2, 5, "lsqnonlin")?;
     let x0 = start_point(a, 1, "lsqnonlin")?;
     let mut set = lsq_defaults();
-    read_options(a, 2, &mut set)?;
-    let (r, rr, rc) = fit(i, arg(a, 0, "lsqnonlin")?, &x0, &set, "lsqnonlin", None)?;
+    let [lb, ub] = bounds_and_options(a, 2, &mut set)?;
+    let f = arg(a, 0, "lsqnonlin")?;
+    let (r, rr, rc) = fit(i, f, &x0, &set, "lsqnonlin", None, (&lb, &ub))?;
     lsq_outputs(r, &x0, rr, rc)
 }
 
 fn f_lsqcurvefit(i: &mut Interp, a: &[Value], _: usize) -> Out {
-    arity(a, 4, 5, "lsqcurvefit")?;
+    arity(a, 4, 7, "lsqcurvefit")?;
     let x0 = start_point(a, 1, "lsqcurvefit")?;
     let mut set = lsq_defaults();
-    read_options(a, 4, &mut set)?;
+    let [lb, ub] = bounds_and_options(a, 4, &mut set)?;
     let (r, rr, rc) = fit(
         i,
         arg(a, 0, "lsqcurvefit")?,
@@ -417,11 +441,12 @@ fn f_lsqcurvefit(i: &mut Interp, a: &[Value], _: usize) -> Out {
         &set,
         "lsqcurvefit",
         Some((arg(a, 2, "lsqcurvefit")?, arg(a, 3, "lsqcurvefit")?)),
+        (&lb, &ub),
     )?;
     lsq_outputs(r, &x0, rr, rc)
 }
 
-fn matrix_rows(v: &Value, n: usize, what: &str) -> Result<Vec<Vec<f64>>> {
+pub(super) fn matrix_rows(v: &Value, n: usize, name: &str, what: &str) -> Result<Vec<Vec<f64>>> {
     let m = v.to_real()?;
     if m.d.is_empty() {
         return Ok(Vec::new());
@@ -429,22 +454,26 @@ fn matrix_rows(v: &Value, n: usize, what: &str) -> Result<Vec<Vec<f64>>> {
     if m.c != n {
         return err(
             "Abaco:size",
-            format!("`linprog`: {what} must have {n} columns, it has {}", m.c),
+            format!("`{name}`: {what} must have {n} columns, it has {}", m.c),
         );
     }
     Ok((0..m.r).map(|r| m.row_vec(r)).collect())
 }
 
 fn f_linprog(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    arity(a, 1, 7, "linprog")?;
+    arity(a, 1, 8, "linprog")?;
     let c = super::vec_arg(a, 0, "linprog")?;
     let n = c.len();
     let get = |k: usize| a.get(k).cloned().unwrap_or_else(Value::empty);
-    let a_ub = matrix_rows(&get(1), n, "A")?;
+    let a_ub = matrix_rows(&get(1), n, "linprog", "A")?;
     let b_ub = get(2).to_real()?.d;
-    let a_eq = matrix_rows(&get(3), n, "Aeq")?;
+    let a_eq = matrix_rows(&get(3), n, "linprog", "Aeq")?;
     let b_eq = get(4).to_real()?.d;
-    let lb = get(5).to_real()?.d;
+    // the variables are free unless bounds are given
+    let mut lb = get(5).to_real()?.d;
+    if lb.is_empty() {
+        lb = vec![f64::NEG_INFINITY; n];
+    }
     let ub = get(6).to_real()?.d;
     let p = LinearProgram {
         c,
@@ -473,8 +502,19 @@ fn f_linprog(_: &mut Interp, a: &[Value], _: usize) -> Out {
 }
 
 fn f_optimset(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    options(a, 0)
+}
+
+/// `optimoptions('solver', name, value, …)`: the same struct as `optimset`; the solver is not
+/// needed because every one reads the options it knows.
+fn f_optimoptions(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, usize::MAX, "optimoptions")?;
+    options(a, usize::from(!matches!(a[0], Value::Struct(_))))
+}
+
+fn options(a: &[Value], from: usize) -> Out {
     let mut s = StructV::default();
-    let mut i = 0;
+    let mut i = from;
     while i < a.len() {
         match &a[i] {
             Value::Struct(old) => {
@@ -532,5 +572,6 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("lsqcurvefit", f_lsqcurvefit),
     ("lsqnonlin", f_lsqnonlin),
     ("optimget", f_optimget),
+    ("optimoptions", f_optimoptions),
     ("optimset", f_optimset),
 ];

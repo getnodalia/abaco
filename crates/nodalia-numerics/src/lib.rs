@@ -6,6 +6,7 @@
 
 pub mod bessel;
 pub mod cholesky;
+pub mod constrained;
 pub mod control;
 pub mod eigen;
 pub mod error;

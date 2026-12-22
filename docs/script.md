@@ -50,13 +50,13 @@ coexist. Units inside scripts are planned.
 | Cleaning data | `fillmissing rmmissing standardizeMissing isoutlier rmoutliers normalize discretize islocalmax islocalmin` |
 | Distributions and special functions | `normpdf normcdf norminv normrnd exppdf expcdf expinv unifpdf unifcdf chi2pdf chi2cdf tpdf tcdf fcdf binopdf binocdf poisspdf poisscdf erfinv erfcinv gammainc betainc beta betaln tinv besselj bessely besseli besselk airy ellipke ellipj expint psi erfcx` |
 | Calculus | `integral quad quadl quadv quadgk integral2 integral3 quad2d dblquad triplequad fzero del2 curl divergence`; the limits of `integral2` and `integral3` may be functions, and `integral` takes `'ArrayValued'`, `'Waypoints'`, `'AbsTol'` and `'RelTol'`; `r = integralcmp(f, a, b [, abstol [, reltol]])` integrates with three unrelated methods (adaptive Gauss–Kronrod, double exponential, Romberg) and returns a struct: `value`, `error`, the `method` chosen and the `reason`, a `verdict` (`agree`, `unconfirmed` when only one method got there, `disagree`, `failed`), `methods`/`values`/`errors`/`evaluations` of each, and `findings` in words (peaks, singularities, oscillation, a likely divergence). A method that gives nothing is `NaN`, never a guess; the run is recorded in the calculation trace |
-| Optimisation | `fminsearch fminunc fminbnd fsolve lsqnonlin lsqcurvefit linprog optimset optimget` |
-| Differential equations | `ode45 ode23 ode113 ode23s ode15s ode23t odeset odeget` |
+| Optimisation | `fminsearch fminunc fminbnd fsolve lsqnonlin lsqcurvefit lsqlin linprog quadprog intlinprog fmincon optimset optimoptions optimget` |
+| Differential equations | `ode45 ode23 ode113 ode23s ode15s ode23t deval odeset odeget` |
 | Control systems | `tf zpk ss tfdata zpkdata ssdata tf2ss ss2tf pole zero pzmap damp dcgain isstable evalfr freqresp series parallel feedback pid c2d ctrb obsv step impulse initial lsim stepinfo bode nyquist margin rlocus place lqr dlqr care dare lyap dlyap` |
 | Aeronautics and space | `stdatm geopotential pressalt airspeed stallspeed ldmax breguet phugoid shortperiod kepler coe2rv rv2coe orbitprop lambert lambertn lambertrevs hohmann bielliptic planechange ssoinc visviva orbperiod j2rates bodyconst rocketdv rocketmass staging juliandate gmst gast nutation precession eci2ecef ecef2eci lla2ecef ecef2lla lookangles coverage walker tleread sgp4 plotearth planetpos moonpos sunpos taiminusutc utc2tt tt2tdb porkchop eul2quat quat2eul quat2dcm dcm2quat quatmultiply quatconj quatrotate axang2quat quaterr rigidbody sixdof sixdofderiv trimflight jacobianfd flightmodes` (reference in [`aerospace.md`](aerospace.md)) |
 | Uncertainty | `[y, uy, J, share] = uncert(f, x, u [, R])`: first-order propagation of the standard uncertainties `u` of the values `x` through `f` (one column-vector argument, any number of outputs; `R` is the correlation matrix); `share` is each input's part of each output variance. `[m, s, ci] = mcprop(f, x, u, N [, seed [, dist [, coverage]]])`: Monte Carlo with `N` seeded draws (`dist` is `'normal'`, `'uniform'` or `'triangular'`, or a cell with one per input); `ci` is the probabilistically symmetric coverage interval (95 % unless given). `r = uncertcmp(f, x, u [, N [, seed]])` runs both and returns a struct whose `reliable` field says whether first order can be trusted, with `findings` in words. Every call is recorded in the calculation trace |
 | Formula library | `formula(id, inputs...)`: a formula of the versioned library (`abaco formula list`, `show`) with its inputs in SI, domain-checked; every call is recorded in a calculation trace that `abaco script --trace calc.md` (or `.json`) writes (formula and revision, inputs, output, hypotheses) |
-| Text | `sprintf printf fprintf disp display num2str int2str mat2str str2double str2num upper lower strtrim strrep strsplit strjoin strcat strtok strcmp strcmpi strncmp contains startsWith endsWith replace replaceBetween extractBetween extractBefore extractAfter eraseBetween insertAfter insertBefore strip pad strjust reverse split join splitlines string strlength validatestring strfind regexp regexpi regexprep dec2bin bin2dec dec2hex hex2dec dec2base base2dec rat rats` |
+| Text | `sscanf sprintf printf fprintf disp display num2str int2str mat2str str2double str2num upper lower strtrim strrep strsplit strjoin strcat strtok strcmp strcmpi strncmp contains startsWith endsWith replace replaceBetween extractBetween extractBefore extractAfter eraseBetween insertAfter insertBefore strip pad strjust reverse split join splitlines string strlength validatestring strfind regexp regexpi regexprep dec2bin bin2dec dec2hex hex2dec dec2base base2dec rat rats` |
 | Cells and structs | `cell struct fieldnames isfield rmfield getfield setfield struct2cell cell2struct orderfields num2cell mat2cell cell2mat deal cellfun arrayfun structfun isequal isequaln ismember union intersect setdiff setxor` |
 | Files | `readmatrix writematrix csvread csvwrite dlmread dlmwrite fileread isfile save load addpath rmpath path pwd run` |
 | Indices | `sub2ind ind2sub` |
@@ -135,14 +135,21 @@ Size is capped like every array (20 million elements) and checked before anythin
   economy-size `U` and `V`.
 * `fft` accepts any length (Bluestein for non-powers of two) up to 2²⁴ points. `butter`/`cheby1` return transfer-function coefficients only.
 * Optimisation: `fminsearch` is Nelder–Mead, `fminunc` BFGS with finite-difference gradients, `fsolve`
-  and the `lsq*` functions Levenberg–Marquardt, `linprog` a two-phase simplex. There are no bounds or
-  constraints for the nonlinear solvers yet (`lb`/`ub`, `fmincon`, `quadprog`, `intlinprog` are missing).
+  and the `lsq*` functions Levenberg–Marquardt, `linprog` a two-phase simplex. `quadprog` and `lsqlin` are a
+  primal-dual interior-point method finished on the active constraints; they need a convex problem (flag −6
+  otherwise) and `lsqlin` works on the normal equations, so with the square of the conditioning of `C`. `fmincon` is
+  sequential quadratic programming with finite differences that stay inside the bounds: it finds a local minimum,
+  does not read gradients the function returns, and reports in `output` the constraint violation and the optimality.
+  `intlinprog` is branch and bound without cuts or presolve, for small problems (`MaxNodes`, one million by default;
+  flag 2 when a point was found but not proved the best). `lsqnonlin` and `lsqcurvefit` take `lb` and `ub`. Problems are
+  dense, up to 2000 variables plus equalities. Exit flags are 1, 0, −2 (no feasible point), −3 (unbounded). There is no
+  `ga`, `patternsearch`, `particleswarm`, `fminimax` or problem-based `optimvar`.
 * ODEs: `ode45`, `ode23` and `ode113` all run the Dormand–Prince 5(4) pair, and `ode23s`, `ode15s` and
   `ode23t` all run a Rosenbrock (2,3) solver; the names are accepted so MATLAB code runs, but they are not
   the same algorithms. Output comes from the continuous extension at the times in `tspan` (or at every
   step for a two-element `tspan`, without MATLAB's `Refine`). `Events` (terminal and direction),
   backward integration and a constant `Mass` matrix (index-1 DAEs, singular allowed) work; a vector
-  `AbsTol`, a time-dependent `Mass`, `deval`, `ode15i` and `dde23` do not.
+  `AbsTol`, a time-dependent `Mass`, `ode15i` and `dde23` do not.
 * Control systems: a model is a struct (`tf`, `zpk` or `ss`, continuous or with a sample time). There is no
   operator overloading (`G1*G2`, `G/(1+G)`) and no `tf('s')`: use `series`, `parallel` and `feedback`, which
   need single-input single-output models and return a transfer function. `step`, `impulse`, `lsim`, `initial`,
@@ -165,7 +172,7 @@ Size is capped like every array (20 million elements) and checked before anythin
 * `integral2` and `integral3` use one method (nested Gauss–Kronrod) whatever `'Method'` says, and an unknown
   option of any integration function is an error.
 * Dates are serial numbers and vectors; there is no `datetime`, `duration` or `table`.
-* Missing and refused by name: `sscanf`, `textscan`, `typecast`, `deval`, `schur`, `qz`, `gsvd`, `ldl`, `bvp4c`,
+* Missing and refused by name: `textscan`, `typecast`, `schur`, `qz`, `gsvd`, `ldl`, `bvp4c`,
   `pdepe`, `delaunay`, `griddata` and `interpn`.
 * There are no character matrices: `char` and `num2str` of a matrix join rows with a newline.
 * Files: `readmatrix`, `writematrix`, `csvread`, `csvwrite`, `dlmread`, `dlmwrite` (delimited text; headers

@@ -11,6 +11,7 @@ use std::sync::OnceLock;
 
 mod aerospace;
 mod compat;
+mod constrained;
 mod control;
 mod create;
 mod elementwise;
@@ -29,6 +30,7 @@ mod plotting;
 mod poly;
 mod quadcmp;
 mod reduce;
+mod scan;
 mod signal;
 mod sparse;
 mod special;
@@ -52,6 +54,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             compat::TABLE,
             flightdyn::TABLE,
             mission::TABLE,
+            constrained::TABLE,
             control::TABLE,
             create::TABLE,
             elementwise::TABLE,
@@ -66,6 +69,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             poly::TABLE,
             quadcmp::TABLE,
             reduce::TABLE,
+            scan::TABLE,
             signal::TABLE,
             sparse::TABLE,
             functions::TABLE,
