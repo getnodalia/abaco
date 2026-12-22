@@ -735,7 +735,7 @@ fn toasts(ui: &mut Ui, app: &App, look: &Look) {
             egui::Order::Tooltip,
             Id::unique(("abaco-toast", toast.text.len())),
         ));
-        painter.rect_filled(rect, 12.0, color(p.surface_overlay));
+        painter.rect_filled(rect, eng::layout::ISLAND_RADIUS, color(p.surface_overlay));
         painter.galley(rect.min + vec2(14.0, 9.0), galley, color(p.text_primary));
         y = rect.top() - 8.0;
     }
