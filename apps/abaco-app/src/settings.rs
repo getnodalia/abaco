@@ -62,6 +62,10 @@ pub struct Settings {
     pub reduced_motion: bool,
     /// The size of the interface, in percent (80 to 160).
     pub ui_scale: u16,
+    /// Open on Home; off goes straight to the last document or a blank one.
+    pub start_on_home: bool,
+    /// Show the loading banner while the app starts.
+    pub loading_banner: bool,
     /// How many recent files are remembered (3 to 20).
     pub recent_limit: usize,
     /// Linux only: use the desktop's own window buttons instead of NDL's.
@@ -90,6 +94,8 @@ impl Default for Settings {
             high_contrast: false,
             reduced_motion: false,
             ui_scale: 100,
+            start_on_home: true,
+            loading_banner: true,
             recent_limit: MAX_RECENT,
             native_window_controls: false,
             language: "auto".to_owned(),
@@ -216,6 +222,23 @@ mod tests {
         s.remember(Path::new("/tmp/a.abaco"));
         s.save_to(&path).unwrap();
         assert_eq!(Settings::load_from(&path), s);
+    }
+
+    #[test]
+    fn home_and_the_banner_are_on_unless_switched_off() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s.json");
+        std::fs::write(&path, r#"{"appearance":"dark"}"#).unwrap();
+        let s = Settings::load_from(&path);
+        assert!(s.start_on_home && s.loading_banner, "old files get both");
+        let off = Settings {
+            start_on_home: false,
+            loading_banner: false,
+            ..Settings::default()
+        };
+        off.save_to(&path).unwrap();
+        let s = Settings::load_from(&path);
+        assert!(!s.start_on_home && !s.loading_banner);
     }
 
     #[test]

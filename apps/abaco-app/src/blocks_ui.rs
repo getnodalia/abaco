@@ -16,6 +16,7 @@ use egui::epaint::CubicBezierShape;
 use egui::{pos2, vec2, Align2, Color32, Id, Key, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use nodalia_theme::engineering::{self as eng, layout, Look};
 use nodalia_theme::for_egui::color;
+use nodalia_theme::icons;
 use serde_json::{Map, Number, Value};
 
 use crate::app::App;
@@ -210,8 +211,22 @@ fn library(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out
                         ui.painter()
                             .rect_filled(rect, 7.0, color(p.control_bg_hover));
                     }
+                    if let Some(glyph) = icons::get(block_icon(entry.name, entry.category)) {
+                        icons::paint(
+                            ui.painter(),
+                            Rect::from_center_size(
+                                rect.left_center() + vec2(18.0, 0.0),
+                                Vec2::splat(20.0),
+                            ),
+                            glyph,
+                            icons::Style {
+                                accent: Some(color(p.accent_default)),
+                                ..icons::Style::regular(color(p.text_primary))
+                            },
+                        );
+                    }
                     ui.painter().text(
-                        rect.left_center() + vec2(8.0, 0.0),
+                        rect.left_center() + vec2(38.0, 0.0),
                         Align2::LEFT_CENTER,
                         translate(entry.name),
                         eng::body(),
@@ -238,6 +253,35 @@ fn library(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out
         if let Err(message) = s.add_block(entry, at) {
             out.toasts.push(message);
         }
+    }
+}
+
+/// The icon a library row wears: the block's own when it has one, else its category's.
+fn block_icon(name: &str, category: &str) -> &'static str {
+    match name {
+        "Constant" => "math-constant",
+        "Step" => "math-step",
+        "Sine" | "SineWave" => "math-sine",
+        "Sum" | "SumElements" => "math-sum",
+        "Gain" | "MatrixGain" => "math-gain",
+        "Integrator" => "math-integrator",
+        "Derivative" | "DiscreteDerivative" => "math-derivative",
+        "TransferFcn" | "TransferFunction" => "math-transfer",
+        "Scope" => "math-scope",
+        "ToWorkspace" => "math-workspace",
+        "Mux" | "Demux" | "Selector" => "math-mux",
+        "ZeroOrderHold" | "UnitDelay" | "Delay" => "math-delay",
+        "MatrixProduct" | "MatrixTranspose" | "DotProduct" => "math-matrix",
+        "Lookup" | "LookupTable" => "math-lookup",
+        "Subsystem" => "math-subsystem",
+        _ => match category {
+            "Sources" => "math-sine",
+            "Sinks" => "math-scope",
+            "Routing" => "math-mux",
+            "Continuous" => "math-integrator",
+            "Discrete" => "math-delay",
+            _ => "math-sum",
+        },
     }
 }
 
@@ -453,16 +497,14 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
         }
         let radius = (8.0 * zoom).max(4.0);
         painter.rect_filled(b.rect, radius, color(p.surface_raised));
-        painter.rect_stroke(
-            b.rect,
-            radius,
-            if selected {
-                Stroke::new(2.0, color(p.accent_default))
-            } else {
-                Stroke::new(1.0, color(p.border_default))
-            },
-            egui::StrokeKind::Inside,
-        );
+        if selected {
+            painter.rect_stroke(
+                b.rect,
+                radius,
+                Stroke::new(2.0, color(p.accent_default)),
+                egui::StrokeKind::Inside,
+            );
+        }
         let clip = painter.with_clip_rect(b.rect.shrink2(vec2(6.0 * zoom, 0.0)));
         let big = (13.0 * zoom).clamp(8.0, 26.0);
         let small = (10.0 * zoom).clamp(7.0, 20.0);
