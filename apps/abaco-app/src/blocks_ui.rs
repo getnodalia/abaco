@@ -1050,6 +1050,7 @@ fn diagram_inspector(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut Block
         egui::ComboBox::from_id_salt("blocks-method")
             .selected_text(method_name(s.model.solver.method))
             .width(ui.available_width() - 4.0)
+            .truncate()
             .show_ui(ui, |ui| {
                 for m in METHODS {
                     if ui

@@ -21,7 +21,8 @@ use crate::widgets;
 
 const MIN_CENTER: f32 = 420.0;
 const EDITOR_SHARE: f32 = 0.55;
-const INPUT_HEIGHT: f32 = 34.0;
+/// The command input with its frame.
+const INPUT_HEIGHT: f32 = 44.0;
 const VAR_ROW: f32 = 40.0;
 
 /// What the person did this frame.
@@ -171,7 +172,7 @@ fn command_window(ui: &mut Ui, look: &Look, s: &mut Session, lost: bool, out: &m
             );
         }
     });
-    let log_h = (ui.available_height() - INPUT_HEIGHT - 8.0).max(40.0);
+    let log_h = (ui.available_height() - INPUT_HEIGHT - 6.0).max(40.0);
     log(ui, look, s, log_h);
     ui.add_space(6.0);
     input_row(ui, look, s, out);
