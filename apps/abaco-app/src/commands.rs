@@ -348,7 +348,7 @@ impl Cmd {
             Cmd::BlocksExample => "book",
             Cmd::ExportSimulink => "save-as",
             Cmd::ShowNotebook => "math-notebook",
-            Cmd::RunNotebook => "run",
+            Cmd::RunNotebook => "play-from-start",
             Cmd::StopNotebook => "stop",
             Cmd::ResetNotebook => "eraser",
             Cmd::ExportPicture => "math-plot",
