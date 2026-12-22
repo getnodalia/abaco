@@ -175,7 +175,7 @@ fn units_panel(
             if let Some((_, rows)) = &st.constants {
                 for row in rows {
                     let r = ui
-                        .horizontal(|ui| {
+                        .horizontal_wrapped(|ui| {
                             ui.label(
                                 RichText::new(row.name)
                                     .font(eng::value_font())
