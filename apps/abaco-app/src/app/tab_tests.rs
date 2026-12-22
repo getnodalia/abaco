@@ -340,3 +340,60 @@ fn too_many_tabs_are_refused_with_a_message() {
     assert_eq!(app.tabs.len(), crate::tabs::MAX_TABS);
     assert!(app.toasts.len() > toasts, "the person is told");
 }
+
+#[test]
+fn a_kind_picked_on_home_takes_the_place_of_the_page_a_launch_starts_with() {
+    for (pending, kind) in [
+        (Pending::NewScript, Workspace::Script),
+        (Pending::NewBlocks, Workspace::Blocks),
+        (Pending::NewNotebook, Workspace::Notebook),
+    ] {
+        let mut app = app();
+        app.home = true;
+        assert!(app.nothing_open());
+        app.proceed(pending);
+        settle(&mut app);
+        assert_eq!(app.tabs.len(), 1, "an untouched page stays beside {kind:?}");
+        assert_eq!(app.tabs.active_kind(), kind);
+        assert!(!app.home && !app.nothing_open());
+    }
+}
+
+/// An app launched with `settings` and no file named.
+fn launched(settings: Settings) -> App {
+    config_dir();
+    let nodalia_open::Launch::Run(opener) =
+        nodalia_open::Config::new("dev.danielmiguelt.Abaco.tests")
+            .hand_over(false)
+            .start(std::iter::empty::<std::ffi::OsString>())
+    else {
+        panic!("a launch with no files is never forwarded");
+    };
+    let mut app = App::new(&egui::Context::default(), settings, Vec::new(), opener);
+    settle(&mut app);
+    app
+}
+
+#[test]
+fn a_first_launch_shows_home_with_nothing_open_behind_it() {
+    let app = launched(Settings::default());
+    assert!(app.home && app.nothing_open());
+    let app = launched(Settings {
+        start_on_home: false,
+        ..Settings::default()
+    });
+    assert!(!app.home && !app.nothing_open(), "the sample is not shown");
+}
+
+#[test]
+fn the_file_left_open_last_time_waits_behind_home() {
+    let path = config_dir().join("left-open.abaco");
+    abaco_doc::Document::new().save(&path).unwrap();
+    assert!(path.is_file());
+    let app = launched(Settings {
+        last_file: Some(path.clone()),
+        ..Settings::default()
+    });
+    assert_eq!(app.wb.path.as_ref(), Some(&path));
+    assert!(app.home, "opening the last file left Home");
+}

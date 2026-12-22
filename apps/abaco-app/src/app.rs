@@ -235,7 +235,8 @@ impl App {
     }
 
     /// The first document: a file named on the command line, the one left open last time, the
-    /// sample on the very first launch, else a blank page.
+    /// sample on the very first launch, else a blank page. A launch that shows Home offers the
+    /// sample there instead of opening it behind.
     fn start(&mut self, open: Vec<PathBuf>) {
         let given = open.into_iter().find(|p| p.is_file());
         if let Some(path) = given {
@@ -249,7 +250,7 @@ impl App {
         let last = self.settings.last_file.clone().filter(|p| p.is_file());
         if let Some(path) = last {
             self.msg(Msg::Open(path));
-        } else if !self.settings.sample_shown {
+        } else if !self.settings.sample_shown && !self.settings.start_on_home {
             self.settings.sample_shown = true;
             self.save_settings();
             self.msg(Msg::NewSample);
@@ -975,10 +976,11 @@ impl App {
                 .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
         };
         match notice {
+            // The tab the file opens in already left Home; the file of the last session, opened by
+            // the launch itself, waits behind it.
             Notice::Opened(path) => {
                 self.settings.remember(&path);
                 self.save_settings();
-                self.home = false;
             }
             Notice::Saved(path) => {
                 self.settings.remember(&path);
@@ -1228,15 +1230,15 @@ impl App {
             }
             Pending::OpenDialog => self.pick_open(),
             Pending::NewScript => {
-                self.open_tab(Workspace::Script);
+                self.open_blank(Workspace::Script);
             }
             Pending::NewBlocks => {
-                if self.open_tab(Workspace::Blocks) {
+                if self.open_blank(Workspace::Blocks) {
                     self.blocks_view.fit_next = true;
                 }
             }
             Pending::NewNotebook => {
-                self.open_tab(Workspace::Notebook);
+                self.open_blank(Workspace::Notebook);
             }
             Pending::OpenFile(path) => self.open_file(path),
             Pending::CloseTab(id) => self.close_tab(id),
@@ -1417,6 +1419,16 @@ impl App {
         true
     }
 
+    /// Opens a blank tab of `kind`; from Home with nothing open, in place of the page a launch
+    /// starts with, which nobody asked for.
+    fn open_blank(&mut self, kind: Workspace) -> bool {
+        if self.home && self.nothing_open() {
+            self.restart_active(kind);
+            return true;
+        }
+        self.open_tab(kind)
+    }
+
     /// Replaces the tab in front, which nobody has used, by a blank one of `kind`.
     fn restart_active(&mut self, kind: Workspace) {
         let old = self.tabs.active_kind();
@@ -1523,6 +1535,13 @@ impl App {
     }
 
     /// The tab in front has no file and nothing in it that is worth keeping.
+    /// Whether all there is is the blank page a launch starts with.
+    pub fn nothing_open(&self) -> bool {
+        self.tabs.len() == 1
+            && self.tabs.active_kind() == Workspace::Document
+            && self.active_is_pristine()
+    }
+
     fn active_is_pristine(&self) -> bool {
         match self.tabs.active_kind() {
             Workspace::Document => {
