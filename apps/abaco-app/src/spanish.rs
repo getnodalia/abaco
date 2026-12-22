@@ -456,6 +456,7 @@ pub const SPANISH: &[(&str, &str)] = &[
     ("Too many tabs are open. Close one first.", "Hay demasiadas pestañas abiertas. Cierra alguna primero."),
     ("TransferFcn", "Función de transferencia"),
     ("TransportDelay", "Retardo de transporte"),
+    ("Try an example", "Prueba un ejemplo"),
     ("Turns off animations and the scroll bounce", "Desactiva animaciones y el rebote del desplazamiento"),
     ("Type a command", "Escribe un comando"),
     ("Type a command and press Enter", "Escribe un comando y pulsa Intro"),
