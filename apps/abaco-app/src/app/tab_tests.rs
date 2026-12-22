@@ -30,17 +30,37 @@ fn app() -> App {
         nodalia_open::Launch::Forwarded => panic!("a launch with no files is never forwarded"),
     };
     let ctx = egui::Context::default();
-    let cc = eframe::CreationContext::_new_kittest(ctx);
     let settings = Settings {
         sample_shown: true,
         last_file: None,
         ..Settings::default()
     };
-    let mut app = App::new(&cc, settings, Vec::new(), opener);
+    let mut app = App::new(&ctx, settings, Vec::new(), opener);
     // A launch opens on Home; these tests start from a document already in front.
     app.home = false;
     settle(&mut app);
     app
+}
+
+#[test]
+fn a_launch_goes_to_home_unless_the_person_chose_the_document() {
+    for start_on_home in [true, false] {
+        config_dir();
+        let nodalia_open::Launch::Run(opener) =
+            nodalia_open::Config::new("dev.danielmiguelt.Abaco.tests")
+                .hand_over(false)
+                .start(std::iter::empty::<std::ffi::OsString>())
+        else {
+            panic!("a launch with no files is never forwarded");
+        };
+        let settings = Settings {
+            sample_shown: true,
+            start_on_home,
+            ..Settings::default()
+        };
+        let app = App::new(&egui::Context::default(), settings, Vec::new(), opener);
+        assert_eq!(app.home, start_on_home);
+    }
 }
 
 /// Folds in what the workers answered until the front document is idle.

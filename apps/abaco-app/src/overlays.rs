@@ -202,6 +202,7 @@ fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
             ui.add_space(6.0);
             let pages = [
                 prefs::Page::new("appearance", tr("Appearance"), tr("Interface")),
+                prefs::Page::new("startup", tr("Startup"), tr("Interface")),
                 prefs::Page::new("language", tr("Language"), tr("Interface")),
                 prefs::Page::new("numbers", tr("Numbers"), tr("Documents")),
                 prefs::Page::new("panels", tr("Panels"), tr("Documents")),
@@ -288,6 +289,24 @@ fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
                                 }
                             });
                         }
+                        "startup" => cx.section(ui, tr("Startup"), |ui| {
+                            changed |= cx
+                                .row(
+                                    ui,
+                                    tr("Open on Home"),
+                                    tr("Off, Ábaco goes straight to your last document"),
+                                    |ui| ui.checkbox(&mut s.start_on_home, "").changed(),
+                                )
+                                .unwrap_or(false);
+                            changed |= cx
+                                .row(
+                                    ui,
+                                    tr("Show the loading banner"),
+                                    tr("Ábaco's banner while the window gets ready"),
+                                    |ui| ui.checkbox(&mut s.loading_banner, "").changed(),
+                                )
+                                .unwrap_or(false);
+                        }),
                         "language" => cx.section(ui, tr("Language"), |ui| {
                             cx.row(ui, tr("Language"), tr("The language of the interface"), |ui| {
                                 for (code, label) in

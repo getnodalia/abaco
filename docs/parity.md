@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 26 · 2026-12-22 · Ábaco 0.38.0.** Rows are written from what runs and what
+verified. **Revision 27 · 2026-12-22 · Ábaco 0.38.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -122,4 +122,5 @@ Nothing below is claimed as exclusive: equivalents exist and are named.
 | 23 | 2026-12-18 | N-d arrays (`Value::Nd`, `nd.rs`): real and logical arrays with three or more dimensions, previously not representable. State: not supported to functional. Evidence level 1 (own synthetic tests): 23 tests in `crates/abaco-script/tests/nd.rs` with hand-computed values, one hostile-input sweep, `cargo test --workspace` 1177 passed, clippy clean. Linux only; the app was exercised under a virtual display. Remaining limits: see the N-d arrays row. Compatibility: two-dimensional arrays are untouched (a result with trailing singleton dimensions is an ordinary matrix); the one behaviour that changed is that `permute(A, [3 1 2])` on a matrix used to be refused and now works. A/B/C scores wait for the shared method |
 | 24 | 2026-12-19 | Arbitrary-precision `N[x, n]` in the Wolfram Language engine (`crates/abaco-symbolic/src/bigreal.rs`), previously accepted and silently machine precision. State: not supported to functional for the listed functions. Evidence level 1 with an outside oracle (mpmath, 117 expressions × 3 precisions, plus 2000 and 1000 digit full-string comparisons), 13 new tests, `cargo test --workspace` passing, clippy clean. Limits as in the row above. Linux only. Compatibility: `N[x, n]` with `n` up to 15 unchanged; above 15 it used to return machine precision and now returns `n` digits or an error |
 | 25 | 2026-12-21 | Numerical-method selection (`integralcmp`, `nodalia_numerics::quadselect`), symbolic against numeric comparison (`CompareNumeric`) and two bugs that gave wrong results without a warning: `integral` on step functions and `Integrate` on divergent integrals (#96). State: absent to functional for the first two. Evidence level 1 with closed forms and mpmath as outside references; `cargo test --workspace` 1226 passed, clippy clean; looked at in the app on Linux only. The duplicate quadrature engine of the symbolic crate was removed in favour of `nodalia_numerics::quad`. Compatibility: `integral` evaluates more points; divergent integrals that used to return a complex number now stay unevaluated. A/B/C scores wait for the shared method |
-| 26 | 2026-12-22 | Pictures of block diagrams, documents, scripts and notebooks in the recent files (`apps/abaco-app/src/recent_thumbs.rs`): no grade changed |
+| 26 | 2026-12-21 | Release 0.36.0: loading banner while the window gets ready, choice of what to start with, interface size and recent files in Preferences. No row changed state. |
+| 27 | 2026-12-22 | Pictures of block diagrams, documents, scripts and notebooks in the recent files (`apps/abaco-app/src/recent_thumbs.rs`): no grade changed |
