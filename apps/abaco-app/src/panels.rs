@@ -430,21 +430,6 @@ pub fn status(ui: &mut Ui, look: &Look, wb: &Workbook, settings: &Settings, lost
     );
 }
 
-/// The status bar on Home: nothing is being edited, so nothing about a document.
-pub fn home_status(ui: &mut Ui, look: &Look) {
-    eng::status_bar(
-        ui,
-        |ui| {
-            eng::status_value(
-                ui,
-                look,
-                &format!("{} {}", abaco_app::NAME, env!("CARGO_PKG_VERSION")),
-            );
-        },
-        |_| {},
-    );
-}
-
 // --- Home ---------------------------------------------------------------------------------------
 
 /// What Home asked for.
@@ -458,6 +443,8 @@ pub enum HomeAction {
     NewNotebook,
     /// Run a command that starts in another module (the blocks example).
     Show(Cmd),
+    /// Leave Home for the work that was open.
+    Back,
 }
 
 /// What a Home action means for the app.
@@ -470,7 +457,7 @@ pub fn pending_of(action: HomeAction) -> Pending {
         HomeAction::NewScript => Pending::NewScript,
         HomeAction::NewBlocks => Pending::NewBlocks,
         HomeAction::NewNotebook => Pending::NewNotebook,
-        HomeAction::Show(_) => Pending::NewBlank,
+        HomeAction::Show(_) | HomeAction::Back => Pending::NewBlank,
     }
 }
 

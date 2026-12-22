@@ -17,6 +17,7 @@ use nodalia_theme::for_egui::color;
 use nodalia_theme::Mode;
 
 use crate::app::App;
+use crate::panels::HomeAction;
 use crate::{blocks_ui, cells, chrome, notebook_ui, overlays, panels, script_ui};
 
 const RIBBON_H: f32 = 84.0 + layout::RIBBON_TABS + 4.0;
@@ -43,56 +44,65 @@ pub fn show(ui: &mut Ui, app: &mut App) {
     let mut jobs: Vec<Job> = Vec::new();
     let mut block_jobs: Vec<BlocksJob> = Vec::new();
     let mut nb_jobs: Vec<NbJob> = Vec::new();
-    let scripting = app.script_mode() && !app.home;
-    let diagrams = app.blocks_mode() && !app.home;
-    let notebooking = app.notebook_mode() && !app.home;
+    let scripting = app.script_mode();
+    let diagrams = app.blocks_mode();
+    let notebooking = app.notebook_mode();
     let gap = layout::GAP;
 
     let title = Rect::from_min_size(full.min, vec2(full.width(), layout::TITLE_BAR));
     title_bar(ui, title, app, &look, mode, ndl, &mut cmds);
 
-    // Home has no ribbon: it only picks a module and a file.
-    let ribbon_h = if app.home { 0.0 } else { RIBBON_H };
+    // Home has no ribbon and no status bar: it only picks a module and a file.
+    if app.home {
+        let area = Rect::from_min_max(pos2(full.left(), title.bottom()), full.max);
+        home_screen(ui, &look, app, area);
+        overlays::show(&ctx, app, &look);
+        toasts(ui, app, &look);
+        if ndl {
+            chrome::resize_edges(ui, full);
+        }
+        for cmd in cmds {
+            app.run(cmd);
+        }
+        return;
+    }
+
     let ribbon = Rect::from_min_max(
         pos2(full.left() + gap, title.bottom()),
-        pos2(full.right() - gap, title.bottom() + ribbon_h),
+        pos2(full.right() - gap, title.bottom() + RIBBON_H),
     );
-    if !app.home {
-        island(ui, &look, ribbon, "ribbon", |ui| {
-            let open = if app.home {
-                None
-            } else if app.notebook_mode() {
-                Some(3)
-            } else if app.blocks_mode() {
-                Some(2)
-            } else if app.script_mode() {
-                Some(1)
-            } else {
-                Some(0)
-            };
-            let tabs = [
-                Cmd::ShowDocument,
-                Cmd::ShowScript,
-                Cmd::ShowBlocks,
-                Cmd::ShowNotebook,
-            ];
-            let names: Vec<&str> = tabs.iter().map(|c| short_label(*c)).collect();
-            if let Some(i) = eng::ribbon_tabs(ui, &look, &names, open, |_| {}) {
-                if let Some(cmd) = tabs.get(i) {
-                    cmds.push(*cmd);
-                }
+    island(ui, &look, ribbon, "ribbon", |ui| {
+        let open = if app.notebook_mode() {
+            Some(3)
+        } else if app.blocks_mode() {
+            Some(2)
+        } else if app.script_mode() {
+            Some(1)
+        } else {
+            Some(0)
+        };
+        let tabs = [
+            Cmd::ShowDocument,
+            Cmd::ShowScript,
+            Cmd::ShowBlocks,
+            Cmd::ShowNotebook,
+        ];
+        let names: Vec<&str> = tabs.iter().map(|c| short_label(*c)).collect();
+        if let Some(i) = eng::ribbon_tabs(ui, &look, &names, open, |_| {}) {
+            if let Some(cmd) = tabs.get(i) {
+                cmds.push(*cmd);
             }
-            if app.notebook_mode() {
-                notebook_ribbon(ui, &look, app, &mut cmds)
-            } else if app.blocks_mode() {
-                blocks_ribbon(ui, &look, app, &mut cmds)
-            } else if app.script_mode() {
-                script_ribbon(ui, &look, app, &mut cmds)
-            } else {
-                ribbon_tools(ui, &look, app, &mut cmds)
-            }
-        });
-    }
+        }
+        if app.notebook_mode() {
+            notebook_ribbon(ui, &look, app, &mut cmds)
+        } else if app.blocks_mode() {
+            blocks_ribbon(ui, &look, app, &mut cmds)
+        } else if app.script_mode() {
+            script_ribbon(ui, &look, app, &mut cmds)
+        } else {
+            ribbon_tools(ui, &look, app, &mut cmds)
+        }
+    });
 
     let status = Rect::from_min_max(
         pos2(full.left() + gap, full.bottom() - layout::STATUS_BAR),
@@ -126,9 +136,7 @@ pub fn show(ui: &mut Ui, app: &mut App) {
     }
 
     ui.scope_builder(UiBuilder::new().max_rect(status), |ui| {
-        if app.home {
-            panels::home_status(ui, &look);
-        } else if notebooking {
+        if notebooking {
             notebook_ui::status(ui, &look, app);
         } else if diagrams {
             blocks_ui::status(ui, &look, app);
@@ -161,13 +169,30 @@ pub fn show(ui: &mut Ui, app: &mut App) {
     }
 }
 
+/// Home over all of `area`: the module picker and the start page of each module.
+fn home_screen(ui: &mut Ui, look: &Look, app: &mut App, area: Rect) {
+    let icon = app.icon(ui.ctx());
+    let back = !app.nothing_open();
+    let asked = ui
+        .scope_builder(UiBuilder::new().max_rect(area).id_salt("home"), |ui| {
+            crate::home::home(ui, look, icon, &app.settings, back)
+        })
+        .inner;
+    match asked {
+        Some(HomeAction::Show(cmd)) => app.run(cmd),
+        Some(HomeAction::Back) => app.home = false,
+        // The file dialog leaves Home when a file opens, not when it is cancelled.
+        Some(action) => app.guard(panels::pending_of(action)),
+        None => {}
+    }
+}
+
 /// The outline, the document and the side panel.
 fn document_body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, msgs: &mut Vec<Msg>) {
-    let ctx = ui.ctx().clone();
     let gap = layout::GAP;
     // Side panels give way before the document does.
-    let mut left = app.settings.show_navigator && !app.home;
-    let mut right = app.settings.show_side_panel && !app.home;
+    let mut left = app.settings.show_navigator;
+    let mut right = app.settings.show_side_panel;
     let room = |l: bool, r: bool| {
         body.width()
             - if l { layout::BROWSER_WIDTH + gap } else { 0.0 }
@@ -217,25 +242,13 @@ fn document_body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, msgs: &mut
     }
     let center = Rect::from_min_max(pos2(x0, body.top()), pos2(x1, body.bottom()));
     island(ui, look, center, "document", |ui| {
-        if app.home {
-            let icon = app.icon(&ctx);
-            match crate::home::home(ui, look, icon, &app.settings) {
-                Some(panels::HomeAction::Show(cmd)) => app.run(cmd),
-                Some(action) => {
-                    app.home = false;
-                    app.guard(panels::pending_of(action));
-                }
-                None => {}
-            }
-        } else {
-            egui::ScrollArea::vertical()
-                .id_salt("document-scroll")
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    ui.add_space(4.0);
-                    cells::show(ui, &mut app.wb, look, msgs);
-                });
-        }
+        egui::ScrollArea::vertical()
+            .id_salt("document-scroll")
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.add_space(4.0);
+                cells::show(ui, &mut app.wb, look, msgs);
+            });
     });
 }
 
@@ -543,7 +556,13 @@ fn title_bar(
     } else {
         chrome::leading_inset()
     };
-    let labels: Vec<(String, bool)> = (0..app.tabs.len()).map(|i| app.tab_label(i)).collect();
+    // Home over a page nobody touched has nothing open: no tab, and nothing to save.
+    let shown = if app.home && app.nothing_open() {
+        0
+    } else {
+        app.tabs.len()
+    };
+    let labels: Vec<(String, bool)> = (0..shown).map(|i| app.tab_label(i)).collect();
     let documents: Vec<Document> = labels
         .iter()
         .map(|(name, modified)| Document {
@@ -552,7 +571,7 @@ fn title_bar(
         })
         .collect();
     let icon = app.icon(&ctx);
-    let documenting = !app.script_mode() && !app.blocks_mode() && !app.notebook_mode() && !app.home;
+    let documenting = !app.script_mode() && !app.blocks_mode() && !app.notebook_mode();
     let title = TitleBar {
         app: abaco_app::NAME,
         icon: Some(icon),
@@ -573,7 +592,9 @@ fn title_bar(
             search: tr("Search commands"),
             menu: tr("Main menu"),
         },
-        quick_access: if documenting {
+        quick_access: if app.home {
+            &[]
+        } else if documenting {
             &[TitleAction::Save, TitleAction::Undo, TitleAction::Redo]
         } else {
             &[TitleAction::Save]

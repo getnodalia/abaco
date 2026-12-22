@@ -1,24 +1,25 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Home: what Ábaco shows on launch. A first page picks the module (document, script, blocks,
 //! notebook), because each one is a different kind of file; each module then has a start page of
-//! its own with what is new, open or recent for that kind only.
+//! its own with what is new, open or recent for that kind only. It is the Engineering suite's
+//! Home, as Circuito, Forja and Vortia draw it: a navigation island and the page beside it.
 
 use std::path::{Path, PathBuf};
 
 use abaco_app::commands::Cmd;
 use abaco_app::files::{self, FileKind};
-use abaco_app::i18n::tr;
+use abaco_app::i18n::{tr, trf};
 use abaco_app::settings::Settings;
-use egui::{pos2, vec2, CornerRadius, Id, Rect, RichText, Sense, Ui};
-use nodalia_theme::engineering::{self as eng, layout, Look};
-use nodalia_theme::for_egui::color;
-use nodalia_theme::icons;
+use egui::{Id, Ui};
+use nodalia_theme::engineering::{self as eng, Look, RecentDocument, StartCard};
+use nodalia_theme::office::{self, Entry, Nav};
 
 use crate::panels::HomeAction;
 
-/// The module cards' size, and the start actions' on a module page.
-const MODULE_HEIGHT: f32 = 132.0;
-const ACTION_CARD: egui::Vec2 = vec2(232.0, 108.0);
+/// The ids of the navigation rows that are not a module.
+const HOME: &str = "home";
+const OPEN: &str = "open";
+const OPTIONS: &str = "options";
 
 /// The modules, in the order Home lists them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,13 +69,23 @@ impl Module {
         }
     }
 
-    /// The file types, as written on the card.
-    fn formats(self) -> &'static str {
+    /// What the module is for in the few words a card holds.
+    fn detail(self) -> &'static str {
         match self {
-            Module::Document => ".abaco",
-            Module::Script => ".m  ·  .mat",
-            Module::Blocks => ".slx  ·  .mdl",
-            Module::Notebook => ".nb  ·  .wl",
+            Module::Document => tr("Cells with units"),
+            Module::Script => tr("Matrices and plots"),
+            Module::Blocks => tr("Block diagrams"),
+            Module::Notebook => tr("Symbolic maths"),
+        }
+    }
+
+    /// The id of the module's navigation row.
+    fn id(self) -> &'static str {
+        match self {
+            Module::Document => "document",
+            Module::Script => "script",
+            Module::Blocks => "blocks",
+            Module::Notebook => "notebook",
         }
     }
 
@@ -91,13 +102,13 @@ impl Module {
                 (
                     "new",
                     tr("New document"),
-                    tr("A blank page with one cell"),
+                    tr("A blank page"),
                     HomeAction::New,
                 ),
                 (
                     "book",
                     tr("Open the example"),
-                    tr("A beam, a circuit, a function"),
+                    tr("Beam, circuit, function"),
                     HomeAction::Sample,
                 ),
                 open,
@@ -106,7 +117,7 @@ impl Module {
                 (
                     "new",
                     tr("New script"),
-                    tr("An empty editor and command window"),
+                    tr("An empty editor"),
                     HomeAction::NewScript,
                 ),
                 open,
@@ -121,7 +132,7 @@ impl Module {
                 (
                     "book",
                     tr("Open the example"),
-                    tr("A model that runs as it is"),
+                    tr("A model ready to run"),
                     HomeAction::Show(Cmd::BlocksExample),
                 ),
                 open,
@@ -130,7 +141,7 @@ impl Module {
                 (
                     "new",
                     tr("New notebook"),
-                    tr("Cells for symbolic maths"),
+                    tr("Symbolic maths"),
                     HomeAction::NewNotebook,
                 ),
                 open,
@@ -143,285 +154,98 @@ fn page_id() -> Id {
     Id::unique("abaco-home-page")
 }
 
+/// What Home shows: the module picker (`None`) or the page of one module.
+fn page(ui: &Ui) -> Option<Module> {
+    ui.ctx().data(|d| d.get_temp(page_id()))
+}
+
+fn turn_to(ui: &Ui, page: Option<Module>) {
+    ui.ctx().data_mut(|d| match page {
+        Some(module) => {
+            d.insert_temp(page_id(), module);
+        }
+        None => d.remove::<Module>(page_id()),
+    });
+}
+
+/// Draws Home over all of `ui`. `back` is whether there is work open to go back to.
 pub fn home(
     ui: &mut Ui,
     look: &Look,
     icon: egui::TextureId,
     settings: &Settings,
+    back: bool,
 ) -> Option<HomeAction> {
-    let page: Option<Module> = ui.ctx().data(|d| d.get_temp(page_id()));
+    let page = page(ui);
     let kinds = recent_kinds(ui, &settings.recent);
-    let mut go = None;
-    let action = egui::ScrollArea::vertical()
-        .id_salt("home-scroll")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            let mut action = None;
-            ui.add_space(10.0);
-            match page {
-                None => {
-                    eng::home_header(
-                        ui,
-                        look,
-                        Some(icon),
-                        abaco_app::NAME,
-                        tr("Compute, simulate and work out maths."),
-                    );
-                    section(ui, look, tr("Modules"));
-                    if let Some(i) = modules(ui, look) {
-                        go = Some(MODULES.get(i).copied());
-                    }
-                    ui.add_space(26.0);
-                    section(ui, look, tr("Recent"));
-                    action = recent(ui, look, settings, &kinds, None);
+    let home = eng::home_look(look);
+    let mut top = vec![Entry::item(HOME, tr("Home"), "home"), Entry::Separator];
+    top.extend(
+        MODULES
+            .iter()
+            .map(|m| Entry::item(m.id(), m.name(), m.icon())),
+    );
+    let nav = Nav {
+        back: if back { tr("Back") } else { "" },
+        top,
+        bottom: vec![
+            Entry::item(OPEN, tr("Open…"), "folder"),
+            Entry::item(OPTIONS, tr("Preferences"), "settings"),
+        ],
+        selected: Some(page.map_or(HOME, Module::id)),
+    };
+    let mut action = None;
+    let picked = office::file_view(ui, &home, &nav, |ui| {
+        let (heading, caption) = match page {
+            None => (
+                abaco_app::NAME,
+                trf("Version {}", &[env!("CARGO_PKG_VERSION")]),
+            ),
+            Some(m) => (m.name(), m.about().to_owned()),
+        };
+        eng::home_header(ui, look, Some(icon), heading, &caption);
+        match page {
+            None => office::section(ui, &home, tr("Modules"), |ui| {
+                let cards = MODULES.map(|m| StartCard {
+                    icon: m.icon(),
+                    name: m.name(),
+                    detail: m.detail(),
+                });
+                if let Some(m) = eng::start_cards(ui, look, &cards).and_then(|i| MODULES.get(i)) {
+                    turn_to(ui, Some(*m));
                 }
-                Some(module) => {
-                    if back(ui, look) {
-                        go = Some(None);
-                    }
-                    ui.add_space(6.0);
-                    module_header(ui, look, module);
-                    section(ui, look, tr("Start"));
-                    let starts = module.starts();
-                    if let Some(i) = actions(ui, look, &starts) {
-                        action = starts.into_iter().nth(i).map(|s| s.3);
-                    }
-                    ui.add_space(26.0);
-                    section(ui, look, tr("Recent"));
-                    action = action.or_else(|| recent(ui, look, settings, &kinds, Some(module)));
-                }
-            }
-            action
-        })
-        .inner;
-    if let Some(next) = go {
-        ui.ctx().data_mut(|d| {
-            if let Some(m) = next {
-                d.insert_temp(page_id(), m);
-            } else {
-                d.remove::<Module>(page_id());
+            }),
+            Some(module) => office::section(ui, &home, tr("Start"), |ui| {
+                let starts = module.starts();
+                let cards: Vec<StartCard> = starts
+                    .iter()
+                    .map(|(icon, name, detail, _)| StartCard { icon, name, detail })
+                    .collect();
+                action = eng::start_cards(ui, look, &cards)
+                    .and_then(|i| starts.into_iter().nth(i))
+                    .map(|s| s.3);
+            }),
+        }
+        office::section(ui, &home, tr("Recent"), |ui| {
+            if let Some(path) = recent(ui, look, settings, &kinds, page) {
+                action = Some(path);
             }
         });
-    }
-    action
-}
-
-fn section(ui: &mut Ui, look: &Look, text: &str) {
-    ui.label(
-        RichText::new(text)
-            .font(eng::panel_title())
-            .color(color(look.palette.text_primary)),
-    );
-    ui.add_space(10.0);
-}
-
-/// The way back to the module picker.
-fn back(ui: &mut Ui, look: &Look) -> bool {
-    let p = &look.palette;
-    let text = format!("‹  {}", tr("Home"));
-    let galley = ui
-        .painter()
-        .layout_no_wrap(text, eng::label(), color(p.text_secondary));
-    let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(20.0, 12.0), Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr("Home")));
-    if resp.hovered() {
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(7), color(p.control_bg_hover));
-    }
-    let ink = if resp.hovered() {
-        color(p.text_primary)
-    } else {
-        color(p.text_secondary)
-    };
-    ui.painter().galley(
-        pos2(rect.left() + 10.0, rect.center().y - galley.size().y / 2.0),
-        galley,
-        ink,
-    );
-    resp.clicked()
-}
-
-fn module_header(ui: &mut Ui, look: &Look, module: Module) {
-    let p = &look.palette;
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 16.0;
-        badge(ui, look, module.icon(), 56.0);
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
-            ui.label(
-                RichText::new(module.name())
-                    .font(eng::page_title())
-                    .color(color(p.text_primary)),
-            );
-            ui.label(
-                RichText::new(module.about())
-                    .font(eng::body())
-                    .color(color(p.text_secondary)),
-            );
-        });
     });
-    ui.add_space(26.0);
-}
-
-/// An accent square with an icon in it.
-fn badge(ui: &mut Ui, look: &Look, name: &str, side: f32) {
-    let p = &look.palette;
-    let (rect, _) = ui.allocate_exact_size(vec2(side, side), Sense::hover());
-    ui.painter().rect_filled(
-        rect,
-        CornerRadius::same((side * 0.26) as u8),
-        color(p.accent_subtle),
-    );
-    paint_icon(ui, look, rect.shrink(side * 0.24), name);
-}
-
-fn paint_icon(ui: &Ui, look: &Look, rect: Rect, name: &str) {
-    let p = &look.palette;
-    if let Some(glyph) = icons::get(name) {
-        icons::paint(
-            ui.painter(),
-            rect,
-            glyph,
-            icons::Style {
-                accent: Some(color(p.accent_default)),
-                ..icons::Style::regular(color(p.text_primary))
-            },
-        );
-    }
-}
-
-/// A card: a flat raised surface that lifts on hover, with no outline.
-fn card(ui: &mut Ui, look: &Look, size: egui::Vec2, label: &str) -> (Rect, egui::Response) {
-    let p = &look.palette;
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-    let fill = if resp.hovered() {
-        p.control_bg_hover
-    } else {
-        p.control_bg
-    };
-    ui.painter().rect_filled(
-        rect,
-        CornerRadius::same(layout::ISLAND_RADIUS as u8),
-        color(fill),
-    );
-    if resp.has_focus() {
-        ui.painter().rect_stroke(
-            rect,
-            CornerRadius::same(layout::ISLAND_RADIUS as u8),
-            egui::Stroke::new(2.0, color(p.border_focus)),
-            egui::StrokeKind::Inside,
-        );
-    }
-    (rect, resp)
-}
-
-fn text_at(
-    ui: &Ui,
-    pos: egui::Pos2,
-    text: &str,
-    font: egui::FontId,
-    ink: egui::Color32,
-    wrap: f32,
-) -> f32 {
-    let galley = ui.painter().layout(text.to_owned(), font, ink, wrap);
-    let height = galley.size().y;
-    ui.painter().galley(pos, galley, ink);
-    height
-}
-
-/// The four module cards. Returns the one clicked.
-fn modules(ui: &mut Ui, look: &Look) -> Option<usize> {
-    let p = &look.palette;
-    let mut picked = None;
-    // Four across when the window is wide, else two by two; the cards share the width.
-    let gap = 14.0;
-    let width = ui.available_width();
-    let columns = if width >= 1280.0 { 4.0 } else { 2.0 };
-    let side = ((width - gap * (columns - 1.0)) / columns)
-        .floor()
-        .min(520.0);
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(gap, gap);
-        for (i, module) in MODULES.iter().enumerate() {
-            let (rect, resp) = card(ui, look, vec2(side, MODULE_HEIGHT), module.name());
-            let badge_rect = Rect::from_min_size(rect.min + vec2(18.0, 18.0), vec2(48.0, 48.0));
-            ui.painter()
-                .rect_filled(badge_rect, CornerRadius::same(13), color(p.accent_subtle));
-            paint_icon(ui, look, badge_rect.shrink(11.0), module.icon());
-            let x = rect.left() + 82.0;
-            let wrap = rect.right() - 18.0 - x;
-            text_at(
-                ui,
-                pos2(x, rect.top() + 20.0),
-                module.name(),
-                eng::panel_title(),
-                color(p.text_primary),
-                wrap,
-            );
-            text_at(
-                ui,
-                pos2(x, rect.top() + 46.0),
-                module.about(),
-                eng::body(),
-                color(p.text_secondary),
-                wrap,
-            );
-            text_at(
-                ui,
-                pos2(x, rect.bottom() - 30.0),
-                module.formats(),
-                eng::caption(),
-                color(p.accent_text),
-                wrap,
-            );
-            if resp.clicked() {
-                picked = Some(i);
-            }
+    match picked.as_deref() {
+        Some(office::BACK) => Some(HomeAction::Back),
+        Some(HOME) => {
+            turn_to(ui, None);
+            None
         }
-    });
-    picked
-}
-
-/// The start actions of a module page.
-fn actions(
-    ui: &mut Ui,
-    look: &Look,
-    starts: &[(&'static str, &'static str, &'static str, HomeAction)],
-) -> Option<usize> {
-    let p = &look.palette;
-    let mut picked = None;
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(12.0, 12.0);
-        for (i, (icon, name, detail, _)) in starts.iter().enumerate() {
-            let (rect, resp) = card(ui, look, ACTION_CARD, name);
-            let badge_rect = Rect::from_min_size(rect.min + vec2(16.0, 16.0), vec2(40.0, 40.0));
-            ui.painter()
-                .rect_filled(badge_rect, CornerRadius::same(11), color(p.accent_subtle));
-            paint_icon(ui, look, badge_rect.shrink(9.0), icon);
-            let wrap = rect.width() - 32.0;
-            text_at(
-                ui,
-                pos2(rect.left() + 16.0, rect.top() + 62.0),
-                name,
-                eng::label(),
-                color(p.text_primary),
-                wrap,
-            );
-            text_at(
-                ui,
-                pos2(rect.left() + 16.0, rect.top() + 80.0),
-                detail,
-                eng::caption(),
-                color(p.text_secondary),
-                wrap,
-            );
-            if resp.clicked() {
-                picked = Some(i);
-            }
+        Some(OPEN) => Some(HomeAction::Open),
+        Some(OPTIONS) => Some(HomeAction::Show(Cmd::Preferences)),
+        Some(id) => {
+            turn_to(ui, MODULES.iter().find(|m| m.id() == id).copied());
+            None
         }
-    });
-    picked
+        None => action,
+    }
 }
 
 /// The kind of each recent file, read again only when the list changes.
@@ -456,7 +280,6 @@ fn recent(
     kinds: &[FileKind],
     only: Option<Module>,
 ) -> Option<HomeAction> {
-    let p = &look.palette;
     let rows: Vec<(&PathBuf, Module)> = settings
         .recent
         .iter()
@@ -464,56 +287,29 @@ fn recent(
         .map(|(path, kind)| (path, module_of(*kind)))
         .filter(|(_, m)| only.is_none_or(|o| o == *m))
         .collect();
-    if rows.is_empty() {
-        ui.label(
-            RichText::new(tr("Files you open or save appear here."))
-                .font(eng::body())
-                .color(color(p.text_secondary)),
-        );
-        return None;
-    }
-    let width = ui.available_width();
-    let mut picked = None;
-    for (path, module) in rows {
-        let (rect, resp) = ui.allocate_exact_size(vec2(width, 52.0), Sense::click());
-        let name = path
-            .file_name()
-            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
-        if resp.hovered() {
-            ui.painter().rect_filled(
-                rect,
-                CornerRadius::same(layout::ROW_RADIUS as u8 + 2),
-                color(p.control_bg_hover),
-            );
-        }
-        let badge_rect = Rect::from_min_size(rect.min + vec2(8.0, 8.0), vec2(36.0, 36.0));
-        ui.painter()
-            .rect_filled(badge_rect, CornerRadius::same(10), color(p.accent_subtle));
-        paint_icon(ui, look, badge_rect.shrink(8.0), module.icon());
-        let x = rect.left() + 58.0;
-        let wrap = rect.right() - 12.0 - x;
-        text_at(
-            ui,
-            pos2(x, rect.top() + 9.0),
-            &name,
-            eng::label(),
-            color(p.text_primary),
-            wrap,
-        );
-        text_at(
-            ui,
-            pos2(x, rect.top() + 28.0),
-            &parent_text(path),
-            eng::caption(),
-            color(p.text_secondary),
-            wrap,
-        );
-        if resp.clicked() {
-            picked = Some(HomeAction::Recent(path.clone()));
-        }
-    }
-    picked
+    let names: Vec<String> = rows
+        .iter()
+        .map(|(path, _)| {
+            path.file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+        })
+        .collect();
+    let folders: Vec<String> = rows.iter().map(|(path, _)| parent_text(path)).collect();
+    let list: Vec<RecentDocument> = rows
+        .iter()
+        .zip(&names)
+        .zip(&folders)
+        .map(|(((_, module), name), folder)| RecentDocument {
+            name,
+            folder,
+            when: "",
+            icon: module.icon(),
+            thumbnail: None,
+        })
+        .collect();
+    eng::recent_documents(ui, look, &list, tr("Files you open or save appear here."))
+        .and_then(|i| rows.get(i))
+        .map(|(path, _)| HomeAction::Recent((*path).clone()))
 }
 
 fn parent_text(path: &Path) -> String {
@@ -535,7 +331,11 @@ mod tests {
                 "{}",
                 module.name()
             );
-            assert!(icons::get(module.icon()).is_some(), "{}", module.icon());
+            assert!(
+                nodalia_theme::icons::get(module.icon()).is_some(),
+                "{}",
+                module.icon()
+            );
         }
     }
 
