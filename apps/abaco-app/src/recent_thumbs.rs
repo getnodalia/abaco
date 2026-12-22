@@ -137,10 +137,8 @@ fn paint_page(painter: &egui::Painter, look: &Look, rect: egui::Rect, lines: &[L
     for line in lines {
         let galley = match line.style {
             Style::Code => {
-                let mut job = cells::highlight_job(look, &line.text, None, f32::INFINITY);
-                for section in &mut job.sections {
-                    section.format.font_id.size = 5.5;
-                }
+                let font = FontId::new(5.5, eng::value_font().family);
+                let job = cells::highlight_job(look, &line.text, &font, None, f32::INFINITY);
                 painter.layout_job(job)
             }
             Style::Heading => painter.layout_no_wrap(

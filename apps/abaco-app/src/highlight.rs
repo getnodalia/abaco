@@ -133,6 +133,106 @@ pub fn tokens(text: &str) -> Vec<(Range<usize>, Token)> {
     out
 }
 
+/// The tokens of an Ábaco Script (MATLAB's syntax), covering `text` completely and in order.
+pub fn script_tokens(text: &str) -> Vec<(Range<usize>, Token)> {
+    let mut out: Vec<(Range<usize>, Token)> = Vec::new();
+    let mut at = 0;
+    // A quote right after a value is a transpose; anywhere else it opens a string.
+    let mut after_value = false;
+    while let Some(c) = text.get(at..).and_then(|r| r.chars().next()) {
+        let start = at;
+        let rest = text.get(start..).unwrap_or("");
+        let next = rest.chars().nth(1);
+        let line_start = text
+            .get(..start)
+            .unwrap_or("")
+            .rfind('\n')
+            .map_or(0, |i| i + 1);
+        let alone = |mark: &str| {
+            let line = text.get(line_start..).unwrap_or("").lines().next();
+            line.is_some_and(|l| l.trim() == mark)
+        };
+        let (end, kind) = if (c == '%' && alone("%{")) || (c == '#' && alone("#{")) {
+            (block_comment_end(text, start), Token::Comment)
+        } else if c == '%' || c == '#' {
+            (run(text, start, |n| n != '\n'), Token::Comment)
+        } else if rest.starts_with("...") {
+            // A continuation: what follows on the line is a remark.
+            (run(text, start, |n| n != '\n'), Token::Comment)
+        } else if c.is_whitespace() {
+            (run(text, start, char::is_whitespace), Token::Space)
+        } else if c == '"' || (c == '\'' && !after_value) {
+            (quoted_end(text, start, c), Token::String)
+        } else if c.is_ascii_digit() || (c == '.' && next.is_some_and(|n| n.is_ascii_digit())) {
+            (number_end(text, start), Token::Number)
+        } else if c.is_alphabetic() || c == '_' {
+            let end = run(text, start, |n| n.is_alphanumeric() || n == '_');
+            let word = text.get(start..end).unwrap_or("");
+            let field = text.get(..start).is_some_and(|b| b.ends_with('.'));
+            let kind = if field {
+                Token::Name
+            } else if abaco_script::lexer::keyword(word).is_some() {
+                Token::Keyword
+            } else if abaco_script::interp::is_builtin(word) {
+                Token::Function
+            } else {
+                Token::Name
+            };
+            (end, kind)
+        } else {
+            (start + c.len_utf8(), Token::Punct)
+        };
+        after_value = match kind {
+            Token::Name | Token::Number | Token::Function | Token::String => true,
+            Token::Punct => matches!(c, ')' | ']' | '}' | '\''),
+            // `end'` closes an index; other keywords are never transposed.
+            Token::Keyword => text.get(start..end) == Some("end"),
+            _ => false,
+        };
+        out.push((start..end, kind));
+        at = end;
+    }
+    out
+}
+
+/// The end of a string opened at `start`: a doubled quote is part of it, a new line is not.
+fn quoted_end(text: &str, start: usize, quote: char) -> usize {
+    let body = start + quote.len_utf8();
+    let rest = text.get(body..).unwrap_or("");
+    let mut it = rest.char_indices().peekable();
+    while let Some((i, c)) = it.next() {
+        if c == '\n' {
+            return body + i;
+        }
+        if c == quote {
+            if it.peek().is_some_and(|(_, n)| *n == quote) {
+                it.next();
+            } else {
+                return body + i + c.len_utf8();
+            }
+        }
+    }
+    text.len()
+}
+
+/// The end of a `%{ … %}` block; blocks nest.
+fn block_comment_end(text: &str, start: usize) -> usize {
+    let mut depth = 0usize;
+    let mut at = start;
+    for line in text.get(start..).unwrap_or("").split_inclusive('\n') {
+        match line.trim() {
+            "%{" | "#{" => depth += 1,
+            "%}" | "#}" => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        at += line.len();
+        if depth == 0 {
+            return at;
+        }
+    }
+    text.len()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,6 +312,76 @@ mod tests {
                 at = range.end;
             }
             assert_eq!(at, text.len(), "{text:?}");
+        }
+    }
+
+    fn script(text: &str) -> Vec<(&str, Token)> {
+        script_tokens(text)
+            .into_iter()
+            .map(|(r, t)| (&text[r], t))
+            .filter(|(_, t)| !matches!(t, Token::Space | Token::Punct))
+            .collect()
+    }
+
+    #[test]
+    fn a_script_quote_is_a_transpose_after_a_value_and_a_string_elsewhere() {
+        assert_eq!(script("y = x';"), [("y", Token::Name), ("x", Token::Name)]);
+        assert_eq!(
+            script("s = 'it''s'; t = [1 2]';"),
+            [
+                ("s", Token::Name),
+                ("'it''s'", Token::String),
+                ("t", Token::Name),
+                ("1", Token::Number),
+                ("2", Token::Number),
+            ]
+        );
+        assert_eq!(script("[a 'b']")[1], ("'b'", Token::String));
+    }
+
+    #[test]
+    fn script_keywords_functions_comments_and_fields_are_told_apart() {
+        assert_eq!(
+            script("for k = 1:3 % go\n  plot(s.end, sin(k)) ... more\nend"),
+            [
+                ("for", Token::Keyword),
+                ("k", Token::Name),
+                ("1", Token::Number),
+                ("3", Token::Number),
+                ("% go", Token::Comment),
+                ("plot", Token::Function),
+                ("s", Token::Name),
+                ("end", Token::Name),
+                ("sin", Token::Function),
+                ("k", Token::Name),
+                ("... more", Token::Comment),
+                ("end", Token::Keyword),
+            ]
+        );
+        assert_eq!(
+            script("%{\nx = 1\n%}\ny"),
+            [("%{\nx = 1\n%}\n", Token::Comment), ("y", Token::Name)]
+        );
+    }
+
+    #[test]
+    fn script_tokens_cover_any_text() {
+        for text in [
+            "",
+            "'open",
+            "é = 'ñ\n' + 3.e",
+            "%{\nnever closed",
+            "a.'",
+            "\"x",
+            "…",
+        ] {
+            let mut at = 0;
+            for (r, _) in script_tokens(text) {
+                assert_eq!(r.start, at, "{text}");
+                assert!(r.end > r.start, "{text}");
+                at = r.end;
+            }
+            assert_eq!(at, text.len(), "{text}");
         }
     }
 }

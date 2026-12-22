@@ -37,6 +37,198 @@ pub enum SidePanel {
     Document,
 }
 
+/// Where the value of a formula goes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ResultPlace {
+    #[default]
+    Beside,
+    Below,
+}
+
+impl ResultPlace {
+    pub const ALL: [ResultPlace; 2] = [ResultPlace::Beside, ResultPlace::Below];
+}
+
+/// The room between the cells of a document.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CellSpacing {
+    Tight,
+    #[default]
+    Normal,
+    Airy,
+}
+
+impl CellSpacing {
+    pub const ALL: [CellSpacing; 3] = [CellSpacing::Tight, CellSpacing::Normal, CellSpacing::Airy];
+}
+
+/// How heavy something is drawn: a curve, a marker.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Weight {
+    Light,
+    #[default]
+    Normal,
+    Heavy,
+}
+
+impl Weight {
+    pub const ALL: [Weight; 3] = [Weight::Light, Weight::Normal, Weight::Heavy];
+}
+
+/// The colours the curves of a figure take in turn.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LineColours {
+    #[default]
+    Suite,
+    Safe,
+    Greys,
+}
+
+impl LineColours {
+    pub const ALL: [LineColours; 3] = [LineColours::Suite, LineColours::Safe, LineColours::Greys];
+}
+
+/// The colours of the heights of a surface or a heat map.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HeightColours {
+    #[default]
+    Suite,
+    Viridis,
+    BlueRed,
+    Greys,
+}
+
+impl HeightColours {
+    pub const ALL: [HeightColours; 4] = [
+        HeightColours::Suite,
+        HeightColours::Viridis,
+        HeightColours::BlueRed,
+        HeightColours::Greys,
+    ];
+}
+
+/// A corner of a plot.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Corner {
+    #[default]
+    TopRight,
+    TopLeft,
+    BottomRight,
+    BottomLeft,
+}
+
+impl Corner {
+    pub const ALL: [Corner; 4] = [
+        Corner::TopRight,
+        Corner::TopLeft,
+        Corner::BottomRight,
+        Corner::BottomLeft,
+    ];
+}
+
+/// The lines between the blocks of a diagram.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WireShape {
+    #[default]
+    Curved,
+    Angled,
+}
+
+impl WireShape {
+    pub const ALL: [WireShape; 2] = [WireShape::Curved, WireShape::Angled];
+}
+
+/// What is behind the blocks of a diagram.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CanvasGrid {
+    #[default]
+    Dots,
+    Lines,
+    Plain,
+}
+
+impl CanvasGrid {
+    pub const ALL: [CanvasGrid; 3] = [CanvasGrid::Dots, CanvasGrid::Lines, CanvasGrid::Plain];
+}
+
+impl CellSpacing {
+    /// Points between two cells.
+    pub fn points(self) -> f32 {
+        match self {
+            CellSpacing::Tight => 3.0,
+            CellSpacing::Normal => 8.0,
+            CellSpacing::Airy => 18.0,
+        }
+    }
+}
+
+impl Weight {
+    /// What the usual size is multiplied by.
+    pub fn factor(self) -> f32 {
+        match self {
+            Weight::Light => 0.65,
+            Weight::Normal => 1.0,
+            Weight::Heavy => 1.7,
+        }
+    }
+}
+
+/// Text size bounds of code and formulas, in percent.
+pub const MIN_TEXT: u16 = 80;
+pub const MAX_TEXT: u16 = 200;
+
+/// How documents, code, figures and diagrams are drawn. It changes no file and no result.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Drawing {
+    /// The size of formulas and results, in percent.
+    pub formula_size: u16,
+    pub result_place: ResultPlace,
+    pub cell_spacing: CellSpacing,
+    /// The size of scripts, the command window and notebook code, in percent.
+    pub code_size: u16,
+    pub line_numbers: bool,
+    pub coloured_code: bool,
+    pub line_colours: LineColours,
+    pub height_colours: HeightColours,
+    pub trace_weight: Weight,
+    pub marker_size: Weight,
+    /// Draw the grid even when the script did not ask for it.
+    pub always_grid: bool,
+    pub legend: Corner,
+    pub wires: WireShape,
+    pub canvas_grid: CanvasGrid,
+}
+
+impl Default for Drawing {
+    fn default() -> Drawing {
+        Drawing {
+            formula_size: 100,
+            result_place: ResultPlace::Beside,
+            cell_spacing: CellSpacing::Normal,
+            code_size: 100,
+            line_numbers: true,
+            coloured_code: true,
+            line_colours: LineColours::Suite,
+            height_colours: HeightColours::Suite,
+            trace_weight: Weight::Normal,
+            marker_size: Weight::Normal,
+            always_grid: false,
+            legend: Corner::TopRight,
+            wires: WireShape::Curved,
+            canvas_grid: CanvasGrid::Dots,
+        }
+    }
+}
+
 /// What the window shows: the maths document, the script workspace, the block diagrams or the
 /// Wolfram Language notebook.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
@@ -84,6 +276,9 @@ pub struct Settings {
     pub sample_shown: bool,
     /// The last document that was open, to come back to.
     pub last_file: Option<PathBuf>,
+    /// Look for a new release a while after starting.
+    pub check_updates: bool,
+    pub drawing: Drawing,
 }
 
 impl Default for Settings {
@@ -109,6 +304,8 @@ impl Default for Settings {
             recent: Vec::new(),
             sample_shown: false,
             last_file: None,
+            check_updates: true,
+            drawing: Drawing::default(),
         }
     }
 }
@@ -172,6 +369,9 @@ impl Settings {
         self.ui_scale = self.ui_scale.clamp(MIN_SCALE, MAX_SCALE);
         self.recent_limit = self.recent_limit.clamp(MIN_RECENT_LIMIT, MAX_RECENT_LIMIT);
         self.recent.truncate(self.recent_limit);
+        for size in [&mut self.drawing.formula_size, &mut self.drawing.code_size] {
+            *size = (*size).clamp(MIN_TEXT, MAX_TEXT);
+        }
         self
     }
 
@@ -254,6 +454,33 @@ mod tests {
         let bad = dir.path().join("bad.json");
         std::fs::write(&bad, "{ not json").unwrap();
         assert_eq!(Settings::load_from(&bad), Settings::default());
+    }
+
+    #[test]
+    fn drawing_choices_round_trip_and_sizes_are_put_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s.json");
+        let s = Settings {
+            check_updates: false,
+            drawing: Drawing {
+                result_place: ResultPlace::Below,
+                line_colours: LineColours::Safe,
+                height_colours: HeightColours::BlueRed,
+                legend: Corner::BottomLeft,
+                wires: WireShape::Angled,
+                ..Drawing::default()
+            },
+            ..Settings::default()
+        };
+        s.save_to(&path).unwrap();
+        assert_eq!(Settings::load_from(&path), s);
+        std::fs::write(&path, r#"{"drawing":{"code_size":9,"formula_size":9000}}"#).unwrap();
+        let s = Settings::load_from(&path);
+        assert_eq!(
+            (s.drawing.code_size, s.drawing.formula_size),
+            (MIN_TEXT, MAX_TEXT)
+        );
+        assert!(s.drawing.line_numbers && s.check_updates);
     }
 
     #[test]
