@@ -31,10 +31,74 @@ fn un(args: &[Value], name: &str, fr: fn(f64) -> f64, fc: fn(C) -> C, dom: fn(f6
 /// A function applied to real numbers only (rounding, signs); complex values apply it to
 /// both parts.
 fn round_like(args: &[Value], name: &str, f: fn(f64) -> f64) -> Out {
-    arity(args, 1, 1, name)?;
+    arity(args, 1, if name == "round" { 3 } else { 1 }, name)?;
+    if args.len() > 1 {
+        return round_digits(args);
+    }
     match arg(args, 0, name)? {
         Value::Cplx(a) => one(Value::cplx(a.map(|z| C::new(f(z.re), f(z.im))))),
         v => real_out(real_arg(std::slice::from_ref(v), 0, name)?.map(|&x| f(x))),
+    }
+}
+
+/// `round(x, n)` to `n` decimals (negative: tens, hundreds…) and
+/// `round(x, n, 'significant')` to `n` significant digits.
+fn round_digits(args: &[Value]) -> Out {
+    let n = super::scalar_arg(args, 1, "round")?;
+    if n.fract() != 0.0 || !n.is_finite() {
+        return err(
+            "Abaco:domain",
+            "`round`: the number of digits must be a whole number",
+        );
+    }
+    let significant = match args.get(2) {
+        None => false,
+        Some(v) => match v.as_str("the kind of rounding")? {
+            s if s.eq_ignore_ascii_case("significant") => true,
+            s if s.eq_ignore_ascii_case("decimals") => false,
+            _ => return err("Abaco:type", "`round`: use 'decimals' or 'significant'"),
+        },
+    };
+    if significant && n < 1.0 {
+        return err(
+            "Abaco:domain",
+            "`round`: at least one significant digit is needed",
+        );
+    }
+    let n = n.clamp(-400.0, 400.0) as i32;
+    let round = |x: f64| {
+        if !x.is_finite() || x == 0.0 {
+            return x;
+        }
+        let places = if significant {
+            n - 1 - x.abs().log10().floor() as i32
+        } else {
+            n
+        };
+        // beyond these a double has no digits to drop
+        if places > 308 {
+            return x;
+        }
+        if places < -308 {
+            return 0.0;
+        }
+        // divide by the exact power when rounding to tens or more
+        if places >= 0 {
+            let scale = 10f64.powi(places);
+            let y = x * scale;
+            if y.is_finite() {
+                y.round() / scale
+            } else {
+                x
+            }
+        } else {
+            let scale = 10f64.powi(-places);
+            (x / scale).round() * scale
+        }
+    };
+    match arg(args, 0, "round")? {
+        Value::Cplx(a) => one(Value::cplx(a.map(|z| C::new(round(z.re), round(z.im))))),
+        v => real_out(real_arg(std::slice::from_ref(v), 0, "round")?.map(|&x| round(x))),
     }
 }
 

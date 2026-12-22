@@ -114,6 +114,16 @@ fn editor(ui: &mut Ui, look: &Look, s: &mut Session, out: &mut Out) {
             out.jobs.push(job);
         }
     }
+    if s.editor.is_empty() && s.path.is_none() {
+        if let Some(code) = widgets::examples(ui, look, &EXAMPLES) {
+            code.clone_into(&mut s.editor);
+            s.dirty = true;
+            if let Some(job) = s.run_editor() {
+                out.jobs.push(job);
+            }
+        }
+        ui.add_space(12.0);
+    }
     egui::ScrollArea::both()
         .id_salt("script-editor-scroll")
         .auto_shrink([false, false])
@@ -195,6 +205,13 @@ fn line_numbers(
         );
     }
 }
+
+/// What an empty editor offers to start from.
+const EXAMPLES: [&str; 3] = [
+    "x = linspace(0, 2*pi, 200); plot(x, sin(x))",
+    "A = magic(4), sum(A)",
+    "r = roots([1 -5 6])",
+];
 
 // --- Command window -----------------------------------------------------------------------------
 
@@ -704,4 +721,42 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
             );
         },
     );
+}
+
+#[cfg(test)]
+mod example_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use std::time::{Duration, Instant};
+
+    use abaco_app::script::engine::ScriptEngine;
+    use abaco_app::script::session::{Kind, Session};
+
+    use super::EXAMPLES;
+
+    #[test]
+    fn every_example_runs_without_an_error() {
+        for code in EXAMPLES {
+            let mut engine = ScriptEngine::spawn(|| {}).expect("spawn");
+            let mut s = Session::new();
+            code.clone_into(&mut s.editor);
+            let job = s.run_editor().expect("a job");
+            engine.send(job).expect("worker is alive");
+            let deadline = Instant::now() + Duration::from_secs(30);
+            while engine.in_flight() > 0 {
+                for reply in engine.poll() {
+                    s.apply(reply);
+                }
+                assert!(Instant::now() < deadline, "no answer to {code}");
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            let errors: Vec<_> = s
+                .lines
+                .iter()
+                .filter(|l| l.kind == Kind::Error)
+                .map(|l| &l.text)
+                .collect();
+            assert!(errors.is_empty(), "{code}: {errors:?}");
+        }
+    }
 }

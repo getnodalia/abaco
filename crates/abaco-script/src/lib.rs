@@ -9,6 +9,7 @@ pub mod ast;
 pub mod builtins;
 pub mod display;
 pub mod error;
+mod forms;
 pub mod function;
 pub mod index;
 pub mod interp;

@@ -101,6 +101,11 @@ pub fn call(
     args: &[Value],
     nargout: usize,
 ) -> Result<Option<Vec<Value>>> {
+    // `'all'`, `'omitnan'`, vectors of dimensions and lane functions over N-d arrays
+    if let Some(mut out) = crate::forms::call(interp, name, args, nargout)? {
+        out.truncate(nargout.max(1));
+        return Ok(Some(out));
+    }
     // arrays with more than two dimensions (and the calls that make them) first
     if let Some(mut out) = crate::nd::call(interp, name, args, nargout)? {
         out.truncate(nargout.max(1));

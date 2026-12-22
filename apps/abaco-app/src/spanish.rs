@@ -532,6 +532,7 @@ pub const SPANISH: &[(&str, &str)] = &[
     ("Top right", "Arriba derecha"),
     ("TransferFcn", "Función de transferencia"),
     ("TransportDelay", "Retardo de transporte"),
+    ("Try an example", "Prueba un ejemplo"),
     ("Type a command", "Escribe un comando"),
     ("Type a command and press Enter", "Escribe un comando y pulsa Intro"),
     ("Type a formula, for example 9.81 m/s^2 * 80 kg", "Escribe una fórmula, por ejemplo 9.81 m/s^2 * 80 kg"),
