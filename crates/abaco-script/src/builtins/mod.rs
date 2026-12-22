@@ -16,6 +16,7 @@ mod create;
 mod elementwise;
 mod files;
 mod flightdyn;
+mod functions;
 mod interpolate;
 mod knowledge;
 mod linear;
@@ -67,6 +68,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             reduce::TABLE,
             signal::TABLE,
             sparse::TABLE,
+            functions::TABLE,
             special::TABLE,
             stats::TABLE,
             structs::TABLE,
@@ -87,9 +89,10 @@ pub fn lookup(name: &str) -> Option<Bf> {
     registry().get(name).copied()
 }
 
-/// Every built-in name, sorted.
+/// Every name a script may call without defining it, sorted: the built-ins and the library.
 pub fn names() -> Vec<&'static str> {
     let mut v: Vec<&'static str> = registry().keys().copied().collect();
+    v.extend(crate::library::names());
     v.sort_unstable();
     v
 }

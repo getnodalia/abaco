@@ -204,8 +204,10 @@ fn since_base(t: Instant) -> f64 {
 
 fn f_tic(i: &mut Interp, _: &[Value], nargout: usize) -> Out {
     let now = Instant::now();
+    // the first clock reading of the session fixes the origin, so take it here and not in `toc`
+    let started = since_base(now);
     if nargout > 0 {
-        return num(since_base(now));
+        return num(started);
     }
     i.tic = Some(now);
     Ok(vec![])
@@ -338,7 +340,7 @@ fn f_exist(i: &mut Interp, a: &[Value], _: usize) -> Out {
         2.0
     } else if i.has_function(name) {
         103.0
-    } else if super::lookup(name).is_some() {
+    } else if crate::interp::is_builtin(name) {
         5.0
     } else {
         0.0

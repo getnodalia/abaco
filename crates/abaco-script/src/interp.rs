@@ -64,6 +64,8 @@ struct Frame {
     nargin: usize,
     nargout: usize,
     globals: HashSet<String>,
+    /// Whether the code running here belongs to the library, not to the person.
+    library: bool,
 }
 
 impl Frame {
@@ -73,6 +75,7 @@ impl Frame {
             nargin: 0,
             nargout: 0,
             globals: HashSet::new(),
+            library: false,
         }
     }
 }
@@ -123,7 +126,7 @@ impl Default for Interp {
 
 /// Registry lookup shared with builtins.
 pub fn is_builtin(name: &str) -> bool {
-    builtins::lookup(name).is_some()
+    builtins::lookup(name).is_some() || matches!(crate::library::find(name, false), Ok(Some(_)))
 }
 
 impl Interp {
@@ -593,8 +596,91 @@ impl Interp {
         Ok(Flow::Normal)
     }
 
+    /// The targets with every `c{…}` that names several cells written out as that many targets, as
+    /// in `[c{:}] = f(x)`. Nothing when none does.
+    fn spread_targets(&mut self, targets: &[Option<Expr>]) -> Result<Option<Vec<Option<Expr>>>> {
+        let several = |i: &Interp, t: &Option<Expr>| match t {
+            Some(Expr {
+                kind: ExprKind::CellIndex(_, args),
+                ..
+            }) => !args.iter().all(|a| i.names_one(a)),
+            _ => false,
+        };
+        if !targets.iter().any(|t| several(self, t)) {
+            return Ok(None);
+        }
+        let mut out = Vec::with_capacity(targets.len());
+        for t in targets {
+            let Some(Expr {
+                kind: ExprKind::CellIndex(base, args),
+                span,
+                height,
+            }) = t.as_ref().filter(|_| several(self, t))
+            else {
+                out.push(t.clone());
+                continue;
+            };
+            let shape = match &base.kind {
+                ExprKind::Ident(name) => self.get(name).map(crate::nd::shape_of),
+                // a field that is not there yet has no cells
+                _ => self.eval(base).ok().map(|v| crate::nd::shape_of(&v)),
+            }
+            .unwrap_or_else(|| vec![0, 0]);
+            let vals = self.eval_args_with_end(args, &shape)?;
+            let sels = self.sels(&vals, &shape)?;
+            let count = sels
+                .iter()
+                .fold(1usize, |n, s| n.saturating_mul(s.idx.len()));
+            if count > 100_000 {
+                return err("Abaco:limit", "too many outputs in one assignment");
+            }
+            for k in 0..count {
+                let mut rest = k;
+                let at = sels
+                    .iter()
+                    .map(|s| {
+                        let n = s.idx.len().max(1);
+                        let i = s.idx.get(rest % n).copied().unwrap_or(0);
+                        rest /= n;
+                        Expr {
+                            kind: ExprKind::Num(i as f64 + 1.0),
+                            span: *span,
+                            height: 1,
+                        }
+                    })
+                    .collect();
+                out.push(Some(Expr {
+                    kind: ExprKind::CellIndex(base.clone(), at),
+                    span: *span,
+                    height: *height,
+                }));
+            }
+        }
+        Ok(Some(out))
+    }
+
+    /// Whether an index can only be a single position, without evaluating it.
+    fn names_one(&self, e: &Expr) -> bool {
+        match &e.kind {
+            ExprKind::Num(_) | ExprKind::End => true,
+            ExprKind::Ident(name) => self
+                .get(name)
+                .is_some_and(|v| matches!(v, Value::Num(a) if a.d.len() == 1)),
+            ExprKind::Unary(_, a) => self.names_one(a),
+            ExprKind::Binary(_, a, b) => self.names_one(a) && self.names_one(b),
+            _ => false,
+        }
+    }
+
     fn exec_assign(&mut self, targets: &[Option<Expr>], value: &Expr, print: bool) -> Result<()> {
+        let spread = self.spread_targets(targets)?;
+        let targets = spread.as_deref().unwrap_or(targets);
         let n = targets.len();
+        if n == 0 {
+            // `[c{1:0}] = f(x)` calls f and keeps nothing
+            self.eval_multi(value, 0)?;
+            return Ok(());
+        }
         let vals = if n == 1 {
             // `x = f(...)` asks for one output; a cs-list on the right must give exactly one.
             let mut v = self.eval_multi(value, 1)?;
@@ -829,6 +915,7 @@ impl Interp {
                     body: Arc::new((**body).clone()),
                     captured,
                     src: src.clone(),
+                    library: self.frames.last().is_some_and(|f| f.library),
                 }))])
             }
             ExprKind::Handle(name) => Ok(vec![Value::Fn(Arc::new(FnValue::Named(name.clone())))]),
@@ -873,7 +960,7 @@ impl Interp {
             }
             _ => {}
         }
-        self.call_function(name, Vec::new(), nargout).map_err(|e| {
+        self.call_from_here(name, Vec::new(), nargout).map_err(|e| {
             if e.id == "Abaco:undefined" {
                 self.undefined_message(name)
             } else {
@@ -983,7 +1070,7 @@ impl Interp {
                 for a in args {
                     vals.extend(self.eval_multi(a, 1)?);
                 }
-                return self.call_function(name, vals, nargout).map_err(|e| {
+                return self.call_from_here(name, vals, nargout).map_err(|e| {
                     let e = if e.id == "Abaco:undefined" {
                         self.undefined_message(name)
                     } else {
@@ -1024,6 +1111,38 @@ impl Interp {
         }
         if let Some(path) = self.find_m_file(name) {
             return self.call_m_file(name, &path, args, nargout);
+        }
+        self.call_library(name, args, nargout, false)
+    }
+
+    /// Calls the function that `name` means in the code that is running.
+    fn call_from_here(
+        &mut self,
+        name: &str,
+        args: Vec<Value>,
+        nargout: usize,
+    ) -> Result<Vec<Value>> {
+        if !self.frames.last().is_some_and(|f| f.library) {
+            return self.call_function(name, args, nargout);
+        }
+        if let Some(r) = builtins::call(self, name, &args, nargout)? {
+            return Ok(r);
+        }
+        self.call_library(name, args, nargout, true)
+    }
+
+    fn call_library(
+        &mut self,
+        name: &str,
+        args: Vec<Value>,
+        nargout: usize,
+        inside: bool,
+    ) -> Result<Vec<Value>> {
+        if let Some(f) = crate::library::find(name, inside)? {
+            let given = args.len();
+            return self
+                .call_def(&f, args, nargout, true)
+                .map_err(|e| crate::library::outward(&f, given, e));
         }
         err("Abaco:undefined", format!("`{name}` is not defined"))
     }
@@ -1185,6 +1304,7 @@ impl Interp {
                 params,
                 body,
                 captured,
+                library,
                 ..
             } => {
                 if self.frames.len() >= self.limits.max_call_depth {
@@ -1194,6 +1314,7 @@ impl Interp {
                     );
                 }
                 let mut frame = Frame::new();
+                frame.library = *library;
                 for (k, v) in captured {
                     frame.vars.insert(k.clone(), v.clone());
                 }
@@ -1275,6 +1396,16 @@ impl Interp {
         args: Vec<Value>,
         nargout: usize,
     ) -> Result<Vec<Value>> {
+        self.call_def(f, args, nargout, false)
+    }
+
+    fn call_def(
+        &mut self,
+        f: &Arc<FuncDef>,
+        args: Vec<Value>,
+        nargout: usize,
+        library: bool,
+    ) -> Result<Vec<Value>> {
         if self.frames.len() >= self.limits.max_call_depth {
             return err(
                 "Abaco:limit",
@@ -1324,6 +1455,7 @@ impl Interp {
             );
         }
         let mut frame = Frame::new();
+        frame.library = library;
         frame.nargin = args.len();
         frame.nargout = nargout;
         let mut it = args.into_iter();

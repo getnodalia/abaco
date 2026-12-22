@@ -2,11 +2,12 @@
 //! Text: formatted output, conversion between numbers and text, searching and regular
 //! expressions.
 
-use super::{arity, bool_arr, boolean, num, one, real_arg, real_out, str_arg, Bf, Out};
+use super::{arity, bool_arr, boolean, num, one, real_arg, str_arg, Bf, Out};
 use crate::display;
 use crate::error::{err, Result};
 use crate::interp::Interp;
 use crate::value::{Arr, Value};
+use nodalia_numerics::Complex64;
 use regex::RegexBuilder;
 
 // ---------- the printf engine ----------
@@ -588,23 +589,57 @@ fn parse_number(s: &str) -> f64 {
         "nan" => return f64::NAN,
         _ => {}
     }
-    if t.is_empty() || t.contains(|c: char| c.is_alphabetic() && c != 'e' && c != 'E') {
+    // both e and d mark the exponent
+    if t.is_empty() || lower.contains(|c: char| c.is_alphabetic() && c != 'e' && c != 'd') {
         return f64::NAN;
     }
-    t.replace(',', "").parse::<f64>().unwrap_or(f64::NAN)
+    lower
+        .replace(',', "")
+        .replace('d', "e")
+        .parse::<f64>()
+        .unwrap_or(f64::NAN)
+}
+
+/// A number that may be complex: `3`, `2i`, `1+2i`, `1 - 2*i`, `i`.
+fn parse_complex(s: &str) -> Complex64 {
+    let whole = parse_number(s);
+    let t: String = s
+        .split_whitespace()
+        .collect::<String>()
+        .to_ascii_lowercase();
+    let Some(body) = t.strip_suffix(['i', 'j']) else {
+        return Complex64::new(whole, 0.0);
+    };
+    let body = body.strip_suffix('*').unwrap_or(body);
+    // the last sign that does not belong to an exponent starts the imaginary part
+    let at = body
+        .char_indices()
+        .rev()
+        .find(|&(k, c)| {
+            matches!(c, '+' | '-') && !body.get(..k).is_some_and(|p| p.ends_with(['e', 'd']))
+        })
+        .map_or(0, |(k, _)| k);
+    let (re, im) = (body.get(..at).unwrap_or(""), body.get(at..).unwrap_or(""));
+    let im = match im {
+        "" | "+" => 1.0,
+        "-" => -1.0,
+        _ => parse_number(im),
+    };
+    let re = if re.is_empty() { 0.0 } else { parse_number(re) };
+    if re.is_nan() || im.is_nan() {
+        return Complex64::new(f64::NAN, 0.0);
+    }
+    Complex64::new(re, im)
 }
 
 fn f_str2double(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 1, "str2double")?;
     match &a[0] {
-        Value::Str(s) => num(parse_number(s)),
-        Value::Cell(c) => real_out(c.map(|v| {
-            if let Value::Str(s) = v {
-                parse_number(s)
-            } else {
-                f64::NAN
-            }
-        })),
+        Value::Str(s) => one(Value::cscalar(parse_complex(s))),
+        Value::Cell(c) => one(Value::cplx(c.map(|v| match v {
+            Value::Str(s) => parse_complex(s),
+            _ => Complex64::new(f64::NAN, 0.0),
+        }))),
         _ => num(f64::NAN),
     }
 }

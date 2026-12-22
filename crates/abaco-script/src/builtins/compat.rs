@@ -34,6 +34,10 @@ fn nonzero(v: &Value, name: &str) -> crate::error::Result<(usize, usize, Vec<boo
 
 /// True when every non-zero element sits at a place where `allowed(row, col)` holds.
 fn structure(a: &[Value], name: &str, allowed: impl Fn(i64, i64) -> bool) -> Out {
+    if let Value::Sparse(m) = arg(a, 0, name)? {
+        let ok = |(i, j, x): &(usize, usize, f64)| *x == 0.0 || allowed(*i as i64, *j as i64);
+        return boolean(m.triplets().iter().all(ok));
+    }
     let (r, _c, nz) = nonzero(arg(a, 0, name)?, name)?;
     let ok = nz.iter().enumerate().all(|(k, &x)| {
         !x || {

@@ -1101,29 +1101,6 @@ fn f_corrcoef(_: &mut Interp, args: &[Value], _: usize) -> Out {
     }
 }
 
-fn f_prctile(_: &mut Interp, args: &[Value], _: usize) -> Out {
-    arity(args, 2, 2, "prctile")?;
-    let x = sorted_no_nan(&real_arg(args, 0, "prctile")?.d);
-    let p = real_arg(args, 1, "prctile")?;
-    if x.is_empty() {
-        return real_out(p.map(|_| f64::NAN));
-    }
-    let n = x.len() as f64;
-    real_out(p.map(|&q| {
-        // the same definition MATLAB uses: piecewise linear through (k-0.5)/n
-        let pos = q / 100.0 * n + 0.5;
-        if pos <= 1.0 {
-            x[0]
-        } else if pos >= n {
-            x[x.len() - 1]
-        } else {
-            let lo = pos.floor() as usize;
-            let frac = pos - lo as f64;
-            x[lo - 1] + frac * (x[lo] - x[lo - 1])
-        }
-    }))
-}
-
 pub const TABLE: &[(&str, Bf)] = &[
     ("sum", f_sum),
     ("prod", f_prod),
@@ -1158,5 +1135,4 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("histc", f_histc),
     ("cov", f_cov),
     ("corrcoef", f_corrcoef),
-    ("prctile", f_prctile),
 ];

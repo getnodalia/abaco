@@ -176,6 +176,60 @@ pub fn spline(x: &[f64], y: &[f64]) -> Result<PiecewiseCubic> {
     Ok(PiecewiseCubic::from_slopes(x, y, &d))
 }
 
+/// The cubic spline whose slopes at the two ends are given.
+pub fn clamped_spline(x: &[f64], y: &[f64], first: f64, last: f64) -> Result<PiecewiseCubic> {
+    check(x, y)?;
+    if !(first.is_finite() && last.is_finite()) {
+        return Err(NumError::NonFinite("the end slopes"));
+    }
+    let n = x.len();
+    let h: Vec<f64> = x.windows(2).map(|w| w[1] - w[0]).collect();
+    let delta: Vec<f64> = (0..n - 1).map(|i| (y[i + 1] - y[i]) / h[i]).collect();
+    let (mut a, mut b, mut c) = (vec![0.0; n], vec![1.0; n], vec![0.0; n]);
+    let mut r = vec![first; n];
+    r[n - 1] = last;
+    for i in 1..n - 1 {
+        a[i] = h[i];
+        b[i] = 2.0 * (h[i] + h[i - 1]);
+        c[i] = h[i - 1];
+        r[i] = 3.0 * (h[i] * delta[i - 1] + h[i - 1] * delta[i]);
+    }
+    let d = tridiagonal(&a, &b, &c, &r)?;
+    Ok(PiecewiseCubic::from_slopes(x, y, &d))
+}
+
+/// Akima's piecewise cubic with the modified weights that keep a flat stretch flat and
+/// overshoot less than a spline.
+pub fn makima(x: &[f64], y: &[f64]) -> Result<PiecewiseCubic> {
+    check(x, y)?;
+    let n = x.len();
+    let delta: Vec<f64> = (0..n - 1)
+        .map(|i| (y[i + 1] - y[i]) / (x[i + 1] - x[i]))
+        .collect();
+    if n == 2 {
+        return Ok(PiecewiseCubic::from_slopes(x, y, &[delta[0], delta[0]]));
+    }
+    // two more slopes at each end, by quadratic extrapolation: s[i + 2] is delta[i]
+    let mut s = vec![0.0; n + 3];
+    s[2..=n].copy_from_slice(&delta);
+    s[1] = 2.0 * s[2] - s[3];
+    s[0] = 2.0 * s[1] - s[2];
+    s[n + 1] = 2.0 * s[n] - s[n - 1];
+    s[n + 2] = 2.0 * s[n + 1] - s[n];
+    let weight = |p: f64, q: f64| (p - q).abs() + 0.5 * (p + q).abs();
+    let d: Vec<f64> = (0..n)
+        .map(|i| {
+            let (w1, w2) = (weight(s[i + 3], s[i + 2]), weight(s[i + 1], s[i]));
+            if w1 + w2 == 0.0 {
+                0.0
+            } else {
+                (w1 * s[i + 1] + w2 * s[i + 2]) / (w1 + w2)
+            }
+        })
+        .collect();
+    Ok(PiecewiseCubic::from_slopes(x, y, &d))
+}
+
 /// Thomas algorithm for a tridiagonal system.
 fn tridiagonal(a: &[f64], b: &[f64], c: &[f64], r: &[f64]) -> Result<Vec<f64>> {
     let n = b.len();

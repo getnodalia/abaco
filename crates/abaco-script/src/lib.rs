@@ -14,6 +14,7 @@ pub mod function;
 pub mod index;
 pub mod interp;
 pub mod lexer;
+mod library;
 pub mod linalg;
 pub mod nd;
 pub mod ops;

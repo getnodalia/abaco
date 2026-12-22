@@ -27,14 +27,22 @@ is_class!(f_iscell, "iscell", Value::Cell(_));
 is_class!(f_isstruct, "isstruct", Value::Struct(_));
 is_class!(f_islogical, "islogical", Value::Bool(_));
 is_class!(f_isfunc, "is_function_handle", Value::Fn(_));
-is_class!(f_isnumeric, "isnumeric", Value::Num(_) | Value::Cplx(_));
-is_class!(f_isfloat, "isfloat", Value::Num(_) | Value::Cplx(_));
+is_class!(
+    f_isnumeric,
+    "isnumeric",
+    Value::Num(_) | Value::Cplx(_) | Value::Sparse(_)
+);
+is_class!(
+    f_isfloat,
+    "isfloat",
+    Value::Num(_) | Value::Cplx(_) | Value::Sparse(_)
+);
 
 fn f_isreal(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 1, "isreal")?;
     boolean(matches!(
         a[0],
-        Value::Num(_) | Value::Bool(_) | Value::Str(_)
+        Value::Num(_) | Value::Bool(_) | Value::Str(_) | Value::Sparse(_)
     ))
 }
 
@@ -57,7 +65,7 @@ fn f_isa(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 2, 2, "isa")?;
     let want = str_arg(a, 1, "isa")?;
     let class = a[0].class();
-    let numeric = matches!(a[0], Value::Num(_) | Value::Cplx(_));
+    let numeric = matches!(a[0], Value::Num(_) | Value::Cplx(_) | Value::Sparse(_));
     boolean(class == want || (want == "numeric" && numeric) || (want == "float" && numeric))
 }
 

@@ -4,6 +4,7 @@
 #![allow(clippy::needless_range_loop)]
 #![doc = include_str!("../README.md")]
 
+pub mod bessel;
 pub mod cholesky;
 pub mod control;
 pub mod eigen;

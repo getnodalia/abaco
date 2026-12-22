@@ -155,6 +155,8 @@ pub enum FnValue {
         captured: BTreeMap<String, Value>,
         /// The source text, for display.
         src: String,
+        /// Whether the library wrote it, so its names mean the library's functions.
+        library: bool,
     },
 }
 
