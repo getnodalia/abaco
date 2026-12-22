@@ -21,7 +21,7 @@ use abaco_app::script::session::{self as script, ReadError, Session};
 use abaco_app::settings::{Appearance, Settings, SidePanel, Workspace};
 use abaco_app::workbook::{Msg, Workbook};
 use nodalia_theme::engineering::{self as eng, Look};
-use nodalia_theme::for_egui::{self, Appearance as NdlAppearance};
+use nodalia_theme::for_egui::Appearance as NdlAppearance;
 use nodalia_theme::{Accent, Mode};
 
 use crate::blocks_ui::BlocksView;
@@ -267,7 +267,7 @@ impl App {
     /// The colours to draw with, following the system theme when asked to.
     pub fn look(&self, ctx: &egui::Context) -> (Look, Mode) {
         let mode = mode_for(self.dark(ctx), self.settings.high_contrast);
-        (Look::new(mode.palette_with(Accent::Abaco)), mode)
+        (Look::new(eng::palette(mode, Accent::Abaco)), mode)
     }
 
     /// The icon as a texture, made once.
@@ -302,12 +302,10 @@ impl App {
             ..NdlAppearance::default()
         };
         match self.settings.appearance {
-            Appearance::System => for_egui::apply_system(ctx, &appearance(false)),
-            Appearance::Light => for_egui::apply(ctx, &appearance(false)),
-            Appearance::Dark => for_egui::apply(ctx, &appearance(true)),
+            Appearance::System => eng::apply(ctx, &appearance(false), true),
+            Appearance::Light => eng::apply(ctx, &appearance(false), false),
+            Appearance::Dark => eng::apply(ctx, &appearance(true), false),
         }
-        eng::apply_text_styles(ctx);
-        ctx.all_styles_mut(|style| eng::flat_controls(&mut style.visuals));
     }
 
     pub fn toast(&mut self, text: impl Into<String>) {

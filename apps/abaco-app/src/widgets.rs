@@ -87,11 +87,5 @@ pub fn secondary_button(ui: &mut Ui, look: &Look, text: &str) -> Response {
     )
 }
 
-/// The frame of a text field: a filled well a shade off the panel, rounded, with no outline.
-pub fn field(look: &Look) -> egui::Frame {
-    let p = &look.palette;
-    egui::Frame::NONE
-        .fill(color(p.control_bg))
-        .corner_radius(CornerRadius::same(7))
-        .inner_margin(egui::Margin::symmetric(8, 4))
-}
+/// The frame of a text field: the engineering suite's.
+pub use nodalia_theme::engineering::field;
