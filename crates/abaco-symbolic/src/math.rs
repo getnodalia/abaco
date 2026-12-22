@@ -121,6 +121,23 @@ fn rounding(name: &str, q: &Q) -> Option<BigInt> {
 }
 
 impl Kernel {
+    /// `Surd[x, n]`: the real root, for constants. A symbol keeps its form.
+    fn surd(&mut self, x: &Expr, n: i64) -> Res<Option<Expr>> {
+        let Some(s) = const_sign(x) else {
+            return Ok(None);
+        };
+        if n == 0 || (s < 0 && n % 2 == 0) {
+            return Ok(Some(Expr::sym("Indeterminate")));
+        }
+        let e = Expr::rational(1, n);
+        let r = if s < 0 {
+            neg(&pow(&neg(x)?, &e)?)?
+        } else {
+            pow(x, &e)?
+        };
+        Ok(Some(self.eval(&r)?))
+    }
+
     pub(crate) fn math(&mut self, name: &str, a: &[Expr]) -> Res<Option<Expr>> {
         let r = match (name, a.len()) {
             ("Plus", _) => add(a.to_vec())?,
@@ -156,11 +173,18 @@ impl Kernel {
             }
             (
                 "Sin" | "Cos" | "Tan" | "Cot" | "Sec" | "Csc" | "ArcSin" | "ArcCos" | "ArcTan"
-                | "Sinh" | "Cosh" | "Tanh" | "ArcSinh" | "ArcCosh" | "ArcTanh" | "Log" | "Gamma"
-                | "Erf" | "Erfc" | "EllipticK" | "EllipticE",
+                | "Sinh" | "Cosh" | "Tanh" | "Coth" | "Sech" | "Csch" | "ArcSinh" | "ArcCosh"
+                | "ArcTanh" | "Log" | "Gamma" | "Erf" | "Erfc" | "EllipticK" | "EllipticE",
                 _,
             ) => {
                 return elementary(name, a);
+            }
+            ("CubeRoot", 1) => return self.surd(&a[0], 3),
+            ("Surd", 2) => {
+                let Some(n) = a[1].as_i64() else {
+                    return Ok(None);
+                };
+                return self.surd(&a[0], n);
             }
             ("Log2", 1) => return elementary("Log", &[Expr::int(2), a[0].clone()]),
             ("Log10", 1) => return elementary("Log", &[Expr::int(10), a[0].clone()]),

@@ -121,8 +121,20 @@ impl Kernel {
 
     pub(crate) fn integrate_expr(&mut self, f: &Expr, x: &Expr) -> Res<Option<Expr>> {
         let mut ctx = Ctx { budget: BUDGET };
-        let Some(r) = self.int_rec(f, x, 0, &mut ctx)? else {
-            return Ok(None);
+        let r = match self.int_rec(f, x, 0, &mut ctx)? {
+            Some(r) => r,
+            None => {
+                let g = sines_and_cosines(f)?;
+                let g = expand(&self.eval(&g)?)?;
+                if g == *f {
+                    return Ok(None);
+                }
+                let mut ctx = Ctx { budget: BUDGET };
+                match self.int_rec(&g, x, 0, &mut ctx)? {
+                    Some(r) => r,
+                    None => return Ok(None),
+                }
+            }
         };
         let simp = self.simplify(&r).unwrap_or_else(|_| r.clone());
         for cand in [simp, r] {
@@ -264,6 +276,10 @@ impl Kernel {
                                 ("Csc", Some(2)) | ("Sin", Some(-2)) => Some(neg(&fun("Cot"))?),
                                 ("Sech", Some(2)) | ("Cosh", Some(-2)) => Some(fun("Tanh")),
                                 ("Csch", Some(2)) | ("Sinh", Some(-2)) => Some(neg(&fun("Coth"))?),
+                                ("Tan", Some(2)) => Some(sub(&fun("Tan"), g)?),
+                                ("Cot", Some(2)) => Some(neg(&add(vec![fun("Cot"), g.clone()])?)?),
+                                ("Tanh", Some(2)) => Some(sub(g, &fun("Tanh"))?),
+                                ("Coth", Some(2)) => Some(sub(g, &fun("Coth"))?),
                                 ("Cos", Some(-1)) => {
                                     Some(app("Log", vec![add(vec![fun("Sec"), fun("Tan")])?]))
                                 }
@@ -899,6 +915,51 @@ impl Kernel {
             }
         }
         Ok(Some(value))
+    }
+}
+
+/// The tangents, cotangents, secants and cosecants of `f` as sines and cosines, with the even
+/// powers of the one that is not in a denominator written through the other.
+fn sines_and_cosines(e: &Expr) -> Res<Expr> {
+    let Expr::App(h, a) = e else {
+        return Ok(e.clone());
+    };
+    let a = a.iter().map(sines_and_cosines).collect::<Res<Vec<_>>>()?;
+    let f = |n: &str| app(n, a.clone());
+    match (h.as_sym(), a.as_slice()) {
+        (Some("Tan"), [_]) => div(&f("Sin"), &f("Cos")),
+        (Some("Cot"), [_]) => div(&f("Cos"), &f("Sin")),
+        (Some("Sec"), [_]) => pow(&f("Cos"), &int(-1)),
+        (Some("Csc"), [_]) => pow(&f("Sin"), &int(-1)),
+        (Some("Times"), _) => {
+            let factors = crate::algebra::factors_of(&mul(a)?);
+            let under = |t: &Expr| {
+                matches!(t.args(), [b, p] if t.is_head("Power")
+                    && b.is_head_n("Sin", 1)
+                    && p.as_i64().is_some_and(|n| n < 0))
+            };
+            let (from, to) = if factors.iter().any(under) {
+                ("Cos", "Sin")
+            } else {
+                ("Sin", "Cos")
+            };
+            let mut out = Vec::new();
+            for t in factors {
+                let even = match t.args() {
+                    [b, p] if t.is_head("Power") && b.is_head_n(from, 1) => p
+                        .as_i64()
+                        .filter(|n| (2..=20).contains(n) && n % 2 == 0)
+                        .map(|n| (app(to, b.args().to_vec()), n / 2)),
+                    _ => None,
+                };
+                out.push(match even {
+                    Some((c, n)) => pow(&sub(&int(1), &pow(&c, &int(2))?)?, &int(n))?,
+                    None => t,
+                });
+            }
+            mul(out)
+        }
+        _ => Ok(Expr::App(h.clone(), a)),
     }
 }
 

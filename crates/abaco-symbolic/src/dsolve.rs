@@ -611,6 +611,23 @@ impl Kernel {
         Ok(Some(vec![best]))
     }
 
+    /// `c1 Log[f1] + c2 Log[f2] == F + C` as `f1^c1 f2^c2 == C[1] E^F`, which gives the solution
+    /// for every constant without the logarithm of a negative number.
+    fn exponentiate(&mut self, hy: &Expr, fx: &Expr, y: &Expr) -> Res<Option<Expr>> {
+        for scale in 1..=6 {
+            let k = Expr::int(scale);
+            let scaled = self.ev("Times", vec![k.clone(), hy.clone()])?;
+            if let Some((product, rest)) = crate::solve::merge_logs(&scaled, y)? {
+                let power = mul(vec![k, fx.clone()])?;
+                let power = crate::arith::sub(&power, &rest)?;
+                let growth = self.ev("Exp", vec![power])?;
+                let right = mul(vec![c(1), growth])?;
+                return Ok(Some(Expr::app("Equal", vec![product, right])));
+            }
+        }
+        Ok(None)
+    }
+
     /// `y' == f[x] h[y]`: separate, integrate both sides and solve for `y`.
     fn dsolve_nonlinear(&mut self, ode: &Expr, x: &Expr, order: usize) -> Res<Option<Vec<Expr>>> {
         if order != 1 {
@@ -662,9 +679,18 @@ impl Kernel {
             if contains_head(&hy, "Integrate") || contains_head(&fx, "Integrate") {
                 return Ok(None);
             }
-            let rhs_total = self.ev("Plus", vec![fx, c(1)])?;
-            let eq = Expr::app("Equal", vec![hy, rhs_total]);
-            let sols = self.ev("Solve", vec![eq, y0.clone()])?;
+            let eq = match self.exponentiate(&hy, &fx, &y0)? {
+                Some(eq) => eq,
+                None => {
+                    let rhs_total = self.ev("Plus", vec![fx, c(1)])?;
+                    Expr::app("Equal", vec![hy, rhs_total])
+                }
+            };
+            let mut sols = self.ev("Solve", vec![eq.clone(), y0.clone()])?;
+            if contains_head(&sols, "ConditionalExpression") {
+                // The complex periods would reuse the name of the constant.
+                sols = self.ev("Solve", vec![eq, y0.clone(), Expr::sym("Reals")])?;
+            }
             if sols.is_head("Solve") || !sols.is_list() || sols.args().is_empty() {
                 return Ok(None);
             }

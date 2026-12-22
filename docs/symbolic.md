@@ -28,7 +28,7 @@ You meet it in three places:
 | Numerical differential equations | `NDSolve`, `NDSolveValue` (systems and higher-order equations, with `WhenEvent`: `"StopIntegration"`, state resets and side effects), `ParametricNDSolveValue`, `InterpolatingFunction` (called and differentiated), `Interpolation`, `FindMinimum`, `FindMaximum`, `FindArgMin`, `FindArgMax`, `FindMinValue`, `FindMaxValue` (BFGS, polished by Newton on the exact derivative for one variable) |
 | Notebook files and vector fields | `.nb` and `.cdf` files open as notebooks; `StreamPlot` (streamlines with arrows and `StreamScale`, `StreamColorFunction`), `TabView` and `ListAnimate` (tabs and an animation bar with play and a frame slider), `SetOptions`, `ParallelTable` and friends, vector-valued `NDSolve` and `ParametricPlot`, `Tooltip`, `Grad`, `Div`, `Curl`, `RevolutionPlot3D`, `DSolveValue` with boundary conditions |
 | Transforms and equations | `LaplaceTransform`, `InverseLaplaceTransform`, `FourierTransform`, `Dt`, `Minimize`, `Maximize`, `RSolve`; `Plot3D` and `ParametricPlot3D` |
-| Special functions | `EllipticK`, `EllipticE` for real parameters (arithmetic–geometric mean, about 1e-13) |
+| Special functions | `Sinh`, `Cosh`, `Tanh`, `Coth`, `Sech`, `Csch` and the real roots `CubeRoot`, `Surd`; `EllipticK`, `EllipticE` for real parameters (arithmetic–geometric mean, about 1e-13) |
 | Interactive | `Manipulate` with `{u, lo, hi}`, `{u, lo, hi, step}`, `{{u, init, "label"}, ...}`, lists of choices, `Slider`, `Animator`, `Trigger`, `AnimationRate`; the notebook draws sliders and re-evaluates the body as they move |
 | Graphics | `Plot`, `ParametricPlot`, `ListPlot`, `ListLinePlot`, `Graphics` with `Line`, `Point`, `Circle`, `Disk`, `Rectangle`, `Polygon`, `Text` (with alignment), `Arrow` (with arrowheads), `Opacity`, `Thick`, `Dashed`; options `PlotRange` (including `{0, All}`), `PlotLabel`, `AxesLabel`, `AspectRatio`, `PlotStyle`, `PlotLegends`, `Filling`, `Epilog`, `Ticks` |
 | Files | `.nb` notebooks and `.wl` / `.m` packages, read and written; `abaco convert` turns one into the other |
@@ -112,12 +112,17 @@ makes no claim to match.
   when quadrature converges to it, real and imaginary parts both; one that diverges inside the range,
   such as `1/x` over `{x, -1, 1}`, stays unevaluated.
 * **`Limit`** uses Laurent series, L'Hôpital's rule for `0/0`, `∞/∞` and `0·∞`, and the option
-  `Direction`; each answer is checked numerically, and some limits come back unevaluated.
+  `Direction`; each answer is checked numerically, and some limits come back unevaluated. Without
+  `Direction`, limits that differ on the two sides are `Indeterminate`, and a function that is real
+  on one side only (`x Log[x]` at 0) takes the limit from that side.
 * **`Series`** works in one variable and gives up on essential singularities and logarithmic terms.
-* **`Sum`** has closed forms for polynomial, geometric, telescoping and common zeta-type sums;
+* **`Sum`** has closed forms for polynomial, geometric, telescoping and common zeta-type sums,
+  exponential series (`k^2/k!`), alternating series of `1/(k+s)^p` and `1/(2k+1)^p`, logarithmic
+  series and the binomial theorem;
   a geometric sum whose ratio may leave the convergence disc is returned as a
   `ConditionalExpression`.
-* **`Solve`** has no `ProductLog` (Lambert) solutions, no mixed trigonometric equations, no
+* **`Solve`** merges sums of logarithms, tries both signs of an absolute value and writes hyperbolic
+  functions as exponentials, checking each candidate in the equation. It has no `ProductLog` (Lambert) solutions, no mixed trigonometric equations, no
   polynomials of degree above 400, nothing beyond a single level of radicals, and no `Integers`
   domain. Periodic families (`ArcSin` and friends) carry `C[1]` in a `ConditionalExpression`.
 * **`DSolve`** takes one equation, not systems; separable and linear first-order equations,

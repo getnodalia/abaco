@@ -129,6 +129,11 @@ pub fn real_fn(name: &str, v: &[f64]) -> Option<f64> {
         ("Sinh", [x]) => x.sinh(),
         ("Cosh", [x]) => x.cosh(),
         ("Tanh", [x]) => x.tanh(),
+        ("Coth", [x]) => 1.0 / x.tanh(),
+        ("Sech", [x]) => 1.0 / x.cosh(),
+        ("Csch", [x]) => 1.0 / x.sinh(),
+        ("CubeRoot", [x]) => x.cbrt(),
+        ("Surd", [x, n]) => real_root(*x, *n)?,
         ("ArcSinh", [x]) => x.asinh(),
         ("ArcCosh", [x]) if *x >= 1.0 => x.acosh(),
         ("ArcTanh", [x]) if x.abs() < 1.0 => x.atanh(),
@@ -156,6 +161,19 @@ pub fn real_fn(name: &str, v: &[f64]) -> Option<f64> {
         _ => return None,
     };
     Some(r)
+}
+
+/// The real `n`-th root: negative for a negative `x` and an odd `n`.
+fn real_root(x: f64, n: f64) -> Option<f64> {
+    if n.fract() != 0.0 || n == 0.0 || (x < 0.0 && n % 2.0 == 0.0) {
+        return None;
+    }
+    let r = if n == 3.0 {
+        x.abs().cbrt()
+    } else {
+        x.abs().powf(1.0 / n)
+    };
+    Some(if x < 0.0 { -r } else { r })
 }
 
 /// The complete elliptic integrals `(K(m), E(m))` of parameter `m` (m = k^2), by the
@@ -244,9 +262,8 @@ pub fn elementary(name: &str, args: &[Expr]) -> Res<Option<Expr>> {
     if let Expr::Real(v) = x {
         let r = match name {
             "Sin" | "Cos" | "Tan" | "Cot" | "Sec" | "Csc" | "ArcTan" | "Sinh" | "Cosh" | "Tanh"
-            | "ArcSinh" | "Exp" | "Erf" | "Erfc" | "Gamma" | "EllipticK" | "EllipticE" => {
-                real_fn(name, &[*v])
-            }
+            | "Coth" | "Sech" | "Csch" | "ArcSinh" | "Exp" | "Erf" | "Erfc" | "Gamma"
+            | "EllipticK" | "EllipticE" => real_fn(name, &[*v]),
             "ArcSin" | "ArcCos" | "ArcCosh" | "ArcTanh" | "Log" => real_fn(name, &[*v]),
             _ => None,
         };
@@ -358,12 +375,14 @@ pub fn elementary(name: &str, args: &[Expr]) -> Res<Option<Expr>> {
             Ok(Some(Expr::int(0)))
         }
         "Cosh" if x.is_exact_number() && x.is_zero() => Ok(Some(Expr::int(1))),
-        "Sinh" | "Tanh" if is_negative_coef(x) => {
+        "Sech" if x.is_exact_number() && x.is_zero() => Ok(Some(Expr::int(1))),
+        "Coth" | "Csch" if x.is_exact_number() && x.is_zero() => Ok(Some(sym("ComplexInfinity"))),
+        "Sinh" | "Tanh" | "Coth" | "Csch" if is_negative_coef(x) => {
             let nx = neg(x)?;
             let inner = Expr::app(name, vec![nx]);
             Ok(Some(neg(&inner)?))
         }
-        "Cosh" if is_negative_coef(x) => Ok(Some(Expr::app("Cosh", vec![neg(x)?]))),
+        "Cosh" | "Sech" if is_negative_coef(x) => Ok(Some(Expr::app(name, vec![neg(x)?]))),
         "Log" => Ok(log1(x)?),
         "Gamma" => Ok(gamma_exact(x)?),
         "Erf" if x.is_exact_number() && x.is_zero() => Ok(Some(Expr::int(0))),
@@ -420,7 +439,8 @@ fn at_infinity(name: &str, x: &Expr) -> Res<Option<Expr>> {
         return Ok(None);
     };
     Ok(match name {
-        "Tanh" | "Erf" => Some(Expr::int(sign)),
+        "Tanh" | "Erf" | "Coth" => Some(Expr::int(sign)),
+        "Sech" | "Csch" => Some(Expr::int(0)),
         "Erfc" => Some(Expr::int(1 - sign)),
         "Sinh" | "ArcSinh" => Some(x.clone()),
         "Cosh" => Some(sym("Infinity")),

@@ -34,6 +34,11 @@ fn is_bad(e: &Expr) -> bool {
     }
 }
 
+/// `b^(...)` with the index in the exponent only.
+fn is_exponential(f: &Expr, v: &Expr) -> bool {
+    f.is_head_n("Power", 2) && !contains_expr(&f.args()[0], v)
+}
+
 struct Iter {
     var: Expr,
     lo: Expr,
@@ -264,24 +269,50 @@ impl Kernel {
                 Some(b) => self.geometric_poly(&c, deg, &b, it, conds),
             };
         }
-        if factorial && !rational && deg == 0 {
-            // z^i / i!
-            if let Some(z) = base {
+        if factorial && !rational && (0..=50).contains(&deg) {
+            // i^d z^i / i! sums to E^z times the Touchard polynomial of degree d in z.
+            let z = base.unwrap_or_else(|| int(1));
+            {
                 if inf {
-                    if let Some(lo) = it.lo.as_i64().filter(|l| *l >= 0) {
+                    if let Some(lo) = it.lo.as_i64().filter(|l| (0..=1000).contains(l)) {
                         let mut head = Vec::new();
                         for j in 0..lo {
                             head.push(div(
-                                &pow(&z, &int(j))?,
+                                &mul(vec![
+                                    crate::arith::monomial(&int(j), deg as usize)?,
+                                    crate::arith::monomial(&z, j as usize)?,
+                                ])?,
                                 &Expr::app("Factorial", vec![int(j)]),
                             )?);
                         }
-                        let r = sub(&pow(&sym("E"), &z)?, &add(head)?)?;
+                        let mut touchard = Vec::new();
+                        for j in 0..=deg {
+                            let s = Expr::app("StirlingS2", vec![int(deg), int(j)]);
+                            touchard.push(mul(vec![
+                                self.eval(&s)?,
+                                crate::arith::monomial(&z, j as usize)?,
+                            ])?);
+                        }
+                        let whole = mul(vec![pow(&sym("E"), &z)?, add(touchard)?])?;
+                        let r = sub(&whole, &add(head)?)?;
                         return Ok(Some(self.eval(&mul(vec![c, r])?)?));
                     }
                 }
             }
             return Ok(None);
+        }
+        if !inf && !factorial && deg == 0 {
+            if let Some(v) = self.binomial_theorem(&c, &factors, base.as_ref(), it)? {
+                return Ok(Some(v));
+            }
+        }
+        if let (true, false, Some(z)) = (inf, factorial, &base) {
+            let ratio: Vec<Expr> = factors
+                .iter()
+                .filter(|f| contains_expr(f, v) && !is_exponential(f, v))
+                .cloned()
+                .collect();
+            return self.power_series_sum(&c, &mul(ratio)?, z, it, conds);
         }
         if !inf && !factorial && base.is_none() {
             return self.harmonic_finite(&c, &factors, it);
@@ -450,49 +481,182 @@ impl Kernel {
         Ok(Some(self.eval(&mul(vec![c.clone(), sub(&top, &bot)?])?)?))
     }
 
+    /// A rational function as terms `k / (i + s)^p`, or `None` when it has any other part.
+    fn simple_fractions(&mut self, body: &Expr, var: &Expr) -> Res<Option<Vec<(Expr, Q, i64)>>> {
+        let Some(parts) = apart(body, var).ok().flatten() else {
+            return Ok(None);
+        };
+        let mut out = Vec::new();
+        for term in terms_of(&parts) {
+            let (n, d) = crate::algebra::numden(&term)?;
+            if contains_expr(&n, var) {
+                return Ok(None);
+            }
+            let mut scale = n;
+            let mut power = None;
+            for f in crate::algebra::factors_of(&d) {
+                if !contains_expr(&f, var) {
+                    scale = div(&scale, &f)?;
+                    continue;
+                }
+                let (base, p) = match f.args() {
+                    [b, p] if f.is_head("Power") => match p.as_i64() {
+                        Some(p) if p >= 1 => (b.clone(), p),
+                        _ => return Ok(None),
+                    },
+                    _ => (f.clone(), 1),
+                };
+                if power.replace((base, p)).is_some() {
+                    return Ok(None);
+                }
+            }
+            let Some((base, p)) = power else {
+                return Ok(None);
+            };
+            // base = m i + s, so the term is scale / (m^p (i + s/m)^p).
+            let m = self.eval(&deriv(&base, var)?)?;
+            let Some(mq) = m.as_q().filter(|q| !q.is_zero()) else {
+                return Ok(None);
+            };
+            let s = expand(&sub(&base, &mul(vec![m, var.clone()])?)?)?;
+            let Some(sq) = self.eval(&s)?.as_q() else {
+                return Ok(None);
+            };
+            let shift = sq.div(&mq).ok_or(Error::Overflow)?;
+            let mp = mq.powi(p).ok_or(Error::Overflow)?;
+            out.push((div(&scale, &Expr::from_q(mp))?, shift, p));
+        }
+        Ok(Some(out))
+    }
+
+    /// `sum_{i>=lo} c z^i R(i)` for a rational `R`: logarithms, and at `z = -1` also the
+    /// alternating zeta values and the odd powers of `Pi` of `1/(2 i + 1)^p`.
+    fn power_series_sum(
+        &mut self,
+        c: &Expr,
+        r: &Expr,
+        z: &Expr,
+        it: &Iter,
+        conds: &mut Vec<Expr>,
+    ) -> Res<Option<Expr>> {
+        let Some(lo) = it.lo.as_i64().filter(|l| l.abs() <= 1000) else {
+            return Ok(None);
+        };
+        let alternating = z.as_i64() == Some(-1);
+        if !alternating {
+            match numeval(z, &[]) {
+                Some(x) if x.abs() < 1.0 => {}
+                Some(_) => return Ok(None),
+                None => conds.push(Expr::app(
+                    "Less",
+                    vec![Expr::app("Abs", vec![z.clone()]), int(1)],
+                )),
+            }
+        }
+        let Some(fractions) = self.simple_fractions(r, &it.var)? else {
+            return Ok(None);
+        };
+        let sign = |n: i64| int(if n % 2 == 0 { 1 } else { -1 });
+        let mut out = Vec::new();
+        for (k, shift, p) in fractions {
+            let twice = shift.mul(&Q::from_i64(2)).ok_or(Error::Overflow)?;
+            let Some(h) = twice.is_int().then(|| twice.num().to_i64()).flatten() else {
+                return Ok(None);
+            };
+            if h.abs() > 2000 {
+                return Ok(None);
+            }
+            let mut head = Vec::new();
+            let value = if h % 2 == 0 {
+                // z^(-s) (Li_p(z) - sum_{j<start} z^j / j^p), with j = i + s.
+                let start = lo + h / 2;
+                if start < 1 {
+                    return Ok(None);
+                }
+                let polylog = if p == 1 {
+                    let inside = sub(&int(1), z)?;
+                    mul(vec![int(-1), Expr::app("Log", vec![inside])])?
+                } else if alternating {
+                    let eta = sub(&pow(&int(2), &int(1 - p))?, &int(1))?;
+                    mul(vec![eta, Expr::app("Zeta", vec![int(p)])])?
+                } else {
+                    return Ok(None);
+                };
+                for j in 1..start {
+                    head.push(div(&pow(z, &int(j))?, &pow(&int(j), &int(p))?)?);
+                }
+                mul(vec![pow(z, &int(-h / 2))?, sub(&polylog, &add(head)?)?])?
+            } else {
+                // 1/(i + h/2)^p = 2^p / (2 m + 1)^p with m = i + (h - 1)/2.
+                let offset = (h - 1) / 2;
+                let start = lo + offset;
+                // |E_(p-1)| / (4^((p+1)/2) (p-1)!), the coefficient of Pi^p in beta(p).
+                let beta = match p {
+                    1 => Expr::rational(1, 4),
+                    3 => Expr::rational(1, 32),
+                    5 => Expr::rational(5, 1536),
+                    _ => return Ok(None),
+                };
+                if !alternating || start < 0 {
+                    return Ok(None);
+                }
+                for m in 0..start {
+                    head.push(div(&sign(m), &pow(&int(2 * m + 1), &int(p))?)?);
+                }
+                let whole = mul(vec![beta, pow(&sym("Pi"), &int(p))?])?;
+                mul(vec![
+                    sign(offset),
+                    pow(&int(2), &int(p))?,
+                    sub(&whole, &add(head)?)?,
+                ])?
+            };
+            out.push(mul(vec![k, value])?);
+        }
+        let total = expand(&mul(vec![c.clone(), add(out)?])?)?;
+        Ok(Some(self.eval(&total)?))
+    }
+
+    /// `sum_{k=0}^{n} c Binomial[n, k] z^k`.
+    fn binomial_theorem(
+        &mut self,
+        c: &Expr,
+        factors: &[Expr],
+        z: Option<&Expr>,
+        it: &Iter,
+    ) -> Res<Option<Expr>> {
+        let choose = Expr::app("Binomial", vec![it.hi.clone(), it.var.clone()]);
+        let rest: Vec<&Expr> = factors
+            .iter()
+            .filter(|f| contains_expr(f, &it.var) && !is_exponential(f, &it.var))
+            .collect();
+        if !it.lo.is_zero() || rest != [&choose] {
+            return Ok(None);
+        }
+        let one = int(1);
+        let base = self.eval(&add(vec![one.clone(), z.unwrap_or(&one).clone()])?)?;
+        if base.is_zero() {
+            return Ok(None);
+        }
+        Ok(Some(
+            self.eval(&mul(vec![c.clone(), pow(&base, &it.hi)?])?)?,
+        ))
+    }
+
     /// Infinite sums of rational functions of `i`: telescoping harmonic sums and zeta values.
     fn rational_infinite(&mut self, c: &Expr, t: &Expr, it: &Iter) -> Res<Option<Expr>> {
         let Some(lo) = it.lo.as_i64() else {
             return Ok(None);
         };
         let body = self.eval(&div(t, c)?)?;
-        let Some(parts) = apart(&body, &it.var).ok().flatten() else {
+        let Some(fractions) = self.simple_fractions(&body, &it.var)? else {
             return Ok(None);
         };
         // Terms k / (i + s)^p with integer s and p.
         let mut simple: Vec<(Expr, i64, i64)> = Vec::new();
-        for term in terms_of(&parts) {
-            let (n, d) = crate::algebra::numden(&term)?;
-            if contains_expr(&n, &it.var) {
-                return Ok(None);
-            }
-            let (base, p) = if d.is_head_n("Power", 2) {
-                match d.args()[1].as_i64() {
-                    Some(p) if p >= 1 => (d.args()[0].clone(), p),
-                    _ => return Ok(None),
-                }
-            } else {
-                (d.clone(), 1)
-            };
-            // base = m * i + s with m = 1 (after taking out a constant).
-            let m = self.eval(&deriv(&base, &it.var)?)?;
-            let Some(mq) = m.as_q().filter(|q| !q.is_zero()) else {
+        for (k, shift, p) in fractions {
+            let Some(shift) = shift.is_int().then(|| shift.num().to_i64()).flatten() else {
                 return Ok(None);
             };
-            let s = self.eval(&sub(&base, &mul(vec![m.clone(), it.var.clone()])?)?)?;
-            let Some(sq) = s.as_q() else {
-                return Ok(None);
-            };
-            // n / (m^p (i + s/m)^p)
-            let shift = sq.div(&mq).ok_or(Error::Overflow)?;
-            if !shift.is_int() {
-                return Ok(None);
-            }
-            let Some(shift) = shift.num().to_i64() else {
-                return Ok(None);
-            };
-            let scale = mq.powi(p).ok_or(Error::Overflow)?;
-            let k = div(&n, &Expr::from_q(scale))?;
             simple.push((k, shift, p));
         }
         let mut result = Vec::new();
