@@ -219,7 +219,7 @@ fn document_body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, msgs: &mut
     island(ui, look, center, "document", |ui| {
         if app.home {
             let icon = app.icon(&ctx);
-            match crate::home::home(ui, look, icon, &app.settings) {
+            match crate::home::home(ui, look, icon, &app.settings, &mut app.thumbs) {
                 Some(panels::HomeAction::Show(cmd)) => app.run(cmd),
                 Some(action) => {
                     app.home = false;

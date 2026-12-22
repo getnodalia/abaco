@@ -214,6 +214,7 @@ fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
                 no_match: tr("No setting matches"),
             };
             let s = &mut app.settings;
+            let thumbs = &mut app.thumbs;
             ui.allocate_ui(vec2(width - 40.0, height), |ui| {
                 prefs::show(ui, look, &pages, &mut state, &labels, |ui, cx, page| {
                     match page {
@@ -353,6 +354,22 @@ fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
                                     },
                                 )
                                 .unwrap_or(false);
+                            changed |= cx
+                                .row(
+                                    ui,
+                                    tr("Pictures of the recent files"),
+                                    tr("Home shows the start of each file; made in the background and kept on disk"),
+                                    |ui| ui.checkbox(&mut s.recent_thumbnails, "").changed(),
+                                )
+                                .unwrap_or(false);
+                            let on_disk = trf("{} on disk; they are made again when needed", &[
+                                &nodalia_theme::thumbs::size_text(thumbs.cache_bytes()),
+                            ]);
+                            cx.row(ui, tr("Delete the saved pictures"), &on_disk, |ui| {
+                                if ui.button(tr("Delete")).clicked() {
+                                    thumbs.clear();
+                                }
+                            });
                         }),
                         _ => cx.section(ui, tr("Panels"), |ui| {
                             for (label, hint, flag) in [

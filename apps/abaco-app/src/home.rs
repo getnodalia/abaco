@@ -10,9 +10,10 @@ use abaco_app::files::{self, FileKind};
 use abaco_app::i18n::tr;
 use abaco_app::settings::Settings;
 use egui::{pos2, vec2, CornerRadius, Id, Rect, RichText, Sense, Ui};
-use nodalia_theme::engineering::{self as eng, layout, Look};
+use nodalia_theme::engineering::{self as eng, layout, Look, RecentDocument};
 use nodalia_theme::for_egui::color;
 use nodalia_theme::icons;
+use nodalia_theme::thumbs::Thumbs;
 
 use crate::panels::HomeAction;
 
@@ -148,6 +149,7 @@ pub fn home(
     look: &Look,
     icon: egui::TextureId,
     settings: &Settings,
+    thumbs: &mut Thumbs,
 ) -> Option<HomeAction> {
     let page: Option<Module> = ui.ctx().data(|d| d.get_temp(page_id()));
     let kinds = recent_kinds(ui, &settings.recent);
@@ -173,7 +175,7 @@ pub fn home(
                     }
                     ui.add_space(26.0);
                     section(ui, look, tr("Recent"));
-                    action = recent(ui, look, settings, &kinds, None);
+                    action = recent(ui, look, settings, thumbs, &kinds, None);
                 }
                 Some(module) => {
                     if back(ui, look) {
@@ -188,7 +190,8 @@ pub fn home(
                     }
                     ui.add_space(26.0);
                     section(ui, look, tr("Recent"));
-                    action = action.or_else(|| recent(ui, look, settings, &kinds, Some(module)));
+                    action =
+                        action.or_else(|| recent(ui, look, settings, thumbs, &kinds, Some(module)));
                 }
             }
             action
@@ -453,10 +456,10 @@ fn recent(
     ui: &mut Ui,
     look: &Look,
     settings: &Settings,
+    thumbs: &mut Thumbs,
     kinds: &[FileKind],
     only: Option<Module>,
 ) -> Option<HomeAction> {
-    let p = &look.palette;
     let rows: Vec<(&PathBuf, Module)> = settings
         .recent
         .iter()
@@ -464,56 +467,33 @@ fn recent(
         .map(|(path, kind)| (path, module_of(*kind)))
         .filter(|(_, m)| only.is_none_or(|o| o == *m))
         .collect();
-    if rows.is_empty() {
-        ui.label(
-            RichText::new(tr("Files you open or save appear here."))
-                .font(eng::body())
-                .color(color(p.text_secondary)),
-        );
-        return None;
-    }
-    let width = ui.available_width();
-    let mut picked = None;
-    for (path, module) in rows {
-        let (rect, resp) = ui.allocate_exact_size(vec2(width, 52.0), Sense::click());
-        let name = path
-            .file_name()
-            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &name));
-        if resp.hovered() {
-            ui.painter().rect_filled(
-                rect,
-                CornerRadius::same(layout::ROW_RADIUS as u8 + 2),
-                color(p.control_bg_hover),
-            );
-        }
-        let badge_rect = Rect::from_min_size(rect.min + vec2(8.0, 8.0), vec2(36.0, 36.0));
-        ui.painter()
-            .rect_filled(badge_rect, CornerRadius::same(10), color(p.accent_subtle));
-        paint_icon(ui, look, badge_rect.shrink(8.0), module.icon());
-        let x = rect.left() + 58.0;
-        let wrap = rect.right() - 12.0 - x;
-        text_at(
-            ui,
-            pos2(x, rect.top() + 9.0),
-            &name,
-            eng::label(),
-            color(p.text_primary),
-            wrap,
-        );
-        text_at(
-            ui,
-            pos2(x, rect.top() + 28.0),
-            &parent_text(path),
-            eng::caption(),
-            color(p.text_secondary),
-            wrap,
-        );
-        if resp.clicked() {
-            picked = Some(HomeAction::Recent(path.clone()));
-        }
-    }
-    picked
+    let names: Vec<String> = rows
+        .iter()
+        .map(|(path, _)| {
+            path.file_name()
+                .map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+        })
+        .collect();
+    let folders: Vec<String> = rows.iter().map(|(path, _)| parent_text(path)).collect();
+    thumbs.set_enabled(settings.recent_thumbnails);
+    let list: Vec<RecentDocument> = rows
+        .iter()
+        .zip(&names)
+        .zip(&folders)
+        .map(|(((path, module), name), folder)| RecentDocument {
+            name,
+            folder,
+            when: "",
+            icon: module.icon(),
+            thumbnail: path
+                .to_str()
+                .and_then(|p| thumbs.get(ui.ctx(), p))
+                .map(|(texture, _)| texture),
+        })
+        .collect();
+    eng::recent_documents(ui, look, &list, tr("Files you open or save appear here."))
+        .and_then(|i| rows.get(i))
+        .map(|(path, _)| HomeAction::Recent((*path).clone()))
 }
 
 fn parent_text(path: &Path) -> String {
