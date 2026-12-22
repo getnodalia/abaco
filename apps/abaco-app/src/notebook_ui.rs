@@ -125,9 +125,9 @@ fn style_name(style: &str) -> &'static str {
 }
 
 /// The font a cell's text is typed in.
-fn cell_font(style: &str) -> FontId {
+fn cell_font(ctx: &egui::Context, style: &str) -> FontId {
     match style {
-        "Input" => eng::value_font(),
+        "Input" => crate::style::code_font(ctx),
         "Title" => FontId::proportional(26.0),
         "Section" => FontId::proportional(20.0),
         "Subsection" => FontId::proportional(16.0),
@@ -264,7 +264,7 @@ fn editor(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, edit_id: Id, out: 
     if let Some(cell) = s.cell_mut(id) {
         let shown = egui::TextEdit::multiline(&mut cell.text)
             .id(edit_id)
-            .font(cell_font(&style))
+            .font(cell_font(ui.ctx(), &style))
             .frame(egui::Frame::NONE)
             .desired_width(f32::INFINITY)
             .desired_rows(1)

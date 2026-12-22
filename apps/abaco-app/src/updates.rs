@@ -36,11 +36,12 @@ impl Updates {
     }
 
     /// Starts the checks, draws the windows and reports what they ask for. `safe_to_close` is
-    /// whether the app can exit without losing work: an install waits until it is.
-    pub fn frame(&mut self, ctx: &egui::Context, safe_to_close: bool) {
+    /// whether the app can exit without losing work: an install waits until it is. `at_start` is
+    /// whether the person wants the quiet check.
+    pub fn frame(&mut self, ctx: &egui::Context, safe_to_close: bool, at_start: bool) {
         if std::mem::take(&mut self.check_requested) {
             self.updater.check_now(ctx);
-        } else {
+        } else if at_start {
             self.updater.check_at_start(ctx);
         }
         let language = match i18n::current() {

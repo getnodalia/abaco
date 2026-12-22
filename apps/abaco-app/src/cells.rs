@@ -7,8 +7,9 @@ use std::ops::Range;
 
 use abaco_app::commands::Cmd;
 use abaco_app::engine::{ErrorView, Grid, Outcome, Shown};
-use abaco_app::highlight::{tokens, Token};
+use abaco_app::highlight::tokens;
 use abaco_app::i18n::{tr, trf};
+use abaco_app::settings::ResultPlace;
 use abaco_app::workbook::{CellState, Kind, Msg, Workbook};
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
@@ -17,6 +18,7 @@ use egui::{
 use nodalia_theme::engineering::{self as eng, Look};
 use nodalia_theme::for_egui::color;
 
+use crate::style;
 use crate::widgets::{icon, icon_button, secondary_button};
 
 /// Below this width the result goes under the input instead of beside it.
@@ -30,6 +32,7 @@ pub fn show(ui: &mut Ui, wb: &mut Workbook, look: &Look, msgs: &mut Vec<Msg>) {
     let mut focused = false;
     let mut revealed = false;
     let width = ui.available_width();
+    let gap = style::get(ui.ctx()).cell_spacing.points();
     for cell in &mut wb.cells {
         let id = cell.id;
         let is_selected = selected == Some(id);
@@ -46,7 +49,7 @@ pub fn show(ui: &mut Ui, wb: &mut Workbook, look: &Look, msgs: &mut Vec<Msg>) {
             ui.scroll_to_rect(card.rect, None);
             revealed = true;
         }
-        ui.add_space(8.0);
+        ui.add_space(gap);
     }
     if focused {
         wb.focus = None;
@@ -152,7 +155,8 @@ fn math_cell(
     selected: bool,
     msgs: &mut Vec<Msg>,
 ) {
-    let wide = ui.available_width() >= WIDE;
+    let beside = style::get(ui.ctx()).result_place == ResultPlace::Beside;
+    let wide = beside && ui.available_width() >= WIDE;
     let left = if wide {
         (ui.available_width() * 0.54).clamp(260.0, 700.0)
     } else {
@@ -165,17 +169,18 @@ fn math_cell(
     let id = cell.id;
     let mut changed = false;
     let mut focused = false;
+    let font = style::formula_font(ui.ctx());
     let mut input = |ui: &mut Ui, cell: &mut CellState| {
         field_frame(look).show(ui, |ui| {
             ui.set_width(left - 18.0);
             let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, wrap: f32| {
-                let job = highlight_job(look, text.as_str(), span, wrap);
+                let job = highlight_job(look, text.as_str(), &font, span, wrap);
                 ui.fonts_mut(|f| f.layout_job(job))
             };
             let response = ui.add(
                 egui::TextEdit::multiline(&mut cell.buffer)
                     .id(edit_id)
-                    .font(eng::value_font())
+                    .font(font.clone())
                     .frame(egui::Frame::NONE)
                     .desired_rows(1)
                     .desired_width(f32::INFINITY)
@@ -256,7 +261,7 @@ fn error_box(ui: &mut Ui, look: &Look, error: &ErrorView) {
                 ui.label(RichText::new(&error.message).font(eng::body()).color(ink));
             });
             if let Some(quote) = &error.quote {
-                let mono = eng::value_font();
+                let mono = style::formula_font(ui.ctx());
                 ui.label(RichText::new(&quote.line).font(mono.clone()).color(ink));
                 let pad = " ".repeat(quote.caret);
                 let marks = "^".repeat(quote.width.max(1));
@@ -304,7 +309,7 @@ fn result(ui: &mut Ui, look: &Look, outcome: &Outcome) {
 
 fn value(ui: &mut Ui, look: &Look, shown: &Shown) {
     let p = &look.palette;
-    let big = egui::FontId::new(15.0, egui::FontFamily::Monospace);
+    let big = style::result_font(ui.ctx());
     if let Some(grid) = &shown.grid {
         matrix(ui, look, grid);
     } else if let Some((number, unit)) = &shown.parts {
@@ -361,7 +366,7 @@ fn matrix(ui: &mut Ui, look: &Look, grid: &Grid) {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 ui.label(
                                     RichText::new(text)
-                                        .font(eng::value_font())
+                                        .font(style::formula_font(ui.ctx()))
                                         .color(color(p.text_primary)),
                                 );
                             });
@@ -446,30 +451,16 @@ fn text_cell(
 
 // --- Text ---------------------------------------------------------------------------------------
 
-/// The input's colours by token, from the palette.
-fn ink(look: &Look, token: Token) -> egui::Color32 {
-    let p = &look.palette;
-    color(match token {
-        Token::Comment => p.text_tertiary,
-        Token::Number | Token::Name | Token::Space => p.text_primary,
-        Token::Unit => p.accent_text,
-        Token::Function => p.status_info_fg,
-        Token::Keyword => p.status_warning_fg,
-        Token::String => p.status_success_fg,
-        Token::Punct => p.text_secondary,
-    })
-}
-
 /// `text` as a layout job: tokens coloured, and the part the error points at underlined.
 pub fn highlight_job(
     look: &Look,
     text: &str,
+    font: &egui::FontId,
     span: Option<(usize, usize)>,
     wrap: f32,
 ) -> LayoutJob {
     let mut job = LayoutJob::default();
     job.wrap.max_width = wrap;
-    let font = eng::value_font();
     let cuts: Vec<usize> = span
         .into_iter()
         .flat_map(|(a, b)| [a, b])
@@ -501,7 +492,7 @@ pub fn highlight_job(
                 0.0,
                 TextFormat {
                     font_id: font.clone(),
-                    color: ink(look, token),
+                    color: style::token_ink(look, token),
                     underline: if bad { danger } else { Stroke::NONE },
                     ..Default::default()
                 },
@@ -584,7 +575,7 @@ mod tests {
             "x = [1, 2; 3, 4]\ny = 5 km -> mi",
             "é = 3 µm",
         ] {
-            let job = highlight_job(&look(), text, None, 400.0);
+            let job = highlight_job(&look(), text, &eng::value_font(), None, 400.0);
             assert_eq!(job.text, text);
         }
     }
@@ -592,7 +583,7 @@ mod tests {
     #[test]
     fn only_the_span_an_error_points_at_is_underlined() {
         let text = "a = 1 m + 2 s";
-        let job = highlight_job(&look(), text, Some((6, 13)), 400.0);
+        let job = highlight_job(&look(), text, &eng::value_font(), Some((6, 13)), 400.0);
         assert_eq!(job.text, text);
         let underlined: String = job
             .sections
@@ -607,7 +598,7 @@ mod tests {
     fn a_span_that_is_not_on_a_char_boundary_is_ignored() {
         // A stale span from before an edit may cut a character in two.
         let text = "é = 1";
-        let job = highlight_job(&look(), text, Some((1, 3)), 400.0);
+        let job = highlight_job(&look(), text, &eng::value_font(), Some((1, 3)), 400.0);
         assert_eq!(job.text, text);
     }
 

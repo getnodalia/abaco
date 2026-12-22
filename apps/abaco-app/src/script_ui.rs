@@ -10,12 +10,13 @@ use abaco_app::i18n::{tr, trf};
 use abaco_app::script::engine::Job;
 use abaco_app::script::session::{selection_or_line, Kind, Session, Side};
 use egui::text::{CCursor, CCursorRange};
-use egui::{pos2, vec2, Align2, Id, Key, Modifiers, Rect, RichText, Sense, Ui};
+use egui::{pos2, vec2, Align2, FontId, Id, Key, Modifiers, Rect, RichText, Sense, Ui};
 use nodalia_theme::engineering::{self as eng, layout, Look};
 use nodalia_theme::for_egui::color;
 
 use crate::app::App;
 use crate::figure::{self, FigureView};
+use crate::style;
 use crate::ui::island;
 use crate::widgets;
 
@@ -117,22 +118,82 @@ fn editor(ui: &mut Ui, look: &Look, s: &mut Session, out: &mut Out) {
         .id_salt("script-editor-scroll")
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            let shown = egui::TextEdit::multiline(&mut s.editor)
-                .id(id)
-                .font(eng::value_font())
-                .frame(egui::Frame::NONE)
-                .lock_focus(true)
-                .desired_width(f32::INFINITY)
-                .desired_rows(12)
-                .hint_text(tr(
-                    "Write a script here. F5 runs it, Ctrl+Enter runs the selection.",
-                ))
-                .show(ui);
+            let style = style::get(ui.ctx());
+            let font = style::code_font(ui.ctx());
+            let mut layouter = |ui: &Ui, text: &dyn egui::TextBuffer, wrap: f32| {
+                let job = style::script_job(look, text.as_str(), &font, style.coloured_code, wrap);
+                ui.fonts_mut(|f| f.layout_job(job))
+            };
+            let gutter = if style.line_numbers {
+                let digits = s.editor.split('\n').count().max(10).ilog10() + 1;
+                (digits as f32 * font.size * 0.62 + 18.0).round()
+            } else {
+                0.0
+            };
+            let mut area = ui.available_rect_before_wrap();
+            let edge = area.left();
+            area.min.x += gutter;
+            let shown = ui
+                .scope_builder(egui::UiBuilder::new().max_rect(area), |ui| {
+                    egui::TextEdit::multiline(&mut s.editor)
+                        .id(id)
+                        .font(font.clone())
+                        .layouter(&mut layouter)
+                        .frame(egui::Frame::NONE)
+                        .lock_focus(true)
+                        .desired_width(f32::INFINITY)
+                        .desired_rows(12)
+                        .hint_text(tr(
+                            "Write a script here. F5 runs it, Ctrl+Enter runs the selection.",
+                        ))
+                        .show(ui)
+                })
+                .inner;
+            if style.line_numbers {
+                let right = edge + gutter - 10.0;
+                line_numbers(ui, look, &shown, right, &font, s.error_line);
+            }
             if shown.response.changed() {
                 s.dirty = true;
                 s.error_line = None;
             }
         });
+}
+
+/// The number of each line of the script, against `right`. A line that wraps is numbered once, and
+/// the one the last error points at is in the danger colour.
+fn line_numbers(
+    ui: &Ui,
+    look: &Look,
+    shown: &egui::text_edit::TextEditOutput,
+    right: f32,
+    font: &FontId,
+    error: Option<usize>,
+) {
+    let p = &look.palette;
+    let clip = ui.clip_rect();
+    let mut line = 0;
+    let mut starts = true;
+    for row in &shown.galley.rows {
+        line += usize::from(starts);
+        let first = std::mem::replace(&mut starts, row.ends_with_newline);
+        let y = shown.galley_pos.y + row.rect().center().y;
+        if !first || y < clip.top() - 20.0 || y > clip.bottom() + 20.0 {
+            continue;
+        }
+        let ink = if error == Some(line) {
+            p.status_danger_fg
+        } else {
+            p.text_tertiary
+        };
+        ui.painter().text(
+            pos2(right, y),
+            Align2::RIGHT_CENTER,
+            line,
+            font.clone(),
+            color(ink),
+        );
+    }
 }
 
 // --- Command window -----------------------------------------------------------------------------
@@ -163,7 +224,7 @@ fn command_window(ui: &mut Ui, look: &Look, s: &mut Session, lost: bool, out: &m
 /// The output so far, one display row per line of text, drawn only where it is visible.
 fn log(ui: &mut Ui, look: &Look, s: &Session, height: f32) {
     let p = &look.palette;
-    let font = eng::value_font();
+    let font = style::code_font(ui.ctx());
     let row_h = (font.size * 1.4).round();
     let char_w = font.size * 0.62;
     let rows: Vec<(Kind, &str)> = s
@@ -231,12 +292,12 @@ fn input_row(ui: &mut Ui, look: &Look, s: &mut Session, out: &mut Out) {
         ui.horizontal(|ui| {
             ui.label(
                 RichText::new(">>")
-                    .font(eng::value_font())
+                    .font(style::code_font(ui.ctx()))
                     .color(color(p.accent_text)),
             );
             let shown = egui::TextEdit::singleline(&mut s.input)
                 .id(id)
-                .font(eng::value_font())
+                .font(style::code_font(ui.ctx()))
                 .frame(egui::Frame::NONE)
                 .hint_text(tr("Type a command and press Enter"))
                 .align(Align2::LEFT_CENTER)

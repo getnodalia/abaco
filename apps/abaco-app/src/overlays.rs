@@ -4,8 +4,7 @@
 //! button or a click outside it.
 
 use abaco_app::commands::{Category, Cmd};
-use abaco_app::i18n::{self, tr, trf, Lang};
-use abaco_app::settings::Appearance;
+use abaco_app::i18n::{tr, trf};
 use egui::{vec2, Align, Align2, Id, Key, Layout, RichText, Sense, Ui};
 use nodalia_theme::about::{self, Info, Link};
 use nodalia_theme::engineering::{self as eng, Look};
@@ -186,11 +185,12 @@ fn search(ctx: &egui::Context, app: &mut App, look: &Look, mut query: String) ->
 // --- Preferences --------------------------------------------------------------------------------
 
 fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
-    use nodalia_theme::engineering::preferences as prefs;
     let mut changed = false;
     let mut closed = false;
-    let width = (ctx.content_rect().width() - 80.0).clamp(560.0, 860.0);
-    let height = (ctx.content_rect().height() - 2.0 * tall_top(ctx) - 90.0).clamp(280.0, 520.0);
+    // One size for every page: only a small window makes it smaller.
+    let room = ctx.content_rect().size();
+    let width = (room.x - 80.0).clamp(560.0, 940.0);
+    let height = (room.y - 2.0 * tall_top(ctx) - 90.0).clamp(280.0, 620.0);
     let dismissed = modal(
         ctx,
         look,
@@ -200,195 +200,13 @@ fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
         |ui| {
             closed = heading(ui, look, tr("Preferences"), "prefs");
             ui.add_space(6.0);
-            let pages = [
-                prefs::Page::new("appearance", tr("Appearance"), tr("Interface")),
-                prefs::Page::new("language", tr("Language"), tr("Interface")),
-                prefs::Page::new("numbers", tr("Numbers"), tr("Documents")),
-                prefs::Page::new("panels", tr("Panels"), tr("Documents")),
-                prefs::Page::new("files", tr("Files"), tr("Documents")),
-            ];
-            let id = Id::NULL.with("abaco-preferences-state");
-            let mut state: prefs::State = ui.data(|d| d.get_temp(id)).unwrap_or_default();
-            let labels = prefs::Labels {
-                search: tr("Search settings"),
-                no_match: tr("No setting matches"),
-            };
-            let s = &mut app.settings;
-            ui.allocate_ui(vec2(width - 40.0, height), |ui| {
-                prefs::show(ui, look, &pages, &mut state, &labels, |ui, cx, page| {
-                    match page {
-                        "appearance" => {
-                            cx.section(ui, tr("Theme"), |ui| {
-                                cx.row(
-                                    ui,
-                                    tr("Appearance"),
-                                    tr("Light, dark or the desktop's own"),
-                                    |ui| {
-                                        for (a, label) in [
-                                            (Appearance::Dark, tr("Dark")),
-                                            (Appearance::Light, tr("Light")),
-                                            (Appearance::System, tr("System")),
-                                        ] {
-                                            if ui.selectable_label(s.appearance == a, label).clicked()
-                                            {
-                                                s.appearance = a;
-                                                changed = true;
-                                            }
-                                        }
-                                    },
-                                );
-                                cx.row(
-                                    ui,
-                                    tr("Interface size"),
-                                    tr("Scales text and controls of the whole window"),
-                                    |ui| {
-                                        for percent in [150_u16, 125, 110, 100, 90, 80] {
-                                            if ui
-                                                .selectable_label(
-                                                    s.ui_scale == percent,
-                                                    format!("{percent}%"),
-                                                )
-                                                .clicked()
-                                            {
-                                                s.ui_scale = percent;
-                                                changed = true;
-                                            }
-                                        }
-                                    },
-                                );
-                                changed |= cx
-                                    .row(
-                                        ui,
-                                        tr("High contrast"),
-                                        tr("Stronger borders and text for low vision"),
-                                        |ui| ui.checkbox(&mut s.high_contrast, "").changed(),
-                                    )
-                                    .unwrap_or(false);
-                                changed |= cx
-                                    .row(
-                                        ui,
-                                        tr("Reduce motion"),
-                                        tr("Turns off animations and the scroll bounce"),
-                                        |ui| ui.checkbox(&mut s.reduced_motion, "").changed(),
-                                    )
-                                    .unwrap_or(false);
-                                if crate::chrome::NDL_CONTROLS_POSSIBLE {
-                                    changed |= cx
-                                        .row(
-                                            ui,
-                                            tr("Use the desktop's own window buttons"),
-                                            tr("The window buttons of your desktop instead of Nodalia's"),
-                                            |ui| {
-                                                ui.checkbox(&mut s.native_window_controls, "")
-                                                    .changed()
-                                            },
-                                        )
-                                        .unwrap_or(false);
-                                }
-                            });
-                        }
-                        "language" => cx.section(ui, tr("Language"), |ui| {
-                            cx.row(ui, tr("Language"), tr("The language of the interface"), |ui| {
-                                for (code, label) in
-                                    [("en", "English"), ("es", "Español"), ("auto", tr("System"))]
-                                {
-                                    if ui.selectable_label(s.language == code, label).clicked() {
-                                        s.language = code.to_owned();
-                                        i18n::set(Lang::from_setting(code));
-                                        changed = true;
-                                    }
-                                }
-                            });
-                        }),
-                        "numbers" => cx.section(ui, tr("Numbers"), |ui| {
-                            changed |= cx
-                                .row(
-                                    ui,
-                                    tr("Significant digits in a new document"),
-                                    tr("A document keeps the number of digits it was saved with."),
-                                    |ui| {
-                                        ui.add(
-                                            egui::DragValue::new(&mut s.significant_digits)
-                                                .range(1..=17)
-                                                .speed(0.1),
-                                        )
-                                        .changed()
-                                    },
-                                )
-                                .unwrap_or(false);
-                        }),
-                        "files" => cx.section(ui, tr("Recent files"), |ui| {
-                            changed |= cx
-                                .row(
-                                    ui,
-                                    tr("Recent files kept"),
-                                    tr("How many documents Home and File > Open recent list"),
-                                    |ui| {
-                                        let mut n = s.recent_limit;
-                                        let hit = ui
-                                            .add(egui::DragValue::new(&mut n).range(
-                                                abaco_app::settings::MIN_RECENT_LIMIT
-                                                    ..=abaco_app::settings::MAX_RECENT_LIMIT,
-                                            ))
-                                            .changed();
-                                        if hit {
-                                            s.recent_limit = n;
-                                            s.recent.truncate(n);
-                                        }
-                                        hit
-                                    },
-                                )
-                                .unwrap_or(false);
-                            changed |= cx
-                                .row(
-                                    ui,
-                                    tr("Forget the recent files"),
-                                    tr("Empties the list; the files stay where they are"),
-                                    |ui| {
-                                        let hit = ui.button(tr("Clear")).clicked();
-                                        if hit {
-                                            s.recent.clear();
-                                        }
-                                        hit
-                                    },
-                                )
-                                .unwrap_or(false);
-                        }),
-                        _ => cx.section(ui, tr("Panels"), |ui| {
-                            for (label, hint, flag) in [
-                                (
-                                    tr("Outline"),
-                                    tr("The outline of the document on the left"),
-                                    &mut s.show_navigator,
-                                ),
-                                (
-                                    tr("Side panel"),
-                                    tr("Units and constants, or the document's own panel"),
-                                    &mut s.show_side_panel,
-                                ),
-                                (
-                                    tr("Variables panel"),
-                                    tr("The variables of the script workspace"),
-                                    &mut s.show_workspace_panel,
-                                ),
-                                (
-                                    tr("Figures panel"),
-                                    tr("The figures of the script workspace"),
-                                    &mut s.show_figures_panel,
-                                ),
-                            ] {
-                                changed |= cx
-                                    .row(ui, label, hint, |ui| ui.checkbox(flag, "").changed())
-                                    .unwrap_or(false);
-                            }
-                        }),
-                    }
-                });
+            ui.allocate_ui(vec2(width, height), |ui| {
+                changed = crate::prefs::show(ui, look, &mut app.settings);
             });
-            ui.data_mut(|d| d.insert_temp(id, state));
         },
     );
     if changed {
+        crate::style::set(ctx, &app.settings);
         app.save_settings();
     }
     if closed || dismissed {
