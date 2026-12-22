@@ -951,10 +951,19 @@ fn f_cov(_: &mut Interp, args: &[Value], _: usize) -> Out {
         if a.d.len() != b.d.len() {
             return err("Abaco:size", "`cov` needs vectors of the same length");
         }
+        // The 2-by-2 covariance matrix of the two samples, as MATLAB returns.
         let n = a.d.len() as f64;
         let (ma, mb) = (a.d.iter().sum::<f64>() / n, b.d.iter().sum::<f64>() / n);
-        let s: f64 = a.d.iter().zip(&b.d).map(|(x, y)| (x - ma) * (y - mb)).sum();
-        return num(s / (n - 1.0).max(1.0));
+        let dot = |x: &[f64], mx: f64, y: &[f64], my: f64| {
+            let s: f64 = x.iter().zip(y).map(|(p, q)| (p - mx) * (q - my)).sum();
+            s / (n - 1.0).max(1.0)
+        };
+        let xy = dot(&a.d, ma, &b.d, mb);
+        return one(Value::mat(
+            2,
+            2,
+            vec![dot(&a.d, ma, &a.d, ma), xy, xy, dot(&b.d, mb, &b.d, mb)],
+        ));
     }
     if a.r == 1 || a.c == 1 {
         return num(variance(&a.d, 0.0));

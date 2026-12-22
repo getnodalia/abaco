@@ -59,6 +59,8 @@ fn replace_heads(e: &Expr) -> Res<Expr> {
 struct Piece {
     coef: Vec<Expr>,
     n: i64,
+    /// A power of `t` that is not a whole number.
+    frac: Option<Expr>,
     rate: Vec<Expr>,
     trig: Option<(bool, Expr)>,
     step: Option<Expr>,
@@ -114,7 +116,13 @@ impl Kernel {
                 if b == t {
                     match k.as_i64() {
                         Some(k) if (1..=60).contains(&k) => p.n += k,
-                        _ => return Ok(None),
+                        // The integral only exists above t^(-1).
+                        _ => match k.as_q().filter(|q| !q.is_int()).map(|q| q.to_f64()) {
+                            Some(v) if v > -1.0 && v < 60.0 && p.frac.is_none() => {
+                                p.frac = Some(k.clone());
+                            }
+                            _ => return Ok(None),
+                        },
                     }
                 } else if is_sym(b, "E") {
                     let Some((d, rest)) = self.affine_in(k, t)? else {
@@ -163,6 +171,7 @@ impl Kernel {
         let a = add(p.rate.clone())?;
         if p.step.is_some() || p.delta.is_some() {
             if p.n != 0
+                || p.frac.is_some()
                 || p.trig.is_some()
                 || !a.is_zero()
                 || (p.step.is_some() && p.delta.is_some())
@@ -180,6 +189,14 @@ impl Kernel {
         }
         let shifted = sub(s, &a)?;
         let n = p.n;
+        if let Some(q) = &p.frac {
+            if p.trig.is_some() {
+                return Ok(None);
+            }
+            let k = add(vec![q.clone(), int(n + 1)])?;
+            let g = self.ev("Gamma", vec![k.clone()])?;
+            return Ok(Some(mul(vec![coef, g, pow(&shifted, &neg(&k)?)?])?));
+        }
         let value = match &p.trig {
             None => {
                 let fact = (1..=n).fold(1_i64, |acc, k| acc.saturating_mul(k));
@@ -414,6 +431,40 @@ impl Kernel {
                     add(vec![mul(vec![n1, c])?, mul(vec![div(&gain, &w)?, sn])?])?
                 };
                 div(&mul(vec![growth, inner])?, &q2)?
+            }
+            3 if (2..=8).contains(&k) => {
+                let (q0, q1, q2) = (b[0].clone(), b[1].clone(), b[2].clone());
+                let a = neg(&div(&q1, &mul(vec![int(2), q2.clone()])?)?)?;
+                let w2 = self.eval(&sub(&div(&q0, &q2)?, &pow(&a, &int(2))?)?)?;
+                let Some(w2f) = w2.as_f64().filter(|v| *v != 0.0) else {
+                    return Ok(None);
+                };
+                let gain = self.eval(&add(vec![n0, mul(vec![n1.clone(), a.clone()])?])?)?;
+                let (sine, size) = if w2f > 0.0 {
+                    ("Sin", w2.clone())
+                } else {
+                    ("Sinh", neg(&w2)?)
+                };
+                let w = pow(&size, &Expr::rational(1, 2))?;
+                // g_j is the inverse of (s^2 + w2)^-j, with g_1 = Sin[w t]/w and
+                // g_(j+1) = ((2 j - 1) g_j - t g_j') / (2 j w2).
+                let mut g = div(&Expr::app(sine, vec![mul(vec![w.clone(), t.clone()])?]), &w)?;
+                let mut before = g.clone();
+                for j in 1..k {
+                    let slope = self.eval(&deriv(&g, t)?)?;
+                    let top = sub(
+                        &mul(vec![int(2 * j - 1), g.clone()])?,
+                        &mul(vec![t.clone(), slope])?,
+                    )?;
+                    let next = div(&top, &mul(vec![int(2 * j), w2.clone()])?)?;
+                    before = g;
+                    g = self.ev("Expand", vec![next])?;
+                }
+                // The inverse of s (s^2 + w2)^-k is t g_(k-1) / (2 (k - 1)).
+                let odd = div(&mul(vec![n1, t.clone(), before])?, &int(2 * (k - 1)))?;
+                let inner = self.ev("Expand", vec![add(vec![odd, mul(vec![gain, g])?])?])?;
+                let growth = pow(&e, &mul(vec![a, t.clone()])?)?;
+                div(&mul(vec![growth, inner])?, &pow(&q2, &int(k))?)?
             }
             _ => return Ok(None),
         };

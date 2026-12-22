@@ -8,6 +8,7 @@
 use crate::arith::{add, neg};
 use crate::error::{Error, Res};
 use crate::expr::Expr;
+use crate::funcs::{const_f64, make_complex};
 use crate::kernel::Kernel;
 use crate::rational::Q;
 
@@ -15,6 +16,51 @@ use crate::rational::Q;
 const MAX_SIZE: usize = 200;
 /// The largest matrix whose eigenvalues are found (they are the roots of a polynomial of that degree).
 const MAX_EIGEN: usize = 8;
+
+/// The eigenvalues of a matrix with machine numbers in it, largest magnitude first. `None` when
+/// every entry is exact, or when some entry is not a real number.
+fn machine_eigenvalues(m: &Expr, n: usize) -> Res<Option<Expr>> {
+    if n > MAX_SIZE {
+        return Ok(None);
+    }
+    let mut inexact = false;
+    let mut rows = Vec::with_capacity(n);
+    for r in m.args() {
+        let mut row = Vec::with_capacity(n);
+        for v in r.args() {
+            inexact |= matches!(v, Expr::Real(_));
+            match const_f64(v).filter(|x| x.is_finite() && v.is_constant()) {
+                Some(x) => row.push(x),
+                None => return Ok(None),
+            }
+        }
+        rows.push(row);
+    }
+    if !inexact {
+        return Ok(None);
+    }
+    let fail = |e: nodalia_numerics::NumError| Error::msg(format!("Eigenvalues: {e}"));
+    let a = nodalia_numerics::Matrix::from_rows(&rows).map_err(fail)?;
+    let mut values = nodalia_numerics::eigen::general(&a).map_err(fail)?;
+    values.sort_by(|x, y| {
+        // Conjugate pairs have the same size: the one above the axis goes first.
+        let (p, q) = (x.re.hypot(x.im), y.re.hypot(y.im));
+        if (p - q).abs() <= 1e-12 * p.max(q) {
+            y.im.total_cmp(&x.im)
+        } else {
+            q.total_cmp(&p)
+        }
+    });
+    let mut out = Vec::with_capacity(n);
+    for z in values {
+        out.push(if z.im == 0.0 {
+            Expr::Real(z.re)
+        } else {
+            make_complex(Expr::Real(z.re), Expr::Real(z.im))?
+        });
+    }
+    Ok(Some(Expr::list(out)))
+}
 
 fn rational_rows(m: &Expr) -> Option<Vec<Vec<Q>>> {
     if !m.is_list() || m.args().is_empty() || m.args().len() > MAX_SIZE {
@@ -128,6 +174,9 @@ impl Kernel {
                 let Some(n) = square(&a[0]) else {
                     return Ok(None);
                 };
+                if let Some(r) = machine_eigenvalues(&a[0], n)? {
+                    return Ok(Some(r));
+                }
                 self.eigenvalues(&a[0], n)
             }
             _ => Ok(None),
@@ -173,7 +222,13 @@ impl Kernel {
         }
         // Each root is repeated as often as it divides the polynomial.
         let mut out = Vec::new();
+        let distinct = roots.len() == n;
         for root in roots {
+            if distinct && root.is_head("Root") {
+                // n different roots of a polynomial of degree n: each is there once.
+                out.push(root);
+                continue;
+            }
             let mut deriv = p.clone();
             let mut k = 0;
             while k < n {
