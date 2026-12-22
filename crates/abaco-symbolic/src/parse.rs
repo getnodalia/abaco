@@ -467,7 +467,24 @@ impl<'a> Lexer<'a> {
             let trailing = !s.is_empty()
                 && match next {
                     None => true,
-                    Some(c) => c.is_whitespace() || matches!(c, ';' | ',' | ')' | ']' | '}'),
+                    Some(c) => {
+                        c.is_whitespace()
+                            || matches!(
+                                c,
+                                ';' | ','
+                                    | ')'
+                                    | ']'
+                                    | '}'
+                                    | '^'
+                                    | '*'
+                                    | '+'
+                                    | '-'
+                                    | '/'
+                                    | '='
+                                    | '<'
+                                    | '>'
+                            )
+                    }
                 };
             if digit || trailing {
                 real = true;
@@ -1002,7 +1019,13 @@ impl Parser {
                     }
                     "!" if min <= 610 && !self.next_is_equals() => {
                         self.pos += 1;
-                        lhs = Expr::app("Factorial", vec![lhs]);
+                        // `n!!` is the double factorial; `(n!)!` needs its parentheses.
+                        let double = matches!(self.peek(), Tok::Op("!"));
+                        if double {
+                            self.pos += 1;
+                        }
+                        let head = if double { "Factorial2" } else { "Factorial" };
+                        lhs = Expr::app(head, vec![lhs]);
                     }
                     "/@" if min <= 620 => {
                         self.pos += 1;

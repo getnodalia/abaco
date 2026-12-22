@@ -229,8 +229,20 @@ pub fn mpower(a: &Value, b: &Value) -> Result<Value> {
             );
         }
         let p = b.scalar_f64("the exponent")?;
-        if p.fract() != 0.0 || p.abs() > 1e6 {
-            return err("Abaco:type", "a matrix can only be raised to a whole-number power; use `.^` for element-wise powers");
+        if p.fract() != 0.0 && p.is_finite() {
+            return matrix_function(a, "^", |z| {
+                if z.norm() == 0.0 && p > 0.0 {
+                    z
+                } else {
+                    (z.ln() * p).exp()
+                }
+            });
+        }
+        if !p.is_finite() || p.abs() > 1e6 {
+            return err(
+                "Abaco:type",
+                "the exponent of a matrix power must be a number up to 1e6",
+            );
         }
         let mut n = p.abs() as u64;
         let mut base = if p < 0.0 { inv(a)? } else { a.clone() };
@@ -266,6 +278,34 @@ pub fn mpower(a: &Value, b: &Value) -> Result<Value> {
         "Abaco:size",
         "`^` needs a scalar on one side; use `.^` for element-wise powers",
     )
+}
+
+/// A function of a real square matrix through its eigenvalues.
+pub fn matrix_function(a: &Value, name: &str, f: impl Fn(Complex64) -> Complex64) -> Result<Value> {
+    let (r, c) = a.dims();
+    if r != c {
+        return err(
+            "Abaco:size",
+            format!("`{name}` needs a square matrix, got {r}x{c}"),
+        );
+    }
+    if r == 0 {
+        return Ok(a.clone());
+    }
+    if is_complex(a) {
+        return err(
+            "Abaco:type",
+            format!("`{name}` does not take complex matrices yet"),
+        );
+    }
+    let m = to_matrix(&a.to_real()?)?;
+    match nodalia_numerics::matfun::eigen_function(&m, f) {
+        Ok(v) => Ok(Value::cplx(from_cmatrix(&v))),
+        Err(e) => err(
+            "Abaco:matrixFunction",
+            format!("`{name}` cannot be computed for this matrix: {e}"),
+        ),
+    }
 }
 
 /// The identity matrix of order `n`.

@@ -267,6 +267,9 @@ impl P {
             ("Factorial", 1) => {
                 self.paren(P_FACT, ctx, format!("{}!", self.print(&a[0], P_FACT + 1)))
             }
+            ("Factorial2", 1) => {
+                self.paren(P_FACT, ctx, format!("{}!!", self.print(&a[0], P_FACT + 1)))
+            }
             ("CompoundExpression", n) if n >= 2 => {
                 let mut parts: Vec<String> =
                     a.iter().map(|x| self.print(x, P_COMPOUND + 1)).collect();

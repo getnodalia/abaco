@@ -47,6 +47,18 @@ fn f_expm(_: &mut Interp, a: &[Value], _: usize) -> Out {
     one(crate::linalg::expm(arg(a, 0, "expm")?)?)
 }
 
+fn f_sqrtm(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, 1, "sqrtm")?;
+    let r = crate::linalg::matrix_function(arg(a, 0, "sqrtm")?, "sqrtm", |z| z.sqrt())?;
+    one(r)
+}
+
+fn f_logm(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, 1, "logm")?;
+    let r = crate::linalg::matrix_function(arg(a, 0, "logm")?, "logm", |z| z.ln())?;
+    one(r)
+}
+
 fn f_trace(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 1, "trace")?;
     let m = real_arg(a, 0, "trace")?;
@@ -460,6 +472,8 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("inv", f_inv),
     ("linsolve", f_linsolve),
     ("expm", f_expm),
+    ("logm", f_logm),
+    ("sqrtm", f_sqrtm),
     ("trace", f_trace),
     ("transpose", f_transpose),
     ("ctranspose", f_ctranspose),

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Elementary functions with exact special values and floating-point evaluation.
 
-use crate::arith::{add, mul, pow};
+use crate::arith::{add, infinite_sign, mul, pow};
 use crate::error::Res;
 use crate::expr::Expr;
 
@@ -129,6 +129,11 @@ pub fn real_fn(name: &str, v: &[f64]) -> Option<f64> {
         ("Sinh", [x]) => x.sinh(),
         ("Cosh", [x]) => x.cosh(),
         ("Tanh", [x]) => x.tanh(),
+        ("Coth", [x]) => 1.0 / x.tanh(),
+        ("Sech", [x]) => 1.0 / x.cosh(),
+        ("Csch", [x]) => 1.0 / x.sinh(),
+        ("CubeRoot", [x]) => x.cbrt(),
+        ("Surd", [x, n]) => real_root(*x, *n)?,
         ("ArcSinh", [x]) => x.asinh(),
         ("ArcCosh", [x]) if *x >= 1.0 => x.acosh(),
         ("ArcTanh", [x]) if x.abs() < 1.0 => x.atanh(),
@@ -156,6 +161,19 @@ pub fn real_fn(name: &str, v: &[f64]) -> Option<f64> {
         _ => return None,
     };
     Some(r)
+}
+
+/// The real `n`-th root: negative for a negative `x` and an odd `n`.
+fn real_root(x: f64, n: f64) -> Option<f64> {
+    if n.fract() != 0.0 || n == 0.0 || (x < 0.0 && n % 2.0 == 0.0) {
+        return None;
+    }
+    let r = if n == 3.0 {
+        x.abs().cbrt()
+    } else {
+        x.abs().powf(1.0 / n)
+    };
+    Some(if x < 0.0 { -r } else { r })
 }
 
 /// The complete elliptic integrals `(K(m), E(m))` of parameter `m` (m = k^2), by the
@@ -223,41 +241,8 @@ pub fn erf(x: f64) -> f64 {
 }
 
 pub fn gamma(x: f64) -> Option<f64> {
-    if x.is_nan() {
-        return None;
-    }
-    if x <= 0.0 && x.fract() == 0.0 {
-        return None;
-    }
-    if x < 0.5 {
-        let s = (PI * x).sin();
-        return Some(PI / (s * gamma(1.0 - x)?));
-    }
-    // Lanczos approximation, g = 7, n = 9.
-    const G: f64 = 7.0;
-    const C: [f64; 9] = [
-        0.999_999_999_999_809_9,
-        676.520_368_121_885_1,
-        -1_259.139_216_722_402_8,
-        771.323_428_777_653_1,
-        -176.615_029_162_140_6,
-        12.507_343_278_686_905,
-        -0.138_571_095_265_720_12,
-        9.984_369_578_019_572e-6,
-        1.505_632_735_149_311_6e-7,
-    ];
-    let x = x - 1.0;
-    let mut a = C[0];
-    let t = x + G + 0.5;
-    for (i, c) in C.iter().enumerate().skip(1) {
-        a += c / (x + i as f64);
-    }
-    let r = (2.0 * PI).sqrt() * t.powf(x + 0.5) * (-t).exp() * a;
-    if r.is_finite() {
-        Some(r)
-    } else {
-        None
-    }
+    let r = nodalia_numerics::special::gamma(x);
+    r.is_finite().then_some(r)
 }
 
 fn is_negative_coef(x: &Expr) -> bool {
@@ -270,23 +255,26 @@ pub fn elementary(name: &str, args: &[Expr]) -> Res<Option<Expr>> {
     let [x] = args else {
         return elementary2(name, args);
     };
+    if let Some(r) = at_infinity(name, x)? {
+        return Ok(Some(r));
+    }
     // Real argument.
     if let Expr::Real(v) = x {
         let r = match name {
             "Sin" | "Cos" | "Tan" | "Cot" | "Sec" | "Csc" | "ArcTan" | "Sinh" | "Cosh" | "Tanh"
-            | "ArcSinh" | "Exp" | "Erf" | "Erfc" | "Gamma" | "EllipticK" | "EllipticE" => {
-                real_fn(name, &[*v])
-            }
+            | "Coth" | "Sech" | "Csch" | "ArcSinh" | "Exp" | "Erf" | "Erfc" | "Gamma"
+            | "EllipticK" | "EllipticE" => real_fn(name, &[*v]),
             "ArcSin" | "ArcCos" | "ArcCosh" | "ArcTanh" | "Log" => real_fn(name, &[*v]),
             _ => None,
         };
         if let Some(r) = r {
             return Ok(Some(Expr::Real(r)));
         }
-        if name == "Log" && *v < 0.0 {
-            return Ok(Some(make_complex(Expr::Real((-v).ln()), Expr::Real(PI))?));
-        }
-        return Ok(None);
+        // Outside the real domain the principal value is complex: `ArcSin[2.]`, `Log[-2.]`.
+        return Ok(match crate::cmath::function(name, (*v, 0.0)) {
+            Some((r, i)) => Some(make_complex(Expr::Real(r), Expr::Real(i))?),
+            None => None,
+        });
     }
     // Approximate complex argument.
     if let Some(((re, im), true)) = crate::cmath::cvalue(x) {
@@ -352,7 +340,7 @@ pub fn elementary(name: &str, args: &[Expr]) -> Res<Option<Expr>> {
                     None => Some(neg(&Expr::app("ArcSin", vec![nx]))?),
                 }
             }
-            _ => None,
+            _ => special_angle("Sin", x)?,
         }),
         "ArcCos" => Ok(match x {
             _ if x.is_one() => Some(Expr::int(0)),
@@ -363,7 +351,11 @@ pub fn elementary(name: &str, args: &[Expr]) -> Res<Option<Expr>> {
             {
                 Some(div(&sym("Pi"), &Expr::int(3))?)
             }
-            _ => None,
+            // ArcCos[x] = Pi/2 - ArcSin[x] at the angles that are known exactly.
+            _ => match special_angle("Sin", x)? {
+                Some(a) => Some(sub(&div(&sym("Pi"), &Expr::int(2))?, &a)?),
+                None => None,
+            },
         }),
         "ArcTan" => Ok(match x {
             _ if x.is_exact_number() && x.is_zero() => Some(Expr::int(0)),
@@ -377,18 +369,20 @@ pub fn elementary(name: &str, args: &[Expr]) -> Res<Option<Expr>> {
                     None => Some(neg(&Expr::app("ArcTan", vec![nx]))?),
                 }
             }
-            _ => None,
+            _ => special_angle("Tan", x)?,
         }),
         "Sinh" | "Tanh" | "ArcSinh" | "ArcTanh" if x.is_exact_number() && x.is_zero() => {
             Ok(Some(Expr::int(0)))
         }
         "Cosh" if x.is_exact_number() && x.is_zero() => Ok(Some(Expr::int(1))),
-        "Sinh" | "Tanh" if is_negative_coef(x) => {
+        "Sech" if x.is_exact_number() && x.is_zero() => Ok(Some(Expr::int(1))),
+        "Coth" | "Csch" if x.is_exact_number() && x.is_zero() => Ok(Some(sym("ComplexInfinity"))),
+        "Sinh" | "Tanh" | "Coth" | "Csch" if is_negative_coef(x) => {
             let nx = neg(x)?;
             let inner = Expr::app(name, vec![nx]);
             Ok(Some(neg(&inner)?))
         }
-        "Cosh" if is_negative_coef(x) => Ok(Some(Expr::app("Cosh", vec![neg(x)?]))),
+        "Cosh" | "Sech" if is_negative_coef(x) => Ok(Some(Expr::app(name, vec![neg(x)?]))),
         "Log" => Ok(log1(x)?),
         "Gamma" => Ok(gamma_exact(x)?),
         "Erf" if x.is_exact_number() && x.is_zero() => Ok(Some(Expr::int(0))),
@@ -408,6 +402,52 @@ fn trig_ratio(n: Expr, d: Expr) -> Res<Expr> {
     div(&n, &d)
 }
 
+/// The angle `k Pi/12` in `(-Pi/2, Pi/2)` whose sine or tangent (`f`) is exactly `x`.
+fn special_angle(f: &str, x: &Expr) -> Res<Option<Expr>> {
+    if x.is_number() && f == "Tan" {
+        return Ok(None);
+    }
+    let Some(v) = const_f64(x).filter(|v| v.is_finite()) else {
+        return Ok(None);
+    };
+    let angle = if f == "Sin" { v.asin() } else { v.atan() };
+    let k = (angle * 12.0 / PI).round();
+    if !k.is_finite() || (angle * 12.0 / PI - k).abs() > 1e-9 {
+        return Ok(None);
+    }
+    let theta = mul(vec![Expr::rational(k as i64, 12), sym("Pi")])?;
+    // The float only proposes the angle; it is used when the exact value is the same expression.
+    Ok(match elementary(f, std::slice::from_ref(&theta))? {
+        Some(e) if e == *x => Some(theta),
+        _ => None,
+    })
+}
+
+/// `Log[x]` for a negative constant: `I Pi + Log[-x]`.
+fn log_of_negative(x: &Expr) -> Res<Expr> {
+    let px = neg(x)?;
+    let real = match log1(&px)? {
+        Some(v) => v,
+        None => Expr::app("Log", vec![px]),
+    };
+    add(vec![mul(vec![sym("I"), sym("Pi")])?, real])
+}
+
+/// Limits of the elementary functions at `Infinity` and `-Infinity`, where they have one.
+fn at_infinity(name: &str, x: &Expr) -> Res<Option<Expr>> {
+    let Some(sign) = infinite_sign(x) else {
+        return Ok(None);
+    };
+    Ok(match name {
+        "Tanh" | "Erf" | "Coth" => Some(Expr::int(sign)),
+        "Sech" | "Csch" => Some(Expr::int(0)),
+        "Erfc" => Some(Expr::int(1 - sign)),
+        "Sinh" | "ArcSinh" => Some(x.clone()),
+        "Cosh" => Some(sym("Infinity")),
+        _ => None,
+    })
+}
+
 fn log1(x: &Expr) -> Res<Option<Expr>> {
     if x.is_exact_number() {
         if x.is_one() {
@@ -419,7 +459,13 @@ fn log1(x: &Expr) -> Res<Option<Expr>> {
         if x.as_i64() == Some(-1) {
             return Ok(Some(mul(vec![sym("I"), sym("Pi")])?));
         }
+        if x.is_negative_number() {
+            return log_of_negative(x).map(Some);
+        }
         return Ok(None);
+    }
+    if x.is_head("Times") && is_negative_coef(x) && const_sign(x) == Some(-1) {
+        return log_of_negative(x).map(Some);
     }
     if x.as_sym() == Some("E") {
         return Ok(Some(Expr::int(1)));
@@ -493,7 +539,35 @@ fn elementary2(name: &str, args: &[Expr]) -> Res<Option<Expr>> {
                     return Ok(Some(Expr::Real(b.atan2(a))));
                 }
             }
-            Ok(None)
+            let (Some(sx), Some(sy)) = (const_sign(x), const_sign(y)) else {
+                return Ok(None);
+            };
+            if infinite_sign(x).is_some() || infinite_sign(y).is_some() {
+                return Ok(None);
+            }
+            // A zero is only trusted when it is an exact number, not a sum that rounds to one.
+            if (sx == 0 && !x.is_number()) || (sy == 0 && !y.is_number()) {
+                return Ok(None);
+            }
+            let pi = sym("Pi");
+            Ok(Some(match (sx, sy) {
+                (0, 0) => sym("Indeterminate"),
+                (0, s) => mul(vec![Expr::rational(i64::from(s), 2), pi])?,
+                (1, 0) => Expr::int(0),
+                (_, 0) => pi,
+                (s, t) => {
+                    let q = div(y, x)?;
+                    let a = match elementary("ArcTan", std::slice::from_ref(&q))? {
+                        Some(v) => v,
+                        None => Expr::app("ArcTan", vec![q]),
+                    };
+                    if s > 0 {
+                        a
+                    } else {
+                        add(vec![a, mul(vec![Expr::int(i64::from(t)), pi])?])?
+                    }
+                }
+            }))
         }
         ("Log", [b, x]) => {
             // Exact integer logarithms: Log[2, 8] = 3.

@@ -10,6 +10,15 @@ use crate::poly::{collect_gens, from_expr, gcd, sort_gens, to_expr, Poly, MAX_TE
 use crate::ratfun;
 use crate::rational::Q;
 
+/// The factors of a product; anything else is its own single factor.
+pub fn factors_of(e: &Expr) -> Vec<Expr> {
+    if e.is_head("Times") {
+        e.args().to_vec()
+    } else {
+        vec![e.clone()]
+    }
+}
+
 pub fn terms_of(e: &Expr) -> Vec<Expr> {
     if e.is_head("Plus") {
         e.args().to_vec()

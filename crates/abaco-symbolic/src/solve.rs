@@ -77,6 +77,61 @@ impl Ctx {
     }
 }
 
+fn must_check(sols: Vec<Sol>) -> Vec<Sol> {
+    sols.into_iter()
+        .map(|mut s| {
+            s.check = true;
+            s
+        })
+        .collect()
+}
+
+/// `(f1^c1 f2^c2 ..., r)` for `c1 Log[f1] + c2 Log[f2] + ... + r`, when `x` appears only inside
+/// the logarithms and every `ck` is a whole number.
+pub(crate) fn merge_logs(e: &Expr, x: &Expr) -> Res<Option<(Expr, Expr)>> {
+    let (mut product, mut rest) = (Vec::new(), Vec::new());
+    for t in crate::algebra::terms_of(&crate::algebra::expand(e)?) {
+        if !contains_expr(&t, x) {
+            rest.push(t);
+            continue;
+        }
+        let (mut coef, mut log) = (Vec::new(), None);
+        for f in crate::algebra::factors_of(&t) {
+            if f.is_head_n("Log", 1) && log.is_none() {
+                log = f.args().first().cloned();
+            } else {
+                coef.push(f);
+            }
+        }
+        let (Some(f), Some(c)) = (log, mul(coef)?.as_i64().filter(|c| c.abs() <= 12)) else {
+            return Ok(None);
+        };
+        product.push(pow(&f, &int(c))?);
+    }
+    if product.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some((mul(product)?, add(rest)?)))
+}
+
+/// The hyperbolic functions written with exponentials.
+fn in_exponentials(e: &Expr) -> Res<Expr> {
+    let Expr::App(h, a) = e else {
+        return Ok(e.clone());
+    };
+    let a = a.iter().map(in_exponentials).collect::<Res<Vec<_>>>()?;
+    let (Some(name @ ("Sinh" | "Cosh" | "Tanh")), [u]) = (h.as_sym(), a.as_slice()) else {
+        return Ok(Expr::App(h.clone(), a));
+    };
+    let p = pow(&sym("E"), u)?;
+    let q = pow(&sym("E"), &neg(u)?)?;
+    match name {
+        "Sinh" => div(&sub(&p, &q)?, &int(2)),
+        "Cosh" => div(&add(vec![p, q])?, &int(2)),
+        _ => div(&sub(&p, &q)?, &add(vec![p, q])?),
+    }
+}
+
 // ---- small expression helpers -------------------------------------------------------------
 
 fn replace(e: &Expr, pat: &Expr, rep: &Expr) -> Expr {
@@ -493,11 +548,22 @@ impl Kernel {
         let t = together(&f)?;
         let (n, d) = numden(&t)?;
         let n = self.eval(&n)?;
-        let sols = match self.solve_generator(&n, x, cx, depth)? {
-            Some(s) => Some(s),
-            None if occurrences(&n, x) == 1 => self.invert(&n, &int(0), x, cx, depth)?,
-            None => None,
-        };
+        let mut sols = self.solve_generator(&n, x, cx, depth)?;
+        if sols.is_none() && occurrences(&n, x) == 1 {
+            sols = self.invert(&n, &int(0), x, cx, depth)?;
+        }
+        if sols.is_none() {
+            sols = self.solve_logs(&n, x, cx, depth)?;
+        }
+        if sols.is_none() {
+            sols = self.solve_abs(&n, x, cx, depth)?;
+        }
+        if sols.is_none() {
+            let m = self.eval(&in_exponentials(&n)?)?;
+            if m != n {
+                sols = self.solve_one(&m, x, cx, depth + 1)?;
+            }
+        }
         let Some(sols) = sols else {
             return Ok(None);
         };
@@ -516,6 +582,47 @@ impl Kernel {
                 continue;
             }
             out.push(s);
+        }
+        Ok(Some(out))
+    }
+
+    /// `c1 Log[f1] + c2 Log[f2] + ... + r == 0` with whole `ck` and `r` free of `x`: solve
+    /// `f1^c1 f2^c2 ... == E^(-r)`. Merging logarithms adds solutions, so each is checked.
+    fn solve_logs(
+        &mut self,
+        n: &Expr,
+        x: &Expr,
+        cx: &mut Ctx,
+        depth: u32,
+    ) -> Res<Option<Vec<Sol>>> {
+        let Some((product, rest)) = merge_logs(n, x)? else {
+            return Ok(None);
+        };
+        let target = pow(&sym("E"), &neg(&rest)?)?;
+        let found = self.solve_one(&sub(&product, &target)?, x, cx, depth + 1)?;
+        Ok(found.map(must_check))
+    }
+
+    /// An absolute value next to other terms in `x`: both signs are tried and checked.
+    fn solve_abs(&mut self, n: &Expr, x: &Expr, cx: &mut Ctx, depth: u32) -> Res<Option<Vec<Sol>>> {
+        let mut gens = Vec::new();
+        crate::poly::collect_gens(n, &mut gens);
+        let Some(g) = gens
+            .into_iter()
+            .find(|g| g.is_head_n("Abs", 1) && contains_expr(g, x))
+        else {
+            return Ok(None);
+        };
+        let mut out: Vec<Sol> = Vec::new();
+        for inner in [g.args()[0].clone(), neg(&g.args()[0])?] {
+            let Some(s) = self.solve_one(&replace(n, &g, &inner), x, cx, depth + 1)? else {
+                return Ok(None);
+            };
+            for s in must_check(s) {
+                if !out.iter().any(|o| o.v == s.v) {
+                    out.push(s);
+                }
+            }
         }
         Ok(Some(out))
     }
@@ -550,7 +657,7 @@ impl Kernel {
             };
             let (mut a_terms, mut b_terms) = (Vec::new(), Vec::new());
             for (i, c) in cs.iter().enumerate() {
-                let p = pow(&g0, &int((i / 2) as i64))?;
+                let p = crate::arith::monomial(&g0, i / 2)?;
                 if i % 2 == 0 {
                     a_terms.push(mul(vec![c.clone(), p])?);
                 } else {

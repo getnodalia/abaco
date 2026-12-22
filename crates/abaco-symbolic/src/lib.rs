@@ -20,6 +20,7 @@ mod calculus;
 mod cmath;
 mod compare;
 mod deriv;
+mod discrete;
 mod dsolve;
 pub mod error;
 pub mod expr;
