@@ -11,9 +11,9 @@ use abaco_app::blocks::engine::Job;
 use abaco_app::blocks::session::{Session, Status, GRID};
 use abaco_app::commands::Cmd;
 use abaco_app::i18n::{tr, translate, trf};
+use abaco_app::settings::{CanvasGrid, WireShape};
 use abaco_blocks::{palette, Method, PaletteEntry, CATEGORIES};
-use egui::epaint::CubicBezierShape;
-use egui::{pos2, vec2, Align2, Color32, Id, Key, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
+use egui::{pos2, vec2, Align2, Id, Key, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use nodalia_theme::engineering::{self as eng, layout, Look};
 use nodalia_theme::for_egui::color;
 use nodalia_theme::icons;
@@ -317,9 +317,37 @@ fn to_world(origin: Pos2, view_pan: Vec2, zoom: f32, screen: Pos2) -> (f64, f64)
     (f64::from(v.x), f64::from(v.y))
 }
 
-fn curve(a: Pos2, b: Pos2, zoom: f32) -> [Pos2; 4] {
-    let dx = ((b.x - a.x) * 0.5).abs().max(40.0 * zoom);
-    [a, a + vec2(dx, 0.0), b - vec2(dx, 0.0), b]
+/// Pieces of a curved line.
+const WIRE_STEPS: usize = 28;
+
+/// The points of the line from an output at `a` to an input at `b`.
+fn wire(a: Pos2, b: Pos2, zoom: f32, shape: WireShape) -> Vec<Pos2> {
+    match shape {
+        WireShape::Curved => {
+            let dx = ((b.x - a.x) * 0.5).abs().max(40.0 * zoom);
+            let c = [a, a + vec2(dx, 0.0), b - vec2(dx, 0.0), b];
+            (0..=WIRE_STEPS)
+                .map(|i| bezier_at(&c, i as f32 / WIRE_STEPS as f32))
+                .collect()
+        }
+        WireShape::Angled => {
+            let out = 14.0 * zoom;
+            if b.x >= a.x + 2.0 * out {
+                let x = (a.x + b.x) / 2.0;
+                vec![a, pos2(x, a.y), pos2(x, b.y), b]
+            } else {
+                // The input is behind: leave to the right, go back between the two and come in
+                // from the left.
+                let (x0, x1) = (a.x + out, b.x - out);
+                let y = if (b.y - a.y).abs() > 4.0 * out {
+                    (a.y + b.y) / 2.0
+                } else {
+                    a.y.max(b.y) + 44.0 * zoom
+                };
+                vec![a, pos2(x0, a.y), pos2(x0, y), pos2(x1, y), pos2(x1, b.y), b]
+            }
+        }
+    }
 }
 
 fn bezier_at(c: &[Pos2; 4], t: f32) -> Pos2 {
@@ -331,9 +359,14 @@ fn bezier_at(c: &[Pos2; 4], t: f32) -> Pos2 {
     )
 }
 
-fn distance_to_curve(c: &[Pos2; 4], p: Pos2) -> f32 {
-    (0..=24)
-        .map(|i| bezier_at(c, i as f32 / 24.0).distance(p))
+fn distance_to_wire(points: &[Pos2], at: Pos2) -> f32 {
+    points
+        .windows(2)
+        .map(|w| {
+            let (a, d) = (w[0], w[1] - w[0]);
+            let t = ((at - a).dot(d) / d.length_sq().max(1e-6)).clamp(0.0, 1.0);
+            (a + d * t).distance(at)
+        })
         .fold(f32::INFINITY, f32::min)
 }
 
@@ -420,17 +453,18 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
     let (pan, zoom) = (view.pan, view.zoom);
     view.center = to_world(origin, pan, zoom, rect.center());
 
-    draw_grid(&painter, look, rect, pan, zoom);
+    let style = crate::style::get(ui.ctx());
+    draw_grid(&painter, look, rect, pan, zoom, style.canvas_grid);
     let blocks = placed(s, pan, zoom);
 
     // Lines, under the blocks.
     let rect_of = |name: &str| blocks.iter().find(|b| b.name == name);
-    let mut curves: Vec<(usize, [Pos2; 4])> = Vec::new();
+    let mut curves: Vec<(usize, Vec<Pos2>)> = Vec::new();
     for (i, line) in s.model.lines.iter().enumerate() {
         if let (Some(a), Some(b)) = (rect_of(&line.from.0), rect_of(&line.to.0)) {
             let from = port_pos(a.rect, a.outs, line.from.1, true);
             let to = port_pos(b.rect, b.ins, line.to.1, false);
-            curves.push((i, curve(from, to, zoom)));
+            curves.push((i, wire(from, to, zoom, style.wires)));
         }
     }
     for (i, c) in &curves {
@@ -440,13 +474,10 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
         } else {
             Stroke::new(2.0, color(p.border_strong))
         };
-        painter.add(CubicBezierShape::from_points_stroke(
-            *c,
-            false,
-            Color32::TRANSPARENT,
-            stroke,
-        ));
-        let tip = c[3];
+        painter.add(egui::Shape::line(c.clone(), stroke));
+        let Some(tip) = c.last().copied() else {
+            continue;
+        };
         let a = 5.0 * zoom.max(0.6);
         painter.add(egui::Shape::convex_polygon(
             vec![tip, tip + vec2(-a * 1.6, -a), tip + vec2(-a * 1.6, a)],
@@ -579,16 +610,12 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
             };
             let anchor = port_pos(from.rect, count, w.port, output);
             let c = if w.from_output {
-                curve(anchor, pointer, zoom)
+                wire(anchor, pointer, zoom, style.wires)
             } else {
-                curve(pointer, anchor, zoom)
+                wire(pointer, anchor, zoom, style.wires)
             };
-            painter.add(CubicBezierShape::from_points_stroke(
-                c,
-                false,
-                Color32::TRANSPARENT,
-                Stroke::new(2.0, color(p.accent_default)),
-            ));
+            let stroke = Stroke::new(2.0, color(p.accent_default));
+            painter.add(egui::Shape::line(c, stroke));
             if ui.input(|i| i.pointer.any_released()) {
                 // The nearest port of the other kind, within reach.
                 let target = blocks
@@ -630,7 +657,7 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
         if let Some(at) = background.interact_pointer_pos() {
             let hit = curves
                 .iter()
-                .map(|(i, c)| (*i, distance_to_curve(c, at)))
+                .map(|(i, c)| (*i, distance_to_wire(c, at)))
                 .filter(|(_, d)| *d <= 7.0)
                 .min_by(|a, b| a.1.total_cmp(&b.1));
             s.selected = None;
@@ -683,13 +710,38 @@ fn fit_view(view: &mut BlocksView, rect: Rect, blocks: &[Placed]) {
     view.pan = rect.size() * 0.5 - center * zoom;
 }
 
-fn draw_grid(painter: &egui::Painter, look: &Look, rect: Rect, pan: Vec2, zoom: f32) {
-    let step = GRID as f32 * 2.0 * zoom;
-    if step < 9.0 {
+fn draw_grid(
+    painter: &egui::Painter,
+    look: &Look,
+    rect: Rect,
+    pan: Vec2,
+    zoom: f32,
+    grid: CanvasGrid,
+) {
+    let mut step = GRID as f32 * 2.0 * zoom;
+    if step < 9.0 || grid == CanvasGrid::Plain {
         return;
+    }
+    // Lines crowd the drawing sooner than dots: seen from afar, one in two is enough.
+    if grid == CanvasGrid::Lines && step < 16.0 {
+        step *= 2.0;
     }
     let ink = color(look.palette.border_subtle);
     let off = vec2(pan.x.rem_euclid(step), pan.y.rem_euclid(step));
+    if grid == CanvasGrid::Lines {
+        let stroke = Stroke::new(1.0, ink.gamma_multiply(0.7));
+        let mut x = rect.left() + off.x;
+        while x < rect.right() {
+            painter.vline(x, rect.y_range(), stroke);
+            x += step;
+        }
+        let mut y = rect.top() + off.y;
+        while y < rect.bottom() {
+            painter.hline(rect.x_range(), y, stroke);
+            y += step;
+        }
+        return;
+    }
     let mut x = rect.left() + off.x;
     while x < rect.right() {
         let mut y = rect.top() + off.y;

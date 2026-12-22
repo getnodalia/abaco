@@ -8,11 +8,14 @@ use abaco_app::script::plot::{
     nice_ticks, ranges, ranges_3d, scene_items, surface_quads, tick_text, unit, Camera, Dash, Hue,
     Item, LineSpec, Marker, Projection, Quad, Range, CUBE_EDGES,
 };
+use abaco_app::settings::{Corner, Drawing};
 use abaco_script::plot::{Axes, Figure, Kind, Series};
 use egui::epaint::TextShape;
 use egui::{pos2, vec2, Align2, Color32, Id, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui};
 use nodalia_theme::engineering::{self as eng, Look};
 use nodalia_theme::for_egui::color;
+
+use crate::style;
 
 /// The view state of the figure panel that the interpreter knows nothing about.
 #[derive(Default)]
@@ -22,20 +25,6 @@ pub struct FigureView {
 
 /// Longest polyline drawn in one piece; longer ones are thinned to this many points.
 const MAX_POINTS: usize = 20_000;
-
-/// The colours series cycle through, as theme tokens.
-fn cycle(look: &Look, i: usize) -> Color32 {
-    let p = &look.palette;
-    let all = [
-        p.accent_default,
-        p.status_danger_fg,
-        p.status_success_fg,
-        p.status_warning_fg,
-        p.status_info_fg,
-        p.text_secondary,
-    ];
-    color(all[i % all.len()])
-}
 
 fn hue_color(look: &Look, hue: Hue) -> Color32 {
     let p = &look.palette;
@@ -49,25 +38,6 @@ fn hue_color(look: &Look, hue: Hue) -> Color32 {
         Hue::Black => p.text_primary,
         Hue::White => p.text_tertiary,
     })
-}
-
-/// Blue to green to amber to red, for heights.
-fn ramp(look: &Look, t: f64) -> Color32 {
-    let p = &look.palette;
-    let stops = [
-        color(p.status_info_fg),
-        color(p.status_success_fg),
-        color(p.status_warning_fg),
-        color(p.status_danger_fg),
-    ];
-    let t = if t.is_finite() {
-        t.clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
-    let x = t * (stops.len() - 1) as f64;
-    let i = (x.floor() as usize).min(stops.len() - 2);
-    stops[i].lerp_to_gamma(stops[i + 1], (x - i as f64) as f32)
 }
 
 /// Draws `figure` filling `rect`; dragging a 3-D axes turns the view.
@@ -117,6 +87,24 @@ pub fn show(ui: &mut Ui, look: &Look, figure: &Figure, view: &mut FigureView, id
                 colour_bar(&painter, look, plot_rect, lo, hi);
             }
         }
+    }
+}
+
+/// One axes drawn to fill `rect` as the figure panel would, for Preferences.
+pub fn preview(painter: &Painter, look: &Look, rect: Rect, axes: &Axes) {
+    if is_3d(axes) {
+        let plot = frame(painter, look, rect, axes, false);
+        draw_3d(
+            &painter.with_clip_rect(plot),
+            look,
+            plot,
+            axes,
+            Camera::default(),
+        );
+    } else {
+        let plot = frame(painter, look, rect, axes, true);
+        draw_2d(painter, look, plot, axes);
+        legend(painter, look, plot, axes);
     }
 }
 
@@ -200,11 +188,12 @@ fn thin(len: usize) -> usize {
     len.div_ceil(MAX_POINTS).max(1)
 }
 
-fn stroke_for(look: &Look, spec: &LineSpec, slot: usize) -> Stroke {
-    let ink = spec
-        .hue
-        .map_or_else(|| cycle(look, slot), |h| hue_color(look, h));
-    Stroke::new(1.75, ink)
+fn stroke_for(look: &Look, style: &Drawing, spec: &LineSpec, slot: usize) -> Stroke {
+    let ink = spec.hue.map_or_else(
+        || style::line_colour(look, style.line_colours, slot),
+        |h| hue_color(look, h),
+    );
+    Stroke::new(1.75 * style.trace_weight.factor(), ink)
 }
 
 fn polyline(painter: &Painter, points: &[Pos2], stroke: Stroke, dash: Dash) {
@@ -229,14 +218,15 @@ fn polyline(painter: &Painter, points: &[Pos2], stroke: Stroke, dash: Dash) {
 }
 
 fn marker(painter: &Painter, at: Pos2, kind: Marker, ink: Color32, fill: Color32) {
-    let r = 3.5;
+    let size = style::get(painter.ctx()).marker_size.factor();
+    let r = 3.5 * size;
     let s = Stroke::new(1.5, ink);
     match kind {
         Marker::Circle => {
             painter.circle(at, r, fill, s);
         }
         Marker::Point => {
-            painter.circle_filled(at, 2.0, ink);
+            painter.circle_filled(at, 2.0 * size, ink);
         }
         Marker::Plus => {
             painter.line_segment([at - vec2(r, 0.0), at + vec2(r, 0.0)], s);
@@ -338,6 +328,7 @@ fn axis_ticks(range: Range, log: bool, target: usize) -> Vec<f64> {
 fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
     let p = &look.palette;
     let painter = &full.with_clip_rect(rect);
+    let gridded = axes.grid || style::get(full.ctx()).always_grid;
     let Some((mut rx, mut ry)) = ranges(axes) else {
         text(
             painter,
@@ -365,7 +356,7 @@ fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
     let grid = Stroke::new(1.0, color(p.border_subtle));
     for &v in &xt {
         if let Some(pt) = map.at(v, ry.lo) {
-            if axes.grid {
+            if gridded {
                 painter.line_segment([pos2(pt.x, rect.top()), pos2(pt.x, rect.bottom())], grid);
             }
             painter.line_segment(
@@ -376,7 +367,7 @@ fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
     }
     for &v in &yt {
         if let Some(pt) = map.at(rx.lo, v) {
-            if axes.grid {
+            if gridded {
                 painter.line_segment([pos2(rect.left(), pt.y), pos2(rect.right(), pt.y)], grid);
             }
             painter.line_segment(
@@ -437,8 +428,9 @@ fn series(
     index: usize,
     zero_y: Option<f32>,
 ) {
+    let style = style::get(painter.ctx());
     let spec = LineSpec::parse(&s.spec);
-    let stroke = stroke_for(look, &spec, index);
+    let stroke = stroke_for(look, &style, &spec, index);
     let n = s.x.len().min(s.y.len());
     let step = thin(n);
     let pts: Vec<Option<Pos2>> = (0..n)
@@ -561,6 +553,7 @@ fn colour_bar(painter: &Painter, look: &Look, plot: Rect, lo: f64, hi: f64) {
         pos2(plot.right() + 14.0, plot.top()),
         pos2(plot.right() + 26.0, plot.bottom()),
     );
+    let style = style::get(painter.ctx());
     let steps = 48;
     for k in 0..steps {
         let t0 = f64::from(k) / f64::from(steps);
@@ -569,7 +562,11 @@ fn colour_bar(painter: &Painter, look: &Look, plot: Rect, lo: f64, hi: f64) {
             pos2(bar.left(), bar.bottom() - bar.height() * t1 as f32),
             pos2(bar.right(), bar.bottom() - bar.height() * t0 as f32),
         );
-        painter.rect_filled(seg, 0.0, ramp(look, (t0 + t1) / 2.0));
+        painter.rect_filled(
+            seg,
+            0.0,
+            style::height_colour(look, style.height_colours, (t0 + t1) / 2.0),
+        );
     }
     painter.rect_stroke(
         bar,
@@ -605,6 +602,7 @@ fn heat_map(painter: &Painter, look: &Look, map: &Map, s: &abaco_script::plot::S
     let Some((lo, hi)) = value_range(s) else {
         return;
     };
+    let style = style::get(painter.ctx());
     let span = if hi > lo { hi - lo } else { 1.0 };
     let edge = |v: &[f64], i: usize, up: bool| -> f64 {
         let at = v.get(i).copied().unwrap_or(0.0);
@@ -634,7 +632,11 @@ fn heat_map(painter: &Painter, look: &Look, map: &Map, s: &abaco_script::plot::S
                 (y0, y1)
             };
             if let (Some(a), Some(b)) = (map.at(x0, y0), map.at(x1, y1)) {
-                painter.rect_filled(Rect::from_two_pos(a, b), 0.0, ramp(look, (z - lo) / span));
+                painter.rect_filled(
+                    Rect::from_two_pos(a, b),
+                    0.0,
+                    style::height_colour(look, style.height_colours, (z - lo) / span),
+                );
             }
         }
     }
@@ -662,10 +664,14 @@ fn legend(painter: &Painter, look: &Look, rect: Rect, axes: &Axes) {
         .collect();
     let width = galleys.iter().map(|g| g.size().x).fold(0.0, f32::max) + 34.0;
     let height = galleys.len() as f32 * 18.0 + 8.0;
-    let box_rect = Rect::from_min_size(
-        pos2(rect.right() - width - 8.0, rect.top() + 8.0),
-        vec2(width, height),
-    );
+    let style = style::get(painter.ctx());
+    let anchor = match style.legend {
+        Corner::TopRight => Align2::RIGHT_TOP,
+        Corner::TopLeft => Align2::LEFT_TOP,
+        Corner::BottomRight => Align2::RIGHT_BOTTOM,
+        Corner::BottomLeft => Align2::LEFT_BOTTOM,
+    };
+    let box_rect = anchor.align_size_within_rect(vec2(width, height), rect.shrink(8.0));
     painter.rect_filled(box_rect, 6.0, color(p.surface_overlay));
     painter.rect_stroke(
         box_rect,
@@ -676,7 +682,7 @@ fn legend(painter: &Painter, look: &Look, rect: Rect, axes: &Axes) {
     for (row, ((i, s), galley)) in entries.iter().zip(galleys).enumerate() {
         let y = box_rect.top() + 13.0 + row as f32 * 18.0;
         let spec = LineSpec::parse(&s.spec);
-        let ink = stroke_for(look, &spec, cycle_slot(axes, *i)).color;
+        let ink = stroke_for(look, &style, &spec, cycle_slot(axes, *i)).color;
         painter.line_segment(
             [
                 pos2(box_rect.left() + 7.0, y),
@@ -696,6 +702,7 @@ fn legend(painter: &Painter, look: &Look, rect: Rect, axes: &Axes) {
 
 fn draw_3d(painter: &Painter, look: &Look, rect: Rect, axes: &Axes, camera: Camera) {
     let p = &look.palette;
+    let style = style::get(painter.ctx());
     let Some(cube) = ranges_3d(axes) else {
         return;
     };
@@ -745,7 +752,7 @@ fn draw_3d(painter: &Painter, look: &Look, rect: Rect, axes: &Axes, camera: Came
     let paint_cell = |q: &Quad| {
         // A mesh, not a feathered polygon: the anti-aliasing fringe of a nearly edge-on quad
         // grows a long spike at its sharp corners.
-        let fill = ramp(look, q.level);
+        let fill = style::height_colour(look, style.height_colours, q.level);
         let mut quad = egui::Mesh::default();
         let pts = q.pts.map(|(x, y)| pos2(x as f32, y as f32));
         for pt in pts {
@@ -776,7 +783,7 @@ fn draw_3d(painter: &Painter, look: &Look, rect: Rect, axes: &Axes, camera: Came
                     from, to, series, ..
                 } => {
                     let spec = LineSpec::parse(&axes.series[series].spec);
-                    let stroke = stroke_for(look, &spec, cycle_slot(axes, series));
+                    let stroke = stroke_for(look, &style, &spec, cycle_slot(axes, series));
                     painter.line_segment(
                         [
                             pos2(from.0 as f32, from.1 as f32),
@@ -796,7 +803,7 @@ fn draw_3d(painter: &Painter, look: &Look, rect: Rect, axes: &Axes, camera: Came
     }
     for (i, s) in axes.series.iter().enumerate() {
         let spec = LineSpec::parse(&s.spec);
-        let stroke = stroke_for(look, &spec, cycle_slot(axes, i));
+        let stroke = stroke_for(look, &style, &spec, cycle_slot(axes, i));
         let n = s.x.len().min(s.y.len()).min(s.z.len());
         let pts: Vec<Pos2> = (0..n)
             .step_by(thin(n))
