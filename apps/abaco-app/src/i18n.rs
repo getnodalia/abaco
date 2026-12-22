@@ -61,6 +61,14 @@ thread_local! {
     static CURRENT: Cell<Lang> = const { Cell::new(Lang::Es) };
 }
 
+/// The code of the current language, for the shared pieces that carry their own texts.
+pub fn code() -> &'static str {
+    match current() {
+        Lang::Es => "es",
+        Lang::En => "en",
+    }
+}
+
 /// Sets the language of the calling thread (the window's).
 pub fn set(lang: Lang) {
     CURRENT.with(|c| c.set(lang));
