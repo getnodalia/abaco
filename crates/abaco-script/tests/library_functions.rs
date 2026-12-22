@@ -557,5 +557,8 @@ fn the_library_is_not_seen_from_outside_and_does_not_see_the_script() {
 #[test]
 fn the_first_timer_of_a_session_measures() {
     // it read 0 when `tic` was the first clock call of the process (`pause` does not wait, so work)
-    holds("tic; s = 0; for k = 1:20000, s = s + k; end; t = toc;", &["t > 0", "t < 60"]);
+    holds(
+        "tic; s = 0; for k = 1:20000, s = s + k; end; t = toc;",
+        &["t > 0", "t < 60"],
+    );
 }
