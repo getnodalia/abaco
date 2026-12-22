@@ -20,7 +20,7 @@ use nodalia_theme::for_egui::color;
 
 use crate::app::App;
 use crate::ui::island;
-use crate::widgets::{icon_button, secondary_button};
+use crate::widgets::{self, icon_button, secondary_button};
 
 /// The widest a cell grows; wider windows centre the column.
 const MAX_WIDTH: f32 = 980.0;
@@ -110,7 +110,41 @@ fn cells(ui: &mut Ui, look: &Look, s: &mut Session, width: f32, lost: bool, out:
             }
         }
     });
+    if is_blank(s) {
+        ui.add_space(16.0);
+        if let Some(code) = widgets::examples(ui, look, &EXAMPLES) {
+            run_example(s, code, out);
+        }
+    }
     ui.add_space(24.0);
+}
+
+/// What an untouched notebook offers to start from.
+const EXAMPLES: [&str; 4] = [
+    "Integrate[Sin[x]^2, x]",
+    "Solve[x^2 - 5 x + 6 == 0, x]",
+    "D[Exp[x] Sin[x], x]",
+    "Plot[Sin[x], {x, 0, 10}]",
+];
+
+/// Whether nothing has been written yet in a notebook that was not opened from a file.
+fn is_blank(s: &Session) -> bool {
+    s.path.is_none() && matches!(s.cells.as_slice(), [c] if c.is_input() && c.text.is_empty())
+}
+
+/// Put `code` in the blank cell and run it.
+fn run_example(s: &mut Session, code: &str, out: &mut Out) {
+    let Some(id) = s.cells.first().map(|c| c.id) else {
+        return;
+    };
+    if let Some(cell) = s.cell_mut(id) {
+        code.clone_into(&mut cell.text);
+    }
+    s.edited();
+    if let Some(job) = s.run_cell(id) {
+        out.jobs.push(job);
+    }
+    s.advance(id);
 }
 
 fn style_name(style: &str) -> &'static str {
@@ -995,4 +1029,43 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
             eng::status_value(ui, look, tr("Wolfram Language"));
         },
     );
+}
+
+#[cfg(test)]
+mod example_tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
+    use std::time::{Duration, Instant};
+
+    use abaco_app::notebook::engine::NotebookEngine;
+
+    use super::*;
+
+    #[test]
+    fn every_example_fills_the_blank_cell_and_evaluates() {
+        for code in EXAMPLES {
+            let mut engine = NotebookEngine::spawn(|| {}).expect("spawn");
+            let mut s = Session::new();
+            assert!(is_blank(&s));
+            let id = s.cells[0].id;
+            let mut out = Out::default();
+            run_example(&mut s, code, &mut out);
+            assert!(!is_blank(&s), "the offer goes away once used");
+            for job in out.jobs {
+                engine.send(job).expect("worker is alive");
+            }
+            let deadline = Instant::now() + Duration::from_secs(30);
+            while engine.in_flight() > 0 {
+                for reply in engine.poll() {
+                    if let Some(job) = s.apply(reply) {
+                        engine.send(job).expect("worker is alive");
+                    }
+                }
+                assert!(Instant::now() < deadline, "no answer to {code}");
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            let result = &s.cell(id).unwrap().result;
+            assert!(matches!(result, CellResult::Value(_)), "{code}: {result:?}");
+        }
+    }
 }

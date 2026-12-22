@@ -834,8 +834,21 @@ fn f_issorted(_: &mut Interp, args: &[Value], _: usize) -> Out {
 }
 
 fn f_unique(_: &mut Interp, args: &[Value], nargout: usize) -> Out {
-    arity(args, 1, 2, "unique")?;
-    let stable = is_flag(args, 1, "stable");
+    arity(args, 1, 3, "unique")?;
+    let (mut stable, mut rows) = (false, false);
+    for flag in args.iter().skip(1) {
+        match flag.as_str("an option of `unique`")? {
+            s if s.eq_ignore_ascii_case("stable") => stable = true,
+            s if s.eq_ignore_ascii_case("sorted") => stable = false,
+            s if s.eq_ignore_ascii_case("rows") => rows = true,
+            s => {
+                return err(
+                    "Abaco:type",
+                    format!("`unique` has no option '{s}' (stable, sorted, rows)"),
+                )
+            }
+        }
+    }
     if let Value::Cell(c) = &args[0] {
         let mut seen: Vec<(String, usize)> = Vec::new();
         for (i, v) in c.d.iter().enumerate() {
@@ -857,6 +870,9 @@ fn f_unique(_: &mut Interp, args: &[Value], nargout: usize) -> Out {
         return Ok(vec![Value::Cell(Arr::col(items)), Value::col(idx)]);
     }
     let a = real_arg(args, 0, "unique")?;
+    if rows {
+        return Ok(unique_rows(&a, stable, nargout));
+    }
     let order = sort_perm(&a.d, false);
     let mut groups: Vec<(f64, usize, Vec<usize>)> = Vec::new();
     for &i in &order {
@@ -915,6 +931,60 @@ fn f_unique(_: &mut Interp, args: &[Value], nargout: usize) -> Out {
     } else {
         one(mk(vals))
     }
+}
+
+/// `unique(A, 'rows')`: the distinct rows, with `ia` (first occurrence) and `ic`.
+fn unique_rows(a: &Arr<f64>, stable: bool, nargout: usize) -> Vec<Value> {
+    let rows: Vec<Vec<f64>> = (0..a.r).map(|i| a.row_vec(i)).collect();
+    let cmp = |x: &[f64], y: &[f64]| {
+        x.iter()
+            .zip(y)
+            .map(|(p, q)| p.partial_cmp(q).unwrap_or(p.is_nan().cmp(&q.is_nan())))
+            .find(|o| o.is_ne())
+            .unwrap_or(Ordering::Equal)
+    };
+    let row = |i: usize| rows.get(i).map_or(&[][..], Vec::as_slice);
+    let mut order: Vec<usize> = (0..a.r).collect();
+    order.sort_by(|&i, &j| cmp(row(i), row(j)));
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    for i in order {
+        // a row with a NaN equals no other, as in MATLAB
+        let same = groups
+            .last()
+            .and_then(|g| g.first())
+            .is_some_and(|&f| row(f) == row(i));
+        match groups.last_mut() {
+            Some(g) if same => g.push(i),
+            _ => groups.push(vec![i]),
+        }
+    }
+    let first = |g: &Vec<usize>| g.iter().copied().min().unwrap_or(0);
+    if stable {
+        groups.sort_by_key(first);
+    }
+    let mut d = Vec::with_capacity(groups.len() * a.c);
+    for j in 0..a.c {
+        d.extend(
+            groups
+                .iter()
+                .map(|g| row(first(g)).get(j).copied().unwrap_or(0.0)),
+        );
+    }
+    let ia: Vec<f64> = groups.iter().map(|g| first(g) as f64 + 1.0).collect();
+    let mut ic = vec![0.0; a.r];
+    for (k, g) in groups.iter().enumerate() {
+        for &m in g {
+            if let Some(slot) = ic.get_mut(m) {
+                *slot = k as f64 + 1.0;
+            }
+        }
+    }
+    let mut out = vec![Value::mat(groups.len(), a.c, d)];
+    if nargout >= 2 {
+        out.push(Value::col(ia));
+        out.push(Value::col(ic));
+    }
+    out
 }
 
 fn f_histc(_: &mut Interp, args: &[Value], _: usize) -> Out {

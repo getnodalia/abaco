@@ -89,3 +89,21 @@ pub fn secondary_button(ui: &mut Ui, look: &Look, text: &str) -> Response {
 
 /// The frame of a text field: the engineering suite's.
 pub use nodalia_theme::engineering::field;
+
+/// A row of example snippets an empty workspace offers; returns the one clicked.
+pub fn examples(ui: &mut Ui, look: &Look, snippets: &[&'static str]) -> Option<&'static str> {
+    let mut picked = None;
+    ui.label(
+        egui::RichText::new(abaco_app::i18n::tr("Try an example"))
+            .font(nodalia_theme::engineering::label())
+            .color(color(look.palette.text_tertiary)),
+    );
+    ui.horizontal_wrapped(|ui| {
+        for &snippet in snippets {
+            if secondary_button(ui, look, snippet).clicked() {
+                picked = Some(snippet);
+            }
+        }
+    });
+    picked
+}
