@@ -510,76 +510,7 @@ fn f_isfinite(_: &mut Interp, args: &[Value], _: usize) -> Out {
 
 // ---------- special functions ----------
 
-const LANCZOS: [f64; 9] = [
-    0.999_999_999_999_809_9,
-    676.520_368_121_885_1,
-    -1_259.139_216_722_402_8,
-    771.323_428_777_653_1,
-    -176.615_029_162_140_6,
-    12.507_343_278_686_905,
-    -0.138_571_095_265_720_12,
-    9.984_369_578_019_572e-6,
-    1.505_632_735_149_311_6e-7,
-];
-
-/// The gamma function.
-pub fn gamma(x: f64) -> f64 {
-    if x.is_nan() {
-        return f64::NAN;
-    }
-    if x == f64::INFINITY {
-        return f64::INFINITY;
-    }
-    if x <= 0.0 && x.fract() == 0.0 {
-        return if x == 0.0 { f64::INFINITY } else { f64::NAN };
-    }
-    if x.fract() == 0.0 && x <= 171.0 {
-        let mut p = 1.0;
-        let mut k = 2.0;
-        while k < x {
-            p *= k;
-            k += 1.0;
-        }
-        return p;
-    }
-    if x > 171.7 {
-        return f64::INFINITY;
-    }
-    if x < 0.5 {
-        return std::f64::consts::PI / ((std::f64::consts::PI * x).sin() * gamma(1.0 - x));
-    }
-    let x = x - 1.0;
-    let mut a = LANCZOS[0];
-    let t = x + 7.5;
-    for (i, c) in LANCZOS.iter().enumerate().skip(1) {
-        a += c / (x + i as f64);
-    }
-    (2.0 * std::f64::consts::PI).sqrt() * t.powf(x + 0.5) * (-t).exp() * a
-}
-
-/// The natural log of the absolute value of the gamma function.
-pub fn lgamma(x: f64) -> f64 {
-    if x.is_nan() {
-        return f64::NAN;
-    }
-    if x <= 0.0 {
-        if x.fract() == 0.0 {
-            return f64::INFINITY;
-        }
-        return (std::f64::consts::PI / (std::f64::consts::PI * x).sin().abs()).ln()
-            - lgamma(1.0 - x);
-    }
-    if x < 0.5 {
-        return lgamma(x + 1.0) - x.ln();
-    }
-    let x = x - 1.0;
-    let mut a = LANCZOS[0];
-    let t = x + 7.5;
-    for (i, c) in LANCZOS.iter().enumerate().skip(1) {
-        a += c / (x + i as f64);
-    }
-    0.5 * (2.0 * std::f64::consts::PI).ln() + (x + 0.5) * t.ln() - t + a.ln()
-}
+pub use nodalia_numerics::special::{gamma, ln_gamma as lgamma};
 
 /// The error function.
 pub fn erf(x: f64) -> f64 {

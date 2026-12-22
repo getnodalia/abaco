@@ -889,9 +889,23 @@ impl Kernel {
                 if !confirmed {
                     return Ok(None);
                 }
+                // Logarithms of negative numbers bring `I Pi` terms that cancel in a real value.
+                if contains_i(&value) {
+                    let flat = self.eval(&Expr::app("Expand", vec![value.clone()]))?;
+                    if !contains_i(&flat) {
+                        return Ok(Some(flat));
+                    }
+                }
             }
         }
         Ok(Some(value))
+    }
+}
+
+fn contains_i(e: &Expr) -> bool {
+    match e {
+        Expr::App(h, a) => contains_i(h) || a.iter().any(contains_i),
+        _ => crate::arith::is_i(e),
     }
 }
 

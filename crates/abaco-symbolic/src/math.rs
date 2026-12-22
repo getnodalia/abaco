@@ -26,7 +26,7 @@ fn gcd_big(a: &BigInt, b: &BigInt) -> BigInt {
 }
 
 fn powmod(b: &BigInt, e: &BigInt, m: &BigInt) -> Option<BigInt> {
-    let mut result = BigInt::one();
+    let mut result = BigInt::one().divmod_floor(m)?.1;
     let mut base = b.divmod_floor(m)?.1;
     let mut e = e.clone();
     let two = BigInt::from_i64(2);
@@ -131,7 +131,12 @@ impl Kernel {
                     let bb = const_f64(b).filter(|_| b.is_number() || b.is_constant());
                     let ee = const_f64(e).filter(|_| e.is_number() || e.is_constant());
                     if let (Some(x), Some(y)) = (bb, ee) {
-                        if (b.is_constant() && e.is_constant()) && (x >= 0.0 || y.fract() == 0.0) {
+                        if (b.is_constant() && e.is_constant())
+                            && (x >= 0.0 || y.fract() == 0.0)
+                            && x.is_finite()
+                            && y.is_finite()
+                            && (x != 0.0 || y > 0.0)
+                        {
                             return Ok(Some(Expr::Real(x.powf(y))));
                         }
                     }
@@ -363,6 +368,15 @@ impl Kernel {
             ("PowerMod", 3) => match (bigint_arg(&a[0]), bigint_arg(&a[1]), bigint_arg(&a[2])) {
                 (Some(b), Some(e), Some(m)) if !m.is_zero() && !e.is_negative() => {
                     Expr::Int(powmod(b, e, &m.abs()).ok_or(Error::Overflow)?)
+                }
+                (Some(b), Some(e), Some(m)) if !m.is_zero() => {
+                    // b^-n is the n-th power of the inverse, when b has one.
+                    match crate::discrete::mod_inverse(b, &m.abs())? {
+                        Some(i) => {
+                            Expr::Int(powmod(&i, &e.abs(), &m.abs()).ok_or(Error::Overflow)?)
+                        }
+                        None => return Ok(None),
+                    }
                 }
                 _ => return Ok(None),
             },
@@ -600,17 +614,46 @@ impl Kernel {
                         pow(&Expr::sym("Pi"), &Expr::int(n))?,
                     ])?
                 }
+                Some(1) => Expr::sym("ComplexInfinity"),
+                Some(n) if (-199..=0).contains(&n) => {
+                    // Zeta[-k] = -B_(k+1)/(k+1), and Zeta[0] = -1/2.
+                    let k = 1 - n;
+                    let b = Expr::from_q(bernoulli(k as usize)?);
+                    let v = mul(vec![Expr::rational(-1, k), b])?;
+                    if n == 0 {
+                        Expr::rational(-1, 2)
+                    } else {
+                        v
+                    }
+                }
                 _ => match &a[0] {
-                    Expr::Real(s) if *s > 1.0 => Expr::Real(zeta(*s)),
+                    Expr::Real(s) if *s == 1.0 => Expr::sym("ComplexInfinity"),
+                    Expr::Real(s) if *s >= 0.0 => Expr::Real(zeta(*s)),
+                    Expr::Real(s) if *s > -170.0 => {
+                        // Zeta[s] = 2^s Pi^(s-1) Sin[Pi s/2] Gamma[1-s] Zeta[1-s]
+                        let Some(g) = crate::funcs::gamma(1.0 - s) else {
+                            return Ok(None);
+                        };
+                        let pi = std::f64::consts::PI;
+                        let v = 2f64.powf(*s)
+                            * pi.powf(s - 1.0)
+                            * (0.5 * pi * s).sin()
+                            * g
+                            * zeta(1.0 - s);
+                        Expr::Real(v)
+                    }
                     _ => return Ok(None),
                 },
             },
-            _ => return Ok(None),
+            _ => return crate::discrete::call(name, a),
         };
         Ok(Some(r))
     }
 
     fn abs(&mut self, x: &Expr) -> Res<Option<Expr>> {
+        if crate::arith::infinite_sign(x).is_some() {
+            return Ok(Some(Expr::sym("Infinity")));
+        }
         match x {
             Expr::Int(n) => return Ok(Some(Expr::Int(n.abs()))),
             Expr::Rat(q) => return Ok(Some(Expr::Rat(q.abs()))),
@@ -803,7 +846,7 @@ impl Kernel {
                         neg(&pi2)?
                     }
                 } else {
-                    Expr::Real(b.atan2(a))
+                    return elementary("ArcTan", &[re, im]);
                 }
             }
         }))
@@ -858,6 +901,13 @@ impl Kernel {
                     if h.as_sym() == Some("Power") && a.len() == 2 && a[1].as_int().is_some() {
                         // Integer exponents stay exact.
                         return Expr::App(h.clone(), vec![go(&a[0]), a[1].clone()]);
+                    }
+                    if let [x] = a.as_slice() {
+                        // `Cos[I]`: the exact `I` has to become a machine number to be evaluated.
+                        if x.as_sym() == Some("I") {
+                            let i = Expr::app("Times", vec![Expr::Real(1.0), x.clone()]);
+                            return Expr::App(h.clone(), vec![i]);
+                        }
                     }
                     if matches!(h.as_sym(), Some("Slot" | "Function" | "Hold" | "Rational")) {
                         return e.clone();

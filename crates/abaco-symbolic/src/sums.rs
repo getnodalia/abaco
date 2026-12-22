@@ -390,7 +390,7 @@ impl Kernel {
         let qpoly = |x: &Expr| -> Res<Expr> {
             let mut ts = Vec::new();
             for (j, qj) in q.iter().enumerate() {
-                ts.push(mul(vec![qj.clone(), pow(x, &int(j as i64))?])?);
+                ts.push(mul(vec![qj.clone(), crate::arith::monomial(x, j)?])?);
             }
             add(ts)
         };

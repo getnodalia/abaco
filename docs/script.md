@@ -40,7 +40,7 @@ coexist. Units inside scripts are planned.
 | Elementwise maths | trigonometric and hyperbolic (reciprocals `sec csc cot sech csch coth` and their inverses, degree variants `sind … acotd atan2d`, `sinpi cospi`), `exp log log2 log10 sqrt abs sign floor ceil round fix mod rem hypot atan2 nthroot gamma lgamma erf erfc factorial nchoosek gcd lcm isprime primes factor`, complex parts |
 | Structure and rounding | `isdiag istril istriu isbanded repelem erase pow2 idivide permute (2-D) cellstr polyvalm` |
 | Reductions | `accumarray gradient sum prod mean median mode var std range min max cumsum cumprod cummax cummin diff dot cross trapz cumtrapz any all find nnz sort sortrows unique histc cov corrcoef prctile` |
-| Linear algebra | `det inv \ linsolve trace rank pinv null orth cond rcond norm svd eig chol lu qr expm issymmetric` |
+| Linear algebra | `det inv \ linsolve trace rank pinv null orth cond rcond norm svd eig chol lu qr expm sqrtm logm issymmetric`; `A^p` takes any real `p` (a matrix without a full set of eigenvectors is refused) |
 | Sparse matrices | `sparse full issparse nnz nonzeros spones speye spdiags pcg`; `kron` with a sparse factor stays sparse |
 | Polynomials | `roots poly polyval polyfit polyder polyint conv deconv conv2` |
 | Fourier and filtering | `fft ifft fft2 ifft2 fftshift ifftshift nextpow2 filter filtfilt freqz xcorr findpeaks detrend unwrap sinc` |

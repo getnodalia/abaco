@@ -196,7 +196,7 @@ impl Kernel {
         let r = Expr::sym("rsolve$r");
         let mut terms = Vec::new();
         for (k, c) in coefs.iter().enumerate() {
-            terms.push(mul(vec![c.clone(), pow(&r, &int(k as i64))?])?);
+            terms.push(mul(vec![c.clone(), crate::arith::monomial(&r, k)?])?);
         }
         let charpoly = self.ev("Plus", terms)?;
         let solved = self.ev(

@@ -16,12 +16,14 @@ You meet it in three places:
 
 | Area | Functions |
 |---|---|
-| Exact arithmetic | integers and rationals of any size, `Sqrt`, `Pi`, `E`, `I`, `Infinity`; `N` for machine-precision numbers and `N[x, n]` for up to 2000 confirmed digits |
+| Exact arithmetic | integers and rationals of any size, `Sqrt`, `Pi`, `E`, `I`, `Infinity`, `ComplexInfinity`, `Indeterminate`; `N` for machine-precision numbers and `N[x, n]` for up to 2000 confirmed digits |
 | Algebra | `Expand`, `Factor` (over the rationals), `Simplify`, `FullSimplify`, `Together`, `Cancel`, `Apart`, `Collect`, `Coefficient`, `TrigExpand`, `TrigReduce`, `PolynomialQuotient` and friends |
 | Calculus | `D`, `Integrate` (indefinite and definite, improper limits), `Limit`, `Series`, `Normal`, `Sum`, `Product`, `NIntegrate`, `NSum`, `NProduct`; `CompareNumeric` (Ábaco's own, below) |
 | Equations | `Solve` (polynomial, rational, radical, exponential, logarithmic and simple trigonometric equations, and linear and polynomial systems), `NSolve`, `Roots`, `Reduce` (basic cases), `FindRoot`, `DSolve` (first-order separable, linear, homogeneous, and second-order linear with constant coefficients, with initial conditions) |
 | Linear algebra | `Det`, `Inverse`, `LinearSolve`, `MatrixPower`, `Dot`, `Transpose`, `Tr`, `RowReduce`, `NullSpace`, `MatrixRank`, `CharacteristicPolynomial`, `Eigenvalues` (up to 8 × 8, each repeated by its multiplicity) |
-| Number theory | `Prime`, `PrimeQ`, `FactorInteger`, `Divisors`, `GCD`, `LCM`, `Mod`, `Binomial`, `Factorial`, `Gamma`, `Zeta` at exact arguments |
+| Number theory | `Prime`, `PrimeQ`, `FactorInteger`, `Divisors`, `GCD`, `LCM`, `Mod`, `Binomial`, `Factorial`, `Gamma`, `Zeta` at exact arguments, `PowerMod` (negative exponents too), `ChineseRemainder`, `JacobiSymbol`, `ContinuedFraction`, `FromContinuedFraction`, `BitAnd`, `BitOr`, `BitXor` |
+| Combinatorics and data | `Factorial2` (`n!!`), `Subfactorial`, `CatalanNumber`, `StirlingS1`, `StirlingS2`, `PartitionsP`, `Clip`, `Quantile` |
+| Orthogonal polynomials | `LegendreP`, `ChebyshevT`, `ChebyshevU`, `HermiteH`, `LaguerreL` up to degree 200, exact for exact arguments |
 | Programming | `Module`, `Block`, `If`, `Which`, `Switch`, `Do`, `For`, `While`, `Table`, `Map`, `Apply`, `Fold`, `Nest`, `Select`, `Cases`, pure functions (`#`, `&`), patterns and rules (`/.`, `:=`), `Print` |
 | Numerical differential equations | `NDSolve`, `NDSolveValue` (systems and higher-order equations, with `WhenEvent`: `"StopIntegration"`, state resets and side effects), `ParametricNDSolveValue`, `InterpolatingFunction` (called and differentiated), `Interpolation`, `FindMinimum`, `FindMaximum`, `FindArgMin`, `FindArgMax`, `FindMinValue`, `FindMaxValue` (BFGS, polished by Newton on the exact derivative for one variable) |
 | Notebook files and vector fields | `.nb` and `.cdf` files open as notebooks; `StreamPlot` (streamlines with arrows and `StreamScale`, `StreamColorFunction`), `TabView` and `ListAnimate` (tabs and an animation bar with play and a frame slider), `SetOptions`, `ParallelTable` and friends, vector-valued `NDSolve` and `ParametricPlot`, `Tooltip`, `Grad`, `Div`, `Curl`, `RevolutionPlot3D`, `DSolveValue` with boundary conditions |
@@ -122,8 +124,10 @@ makes no claim to match.
   homogeneous ones and second-order linear equations with constant coefficients (and a right-hand
   side for those). No Bernoulli, exact, Euler or variable-coefficient equations of order two or
   more; no singular constant solutions for separable equations.
-* **`Eigenvalues`** needs the characteristic polynomial's roots in closed form; otherwise the
-  expression stays unevaluated. `RowReduce`, `NullSpace` and `MatrixRank` take exact rational
+* **Undefined forms.** `0/0`, `0^0`, `Infinity - Infinity` and `0 Infinity` give `Indeterminate`, and
+  `1/0` gives `ComplexInfinity`. Before 0.37.0 some of them came back as 0 or 1.
+* **`Eigenvalues`** gives closed forms when the characteristic polynomial has them; with
+  machine numbers it computes them numerically. `RowReduce`, `NullSpace` and `MatrixRank` take exact rational
   matrices only.
 * **Graphics** are 2-D. The app draws them on the CPU with egui; a concave polygon is filled
   approximately.

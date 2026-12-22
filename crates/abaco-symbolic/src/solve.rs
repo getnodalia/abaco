@@ -550,7 +550,7 @@ impl Kernel {
             };
             let (mut a_terms, mut b_terms) = (Vec::new(), Vec::new());
             for (i, c) in cs.iter().enumerate() {
-                let p = pow(&g0, &int((i / 2) as i64))?;
+                let p = crate::arith::monomial(&g0, i / 2)?;
                 if i % 2 == 0 {
                     a_terms.push(mul(vec![c.clone(), p])?);
                 } else {

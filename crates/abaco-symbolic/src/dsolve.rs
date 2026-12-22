@@ -495,10 +495,7 @@ impl Kernel {
         let r = Expr::sym("dsolve$r");
         let mut terms = Vec::new();
         for (k, ck) in cs.iter().enumerate() {
-            terms.push(mul(vec![
-                ck.clone(),
-                crate::arith::pow(&r, &Expr::int(k as i64))?,
-            ])?);
+            terms.push(mul(vec![ck.clone(), crate::arith::monomial(&r, k)?])?);
         }
         let poly = self.ev("Plus", terms)?;
         let Some(roots) = self.poly_roots_of(&poly, &r)? else {
