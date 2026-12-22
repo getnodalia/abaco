@@ -101,7 +101,17 @@ matrix to every plane); `*`, `/` and `^` between arrays refuse and name the elem
 Reductions take a dimension (`sum(A, 3)`, `max(A, [], 2)` with the index as a second output); `permute`,
 `ipermute`, `squeeze`, `reshape`, `cat`, `repmat`, `meshgrid(x,y,z)`, `ndgrid`, `sub2ind` and
 `ind2sub` work in any number of dimensions, and `disp` shows one `(:,:,k) =` block per plane.
-A function that has no N-d form (`det`, `inv`, `sort`, …) says so and names the plane to use instead.
+`sort`, `flip`, `circshift`, `diff`, `median`, `mode`, `range`, `cummax`, `cummin`, `trapz`,
+`cumtrapz` and real `fft`/`ifft` work along any dimension. A function that has no N-d form (`det`,
+`inv`, `dot`, `rot90`, …) says so and names the plane to use instead; complex results (an `fft`
+along a dimension of an N-d array) are refused.
+
+## Argument forms shared by many functions
+
+`sum`, `prod`, `mean`, `median`, `mode`, `var`, `std`, `max`, `min`, `any`, `all` and `range` take
+`'all'` or a vector of dimensions (`sum(A, [1 2])`); the sums, means and order statistics take
+`'omitnan'` and `'includenan'`; `cumsum` and `cumprod` take `'reverse'`. `round(x, n)` and
+`round(x, n, 'significant')` keep digits, and `unique(A, 'rows')` works on the rows of a matrix.
 Size is capped like every array (20 million elements) and checked before anything is allocated.
 
 ## Limits, stated plainly

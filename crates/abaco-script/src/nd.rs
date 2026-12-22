@@ -762,7 +762,7 @@ const UNARY_ELEMENTWISE: &[&str] = &[
     "abs", "sqrt", "exp", "log", "log2", "log10", "log1p", "expm1", "sin", "cos", "tan", "asin",
     "acos", "atan", "sinh", "cosh", "tanh", "floor", "ceil", "round", "fix", "sign", "isnan",
     "isinf", "isfinite", "gamma", "erf", "erfc", "deg2rad", "rad2deg", "sec", "csc", "cot", "real",
-    "double", "logical",
+    "double", "logical", "full",
 ];
 
 fn dim_arg(args: &[Value], at: usize) -> Result<Option<usize>> {
