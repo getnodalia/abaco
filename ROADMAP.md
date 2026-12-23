@@ -51,7 +51,7 @@ Also: selection of several cells, drag to reorder, running on macOS and Windows.
 
 ## Known limitations
 
-* Ábaco Script has real and logical N-d arrays but no complex, text or cell ones, no `datetime`, keeps 64-bit integers
+* Ábaco Script has real and logical N-d arrays but no complex, text or cell ones, has no time zones, keeps 64-bit integers
   exact only while a double can hold them (it refuses the rest), and does not know units yet; complex
   eigenvalue problems and complex least squares are not supported; `svd` returns the economy-size
   factors; there are no multi-row character arrays and no `fopen`-style file handles. See `docs/script.md`.

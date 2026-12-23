@@ -443,6 +443,9 @@ pub fn index_value(v: &Value, args: &[Sel]) -> Result<Value> {
     if let Value::Typed(t) = v {
         return Ok(crate::typed::with_values(t, index_value(&t.v, args)?));
     }
+    if let Value::Time(t) = v {
+        return Ok(t.map(|v| index_value(v, args))?.value());
+    }
     if let Value::Structs(s) = v {
         return crate::struct_array::index(s, args);
     }
@@ -477,7 +480,7 @@ pub fn index_value(v: &Value, args: &[Sel]) -> Result<Value> {
         return crate::nd::index(&crate::nd::as_nd(v)?, args);
     }
     match v {
-        Value::Nd(_) | Value::Typed(_) | Value::Structs(_) => {
+        Value::Nd(_) | Value::Typed(_) | Value::Time(_) | Value::Structs(_) => {
             err("Abaco:internal", "unreachable index")
         }
         Value::Map(_) => err("Abaco:internal", "unreachable map index"),
@@ -547,6 +550,11 @@ pub fn assign_value(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()>
         || (crate::struct_array::is_struct(rhs) && !matches!(target, Value::Cell(_)))
     {
         return crate::struct_array::assign(target, args, rhs);
+    }
+    if matches!(target, Value::Time(_))
+        || (matches!(rhs, Value::Time(_)) && !matches!(target, Value::Cell(_)))
+    {
+        return crate::time::assign(target, args, rhs);
     }
     if matches!(target, Value::Typed(_))
         || (matches!(rhs, Value::Typed(_)) && !matches!(target, Value::Cell(_)))
@@ -651,6 +659,15 @@ pub fn delete_value(target: &mut Value, args: &[Sel]) -> Result<()> {
         *target = crate::typed::with_values(t, inner);
         return Ok(());
     }
+    if let Value::Time(t) = target {
+        let new = t.map(|v| {
+            let mut v = v.clone();
+            delete_value(&mut v, args)?;
+            Ok(v)
+        })?;
+        *target = new.value();
+        return Ok(());
+    }
     if crate::struct_array::is_struct(target) {
         return crate::struct_array::delete(target, args);
     }
@@ -726,6 +743,7 @@ fn kind_of(vals: &[Value]) -> Result<Kind> {
             | Value::Structs(_)
             | Value::Map(_)
             | Value::Table(_)
+            | Value::Time(_)
             | Value::Fn(_) => {
                 return err("Abaco:type", "structs, maps and function handles cannot be joined with `[ ]`; use a cell array `{ }`");
             }
@@ -817,6 +835,9 @@ pub fn concat(vals: &[Value], horizontal: bool) -> Result<Value> {
         if vals.iter().any(|v| matches!(v, Value::Map(_))) {
             return crate::map::concat(vals, horizontal);
         }
+    }
+    if vals.len() > 1 && vals.iter().any(crate::time::is_time) {
+        return crate::time::concat(vals, horizontal);
     }
     if vals.len() > 1 && vals.iter().any(|v| matches!(v, Value::Typed(_))) {
         return crate::typed::concat(vals, horizontal);

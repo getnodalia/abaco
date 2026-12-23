@@ -92,6 +92,10 @@ else
     if any(~isfinite(n))
         error('Abaco:domain', '`datevec` needs finite dates');
     end
+    % further out, one day more is the same number of years and the search below would not end
+    if any(abs(n) > 1e8)
+        error('Abaco:domain', '`datevec`: a serial date goes up to 100 million days either side of year 0');
+    end
     % a serial date near today resolves about ten microseconds
     us = round((n - floor(n)) * 86400e6);
     day = floor(n) + (us >= 86400e6);
@@ -300,6 +304,8 @@ if isnumeric(fmt)
         error('Abaco:argument', '`datestr` has no format with that number; give it as text, such as ''yyyy-mm-dd''');
     end
     fmt = known{fmt + 1};
+elseif ~ischar(fmt)
+    error('Abaco:type', '`datestr` takes its format as text or a number');
 end
 if numel(n) ~= 1
     s = cell(numel(n), 1);

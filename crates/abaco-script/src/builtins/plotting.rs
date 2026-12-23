@@ -2,10 +2,13 @@
 //! Plotting commands. They record what was asked for in `Interp::figures` and announce a
 //! change with [`Event::Figure`]; the host draws it.
 
+use std::sync::Arc;
+
 use super::{arity, is_flag, num, one, real_arg, str_arg, Bf, Out};
 use crate::error::{err, Result};
 use crate::interp::{Event, Interp};
-use crate::plot::{Axes, Figure, Kind, Series, Surface};
+use crate::plot::{Axes, Figure, Kind, Series, Surface, TimeAxis};
+use crate::time::{Kind as Of, TimeArr, DAY};
 use crate::value::{Arr, Value};
 
 /// Most series one command may add (a matrix of columns plots one series per column).
@@ -82,6 +85,53 @@ fn split_series(
 
 struct Parsed {
     series: Vec<Series>,
+    x: Option<TimeAxis>,
+    y: Option<TimeAxis>,
+}
+
+/// The day 1 January 1970 as a serial date number.
+const EPOCH: f64 = 719_529.0;
+
+/// The values of one argument as they go on an axis, and what they stand for.
+fn coordinates(v: &Value, name: &str) -> Result<(Arr<f64>, Option<TimeAxis>)> {
+    let Value::Time(t) = v else {
+        return Ok((v.to_real()?, None));
+    };
+    if t.kind == Of::Calendar {
+        return err(
+            "Abaco:type",
+            format!("`{name}`: a calendar duration has no fixed length to draw"),
+        );
+    }
+    let axis = TimeAxis {
+        kind: t.kind,
+        format: t.format.clone(),
+        serial: false,
+    };
+    Ok((t.v.clone(), Some(axis)))
+}
+
+fn same_scale(a: Option<&TimeAxis>, b: Option<&TimeAxis>) -> bool {
+    a.map(|t| t.kind) == b.map(|t| t.kind)
+}
+
+fn scale_name(t: Option<&TimeAxis>) -> &'static str {
+    match t.map(|t| t.kind) {
+        None => "numbers",
+        Some(Of::Datetime) => "dates",
+        Some(_) => "durations",
+    }
+}
+
+fn mixed<T>(name: &str, had: Option<&TimeAxis>, new: Option<&TimeAxis>) -> Result<T> {
+    err(
+        "Abaco:type",
+        format!(
+            "`{name}`: this axis holds {}, so {} cannot go on it",
+            scale_name(had),
+            scale_name(new)
+        ),
+    )
 }
 
 /// Reads `plot(x1, y1, spec1, x2, y2, ..., 'Prop', value)` style arguments.
@@ -90,6 +140,17 @@ fn parse_xy(args: &[Value], kind: Kind, name: &str) -> Result<Parsed> {
     let mut label = String::new();
     let mut k = 0;
     let mut pending: Vec<(Vec<f64>, Vec<f64>, String)> = Vec::new();
+    let mut scales: Option<[Option<TimeAxis>; 2]> = None;
+    let mut agree = |x: Option<TimeAxis>, y: Option<TimeAxis>| -> Result<()> {
+        let [had_x, had_y] = scales.get_or_insert_with(|| [x.clone(), y.clone()]);
+        if !same_scale(had_x.as_ref(), x.as_ref()) {
+            return mixed(name, had_x.as_ref(), x.as_ref());
+        }
+        if !same_scale(had_y.as_ref(), y.as_ref()) {
+            return mixed(name, had_y.as_ref(), y.as_ref());
+        }
+        Ok(())
+    };
     while k < args.len() {
         match &args[k] {
             Value::Str(s) if is_property(s) && k + 1 < args.len() => {
@@ -111,14 +172,16 @@ fn parse_xy(args: &[Value], kind: Kind, name: &str) -> Result<Parsed> {
                 let im: Vec<f64> = z.d.iter().map(|c| c.im).collect();
                 let spec = spec_at(args, k + 1);
                 k += 1 + usize::from(!spec.is_empty());
+                agree(None, None)?;
                 pending.push((re, im, spec));
             }
             first => {
-                let a = first.to_real()?;
+                let (a, a_is) = coordinates(first, name)?;
                 let second = args.get(k + 1).filter(|v| !matches!(v, Value::Str(_)));
                 match second {
                     Some(v) => {
-                        let b = v.to_real()?;
+                        let (b, b_is) = coordinates(v, name)?;
+                        agree(a_is, b_is)?;
                         let spec = spec_at(args, k + 2);
                         for (xs, ys) in split_series(Some(&a), &b, name)? {
                             pending.push((xs, ys, spec.clone()));
@@ -126,6 +189,7 @@ fn parse_xy(args: &[Value], kind: Kind, name: &str) -> Result<Parsed> {
                         k += 2 + usize::from(!spec.is_empty());
                     }
                     None => {
+                        agree(None, a_is)?;
                         let spec = spec_at(args, k + 1);
                         for (xs, ys) in split_series(None, &a, name)? {
                             pending.push((xs, ys, spec.clone()));
@@ -160,7 +224,17 @@ fn parse_xy(args: &[Value], kind: Kind, name: &str) -> Result<Parsed> {
             last.label = label;
         }
     }
-    Ok(Parsed { series })
+    let [x, y] = scales.unwrap_or_default();
+    if y.is_some() && matches!(kind, Kind::Bar | Kind::Stem) {
+        return err(
+            "Abaco:type",
+            format!(
+                "`{name}`: the heights are {}; they must be numbers",
+                scale_name(y.as_ref())
+            ),
+        );
+    }
+    Ok(Parsed { series, x, y })
 }
 
 /// The line-spec text at `args[k]`, when it is one (not a property name).
@@ -182,8 +256,32 @@ fn target(i: &mut Interp) -> &mut Axes {
     ax
 }
 
-fn draw_series(i: &mut Interp, parsed: Parsed, xlog: bool, ylog: bool) -> Out {
+fn draw_series(i: &mut Interp, mut parsed: Parsed, xlog: bool, ylog: bool, name: &str) -> Out {
     let ax = target(i);
+    if (xlog || ax.xlog) && parsed.x.is_some() || (ylog || ax.ylog) && parsed.y.is_some() {
+        return err(
+            "Abaco:type",
+            format!("`{name}`: times cannot go on a logarithmic axis"),
+        );
+    }
+    if ax.series.is_empty() && ax.surfaces.is_empty() {
+        ax.xtime = parsed.x;
+        ax.ytime = parsed.y;
+    } else {
+        // what `datetick` turned into dates goes on taking serial numbers
+        for (axis, new, horizontal) in [(&ax.xtime, &parsed.x, true), (&ax.ytime, &parsed.y, false)]
+        {
+            if new.is_none() && axis.as_ref().is_some_and(|t| t.serial) {
+                for s in &mut parsed.series {
+                    for v in if horizontal { &mut s.x } else { &mut s.y } {
+                        *v = (*v - EPOCH) * DAY;
+                    }
+                }
+            } else if !same_scale(axis.as_ref(), new.as_ref()) {
+                return mixed(name, axis.as_ref(), new.as_ref());
+            }
+        }
+    }
     ax.series.extend(parsed.series);
     ax.xlog |= xlog;
     ax.ylog |= ylog;
@@ -193,7 +291,7 @@ fn draw_series(i: &mut Interp, parsed: Parsed, xlog: bool, ylog: bool) -> Out {
 
 fn plot_kind(i: &mut Interp, a: &[Value], kind: Kind, name: &str, xlog: bool, ylog: bool) -> Out {
     let parsed = parse_xy(a, kind, name)?;
-    draw_series(i, parsed, xlog, ylog)
+    draw_series(i, parsed, xlog, ylog, name)
 }
 
 fn f_plot(i: &mut Interp, a: &[Value], _: usize) -> Out {
@@ -717,7 +815,7 @@ fn f_hold(i: &mut Interp, a: &[Value], _: usize) -> Out {
     Ok(vec![])
 }
 
-fn limits_arg(v: &Value, name: &str) -> Result<Option<(f64, f64)>> {
+fn limits_arg(v: &Value, on: Option<&TimeAxis>, name: &str) -> Result<Option<(f64, f64)>> {
     if let Value::Str(s) = v {
         if matches!(s.as_str(), "auto" | "tight") {
             return Ok(None);
@@ -727,7 +825,12 @@ fn limits_arg(v: &Value, name: &str) -> Result<Option<(f64, f64)>> {
             format!("`{name}` takes [min max] or `auto`, got `{s}`"),
         );
     }
-    let r = v.to_real()?;
+    let (mut r, is) = coordinates(v, name)?;
+    if is.is_none() && on.is_some_and(|t| t.serial) {
+        r = r.map(|v| (v - EPOCH) * DAY);
+    } else if !same_scale(on, is.as_ref()) {
+        return mixed(name, on, is.as_ref());
+    }
     match r.d.as_slice() {
         [lo, hi] if lo < hi && !lo.is_nan() && !hi.is_nan() => Ok(Some((*lo, *hi))),
         _ => err(
@@ -759,7 +862,8 @@ fn lim_command(i: &mut Interp, a: &[Value], nargout: usize, horizontal: bool, na
     arity(a, 0, 1, name)?;
     let ax = i.figures.cur().ax();
     if let Some(v) = a.first() {
-        let l = limits_arg(v, name)?;
+        let on = if horizontal { &ax.xtime } else { &ax.ytime };
+        let l = limits_arg(v, on.as_ref(), name)?;
         if horizontal {
             ax.xlim = l;
         } else {
@@ -773,7 +877,137 @@ fn lim_command(i: &mut Interp, a: &[Value], nargout: usize, horizontal: bool, na
     if nargout == 0 {
         return Ok(vec![]);
     }
-    one(Value::row(vec![lo, hi]))
+    match if horizontal { &ax.xtime } else { &ax.ytime } {
+        Some(t) if t.serial => one(Value::row(vec![lo / DAY + EPOCH, hi / DAY + EPOCH])),
+        Some(t) => one(Value::Time(Arc::new(TimeArr {
+            kind: t.kind,
+            v: Arr::row(vec![lo, hi]),
+            cal: None,
+            format: t.format.clone(),
+        }))),
+        None => one(Value::row(vec![lo, hi])),
+    }
+}
+
+/// `datetick(axis, format, 'keeplimits', 'keepticks')`: the axis holds serial date numbers; show
+/// them as dates.
+fn f_datetick(i: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 0, 4, "datetick")?;
+    let mut horizontal = true;
+    let mut format = String::new();
+    for (k, v) in a.iter().enumerate() {
+        match v {
+            Value::Str(s) if matches!(s.as_str(), "keeplimits" | "keepticks") => {}
+            Value::Str(s) if k == 0 && matches!(s.as_str(), "x" | "y") => horizontal = s == "x",
+            Value::Str(s) => format = from_datestr(s)?,
+            v => {
+                let n = v.scalar_f64("the format number")?;
+                let Some((_, f)) = DATE_FORMS.iter().find(|(k, _)| f64::from(*k) == n) else {
+                    return err(
+                        "Abaco:argument",
+                        "`datetick` has no format with that number; give it as text, such as 'dd/mm'",
+                    );
+                };
+                format = from_datestr(f)?;
+            }
+        }
+    }
+    let ax = i.figures.cur().ax();
+    let (axis, log, limits) = if horizontal {
+        (&mut ax.xtime, ax.xlog, &mut ax.xlim)
+    } else {
+        (&mut ax.ytime, ax.ylog, &mut ax.ylim)
+    };
+    if log || !ax.surfaces.is_empty() || ax.series.iter().any(|s| s.kind == Kind::Line3) {
+        return err(
+            "Abaco:value",
+            "`datetick` works on the straight axes of a two-dimensional plot",
+        );
+    }
+    match axis {
+        Some(t) if t.kind == Of::Datetime => t.format = format,
+        Some(_) => return err("Abaco:type", "`datetick`: this axis holds durations"),
+        None => {
+            *axis = Some(TimeAxis {
+                kind: Of::Datetime,
+                format,
+                serial: true,
+            });
+            let day = |v: f64| (v - EPOCH) * DAY;
+            *limits = limits.map(|(a, b)| (day(a), day(b)));
+            for s in &mut ax.series {
+                for v in if horizontal { &mut s.x } else { &mut s.y } {
+                    *v = day(*v);
+                }
+            }
+        }
+    }
+    changed(i);
+    Ok(vec![])
+}
+
+/// The numbered forms of `datestr` that make sense on an axis.
+const DATE_FORMS: &[(u8, &str)] = &[
+    (0, "dd-mmm-yyyy HH:MM:SS"),
+    (1, "dd-mmm-yyyy"),
+    (2, "mm/dd/yy"),
+    (3, "mmm"),
+    (5, "mm"),
+    (6, "mm/dd"),
+    (7, "dd"),
+    (8, "ddd"),
+    (10, "yyyy"),
+    (11, "yy"),
+    (12, "mmmyy"),
+    (13, "HH:MM:SS"),
+    (15, "HH:MM"),
+    (19, "dd/mm"),
+    (20, "dd/mm/yy"),
+    (23, "mm/dd/yyyy"),
+    (24, "dd/mm/yyyy"),
+    (26, "yyyy/mm/dd"),
+    (28, "mmmyyyy"),
+    (29, "yyyy-mm-dd"),
+    (31, "yyyy-mm-dd HH:MM:SS"),
+];
+
+/// A `datestr` format in the letters of a datetime: there `mm` is the month and `MM` the minutes.
+fn from_datestr(f: &str) -> Result<String> {
+    const WORDS: &[(&str, &str)] = &[
+        ("yyyy", "uuuu"),
+        ("yy", "yy"),
+        ("mmmm", "MMMM"),
+        ("mmm", "MMM"),
+        ("mm", "MM"),
+        ("dddd", "eeee"),
+        ("ddd", "eee"),
+        ("dd", "dd"),
+        ("HH", "HH"),
+        ("MM", "mm"),
+        ("SS", "ss"),
+        ("FFF", "SSS"),
+        ("PM", "a"),
+        ("AM", "a"),
+    ];
+    let half = f.contains("PM") || f.contains("AM");
+    let mut out = String::new();
+    let mut rest = f;
+    while let Some(c) = rest.chars().next() {
+        if let Some((from, to)) = WORDS.iter().find(|(from, _)| rest.starts_with(from)) {
+            out.push_str(if half && *from == "HH" { "hh" } else { to });
+            rest = &rest[from.len()..];
+        } else if c.is_ascii_alphabetic() || c == '\'' {
+            return err(
+                "Abaco:argument",
+                format!("`datetick` does not know the format '{f}'; use letters such as yyyy, mm, dd, HH and MM"),
+            );
+        } else {
+            out.push(c);
+            rest = &rest[c.len_utf8()..];
+        }
+    }
+    crate::time::check_format(Of::Datetime, &out)?;
+    Ok(out)
 }
 
 fn f_xlim(i: &mut Interp, a: &[Value], n: usize) -> Out {
@@ -823,7 +1057,21 @@ fn f_axis(i: &mut Interp, a: &[Value], _: usize) -> Out {
             other => return err("Abaco:argument", format!("`axis` does not know `{other}`; try equal, tight, auto or [xmin xmax ymin ymax]")),
         },
         Some(v) => {
-            let r = v.to_real()?;
+            let mut r = v.to_real()?;
+            if let [x0, x1, y0, y1, ..] = r.d.as_mut_slice() {
+                for (axis, ends) in [(&ax.xtime, [x0, x1]), (&ax.ytime, [y0, y1])] {
+                    match axis {
+                        None => {}
+                        Some(t) if t.serial => ends.into_iter().for_each(|v| *v = (*v - EPOCH) * DAY),
+                        Some(_) => {
+                            return err(
+                                "Abaco:type",
+                                "`axis` takes numbers, but an axis holds times; use `xlim` and `ylim`",
+                            )
+                        }
+                    }
+                }
+            }
             match r.d.as_slice() {
                 [x0, x1, y0, y1, ..] if x0 < x1 && y0 < y1 => {
                     ax.xlim = Some((*x0, *x1));
@@ -970,6 +1218,7 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("colorbar", f_ignored),
     ("colormap", f_ignored),
     ("contour", f_contour),
+    ("datetick", f_datetick),
     ("figure", f_figure),
     ("fplot", f_fplot),
     ("gcf", f_gcf),

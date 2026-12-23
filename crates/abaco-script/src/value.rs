@@ -228,6 +228,8 @@ pub enum Value {
     Nd(Arc<crate::nd::NdArr>),
     /// An array of an integer class or `single`.
     Typed(Arc<crate::typed::TypedArr>),
+    /// Dates, durations and calendar steps.
+    Time(Arc<crate::time::TimeArr>),
 }
 
 impl Default for Value {
@@ -304,6 +306,7 @@ impl Value {
             Value::Fn(_) => "function_handle",
             Value::Sparse(_) => "double",
             Value::Typed(t) => t.class.name(),
+            Value::Time(t) => t.kind.name(),
             Value::Nd(a) => {
                 if a.logical {
                     "logical"
@@ -345,6 +348,7 @@ impl Value {
             Value::Map(m) => (m.count(), 1),
             Value::Sparse(s) => (s.nrows(), s.ncols()),
             Value::Typed(t) => t.v.dims(),
+            Value::Time(t) => (t.v.r, t.v.c),
             // rows, and every other dimension folded into the columns
             Value::Nd(a) => (
                 a.dims.first().copied().unwrap_or(0),
