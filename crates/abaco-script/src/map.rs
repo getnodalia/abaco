@@ -301,7 +301,7 @@ impl MapRef {
                     }
                     (Key::Num(x), _) => Value::num(*x),
                 })
-                .collect(),
+                .collect::<Vec<_>>(),
         ))
     }
 
@@ -368,7 +368,7 @@ impl MapRef {
             }
             ("remove", [k]) => {
                 let list = match k {
-                    Value::Cell(c) => c.d.clone(),
+                    Value::Cell(c) => c.d.to_vec(),
                     k => vec![k.clone()],
                 };
                 // every key is checked before any is removed
@@ -414,7 +414,7 @@ pub const METHODS: &[&str] = &["keys", "values", "isKey", "remove", "length", "n
 /// The elements of a list of keys or values: a cell, an array, or one value.
 fn elements(v: &Value) -> Result<Vec<Value>> {
     match v {
-        Value::Cell(c) => Ok(c.d.clone()),
+        Value::Cell(c) => Ok(c.d.to_vec()),
         Value::Str(_) => Ok(vec![v.clone()]),
         v if v.numel() == 1 => Ok(vec![v.clone()]),
         v => (0..v.numel())

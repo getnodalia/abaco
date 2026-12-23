@@ -361,7 +361,7 @@ fn f_histcounts(_: &mut Interp, a: &[Value], _: usize) -> Out {
         .filter(|v| v.is_finite())
         .collect();
     let edges: Vec<f64> = match a.get(1) {
-        Some(v) if v.numel() > 1 => v.to_real()?.d,
+        Some(v) if v.numel() > 1 => v.to_real()?.d.into_vec(),
         other => {
             let bins = match other {
                 Some(v) => v.scalar_usize("the number of bins")?,

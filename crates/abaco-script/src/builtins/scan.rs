@@ -215,7 +215,7 @@ fn f_sscanf(_: &mut Interp, a: &[Value], _: usize) -> Out {
     let items = parse(str_arg(a, 1, "sscanf")?)?;
     let size = match a.get(2) {
         None => vec![f64::INFINITY],
-        Some(v) => v.to_real()?.d,
+        Some(v) => v.to_real()?.d.into_vec(),
     };
     let whole = |v: f64| v >= 0.0 && (v.fract() == 0.0 || v.is_infinite());
     let (rows, cols) = match size[..] {

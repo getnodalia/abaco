@@ -12,7 +12,7 @@ fn run(src: &str) -> Interp {
 
 fn real(src: &str) -> Vec<f64> {
     let i = run(src);
-    i.get("ans").unwrap().to_real().unwrap().d
+    i.get("ans").unwrap().to_real().unwrap().d.into_vec()
 }
 
 fn scalar(src: &str) -> f64 {

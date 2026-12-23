@@ -104,7 +104,7 @@ struct Data {
 fn data_of(v: &Value) -> Result<Option<Data>> {
     let (dims, d, logical) = match v {
         Value::Nd(a) => (a.dims.clone(), a.d.clone(), a.logical),
-        Value::Num(a) => (vec![a.r, a.c], a.d.clone(), false),
+        Value::Num(a) => (vec![a.r, a.c], a.d.to_vec(), false),
         Value::Bool(a) => (
             vec![a.r, a.c],
             a.d.iter().map(|&b| f64::from(u8::from(b))).collect(),
@@ -113,7 +113,7 @@ fn data_of(v: &Value) -> Result<Option<Data>> {
         Value::Cplx(a) => {
             return Ok(Some(Data {
                 dims: vec![a.r, a.c],
-                d: a.d.clone(),
+                d: a.d.clone().into_vec(),
                 logical: false,
             }))
         }
@@ -179,7 +179,7 @@ fn column(v: &[Complex64], logical: bool) -> Value {
         Value::cplx(Arr {
             r,
             c: 1,
-            d: v.to_vec(),
+            d: v.to_vec().into(),
         })
     }
 }
@@ -218,7 +218,7 @@ fn assemble(
         return nd::make(dims, d.iter().map(|z| z.re).collect(), logical);
     }
     match nd::normalize(dims).as_slice() {
-        &[r, c] => Ok(Value::Cplx(Arr { r, c, d })),
+        &[r, c] => Ok(Value::Cplx(Arr { r, c, d: d.into() })),
         _ => err(
             "Abaco:unsupported",
             "the result is complex, and arrays with more than two dimensions are real only",

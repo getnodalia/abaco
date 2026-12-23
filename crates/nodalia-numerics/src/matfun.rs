@@ -3,11 +3,13 @@
 //! approximant (Higham 2005, "The scaling and squaring method for the matrix exponential
 //! revisited"), and eigenvectors of a general real matrix by inverse iteration.
 
+use crate::dense;
 use crate::eigen;
 use crate::error::{NumError, Result};
 use crate::lu::Lu;
 use crate::matrix::Matrix;
 use num_complex::Complex64;
+use std::sync::PoisonError;
 
 /// Padé(13) coefficients.
 const B: [f64; 14] = [
@@ -191,57 +193,56 @@ pub fn eigen_function(
 /// Eigenvectors come from inverse iteration with a complex shift just off each eigenvalue, so
 /// they are accurate for simple eigenvalues. For repeated eigenvalues the returned vectors may
 /// coincide when the matrix is defective, which is a property of the matrix.
+///
+/// The iteration runs on the Hessenberg form of the matrix, where a solve costs `n²` instead of `n³`.
 pub fn eig_general(a: &Matrix<f64>) -> Result<(Vec<Complex64>, Matrix<Complex64>)> {
     let values = eigen::general(a)?;
     let n = a.rows();
-    let mut cols: Vec<Vec<Complex64>> = Vec::with_capacity(n);
+    if n == 0 {
+        return Ok((values, Matrix::zeros(0, 0)?));
+    }
     let scale = a.norm_frobenius().max(f64::MIN_POSITIVE);
-    for (k, &lam) in values.iter().enumerate() {
-        // Shift slightly so the system is solvable but nearly singular along the eigenvector.
-        let mut shift = lam + Complex64::new(scale * 1e-10, scale * 1e-10);
-        // Separate repeated eigenvalues a little so successive vectors differ.
-        let repeats = values
+    let (h, q) = eigen::hessenberg_form(a)?;
+    // A start vector with distinct components, to avoid being orthogonal to the eigenvector.
+    let start: Vec<f64> = (0..n).map(|i| 1.0 + 0.1 * i as f64).collect();
+    let mut from = vec![0.0; n];
+    for (row, &x) in q.chunks_exact(n).zip(&start) {
+        for (s, &y) in from.iter_mut().zip(row) {
+            *s += x * y;
+        }
+    }
+    let failure = std::sync::Mutex::new(None);
+    // One eigenvector per row.
+    let mut rows = vec![Complex64::new(0.0, 0.0); n * n];
+    dense::split_mut(&mut rows, n, n * n * n, &|first, part| {
+        for (k, x) in part.chunks_exact_mut(n).enumerate() {
+            for (z, &re) in x.iter_mut().zip(&from) {
+                *z = Complex64::new(re, 0.0);
+            }
+            if let Err(e) = eigenvector(&h, &values, first + k, scale, x) {
+                *failure.lock().unwrap_or_else(PoisonError::into_inner) = Some(e);
+                return;
+            }
+        }
+    });
+    if let Some(e) = failure.into_inner().unwrap_or_else(PoisonError::into_inner) {
+        return Err(e);
+    }
+    // Back from the Hessenberg basis: x = Q y, for all of them.
+    let qt = dense::transposed(&q, n, n);
+    let part = |f: fn(&Complex64) -> f64| {
+        let one: Vec<f64> = rows.iter().map(f).collect();
+        dense::product(&one, &qt, n, n, n)
+    };
+    let (re, im) = (part(|z| z.re), part(|z| z.im));
+    let mut data = vec![Complex64::new(0.0, 0.0); n * n];
+    for (j, lam) in values.iter().enumerate() {
+        let at = j * n..(j + 1) * n;
+        let mut x: Vec<Complex64> = re[at.clone()]
             .iter()
-            .take(k)
-            .filter(|m| (**m - lam).norm() < 1e-8 * scale)
-            .count();
-        shift += Complex64::new(scale * 1e-9 * repeats as f64, 0.0);
-        let mut m = Matrix::<Complex64>::zeros(n, n)?;
-        for i in 0..n {
-            for j in 0..n {
-                let mut x = Complex64::new(a.get(i, j).unwrap_or(0.0), 0.0);
-                if i == j {
-                    x -= shift;
-                }
-                m.set(i, j, x)?;
-            }
-        }
-        let lu = Lu::factor(&m)?;
-        // start vector with distinct components to avoid being orthogonal to the eigenvector
-        let mut x: Vec<Complex64> = (0..n)
-            .map(|i| Complex64::new(1.0 + 0.1 * i as f64, 0.0))
+            .zip(&im[at])
+            .map(|(&re, &im)| Complex64::new(re, im))
             .collect();
-        // One solve magnifies the wanted direction by 1/|shift - eigenvalue|. A start vector with
-        // almost nothing in that direction needs more solves before it shows, so the count
-        // starts when the full magnification does.
-        let offset = (shift - lam).norm();
-        let mut settled = 0;
-        for _ in 0..MAX_INVERSE_ITERATIONS {
-            x = lu.solve(&x)?;
-            let nrm = x.iter().map(|z| z.norm_sqr()).sum::<f64>().sqrt();
-            if !(nrm.is_finite() && nrm > 0.0) {
-                return Err(NumError::NonFinite("eigenvector iteration"));
-            }
-            for z in &mut x {
-                *z /= nrm;
-            }
-            if nrm * offset > 0.1 {
-                settled += 1;
-            }
-            if settled == 3 {
-                break;
-            }
-        }
         // normalise the phase: largest component real and positive
         let big = x
             .iter()
@@ -249,23 +250,123 @@ pub fn eig_general(a: &Matrix<f64>) -> Result<(Vec<Complex64>, Matrix<Complex64>
             .max_by(|p, q| p.norm().total_cmp(&q.norm()))
             .unwrap_or(Complex64::new(1.0, 0.0));
         let phase = big / big.norm();
-        for z in &mut x {
+        for (i, z) in x.iter_mut().enumerate() {
             *z /= phase;
             if lam.im == 0.0 {
                 z.im = 0.0;
             }
-        }
-        cols.push(x);
-    }
-    let mut data = vec![Complex64::new(0.0, 0.0); n * n];
-    for (j, col) in cols.iter().enumerate() {
-        for (i, z) in col.iter().enumerate() {
-            if let Some(slot) = data.get_mut(i * n + j) {
-                *slot = *z;
-            }
+            data[i * n + j] = *z;
         }
     }
     Ok((values, Matrix::new(n, n, data)?))
+}
+
+/// Takes `x` to the unit eigenvector of the upper Hessenberg matrix `h` for `values[k]`.
+fn eigenvector(
+    h: &[f64],
+    values: &[Complex64],
+    k: usize,
+    scale: f64,
+    x: &mut [Complex64],
+) -> Result<()> {
+    let lam = values[k];
+    // Shift slightly so the system is solvable but nearly singular along the eigenvector.
+    let mut shift = lam + Complex64::new(scale * 1e-10, scale * 1e-10);
+    // Separate repeated eigenvalues a little so successive vectors differ.
+    let repeats = values
+        .iter()
+        .take(k)
+        .filter(|m| (**m - lam).norm() < 1e-8 * scale)
+        .count();
+    shift += Complex64::new(scale * 1e-9 * repeats as f64, 0.0);
+    let lu = HessenbergLu::factor(h, x.len(), shift, scale);
+    // One solve magnifies the wanted direction by 1/|shift - eigenvalue|. A start vector with
+    // almost nothing in that direction needs more solves before it shows, so the count
+    // starts when the full magnification does.
+    let offset = (shift - lam).norm();
+    let mut settled = 0;
+    for _ in 0..MAX_INVERSE_ITERATIONS {
+        lu.solve(x);
+        let nrm = x.iter().map(|z| z.norm_sqr()).sum::<f64>().sqrt();
+        if !(nrm.is_finite() && nrm > 0.0) {
+            return Err(NumError::NonFinite("eigenvector iteration"));
+        }
+        for z in x.iter_mut() {
+            *z /= nrm;
+        }
+        if nrm * offset > 0.1 {
+            settled += 1;
+        }
+        if settled == 3 {
+            break;
+        }
+    }
+    Ok(())
+}
+
+/// The LU factors of `H - shift·I` for an upper Hessenberg `H`: one row operation per column.
+struct HessenbergLu {
+    n: usize,
+    u: Vec<Complex64>,
+    /// For each column, the multiple of its row taken from the next one, and whether the two were
+    /// swapped first.
+    steps: Vec<(Complex64, bool)>,
+}
+
+impl HessenbergLu {
+    fn factor(h: &[f64], n: usize, shift: Complex64, scale: f64) -> Self {
+        let mut u: Vec<Complex64> = h.iter().map(|&x| Complex64::new(x, 0.0)).collect();
+        for i in 0..n {
+            u[i * n + i] -= shift;
+        }
+        // An exact zero pivot means the shift is an eigenvalue: a tiny one gives its vector.
+        let tiny = Complex64::new(f64::EPSILON * scale, 0.0);
+        let mut steps = Vec::with_capacity(n);
+        for k in 0..n {
+            let (above, below) = u.split_at_mut((k + 1) * n);
+            let row = &mut above[k * n + k..];
+            if k + 1 == n {
+                if row[0].norm_sqr() == 0.0 {
+                    row[0] = tiny;
+                }
+                break;
+            }
+            let next = &mut below[k..n];
+            let swapped = next[0].norm_sqr() > row[0].norm_sqr();
+            if swapped {
+                row.swap_with_slice(next);
+            }
+            if row[0].norm_sqr() == 0.0 {
+                row[0] = tiny;
+            }
+            let factor = next[0] / row[0];
+            if factor.norm_sqr() != 0.0 {
+                for (y, &x) in next.iter_mut().zip(&*row) {
+                    *y -= factor * x;
+                }
+            }
+            steps.push((factor, swapped));
+        }
+        Self { n, u, steps }
+    }
+
+    fn solve(&self, x: &mut [Complex64]) {
+        for (k, &(factor, swapped)) in self.steps.iter().enumerate() {
+            if swapped {
+                x.swap(k, k + 1);
+            }
+            let v = x[k];
+            x[k + 1] -= factor * v;
+        }
+        for i in (0..self.n).rev() {
+            let row = &self.u[i * self.n + i..(i + 1) * self.n];
+            let mut s = x[i];
+            for (&a, &y) in row[1..].iter().zip(&x[i + 1..]) {
+                s -= a * y;
+            }
+            x[i] = s / row[0];
+        }
+    }
 }
 
 #[cfg(test)]
@@ -330,6 +431,29 @@ mod tests {
                     "residual {} for {lam}",
                     (av - lv).norm()
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn a_large_general_matrix_gives_eigenvectors_that_satisfy_the_equation() {
+        let n = 120;
+        let mut seed = 11u64;
+        let data: Vec<f64> = (0..n * n)
+            .map(|_| {
+                seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                (seed >> 40) as f64 / (1u64 << 24) as f64 - 0.5
+            })
+            .collect();
+        let a = Matrix::new(n, n, data).unwrap();
+        let (values, v) = eig_general(&a).unwrap();
+        for (j, lam) in values.iter().enumerate() {
+            let x: Vec<Complex64> = (0..n).map(|i| v.get(i, j).unwrap()).collect();
+            let size: f64 = x.iter().map(|z| z.norm_sqr()).sum();
+            assert!((size - 1.0).abs() < 1e-12);
+            for i in 0..n {
+                let ax: Complex64 = (0..n).map(|l| x[l] * a.get(i, l).unwrap()).sum();
+                assert!((ax - lam * x[i]).norm() < 1e-9, "{j}");
             }
         }
     }

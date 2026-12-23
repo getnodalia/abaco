@@ -149,7 +149,7 @@ pub fn get1<T: Clone>(a: &Arr<T>, s: &Sel) -> Result<Arr<T>> {
     } else {
         (k, 1)
     };
-    Ok(Arr { r, c, d })
+    Ok(Arr { r, c, d: d.into() })
 }
 
 /// `a(rows, cols)`.
@@ -187,7 +187,7 @@ pub fn get2<T: Clone>(a: &Arr<T>, rs: &Sel, cs: &Sel) -> Result<Arr<T>> {
     Ok(Arr {
         r: rs.idx.len(),
         c: cs.idx.len(),
-        d,
+        d: d.into(),
     })
 }
 
@@ -221,7 +221,7 @@ pub fn resize<T: Clone>(a: &mut Arr<T>, r: usize, c: usize, fill: &T) -> Result<
     }
     a.r = nr;
     a.c = nc;
-    a.d = d;
+    a.d = d.into();
     Ok(())
 }
 
@@ -251,7 +251,7 @@ pub fn set1<T: Clone>(a: &mut Arr<T>, s: &Sel, rhs: &Arr<T>, fill: &T) -> Result
                 let mut new = Arr {
                     r: 0,
                     c: 0,
-                    d: Vec::new(),
+                    d: Vec::new().into(),
                 };
                 resize(&mut new, r, c, fill)?;
                 *a = new;
@@ -364,7 +364,7 @@ pub fn delete1<T: Clone>(a: &mut Arr<T>, s: &Sel) -> Result<()> {
         a.r = 1;
         a.c = keep.len();
     }
-    a.d = keep;
+    a.d = keep.into();
     Ok(())
 }
 
@@ -391,7 +391,7 @@ pub fn delete2<T: Clone>(a: &mut Arr<T>, rs: &Sel, cs: &Sel) -> Result<()> {
             d.extend(a.column(j));
         }
         a.c = nc;
-        a.d = d;
+        a.d = d.into();
         Ok(())
     } else if all_cols {
         if let Some(m) = rs.max() {
@@ -412,7 +412,7 @@ pub fn delete2<T: Clone>(a: &mut Arr<T>, rs: &Sel, cs: &Sel) -> Result<()> {
             }
         }
         a.r = keep.len();
-        a.d = d;
+        a.d = d.into();
         Ok(())
     } else {
         err(
@@ -428,7 +428,11 @@ fn chars_of(s: &str) -> Arr<f64> {
     if s.is_empty() {
         Arr::empty()
     } else {
-        Arr::row(s.chars().map(|c| f64::from(u32::from(c))).collect())
+        Arr::row(
+            s.chars()
+                .map(|c| f64::from(u32::from(c)))
+                .collect::<Vec<_>>(),
+        )
     }
 }
 
@@ -541,6 +545,15 @@ fn assign_kind(target: &Value, rhs: &Value) -> Result<&'static str> {
     })
 }
 
+/// `a(args) = rhs` with one or two subscripts. Nothing changes when it fails.
+fn put<T: Clone>(a: &mut Arr<T>, args: &[Sel], rhs: &Arr<T>, fill: &T) -> Result<()> {
+    match args {
+        [s] => set1(a, s, rhs, fill),
+        [r, c] => set2(a, r, c, rhs, fill),
+        _ => err("Abaco:index", "an assignment takes one or two indices"),
+    }
+}
+
 /// `target(args) = rhs`.
 pub fn assign_value(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()> {
     if crate::struct_array::is_struct(target)
@@ -574,15 +587,24 @@ pub fn assign_value(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()>
         return assign_value(target, args, &full);
     }
     let kind = assign_kind(target, rhs)?;
+    // The same kind of array as before: written where it is, so filling one in a loop does not copy
+    // it for every element.
+    if !target.is_empty() {
+        match (kind, &mut *target, rhs) {
+            ("num", Value::Num(a), _) => return put(a, args, &rhs.to_real()?, &0.0),
+            ("bool", Value::Bool(a), Value::Bool(r)) => return put(a, args, r, &false),
+            ("cell", Value::Cell(a), Value::Cell(r)) => return put(a, args, r, &Value::empty()),
+            // A real value could leave no imaginary part: that array becomes a real one below.
+            ("cplx", Value::Cplx(a), Value::Cplx(r)) if r.d.iter().any(|z| z.im != 0.0) => {
+                return put(a, args, r, &Complex64::new(0.0, 0.0))
+            }
+            _ => {}
+        }
+    }
     macro_rules! run {
         ($arr:ident, $conv:expr, $fill:expr, $back:expr) => {{
             let mut a: Arr<_> = $arr;
-            let r = $conv;
-            match args {
-                [s] => set1(&mut a, s, &r, &$fill)?,
-                [rr, c] => set2(&mut a, rr, c, &r, &$fill)?,
-                _ => return err("Abaco:index", "an assignment takes one or two indices"),
-            }
+            put(&mut a, args, &$conv, &$fill)?;
             *target = $back(a);
             Ok(())
         }};
@@ -623,11 +645,7 @@ pub fn assign_value(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()>
             };
             let r = rhs.to_real()?;
             let mut a = a;
-            match args {
-                [s] => set1(&mut a, s, &r, &32.0)?,
-                [rr, c] => set2(&mut a, rr, c, &r, &32.0)?,
-                _ => return err("Abaco:index", "an assignment takes one or two indices"),
-            }
+            put(&mut a, args, &r, &32.0)?;
             *target = Value::Str(string_from(&a));
             Ok(())
         }
@@ -772,7 +790,7 @@ pub(crate) fn cat_generic<T: Clone>(parts: &[Arr<T>], horizontal: bool) -> Resul
         if r.saturating_mul(c) > MAX_ELEMENTS {
             return err("Abaco:limit", "the concatenated array is too large");
         }
-        Ok(Arr { r, c, d })
+        Ok(Arr { r, c, d: d.into() })
     } else {
         let c = first.c;
         let mut r = 0;
@@ -800,7 +818,7 @@ pub(crate) fn cat_generic<T: Clone>(parts: &[Arr<T>], horizontal: bool) -> Resul
         Ok(Arr {
             r,
             c: if r == 0 { 0 } else { c },
-            d,
+            d: d.into(),
         })
     }
 }

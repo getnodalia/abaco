@@ -3,6 +3,7 @@
 //! function handles. Arrays are stored column by column, as in MATLAB.
 
 use crate::ast::Expr;
+use crate::data::Data;
 use crate::error::{err, Result};
 use num_complex::Complex64;
 use std::collections::BTreeMap;
@@ -15,13 +16,14 @@ pub struct Arr<T> {
     pub r: usize,
     /// Columns.
     pub c: usize,
-    /// Elements, column by column; `d.len() == r * c`.
-    pub d: Vec<T>,
+    /// Elements, column by column; `d.len() == r * c`. A copy of the array shares them.
+    pub d: Data<T>,
 }
 
 impl<T: Clone> Arr<T> {
     /// An array of the given shape; the data length must match.
-    pub fn new(r: usize, c: usize, d: Vec<T>) -> Arr<T> {
+    pub fn new(r: usize, c: usize, d: impl Into<Data<T>>) -> Arr<T> {
+        let d = d.into();
         debug_assert_eq!(r * c, d.len());
         Arr { r, c, d }
     }
@@ -31,12 +33,13 @@ impl<T: Clone> Arr<T> {
         Arr {
             r: 1,
             c: 1,
-            d: vec![x],
+            d: vec![x].into(),
         }
     }
 
     /// A 1×n row.
-    pub fn row(d: Vec<T>) -> Arr<T> {
+    pub fn row(d: impl Into<Data<T>>) -> Arr<T> {
+        let d = d.into();
         Arr {
             r: 1,
             c: d.len(),
@@ -45,7 +48,8 @@ impl<T: Clone> Arr<T> {
     }
 
     /// An n×1 column.
-    pub fn col(d: Vec<T>) -> Arr<T> {
+    pub fn col(d: impl Into<Data<T>>) -> Arr<T> {
+        let d = d.into();
         Arr {
             r: d.len(),
             c: 1,
@@ -58,7 +62,7 @@ impl<T: Clone> Arr<T> {
         Arr {
             r: 0,
             c: 0,
-            d: Vec::new(),
+            d: Data::default(),
         }
     }
 
@@ -67,7 +71,7 @@ impl<T: Clone> Arr<T> {
         Arr {
             r,
             c,
-            d: vec![x; r * c],
+            d: vec![x; r * c].into(),
         }
     }
 
@@ -110,11 +114,7 @@ impl<T: Clone> Arr<T> {
                 }
             }
         }
-        Arr {
-            r: self.c,
-            c: self.r,
-            d,
-        }
+        Arr::new(self.c, self.r, d)
     }
 
     /// Applies `f` to every element.
@@ -384,7 +384,9 @@ impl Value {
             Value::Num(a) => Ok(a.clone()),
             Value::Bool(a) => Ok(a.map(|&b| f64::from(u8::from(b)))),
             Value::Str(s) => Ok(Arr::row(
-                s.chars().map(|c| f64::from(u32::from(c))).collect(),
+                s.chars()
+                    .map(|c| f64::from(u32::from(c)))
+                    .collect::<Vec<_>>(),
             ))
             .map(|a: Arr<f64>| if a.d.is_empty() { Arr::empty() } else { a }),
             Value::Sparse(s) => crate::sparse_value::to_arr(s),

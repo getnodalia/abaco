@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Eigenvalues of real matrices.
 //!
-//! * [`symmetric`]: cyclic Jacobi rotations (Rutishauser 1966, as in Golub & Van Loan §8.5). Gives
-//!   eigenvalues in ascending order and orthonormal eigenvectors, accurate to a small multiple of the
-//!   machine epsilon times `‖A‖`.
+//! * [`symmetric`]: up to order 64, cyclic Jacobi rotations (Rutishauser 1966, as in Golub & Van
+//!   Loan §8.5); above, Householder reduction to tridiagonal form and the implicit QL iteration
+//!   (Dubrulle, Martin and Wilkinson 1968; Golub & Van Loan §8.3), whose cost does not grow with the
+//!   number of sweeps. Both give eigenvalues in ascending order and orthonormal eigenvectors, accurate
+//!   to a small multiple of the machine epsilon times `‖A‖`. [`symmetric_values`] skips the vectors.
 //! * [`general`]: balancing, Householder reduction to Hessenberg form and the Francis double-shift QR
 //!   iteration with deflation (Martin, Peters and Wilkinson 1970). Eigenvalues only.
 
 use crate::error::{NumError, Result};
 use crate::matrix::Matrix;
 use num_complex::Complex64;
+
+mod tridiagonal;
 
 /// Maximum size accepted by the eigenvalue routines.
 pub const MAX_ORDER: usize = 4096;
@@ -21,7 +25,7 @@ pub struct SymmetricEigen {
     pub values: Vec<f64>,
     /// Orthonormal eigenvectors: column `k` belongs to `values[k]`.
     pub vectors: Matrix<f64>,
-    /// Number of Jacobi sweeps it took.
+    /// Number of Jacobi sweeps, or of QL iterations over all the eigenvalues, it took.
     pub sweeps: usize,
 }
 
@@ -45,11 +49,32 @@ fn check_square(a: &Matrix<f64>) -> Result<usize> {
     Ok(n)
 }
 
-/// Eigenvalues and eigenvectors of a symmetric matrix by cyclic Jacobi rotations.
+/// Largest order solved by Jacobi rotations.
+const JACOBI_ORDER: usize = 64;
+
+/// Eigenvalues and eigenvectors of a symmetric matrix.
 ///
 /// The matrix must be symmetric to within `1e-10 · ‖A‖`; a matrix that is not is refused rather than
 /// silently symmetrised.
 pub fn symmetric(a: &Matrix<f64>) -> Result<SymmetricEigen> {
+    let (n, scale) = check_symmetric(a)?;
+    if n > JACOBI_ORDER {
+        return tridiagonal::solve(a.as_slice().to_vec(), n, true);
+    }
+    jacobi(a, n, scale)
+}
+
+/// The eigenvalues alone, in ascending order.
+pub fn symmetric_values(a: &Matrix<f64>) -> Result<Vec<f64>> {
+    let (n, scale) = check_symmetric(a)?;
+    if n > JACOBI_ORDER {
+        return Ok(tridiagonal::solve(a.as_slice().to_vec(), n, false)?.values);
+    }
+    Ok(jacobi(a, n, scale)?.values)
+}
+
+/// The order and the Frobenius norm of a matrix that is symmetric.
+fn check_symmetric(a: &Matrix<f64>) -> Result<(usize, f64)> {
     let n = check_square(a)?;
     let scale = a.norm_frobenius();
     for i in 0..n {
@@ -62,6 +87,10 @@ pub fn symmetric(a: &Matrix<f64>) -> Result<SymmetricEigen> {
             }
         }
     }
+    Ok((n, scale))
+}
+
+fn jacobi(a: &Matrix<f64>, n: usize, scale: f64) -> Result<SymmetricEigen> {
     let mut m: Vec<f64> = a.as_slice().to_vec();
     let mut v = vec![0.0; n * n];
     for i in 0..n {
@@ -141,7 +170,11 @@ pub fn general(a: &Matrix<f64>) -> Result<Vec<Complex64>> {
         .map(|i| a.row(i).map(<[f64]>::to_vec).unwrap_or_default())
         .collect();
     balance(&mut h);
-    hessenberg(&mut h);
+    let mut flat = h.concat();
+    hessenberg(&mut flat, n, None);
+    for (row, from) in h.iter_mut().zip(flat.chunks_exact(n)) {
+        row.copy_from_slice(from);
+    }
     let mut ev = hqr(&mut h)?;
     ev.sort_by(|x, y| x.re.total_cmp(&y.re).then(x.im.total_cmp(&y.im)));
     Ok(ev)
@@ -192,48 +225,57 @@ fn balance(h: &mut [Vec<f64>]) {
     }
 }
 
-/// Householder reduction to upper Hessenberg form (similarity transform).
-fn hessenberg(h: &mut [Vec<f64>]) {
-    let n = h.len();
-    if n < 3 {
-        return;
-    }
-    for k in 0..(n - 2) {
-        let norm = (k + 1..n).map(|i| h[i][k] * h[i][k]).sum::<f64>().sqrt();
+/// `A = Q H Qᵀ` with `H` upper Hessenberg: `(H, Q)`, both row-major.
+pub(crate) fn hessenberg_form(a: &Matrix<f64>) -> Result<(Vec<f64>, Vec<f64>)> {
+    let n = check_square(a)?;
+    let mut h = a.as_slice().to_vec();
+    let mut reflections = vec![0.0; n * n];
+    hessenberg(&mut h, n, Some(&mut reflections));
+    Ok((h, tridiagonal::form_q(&reflections, n)))
+}
+
+/// Householder reduction to upper Hessenberg form (similarity transform) of a row-major matrix. Row
+/// `k` of `keep` gets, right of the diagonal, the unit vector of the reflection of column `k`.
+fn hessenberg(h: &mut [f64], n: usize, mut keep: Option<&mut [f64]>) {
+    let mut sums = vec![0.0; n];
+    for k in 0..n.saturating_sub(2) {
+        let mut v: Vec<f64> = (k + 1..n).map(|i| h[i * n + k]).collect();
+        let norm = crate::dense::dot(&v, &v).sqrt();
         if norm == 0.0 {
             continue;
         }
-        let alpha = if h[k + 1][k] > 0.0 { -norm } else { norm };
-        let mut v: Vec<f64> = (k + 1..n).map(|i| h[i][k]).collect();
-        v[0] -= alpha;
-        let vv: f64 = v.iter().map(|x| x * x).sum();
-        if vv == 0.0 {
+        v[0] += if v[0] > 0.0 { norm } else { -norm };
+        let size = crate::dense::dot(&v, &v).sqrt();
+        if size == 0.0 {
             continue;
         }
-        for j in 0..n {
-            let dot: f64 = v
-                .iter()
-                .enumerate()
-                .map(|(t, vi)| vi * h[k + 1 + t][j])
-                .sum();
-            let f = 2.0 * dot / vv;
-            for (t, vi) in v.iter().enumerate() {
-                h[k + 1 + t][j] -= f * vi;
+        v.iter_mut().for_each(|x| *x /= size);
+        // From the left, a row at a time: H -= 2 v (vᵀ H).
+        let below = &mut h[(k + 1) * n..];
+        sums.fill(0.0);
+        for (row, &x) in below.chunks_exact(n).zip(&v) {
+            for (s, &y) in sums[k..].iter_mut().zip(&row[k..]) {
+                *s += 2.0 * x * y;
             }
         }
-        for row in h.iter_mut() {
-            let dot: f64 = v
-                .iter()
-                .enumerate()
-                .map(|(t, vi)| vi * row[k + 1 + t])
-                .sum();
-            let f = 2.0 * dot / vv;
-            for (t, vi) in v.iter().enumerate() {
-                row[k + 1 + t] -= f * vi;
+        for (row, &x) in below.chunks_exact_mut(n).zip(&v) {
+            for (y, &s) in row[k..].iter_mut().zip(&sums[k..]) {
+                *y -= x * s;
             }
         }
-        for row in h.iter_mut().skip(k + 2) {
+        // And from the right: H -= 2 (H v) vᵀ.
+        for row in h.chunks_exact_mut(n) {
+            let row = &mut row[k + 1..];
+            let f = 2.0 * crate::dense::dot(row, &v);
+            for (y, &x) in row.iter_mut().zip(&v) {
+                *y -= f * x;
+            }
+        }
+        for row in h.chunks_exact_mut(n).skip(k + 2) {
             row[k] = 0.0;
+        }
+        if let Some(keep) = keep.as_deref_mut() {
+            keep[k * n + k + 1..(k + 1) * n].copy_from_slice(&v);
         }
     }
 }
@@ -548,5 +590,51 @@ mod tests {
         assert!(Matrix::from_rows(&[[f64::NAN, 0.0], [0.0, 1.0]]).is_err());
         let b = Matrix::from_rows(&[[1.0, 2.0, 3.0]]).unwrap();
         assert!(general(&b).is_err() && symmetric(&b).is_err());
+    }
+
+    #[test]
+    fn a_large_symmetric_matrix_is_solved_and_its_values_match_with_and_without_vectors() {
+        // Dense, with known eigenvalues: H diag(1..n) H for the reflection H = I - 2 u uᵀ. A repeated
+        // eigenvalue and a zero one are the cases an iteration can stumble on.
+        let n = 150;
+        let known: Vec<f64> = (0..n).map(|k| (k / 2) as f64).collect();
+        let u: Vec<f64> = (0..n).map(|k| 1.0 + (k % 7) as f64).collect();
+        let size: f64 = u.iter().map(|x| x * x).sum();
+        let h = |i: usize, j: usize| f64::from(u8::from(i == j)) - 2.0 * u[i] * u[j] / size;
+        let mut a = Matrix::zeros(n, n).unwrap();
+        for i in 0..n {
+            for j in 0..=i {
+                let v = (0..n).map(|k| h(i, k) * known[k] * h(k, j)).sum();
+                a.set(i, j, v).unwrap();
+                a.set(j, i, v).unwrap();
+            }
+        }
+        let e = symmetric(&a).unwrap();
+        let alone = symmetric_values(&a).unwrap();
+        for k in 0..n {
+            assert!((e.values[k] - known[k]).abs() < 1e-11, "{k}");
+            assert!((alone[k] - known[k]).abs() < 1e-11, "{k}");
+        }
+        let av = a.matmul(&e.vectors).unwrap();
+        let vtv = e.vectors.transpose().matmul(&e.vectors).unwrap();
+        for i in 0..n {
+            for j in 0..n {
+                let lv = e.values[j] * e.vectors.get(i, j).unwrap();
+                assert!((av.get(i, j).unwrap() - lv).abs() < 1e-11);
+                let want = if i == j { 1.0 } else { 0.0 };
+                assert!((vtv.get(i, j).unwrap() - want).abs() < 1e-12);
+            }
+        }
+        // Already diagonal, and all zeros.
+        let zero = Matrix::zeros(n, n).unwrap();
+        assert!(symmetric(&zero).unwrap().values.iter().all(|&v| v == 0.0));
+        let one = symmetric(&Matrix::identity(n).unwrap()).unwrap();
+        assert!(one.values.iter().all(|&v| v == 1.0));
+        // The closed form of tridiag(-1, 2, -1).
+        let values = symmetric_values(&second_difference(200)).unwrap();
+        for (k, v) in values.iter().enumerate() {
+            let exact = 2.0 - 2.0 * ((k + 1) as f64 * std::f64::consts::PI / 201.0).cos();
+            assert!((v - exact).abs() < 1e-13, "k={k}: {v} vs {exact}");
+        }
     }
 }

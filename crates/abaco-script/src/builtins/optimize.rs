@@ -331,7 +331,7 @@ fn fit(
                             *p -= q;
                         }
                     }
-                    a.d
+                    a.d.into_vec()
                 }
                 None => vec![f64::NAN],
             }
@@ -415,7 +415,10 @@ fn bounds_and_options(a: &[Value], from: usize, set: &mut OptionSet) -> Result<[
         return Ok([vec![], vec![]]);
     }
     read_options(a, from + 2, set)?;
-    let side = |k: usize| a.get(k).map_or(Ok(vec![]), |v| v.to_real().map(|m| m.d));
+    let side = |k: usize| {
+        a.get(k)
+            .map_or(Ok(vec![]), |v| v.to_real().map(|m| m.d.into_vec()))
+    };
     Ok([side(from)?, side(from + 1)?])
 }
 
@@ -472,17 +475,17 @@ fn f_linprog(_: &mut Interp, a: &[Value], _: usize) -> Out {
     // the variables are free unless bounds are given
     let mut lb = get(5).to_real()?.d;
     if lb.is_empty() {
-        lb = vec![f64::NEG_INFINITY; n];
+        lb = vec![f64::NEG_INFINITY; n].into();
     }
     let ub = get(6).to_real()?.d;
     let p = LinearProgram {
         c,
         a_ub,
-        b_ub,
+        b_ub: b_ub.into_vec(),
         a_eq,
-        b_eq,
-        lb,
-        ub,
+        b_eq: b_eq.into_vec(),
+        lb: lb.into_vec(),
+        ub: ub.into_vec(),
     };
     let s = optim::linprog(&p).map_err(|e| match e {
         NumError::NoConvergence { .. } => Error::new("Abaco:convergence", e.to_string()),

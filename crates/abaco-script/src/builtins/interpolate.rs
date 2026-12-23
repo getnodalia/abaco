@@ -66,7 +66,8 @@ fn eval_one(m: Method, x: &[f64], y: &[f64], pp: Option<&PiecewiseCubic>, q: f64
         return f64::NAN;
     }
     match m {
-        Method::Linear => ni::linear(x, y, q).unwrap_or(f64::NAN),
+        // The points were checked once, when they were sorted.
+        Method::Linear => ni::linear_between(x, y, q),
         Method::Pchip | Method::Spline | Method::Makima => pp.map_or(f64::NAN, |p| p.eval(q)),
         Method::Nearest => {
             let i = x.partition_point(|&b| b <= q);
@@ -137,7 +138,7 @@ fn f_interp1(interp: &mut Interp, a: &[Value], _: usize) -> Out {
     }
     let vector = v.r == 1 || v.c == 1;
     let cols: Vec<Vec<f64>> = if vector {
-        vec![v.d.clone()]
+        vec![v.d.clone().into_vec()]
     } else {
         (0..v.c).map(|j| v.column(j)).collect()
     };
@@ -233,7 +234,10 @@ fn pp_from_value(v: &Value) -> Result<PiecewiseCubic> {
         }
         coefs.push(row);
     }
-    Ok(PiecewiseCubic { breaks, coefs })
+    Ok(PiecewiseCubic {
+        breaks: breaks.into_vec(),
+        coefs,
+    })
 }
 
 fn spline_like(a: &[Value], name: &str, method: Method) -> Out {
@@ -251,7 +255,7 @@ fn spline_like(a: &[Value], name: &str, method: Method) -> Out {
             format!("`{name}`: x has {} points and y has {}", x.len(), y.len()),
         );
     }
-    let (xs, ys) = sorted_points(&x, &[y])?;
+    let (xs, ys) = sorted_points(&x, &[y.into_vec()])?;
     let p = match (method, ends) {
         (_, Some((first, last))) => ni::clamped_spline(&xs, &ys[0], first, last),
         (Method::Pchip, _) => ni::pchip(&xs, &ys[0]),
@@ -305,7 +309,7 @@ fn f_mkpp(_: &mut Interp, a: &[Value], _: usize) -> Out {
     }
     one(Value::structure(vec![
         ("form", Value::text("pp")),
-        ("breaks", Value::row(breaks)),
+        ("breaks", Value::row(breaks.into_vec())),
         ("coefs", Value::Num(c.clone())),
         ("pieces", Value::num(c.r as f64)),
         ("order", Value::num(c.c as f64)),
@@ -344,16 +348,16 @@ fn f_interp2(interp: &mut Interp, a: &[Value], _: usize) -> Out {
             let xs = if x.r == 1 || x.c == 1 {
                 x.d.clone()
             } else {
-                x.row_vec(0)
+                x.row_vec(0).into()
             };
             let ys = if y.r == 1 || y.c == 1 {
                 y.d.clone()
             } else {
-                y.column(0)
+                y.column(0).into()
             };
             (
-                xs,
-                ys,
+                xs.into_vec(),
+                ys.into_vec(),
                 v,
                 real_arg(a, 3, "interp2")?,
                 real_arg(a, 4, "interp2")?,

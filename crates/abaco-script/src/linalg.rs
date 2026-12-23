@@ -108,7 +108,7 @@ pub fn from_matrix(m: &Matrix<f64>) -> Arr<f64> {
             d.push(m.get(i, j).unwrap_or(0.0));
         }
     }
-    Arr { r, c, d }
+    Arr { r, c, d: d.into() }
 }
 
 /// A complex row-major matrix as a column-major array.
@@ -120,7 +120,7 @@ pub fn from_cmatrix(m: &Matrix<Complex64>) -> Arr<Complex64> {
             d.push(m.get(i, j).unwrap_or(Complex64::new(0.0, 0.0)));
         }
     }
-    Arr { r, c, d }
+    Arr { r, c, d: d.into() }
 }
 
 fn is_complex(v: &Value) -> bool {

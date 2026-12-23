@@ -449,6 +449,9 @@ pub fn assign(target: &mut Value, args: &[crate::index::Sel], rhs: &Value) -> Re
         );
     }
     let value = plain(&cast(class, rhs)?);
+    if let Value::Typed(t) = target {
+        return crate::index::assign_value(&mut std::sync::Arc::make_mut(t).v, args, &value);
+    }
     let mut inner = plain(target);
     crate::index::assign_value(&mut inner, args, &value)?;
     *target = wrap(class, inner);

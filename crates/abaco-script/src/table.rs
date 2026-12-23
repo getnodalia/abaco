@@ -130,12 +130,12 @@ pub fn texts(v: &Value, what: &str) -> Result<Vec<String>> {
 
 /// A row of texts as a value.
 pub fn text_row(v: impl IntoIterator<Item = String>) -> Value {
-    Value::Cell(Arr::row(v.into_iter().map(Value::Str).collect()))
+    Value::Cell(Arr::row(v.into_iter().map(Value::Str).collect::<Vec<_>>()))
 }
 
 /// A column of texts as a value.
 pub fn text_col(v: impl IntoIterator<Item = String>) -> Value {
-    Value::Cell(Arr::col(v.into_iter().map(Value::Str).collect()))
+    Value::Cell(Arr::col(v.into_iter().map(Value::Str).collect::<Vec<_>>()))
 }
 
 /// Makes every name different by adding `_1`, `_2`…
@@ -200,7 +200,7 @@ fn pick<T: Clone>(a: &Arr<T>, rows: &[Option<usize>], fill: &T) -> Arr<T> {
     Arr {
         r: rows.len(),
         c: a.c,
-        d,
+        d: d.into(),
     }
 }
 
@@ -458,7 +458,7 @@ impl Table {
             [] => Ok(Value::Num(Arr {
                 r: self.rows,
                 c: 0,
-                d: Vec::new(),
+                d: Vec::new().into(),
             })),
             [c] => Ok(c.v.clone()),
             _ => {
@@ -478,13 +478,13 @@ impl Table {
                         Value::Num(Arr {
                             r: 0,
                             c,
-                            d: Vec::new(),
+                            d: Vec::new().into(),
                         })
                     } else {
                         Value::Cell(Arr {
                             r: 0,
                             c,
-                            d: Vec::new(),
+                            d: Vec::new().into(),
                         })
                     });
                 }
@@ -749,7 +749,7 @@ pub fn set_member(t: &mut Table, name: &str, v: Value) -> Result<()> {
                 let v = Value::Num(Arr {
                     r: 0,
                     c: 1,
-                    d: Vec::new(),
+                    d: Vec::new().into(),
                 });
                 if t.rows == 0 {
                     t.cols.push(Column::new(name, v));

@@ -24,6 +24,7 @@ fn real(expr: &str) -> Vec<f64> {
         .to_real()
         .unwrap()
         .d
+        .into_vec()
 }
 
 fn text(expr: &str) -> String {

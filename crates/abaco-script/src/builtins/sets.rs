@@ -210,7 +210,7 @@ fn choose(a: &[&Value], pick: &[usize], rows: bool, as_row: bool) -> Result<Valu
         for v in a {
             all.extend(cell_texts(v, "a set")?);
         }
-        let d = pick
+        let d: Vec<Value> = pick
             .iter()
             .map(|&k| Value::text(all.get(k).copied().unwrap_or("")))
             .collect();
@@ -232,7 +232,7 @@ fn choose(a: &[&Value], pick: &[usize], rows: bool, as_row: bool) -> Result<Valu
         .map(|v| {
             Ok(match v {
                 Value::Bool(b) => Value::Bool(Arr::col(b.d.clone())),
-                v => Value::col(v.to_real()?.d),
+                v => Value::col(v.to_real()?.d.into_vec()),
             })
         })
         .collect::<Result<Vec<_>>>()?;
@@ -388,7 +388,7 @@ fn f_ismember(_: &mut Interp, args: &[Value], _: usize) -> Out {
         Value::Str(_) if matches!(args[1], Value::Cell(_)) => (1, 1),
         v => v.dims(),
     };
-    let tf = at.iter().map(|&k| k > 0.0).collect();
+    let tf: Vec<bool> = at.iter().map(|&k| k > 0.0).collect();
     Ok(vec![
         Value::Bool(Arr::new(r, c, tf)),
         Value::Num(Arr::new(r, c, at)),

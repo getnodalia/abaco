@@ -181,7 +181,7 @@ pub(crate) fn cells_of(v: &Value, long: bool) -> Option<Vec<String>> {
                 .collect()
         }
         Value::Typed(t) => match crate::typed::digits(t) {
-            Some(a) => a.d,
+            Some(a) => a.d.into_vec(),
             None => return cells_of(&crate::typed::shown(t), long),
         },
         _ => return None,

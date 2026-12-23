@@ -27,7 +27,7 @@ where
     move |x: &[f64]| {
         let a = caller.call(vec![Value::col(x.to_vec())]);
         match a {
-            Some(a) => Ok(a.d),
+            Some(a) => Ok(a.d.into_vec()),
             // The real error is parked in the caller; this one only stops the numerics.
             None => Err(NumError::InvalidInput("the model function failed".into())),
         }
@@ -49,7 +49,7 @@ fn vector(a: &[Value], i: usize, name: &str, what: &str) -> Result<Vec<f64>> {
             format!("`{name}`: {what} must be a non-empty vector"),
         );
     }
-    Ok(v.d)
+    Ok(v.d.into_vec())
 }
 
 fn dists(kinds: Option<&Value>, x: &[f64], u: &[f64], name: &str) -> Result<Vec<Dist>> {

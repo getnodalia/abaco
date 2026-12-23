@@ -6,6 +6,7 @@ use crate::ast::{BinOp, UnOp};
 use crate::error::{err, Result};
 use crate::linalg;
 use crate::value::{Arr, Value};
+use nodalia_numerics::dense::product_by_columns;
 use num_complex::Complex64;
 
 /// Largest array the operators will build.
@@ -93,7 +94,7 @@ pub fn zip<A: Clone, B: Clone, T: Clone>(
             }
         }
     }
-    Ok(Arr { r, c, d })
+    Ok(Arr { r, c, d: d.into() })
 }
 
 fn is_cplx(v: &Value) -> bool {
@@ -317,51 +318,12 @@ pub fn matmul(a: &Value, b: &Value) -> Result<Value> {
     if is_cplx(a) || is_cplx(b) {
         let x = a.to_complex()?;
         let y = b.to_complex()?;
-        let mut d = vec![Complex64::new(0.0, 0.0); ar * bc];
-        for j in 0..bc {
-            for k in 0..ac {
-                let Some(&bk) = y.at(k, j) else { continue };
-                for i in 0..ar {
-                    if let (Some(&aik), Some(slot)) = (x.at(i, k), d.get_mut(j * ar + i)) {
-                        *slot += aik * bk;
-                    }
-                }
-            }
-        }
+        let d = product_by_columns(&x.d, &y.d, ar, ac, bc);
         return Ok(Value::cplx(Arr::new(ar, bc, d)));
     }
     let x = a.to_real()?;
     let y = b.to_real()?;
-    let mut d = vec![0.0; ar * bc];
-    for j in 0..bc {
-        for k in 0..ac {
-            let bk = y.d.get(j * br + k).copied().unwrap_or(0.0);
-            if bk == 0.0 {
-                continue;
-            }
-            let col = x.d.get(k * ar..(k + 1) * ar).unwrap_or(&[]);
-            if let Some(out) = d.get_mut(j * ar..(j + 1) * ar) {
-                for (o, &v) in out.iter_mut().zip(col) {
-                    *o += v * bk;
-                }
-            }
-        }
-    }
-    // keep NaN/Inf propagation honest when a zero entry skipped a non-finite one
-    if x.d.iter().any(|v| !v.is_finite()) {
-        for j in 0..bc {
-            for i in 0..ar {
-                let mut s = 0.0;
-                for k in 0..ac {
-                    s += x.d.get(k * ar + i).copied().unwrap_or(0.0)
-                        * y.d.get(j * br + k).copied().unwrap_or(0.0);
-                }
-                if let Some(slot) = d.get_mut(j * ar + i) {
-                    *slot = s;
-                }
-            }
-        }
-    }
+    let d = product_by_columns(&x.d, &y.d, ar, ac, bc);
     Ok(Value::Num(Arr::new(ar, bc, d)))
 }
 
