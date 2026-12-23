@@ -1178,7 +1178,7 @@ pub fn from_text(kind: Kind, v: &Value, format: Option<&str>) -> Result<TimeArr>
             )
         }
     };
-    let v = Arr { r, c, d };
+    let v = Arr { r, c, d: d.into() };
     match kind {
         Kind::Datetime => TimeArr::moments(v, ""),
         _ => Ok(TimeArr::lengths(v, "")),

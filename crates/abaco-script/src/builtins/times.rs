@@ -311,7 +311,7 @@ fn vectors(t: &TimeArr) -> Arr<f64> {
     Arr {
         r: t.v.d.len(),
         c: 6,
-        d,
+        d: d.into(),
     }
 }
 
@@ -958,7 +958,7 @@ fn calendar(name: &str, a: &[Value], nargout: usize, first: &TimeArr) -> Res {
                 let shape = |d: Vec<f64>| Arr {
                     r: t.v.r,
                     c: t.v.c,
-                    d,
+                    d: d.into(),
                 };
                 let u = u.to_ascii_lowercase();
                 if u == "time" {

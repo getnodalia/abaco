@@ -160,7 +160,7 @@ impl Writer {
             Value::Time(t) => {
                 let texts = t.v.map(|_| String::new());
                 let texts = Arr {
-                    d: t.exact_texts(),
+                    d: t.exact_texts().into(),
                     ..texts
                 };
                 self.array(&texts, depth, &mut |w, s| w.text(s))?;
