@@ -8,6 +8,7 @@
 //! converted at all is left out with a warning. Nothing is dropped silently.
 
 use crate::ops::MAX_ELEMENTS;
+use crate::struct_array::StructArr;
 use crate::value::{Arr, StructV, Value};
 use abaco_formats::mat::{MatValue, NumClass};
 use num_complex::Complex64;
@@ -147,15 +148,15 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
                         .unwrap_or_else(Value::empty);
                     s.set(fname, val);
                 }
-                elems.push(Value::Struct(Box::new(s)));
+                elems.push(s);
             }
-            if n == 1 {
-                return elems.pop();
-            }
-            warns.push(format!(
-                "`{name}` is a struct array; it is held as a {r}x{c} cell array of structs"
-            ));
-            Some(Value::Cell(Arr::new(r, c, elems)))
+            Some(
+                StructArr {
+                    fields: fields.clone(),
+                    a: Arr::new(r, c, elems),
+                }
+                .value(),
+            )
         }
         MatValue::Sparse {
             rows,
@@ -360,9 +361,11 @@ fn convert_out(v: &Value, name: &str, warns: &mut Vec<String>, depth: usize) -> 
                 items,
             }
         }
-        Value::Struct(s) => {
-            let mut values = Vec::with_capacity(s.fields.len());
-            for (f, x) in &s.fields {
+        Value::Struct(_) | Value::Structs(_) => {
+            let s = StructArr::of(v)?;
+            let slots = s.a.d.iter().flat_map(|e| &e.fields);
+            let mut values = Vec::with_capacity(s.fields.len().saturating_mul(s.a.d.len()));
+            for (f, x) in slots {
                 let inner = format!("{name}.{f}");
                 values.push(convert_out(x, &inner, warns, depth + 1).unwrap_or_else(|| {
                     MatValue::Numeric {
@@ -375,10 +378,16 @@ fn convert_out(v: &Value, name: &str, warns: &mut Vec<String>, depth: usize) -> 
             }
             MatValue::Struct {
                 class_name: None,
-                dims: vec![1, 1],
-                fields: s.fields.iter().map(|(f, _)| f.clone()).collect(),
+                dims: vec![s.a.r, s.a.c],
+                fields: s.fields,
                 values,
             }
+        }
+        Value::Map(_) => {
+            warns.push(format!(
+                "`{name}` is a containers.Map; MAT-files written by Ábaco cannot hold one, so it was not saved. Save its keys and values instead"
+            ));
+            return None;
         }
         Value::Fn(_) => {
             warns.push(format!(

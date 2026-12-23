@@ -380,6 +380,8 @@ pub fn transpose(v: &Value, conj: bool) -> Result<Value> {
             Value::Cplx(if conj { t.map(Complex64::conj) } else { t })
         }
         Value::Cell(a) => Value::Cell(a.transposed()),
+        Value::Struct(_) => v.clone(),
+        Value::Structs(s) => crate::struct_array::transpose(s),
         Value::Str(s) => {
             // a column of characters is not representable; keep a 1xN string
             if s.chars().count() <= 1 {

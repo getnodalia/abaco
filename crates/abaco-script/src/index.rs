@@ -447,6 +447,9 @@ pub fn index_value(v: &Value, args: &[Sel]) -> Result<Value> {
     if let Value::Typed(t) = v {
         return Ok(crate::typed::with_values(t, index_value(&t.v, args)?));
     }
+    if let Value::Structs(s) = v {
+        return crate::struct_array::index(s, args);
+    }
     macro_rules! go {
         ($a:expr, $wrap:expr) => {
             match args {
@@ -478,7 +481,10 @@ pub fn index_value(v: &Value, args: &[Sel]) -> Result<Value> {
         return crate::nd::index(&crate::nd::as_nd(v)?, args);
     }
     match v {
-        Value::Nd(_) | Value::Typed(_) => err("Abaco:internal", "unreachable N-d index"),
+        Value::Nd(_) | Value::Typed(_) | Value::Structs(_) => {
+            err("Abaco:internal", "unreachable index")
+        }
+        Value::Map(_) => err("Abaco:internal", "unreachable map index"),
         Value::Sparse(s) => crate::sparse_value::index(s, args),
         Value::Num(a) => go!(a, Value::Num),
         Value::Cplx(a) => go!(a, Value::cplx),
@@ -494,13 +500,16 @@ pub fn index_value(v: &Value, args: &[Sel]) -> Result<Value> {
             };
             Ok(Value::Str(string_from(&r)))
         }
-        Value::Struct(_) => {
-            if args.iter().all(|s| s.idx.iter().all(|&k| k == 0)) {
+        Value::Struct(_) => match crate::struct_array::StructArr::of(v) {
+            _ if args
+                .iter()
+                .all(|s| s.idx.len() == 1 && s.idx.first() == Some(&0)) =>
+            {
                 Ok(v.clone())
-            } else {
-                err("Abaco:index", "index exceeds the 1x1 size of a struct")
             }
-        }
+            Some(s) => crate::struct_array::index(&s, args),
+            None => err("Abaco:internal", "unreachable struct index"),
+        },
         Value::Fn(_) => err("Abaco:index", "a function handle is called, not indexed"),
     }
 }
@@ -514,14 +523,13 @@ fn assign_kind(target: &Value, rhs: &Value) -> Result<&'static str> {
         }
         (_, Value::Cell(_)) if target.is_empty() => "cell",
         (_, Value::Cell(_)) => return err("Abaco:type", "cannot store a cell into a numeric array"),
-        (t, _) if t.is_empty() && !matches!(rhs, Value::Struct(_) | Value::Fn(_)) => match rhs {
+        (t, _) if t.is_empty() && !matches!(rhs, Value::Map(_) | Value::Fn(_)) => match rhs {
             Value::Cplx(_) => "cplx",
             Value::Bool(_) => "bool",
             Value::Str(_) => "str",
             _ => "num",
         },
-        (Value::Struct(_), Value::Struct(_)) => "struct",
-        (Value::Struct(_), _) | (_, Value::Struct(_)) => return err("Abaco:type", "cannot mix a struct with other values in an indexed assignment"),
+        (Value::Map(_), _) | (_, Value::Map(_)) => return err("Abaco:type", "a containers.Map cannot be stored with `()` indexing; put it in a cell"),
         (Value::Fn(_), _) | (_, Value::Fn(_)) => return err("Abaco:type", "function handles cannot be stored with `()` indexing; put them in a cell"),
         (Value::Cplx(_), _) | (_, Value::Cplx(_)) => "cplx",
         (Value::Bool(_), Value::Bool(_)) => "bool",
@@ -543,6 +551,11 @@ fn put<T: Clone>(a: &mut Arr<T>, args: &[Sel], rhs: &Arr<T>, fill: &T) -> Result
 
 /// `target(args) = rhs`.
 pub fn assign_value(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()> {
+    if crate::struct_array::is_struct(target)
+        || (crate::struct_array::is_struct(rhs) && !matches!(target, Value::Cell(_)))
+    {
+        return crate::struct_array::assign(target, args, rhs);
+    }
     if matches!(target, Value::Typed(_))
         || (matches!(rhs, Value::Typed(_)) && !matches!(target, Value::Cell(_)))
     {
@@ -567,12 +580,6 @@ pub fn assign_value(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()>
     if let Value::Sparse(_) = rhs {
         let full = crate::sparse_value::dense(rhs)?;
         return assign_value(target, args, &full);
-    }
-    if let (Value::Struct(_), Value::Struct(_)) = (&*target, rhs) {
-        if args.iter().all(|s| s.idx.iter().all(|&k| k == 0)) {
-            *target = rhs.clone();
-            return Ok(());
-        }
     }
     let kind = assign_kind(target, rhs)?;
     // The same kind of array as before: written where it is, so filling one in a loop does not copy
@@ -657,6 +664,9 @@ pub fn delete_value(target: &mut Value, args: &[Sel]) -> Result<()> {
         *target = crate::typed::with_values(t, inner);
         return Ok(());
     }
+    if crate::struct_array::is_struct(target) {
+        return crate::struct_array::delete(target, args);
+    }
     if matches!(target, Value::Nd(_)) {
         return crate::nd::delete(target, args);
     }
@@ -725,8 +735,8 @@ fn kind_of(vals: &[Value]) -> Result<Kind> {
                 k = Kind::Cplx;
             }
             Value::Bool(_) => {}
-            Value::Struct(_) | Value::Fn(_) => {
-                return err("Abaco:type", "structs and function handles cannot be joined with `[ ]`; use a cell array `{ }`");
+            Value::Struct(_) | Value::Structs(_) | Value::Map(_) | Value::Fn(_) => {
+                return err("Abaco:type", "structs, maps and function handles cannot be joined with `[ ]`; use a cell array `{ }`");
             }
         }
         any = true;
@@ -746,7 +756,7 @@ fn kind_of(vals: &[Value]) -> Result<Kind> {
     Ok(k)
 }
 
-fn cat_generic<T: Clone>(parts: &[Arr<T>], horizontal: bool) -> Result<Arr<T>> {
+pub(crate) fn cat_generic<T: Clone>(parts: &[Arr<T>], horizontal: bool) -> Result<Arr<T>> {
     let parts: Vec<&Arr<T>> = parts.iter().filter(|p| !(p.r == 0 && p.c == 0)).collect();
     let Some(first) = parts.first() else {
         return Ok(Arr::empty());
@@ -806,6 +816,14 @@ fn cat_generic<T: Clone>(parts: &[Arr<T>], horizontal: bool) -> Result<Arr<T>> {
 
 /// Joins values side by side (`horizontal`) or one above the other.
 pub fn concat(vals: &[Value], horizontal: bool) -> Result<Value> {
+    if vals.len() > 1 && !vals.iter().any(|v| matches!(v, Value::Cell(_))) {
+        if vals.iter().any(crate::struct_array::is_struct) {
+            return crate::struct_array::concat(vals, horizontal);
+        }
+        if vals.iter().any(|v| matches!(v, Value::Map(_))) {
+            return crate::map::concat(vals, horizontal);
+        }
+    }
     if vals.len() > 1 && vals.iter().any(|v| matches!(v, Value::Typed(_))) {
         return crate::typed::concat(vals, horizontal);
     }
