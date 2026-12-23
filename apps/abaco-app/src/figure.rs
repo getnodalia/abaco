@@ -384,7 +384,7 @@ fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
                 &outside,
                 pos2(pt.x, rect.bottom() + 3.0),
                 Align2::CENTER_TOP,
-                &tick_text(v),
+                &abaco_app::region::shown(&tick_text(v)),
                 eng::caption(),
                 color(p.text_secondary),
             );
@@ -396,7 +396,7 @@ fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
                 &outside,
                 pos2(rect.left() - 5.0, pt.y),
                 Align2::RIGHT_CENTER,
-                &tick_text(v),
+                &abaco_app::region::shown(&tick_text(v)),
                 eng::caption(),
                 color(p.text_secondary),
             );
@@ -587,7 +587,7 @@ fn colour_bar(painter: &Painter, look: &Look, plot: Rect, lo: f64, hi: f64) {
             painter,
             pos2(bar.right() + 7.0, y),
             Align2::LEFT_CENTER,
-            &tick_text(v),
+            &abaco_app::region::shown(&tick_text(v)),
             eng::caption(),
             color(p.text_secondary),
         );
