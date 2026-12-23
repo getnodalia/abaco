@@ -35,15 +35,6 @@ if ~ok
 end
 end
 
-function s = orderfields(s)
-names = sort(fieldnames(s));
-t = struct();
-for k = 1:numel(names)
-    t.(names{k}) = s.(names{k});
-end
-s = t;
-end
-
 function validateattributes(a, classes, attributes, varargin)
 name = 'the input';
 for k = 1:numel(varargin)

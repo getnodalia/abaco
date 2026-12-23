@@ -13,12 +13,13 @@ mod aerospace;
 mod compat;
 mod constrained;
 mod control;
-mod create;
+pub(crate) mod create;
 mod elementwise;
 mod files;
 mod flightdyn;
 mod functions;
 mod interpolate;
+mod json;
 mod knowledge;
 mod linear;
 mod matio;
@@ -60,6 +61,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             elementwise::TABLE,
             files::TABLE,
             interpolate::TABLE,
+            json::TABLE,
             knowledge::TABLE,
             linear::TABLE,
             numeric::TABLE,
