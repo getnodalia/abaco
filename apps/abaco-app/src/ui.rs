@@ -175,7 +175,7 @@ fn home_screen(ui: &mut Ui, look: &Look, app: &mut App, area: Rect) {
     let back = !app.nothing_open();
     let asked = ui
         .scope_builder(UiBuilder::new().max_rect(area).id_salt("home"), |ui| {
-            crate::home::home(ui, look, icon, &app.settings, back)
+            crate::home::home(ui, look, icon, &app.settings, &mut app.thumbs, back)
         })
         .inner;
     match asked {

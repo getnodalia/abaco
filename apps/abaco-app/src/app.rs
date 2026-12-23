@@ -113,6 +113,8 @@ pub struct App {
     pub overlay: Overlay,
     /// The update check and the windows that offer and install a new release.
     updates: crate::updates::Updates,
+    /// Pictures of the recent files on Home.
+    pub thumbs: nodalia_theme::thumbs::Thumbs,
     /// The tabs in the title bar. The one in front lives in the fields below; the others are
     /// parked in the list.
     pub tabs: Tabs,
@@ -195,6 +197,7 @@ impl App {
             engine,
             overlay: Overlay::None,
             updates: crate::updates::Updates::new(),
+            thumbs: crate::recent_thumbs::new(),
             tabs: Tabs::new(Workspace::Document),
             home: false,
             toasts: Vec::new(),

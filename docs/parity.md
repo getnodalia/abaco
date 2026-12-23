@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 36 · 2026-12-23 · Ábaco 0.45.0 and the next version.** Rows are written from what runs and what
+verified. **Revision 37 · 2026-12-23 · Ábaco 0.45.0 and the next version.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -135,3 +135,4 @@ Nothing below is claimed as exclusive: equivalents exist and are named.
 | 34 | 2026-12-23 | Release 0.43.0: struct arrays, `containers.Map`, `jsonencode` and `jsondecode`. No row changed state. Wrong result found and fixed: `s.x(end+1) = v` and `c{2}(end+1) = v` took `end` as 0 and wrote over element 1 without a warning, in every version until now; `s.x(2) = []` was refused, and `s.a.b = v` moved `a` to the end of the field list. MAT-files keep struct arrays: 60 random files (708 values) written by SciPy read, saved and read back by SciPy without a difference. Evidence level 1 plus Python and SciPy; nothing compared with MATLAB (revision 33 is taken by the recent-files pictures of 0.42.0) |
 | 35 | 2026-12-23 | Release 0.45.0: tables in Script. New row, not supported to functional. The set functions (`unique`, `union`, `intersect`, `setdiff`, `setxor`, `ismember`) take `'stable'`, `'sorted'` and `'rows'`, give positions, and no longer compare every pair. Crash found and fixed: `x = []; x(1e9) = 3` and `x = {}; x{1e9} = 3` skipped the size limit, asked for gigabytes and ended the program. Evidence level 1 plus pandas; nothing compared with MATLAB |
 | 36 | 2026-12-23 | Numbers of the interface follow the system's region (next version) |
+| 37 | 2026-12-23 | Pictures of block diagrams, documents, scripts and notebooks in the recent files (`apps/abaco-app/src/recent_thumbs.rs`) (next version): no grade changed |
