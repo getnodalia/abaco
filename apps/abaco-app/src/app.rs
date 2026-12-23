@@ -29,6 +29,7 @@ use crate::blocks_ui::BlocksView;
 use crate::figure::FigureView;
 use crate::panels::UnitsState;
 use crate::tabs::{Parked, Tabs};
+use crate::vars_view::VarsView;
 use crate::{chrome, ui};
 use abaco_app::files::{self, FileKind};
 
@@ -131,6 +132,8 @@ pub struct App {
     /// The interpreter's thread is gone: scripts do not run any more.
     pub script_lost: bool,
     pub figure_view: FigureView,
+    /// Made when it is first shown.
+    pub vars_view: Option<VarsView>,
     /// The block-diagram workspace: the diagram, its selection and its last run.
     pub blocks: BlocksSession,
     blocks_engine: Option<BlocksEngine>,
@@ -210,6 +213,7 @@ impl App {
             script_lost: false,
             script_engine: None,
             figure_view: FigureView::default(),
+            vars_view: None,
             blocks: BlocksSession::new(),
             blocks_lost: false,
             blocks_engine: None,

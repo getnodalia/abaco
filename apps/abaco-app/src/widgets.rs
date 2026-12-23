@@ -61,7 +61,13 @@ pub fn icon_button(
     };
     if let Some(i) = icons::get(name) {
         let inset = (rect.width() * 0.24).round();
-        icons::paint(ui.painter(), rect.shrink(inset), i, icons::Style::bold(ink));
+        // A disabled button is all in its faint ink.
+        let accent = if enabled {
+            color(p.accent_default)
+        } else {
+            ink
+        };
+        icons::suite::paint_color_tool(ui.painter(), rect.shrink(inset), i, ink, accent);
     }
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     response.on_hover_text(label)

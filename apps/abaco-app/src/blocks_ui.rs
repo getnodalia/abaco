@@ -212,17 +212,15 @@ fn library(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out
                             .rect_filled(rect, 7.0, color(p.control_bg_hover));
                     }
                     if let Some(glyph) = icons::get(block_icon(entry.name, entry.category)) {
-                        icons::paint(
+                        icons::suite::paint_color_tool(
                             ui.painter(),
                             Rect::from_center_size(
                                 rect.left_center() + vec2(18.0, 0.0),
                                 Vec2::splat(20.0),
                             ),
                             glyph,
-                            icons::Style {
-                                accent: Some(color(p.accent_default)),
-                                ..icons::Style::regular(color(p.text_primary))
-                            },
+                            color(p.text_primary),
+                            color(p.accent_default),
                         );
                     }
                     ui.painter().text(

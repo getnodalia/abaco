@@ -5,6 +5,7 @@
 //! for to the [`crate::script::engine::ScriptEngine`].
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use abaco_script::plot::Figures;
 use abaco_script::Event;
@@ -64,7 +65,7 @@ pub struct Session {
     cursor: Option<usize>,
     /// The line being typed when the person started browsing the history.
     draft: String,
-    pub vars: Vec<VarRow>,
+    pub vars: Arc<[VarRow]>,
     pub selected_var: Option<String>,
     /// The text of the selected variable.
     pub inspected: String,
@@ -302,7 +303,7 @@ impl Session {
                 self.inspected.clear();
             }
         }
-        self.vars = vars;
+        self.vars = vars.into();
     }
 
     fn set_figures(&mut self, figures: Figures) {

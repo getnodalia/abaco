@@ -38,6 +38,7 @@ mod style;
 mod tabs;
 mod ui;
 mod updates;
+mod vars_view;
 mod widgets;
 
 use std::path::PathBuf;
