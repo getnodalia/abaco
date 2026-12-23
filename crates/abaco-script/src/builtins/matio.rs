@@ -70,7 +70,7 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
             }
             let v = match im {
                 Some(im) => {
-                    let d = re
+                    let d: Vec<_> = re
                         .iter()
                         .zip(im)
                         .map(|(a, b)| Complex64::new(*a, *b))
@@ -103,7 +103,7 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
             warns.push(format!(
                 "`{name}` is a character matrix; it is held as a cell column of its rows"
             ));
-            let rows = (0..r)
+            let rows: Vec<_> = (0..r)
                 .map(|i| {
                     let units: Vec<u16> = (0..c)
                         .filter_map(|j| data.get(j * r + i).copied())
@@ -225,7 +225,7 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
                 return Some(Value::Bool(Arr::new(
                     *rows,
                     *cols,
-                    dre.iter().map(|x| *x != 0.0).collect(),
+                    dre.iter().map(|x| *x != 0.0).collect::<Vec<_>>(),
                 )));
             }
             Some(match dim {
@@ -235,7 +235,7 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
                     dre.iter()
                         .zip(&dim)
                         .map(|(a, b)| Complex64::new(*a, *b))
-                        .collect(),
+                        .collect::<Vec<_>>(),
                 )),
                 None => Value::Num(Arr::new(*rows, *cols, dre)),
             })
@@ -327,7 +327,7 @@ fn convert_out(v: &Value, name: &str, warns: &mut Vec<String>, depth: usize) -> 
         Value::Num(a) => MatValue::Numeric {
             class: NumClass::Double,
             dims: vec![a.r, a.c],
-            re: a.d.clone(),
+            re: a.d.clone().into_vec(),
             im: None,
         },
         Value::Cplx(a) => MatValue::Numeric {
@@ -338,7 +338,7 @@ fn convert_out(v: &Value, name: &str, warns: &mut Vec<String>, depth: usize) -> 
         },
         Value::Bool(a) => MatValue::Logical {
             dims: vec![a.r, a.c],
-            data: a.d.clone(),
+            data: a.d.clone().into_vec(),
         },
         Value::Str(s) => MatValue::text(s),
         Value::Cell(a) => {

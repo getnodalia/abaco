@@ -7,9 +7,23 @@
 //! fixed threshold would reject legitimate badly scaled systems (circuit matrices mix siemens and
 //! picosiemens). Every solve checks its result is finite.
 
+use crate::dense::{self, View};
 use crate::error::{NumError, Result};
 use crate::matrix::Matrix;
 use crate::scalar::Scalar;
+
+/// Columns eliminated together: the work to their right is then one matrix product, which is what
+/// keeps large systems fast. Matrices up to this order are factored in one block.
+const BLOCK: usize = 64;
+
+/// `row -= factor · other`.
+fn subtract_scaled<T: Scalar>(row: &mut [T], other: &[T], factor: T) {
+    if factor != T::zero() {
+        for (x, &y) in row.iter_mut().zip(other) {
+            *x -= factor * y;
+        }
+    }
+}
 
 /// The LU factors of a square matrix.
 #[derive(Debug, Clone)]
@@ -39,38 +53,67 @@ impl<T: Scalar> Lu<T> {
         let mut sign = 1i8;
         let norm_1 = a.norm_1();
 
-        for k in 0..n {
-            // Pivot: the largest modulus in column k at or below the diagonal.
-            let mut p = k;
-            let mut best = 0.0f64;
-            for i in k..n {
-                let m = lu[i * n + k].modulus();
-                if m > best {
-                    best = m;
-                    p = i;
+        for k0 in (0..n).step_by(BLOCK) {
+            let k1 = (k0 + BLOCK).min(n);
+            // The columns of this block, eliminated below the diagonal within the block only.
+            for k in k0..k1 {
+                // Pivot: the largest modulus in column k at or below the diagonal.
+                let mut p = k;
+                let mut best = 0.0f64;
+                for i in k..n {
+                    let m = lu[i * n + k].modulus();
+                    if m > best {
+                        best = m;
+                        p = i;
+                    }
                 }
-            }
-            if best == 0.0 {
-                return Err(NumError::Singular { column: k });
-            }
-            if p != k {
-                for j in 0..n {
-                    lu.swap(k * n + j, p * n + j);
+                if best == 0.0 {
+                    return Err(NumError::Singular { column: k });
                 }
-                perm.swap(k, p);
-                sign = -sign;
-            }
-            let pivot = lu[k * n + k];
-            for i in (k + 1)..n {
-                let factor = lu[i * n + k] / pivot;
-                lu[i * n + k] = factor;
-                if factor != T::zero() {
-                    for j in (k + 1)..n {
-                        let u = lu[k * n + j];
-                        lu[i * n + j] -= factor * u;
+                if p != k {
+                    for j in 0..n {
+                        lu.swap(k * n + j, p * n + j);
+                    }
+                    perm.swap(k, p);
+                    sign = -sign;
+                }
+                let pivot = lu[k * n + k];
+                for i in (k + 1)..n {
+                    let factor = lu[i * n + k] / pivot;
+                    lu[i * n + k] = factor;
+                    if factor != T::zero() {
+                        for j in (k + 1)..k1 {
+                            let u = lu[k * n + j];
+                            lu[i * n + j] -= factor * u;
+                        }
                     }
                 }
             }
+            if k1 == n {
+                break;
+            }
+            // The rows of U to the right of the block, then the rest: A22 -= L21 U12.
+            for i in (k0 + 1)..k1 {
+                let (above, row) = lu.split_at_mut(i * n);
+                for j in k0..i {
+                    let factor = row[j];
+                    subtract_scaled(&mut row[k1..n], &above[j * n + k1..(j + 1) * n], factor);
+                }
+            }
+            let rows = n - k1;
+            let mut left = Vec::with_capacity(rows * (k1 - k0));
+            for i in k1..n {
+                left.extend_from_slice(&lu[i * n + k0..i * n + k1]);
+            }
+            let (above, below) = lu.split_at_mut(k1 * n);
+            dense::add_product(
+                &mut below[k1..],
+                n,
+                (rows, k1 - k0, rows),
+                View::new(&left, k1 - k0),
+                View::new(above, n).at(k0, k1),
+                true,
+            );
         }
         if lu.iter().any(|v| !v.is_finite_scalar()) {
             return Err(NumError::NonFinite("LU factors"));
@@ -135,20 +178,20 @@ impl<T: Scalar> Lu<T> {
             )));
         }
         // A = P^T L U  =>  A^H = U^H L^H P. Solve U^H y = b, L^H z = y, x = P^T z.
+        // Row by row of the factors: by columns, a large system misses the cache on every term.
         let mut y = b.to_vec();
         for i in 0..n {
-            let mut s = y[i];
-            for j in 0..i {
-                s -= self.lu[j * n + i].conj() * y[j];
+            let v = y[i] / self.lu[i * n + i].conj();
+            y[i] = v;
+            for j in (i + 1)..n {
+                y[j] -= self.lu[i * n + j].conj() * v;
             }
-            y[i] = s / self.lu[i * n + i].conj();
         }
         for i in (0..n).rev() {
-            let mut s = y[i];
-            for j in (i + 1)..n {
-                s -= self.lu[j * n + i].conj() * y[j];
+            let v = y[i];
+            for j in 0..i {
+                y[j] -= self.lu[i * n + j].conj() * v;
             }
-            y[i] = s;
         }
         let mut x = vec![T::zero(); n];
         for (i, &p) in self.perm.iter().enumerate() {
@@ -171,6 +214,9 @@ impl<T: Scalar> Lu<T> {
                 self.n
             )));
         }
+        if b.cols() >= 8 && self.n > BLOCK {
+            return self.solve_blocked(b);
+        }
         let mut out = Matrix::zeros(self.n, b.cols())?;
         for c in 0..b.cols() {
             let col = b.column(c).unwrap_or_default();
@@ -180,6 +226,53 @@ impl<T: Scalar> Lu<T> {
             }
         }
         Ok(out)
+    }
+
+    /// [`Self::solve_matrix`] for many right-hand sides: all of them at once, a block of rows at a time.
+    fn solve_blocked(&self, b: &Matrix<T>) -> Result<Matrix<T>> {
+        let (n, c) = (self.n, b.cols());
+        let from = b.as_slice();
+        let mut x: Vec<T> = Vec::with_capacity(n * c);
+        for &p in &self.perm {
+            x.extend_from_slice(from.get(p * c..(p + 1) * c).unwrap_or(&[]));
+        }
+        let lu = View::new(&self.lu, n);
+        // L Y = P B
+        for k0 in (0..n).step_by(BLOCK) {
+            let k1 = (k0 + BLOCK).min(n);
+            for i in k0..k1 {
+                let (above, row) = x.split_at_mut(i * c);
+                for j in k0..i {
+                    let factor = self.lu[i * n + j];
+                    subtract_scaled(&mut row[..c], &above[j * c..(j + 1) * c], factor);
+                }
+            }
+            let (above, below) = x.split_at_mut(k1 * c);
+            let (left, done) = (lu.at(k1, k0), View::new(above, c).at(k0, 0));
+            dense::add_product(below, c, (n - k1, k1 - k0, c), left, done, true);
+        }
+        // U X = Y
+        for k0 in (0..n).step_by(BLOCK).rev() {
+            let k1 = (k0 + BLOCK).min(n);
+            for i in (k0..k1).rev() {
+                let (above, below) = x.split_at_mut((i + 1) * c);
+                let row = &mut above[i * c..];
+                for j in (i + 1)..k1 {
+                    let factor = self.lu[i * n + j];
+                    let from = (j - i - 1) * c;
+                    subtract_scaled(row, &below[from..from + c], factor);
+                }
+                let pivot = self.lu[i * n + i];
+                row.iter_mut().for_each(|v| *v = *v / pivot);
+            }
+            let (above, below) = x.split_at_mut(k0 * c);
+            let (right, done) = (lu.at(0, k0), View::new(below, c));
+            dense::add_product(above, c, (k0, k1 - k0, c), right, done, true);
+        }
+        if x.iter().any(|v| !v.is_finite_scalar()) {
+            return Err(NumError::NonFinite("solution"));
+        }
+        Matrix::new(n, c, x)
     }
 
     /// The determinant.
@@ -410,6 +503,34 @@ mod tests {
             let b: Vec<f64> = (0..n).map(|i| seed[81 + i]).collect();
             let x = solve(&a, &b).unwrap();
             prop_assert!(residual(&a, &x, &b) < 1e-12);
+        }
+    }
+
+    #[test]
+    fn a_system_of_several_blocks_is_solved_as_well_as_a_small_one() {
+        let n = 3 * BLOCK + 7;
+        let mut seed = 7u64;
+        let data: Vec<f64> = (0..n * n)
+            .map(|_| {
+                seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                (seed >> 40) as f64 / (1u64 << 24) as f64 - 0.5
+            })
+            .collect();
+        let a = Matrix::new(n, n, data).unwrap();
+        let lu = Lu::factor(&a).unwrap();
+        let one = a.matmul(&lu.inverse().unwrap()).unwrap();
+        let x: Vec<f64> = (0..n).map(|i| i as f64 / 10.0).collect();
+        let from_rows = lu.solve(&a.mul_vec(&x).unwrap()).unwrap();
+        let from_columns = lu
+            .solve_adjoint(&a.transpose().mul_vec(&x).unwrap())
+            .unwrap();
+        for i in 0..n {
+            for j in 0..n {
+                let want = if i == j { 1.0 } else { 0.0 };
+                assert!((one.get(i, j).unwrap() - want).abs() < 1e-10);
+            }
+            assert!((from_rows[i] - x[i]).abs() < 1e-9);
+            assert!((from_columns[i] - x[i]).abs() < 1e-9);
         }
     }
 }

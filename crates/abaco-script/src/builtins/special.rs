@@ -53,7 +53,7 @@ fn f_hankel(_: &mut Interp, a: &[Value], _: usize) -> Out {
     let r = if a.len() > 1 {
         real_arg(a, 1, "hankel")?.d
     } else {
-        vec![0.0; m]
+        vec![0.0; m].into()
     };
     let n = r.len();
     check_size(m, n, "hankel")?;
@@ -247,7 +247,7 @@ fn f_gradient(_: &mut Interp, a: &[Value], nout: usize) -> Out {
     let positions = |k: usize, n: usize| -> Result<Vec<f64>> {
         let h = match a.get(k).or(a.get(1)) {
             Some(_) => real_arg(a, if k < a.len() { k } else { 1 }, "gradient")?.d,
-            None => vec![1.0],
+            None => vec![1.0].into(),
         };
         let t = match h.as_slice() {
             [h] => (0..n).map(|i| i as f64 * h).collect(),
@@ -268,7 +268,7 @@ fn f_gradient(_: &mut Interp, a: &[Value], nout: usize) -> Out {
                 "`gradient` needs a spacing that is finite and not zero",
             );
         }
-        Ok(t)
+        Ok(t.into_vec())
     };
     if f.d.is_empty() {
         return one(Value::mat(f.r, f.c, vec![]));

@@ -24,7 +24,7 @@ fn run(i: &mut Interp, src: &str) {
 }
 
 fn real(i: &Interp, name: &str) -> Vec<f64> {
-    i.get(name).unwrap().to_real().unwrap().d
+    i.get(name).unwrap().to_real().unwrap().d.into_vec()
 }
 
 fn path(d: &std::path::Path, name: &str) -> String {
@@ -209,7 +209,7 @@ fn load_reads_a_text_file_of_numbers_into_a_named_variable() {
     run(&mut i, &format!("load('{f}'); M = load('{f}');"));
     let x = i.get("my_data").unwrap().to_real().unwrap();
     assert_eq!((x.r, x.c), (2, 3));
-    assert_eq!(real(&i, "M"), x.d);
+    assert_eq!(real(&i, "M"), x.d.into_vec());
 }
 
 #[test]

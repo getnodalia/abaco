@@ -84,7 +84,7 @@ Scripts are untrusted input. Every run is bounded and stops with an error, never
 * a run can be cancelled from another thread (`Interp::cancel`);
 * hosts that run scripts on a thread with a big stack raise `Limits::max_stack` (the CLI does);
 * reading and writing files is off unless the host allows it (`Limits::files`; the app and the
-  CLI do, with the person's own scripts). A file read is capped at 64 MB, a file written is replaced
+  CLI do, with the person's own scripts). A file read is capped at 512 MB, a file written is replaced
   atomically, and relative paths are relative to the folder the program was started in;
 * the test suite fuzzes the parser with arbitrary text, calls every built-in with junk arguments and
   checks that deep expressions end in a limit error on a 2 MB stack.

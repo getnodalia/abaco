@@ -7,6 +7,7 @@
 
 pub mod ast;
 pub mod builtins;
+pub mod data;
 pub mod display;
 pub mod error;
 mod forms;

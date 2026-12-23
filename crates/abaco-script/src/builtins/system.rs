@@ -543,7 +543,11 @@ fn unwrap_all(a: Arr<Result<f64>>) -> Result<Arr<f64>> {
     for x in a.d {
         d.push(x?);
     }
-    Ok(Arr { r: a.r, c: a.c, d })
+    Ok(Arr {
+        r: a.r,
+        c: a.c,
+        d: d.into(),
+    })
 }
 
 fn bitop(a: &[Value], name: &str, f: fn(u64, u64) -> u64) -> Out {

@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// The largest file a script may read.
-const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_FILE_BYTES: u64 = 512 * 1024 * 1024;
 /// The deepest nesting of cells and structs in a saved workspace.
 const MAX_DEPTH: usize = 64;
 /// The most variables a saved workspace may hold.
@@ -206,7 +206,7 @@ fn parse_matrix(text: &str, delim: Delim, header_lines: Option<usize>) -> Result
     Ok(Arr {
         r,
         c: if r == 0 { 0 } else { width },
-        d,
+        d: d.into(),
     })
 }
 
@@ -525,7 +525,7 @@ impl<'a> Reader<'a> {
             "num" => {
                 let (r, c) = self.dims(rest)?;
                 let d = self.list(r * c, |t| t.parse::<f64>().ok())?;
-                Ok(Value::Num(Arr { r, c, d }))
+                Ok(Value::Num(Arr { r, c, d: d.into() }))
             }
             "class" => {
                 let Some(class) = crate::typed::NumClass::from_name(rest.trim()) else {
@@ -554,7 +554,7 @@ impl<'a> Reader<'a> {
                     "0" => Some(false),
                     _ => None,
                 })?;
-                Ok(Value::Bool(Arr { r, c, d }))
+                Ok(Value::Bool(Arr { r, c, d: d.into() }))
             }
             "str" => Ok(Value::Str(unescape(rest)?)),
             "cell" => {
@@ -563,7 +563,7 @@ impl<'a> Reader<'a> {
                 for _ in 0..r * c {
                     d.push(self.value(depth + 1)?);
                 }
-                Ok(Value::Cell(Arr { r, c, d }))
+                Ok(Value::Cell(Arr { r, c, d: d.into() }))
             }
             "struct" => {
                 let Ok(n) = rest.trim().parse::<usize>() else {

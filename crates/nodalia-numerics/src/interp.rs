@@ -259,15 +259,24 @@ fn tridiagonal(a: &[f64], b: &[f64], c: &[f64], r: &[f64]) -> Result<Vec<f64>> {
 /// Piecewise-linear interpolation (the ends extend the first and last segment).
 pub fn linear(x: &[f64], y: &[f64], xq: f64) -> Result<f64> {
     check(x, y)?;
-    if xq.is_nan() {
-        return Ok(f64::NAN);
+    Ok(linear_between(x, y, xq))
+}
+
+/// [`linear`] over points already known to be finite and strictly increasing. Checking them reads
+/// the whole table, so do it once and call this for each of many queries. NaN when there are fewer
+/// than two points or `y` is shorter than `x`.
+pub fn linear_between(x: &[f64], y: &[f64], xq: f64) -> f64 {
+    if xq.is_nan() || x.len() < 2 {
+        return f64::NAN;
     }
     let i = x
         .partition_point(|&b| b <= xq)
         .saturating_sub(1)
         .min(x.len() - 2);
-    let t = (xq - x[i]) / (x[i + 1] - x[i]);
-    Ok(y[i] + t * (y[i + 1] - y[i]))
+    match (x.get(i..i + 2), y.get(i..i + 2)) {
+        (Some(&[x0, x1]), Some(&[y0, y1])) => y0 + (xq - x0) / (x1 - x0) * (y1 - y0),
+        _ => f64::NAN,
+    }
 }
 
 #[cfg(test)]

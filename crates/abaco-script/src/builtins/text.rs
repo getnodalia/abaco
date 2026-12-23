@@ -747,7 +747,11 @@ fn per_text_dyn(v: &Value, name: &str, f: &dyn Fn(&str) -> String) -> Result<Val
             for x in &c.d {
                 d.push(per_text_dyn(x, name, f)?);
             }
-            Ok(Value::Cell(Arr { r: c.r, c: c.c, d }))
+            Ok(Value::Cell(Arr {
+                r: c.r,
+                c: c.c,
+                d: d.into(),
+            }))
         }
         other => err(
             "Abaco:type",
@@ -891,7 +895,7 @@ fn f_strsplit(_: &mut Interp, a: &[Value], _: usize) -> Out {
     }
     parts.push(cur);
     one(Value::Cell(Arr::row(
-        parts.into_iter().map(Value::Str).collect(),
+        parts.into_iter().map(Value::Str).collect::<Vec<_>>(),
     )))
 }
 
@@ -1289,7 +1293,7 @@ fn regexp_impl(a: &[Value], nargout: usize, ci: bool) -> Out {
                     Value::Cell(Arr::row(
                         caps.iter()
                             .map(|c| Value::text(c.get(0).map_or("", |m| m.as_str())))
-                            .collect(),
+                            .collect::<Vec<_>>(),
                     ))
                 }
             }
@@ -1297,7 +1301,7 @@ fn regexp_impl(a: &[Value], nargout: usize, ci: bool) -> Out {
                 if once {
                     caps.first().map_or(Value::Cell(Arr::empty()), tokens_of)
                 } else {
-                    Value::Cell(Arr::row(caps.iter().map(tokens_of).collect()))
+                    Value::Cell(Arr::row(caps.iter().map(tokens_of).collect::<Vec<_>>()))
                 }
             }
             "start" | "end" => {
@@ -1341,7 +1345,7 @@ fn regexp_impl(a: &[Value], nargout: usize, ci: bool) -> Out {
                             d
                         })
                     })
-                    .collect(),
+                    .collect::<Vec<_>>(),
             )),
             "names" => {
                 let mut st = crate::value::StructV::default();

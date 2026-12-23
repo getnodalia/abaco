@@ -18,6 +18,7 @@ fn vecs(i: &Interp, name: &str) -> Vec<f64> {
         .to_real()
         .unwrap()
         .d
+        .into_vec()
 }
 
 fn fails(src: &str) -> String {

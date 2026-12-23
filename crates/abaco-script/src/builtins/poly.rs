@@ -196,7 +196,7 @@ fn f_polyint(_: &mut Interp, a: &[Value], _: usize) -> Out {
 fn f_poly(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 1, "poly")?;
     let rts: Vec<Complex64> = match arg(a, 0, "poly")? {
-        Value::Cplx(z) if z.r == 1 || z.c == 1 => z.d.clone(),
+        Value::Cplx(z) if z.r == 1 || z.c == 1 => z.d.clone().into_vec(),
         v => {
             let m = v.to_real()?;
             if m.r == m.c && m.r > 1 {

@@ -25,13 +25,13 @@ fn linear(a: &[Value], from: usize, n: usize, name: &str) -> Result<Linear> {
         }
         // bounds given for the first variables only
         v.resize(n, fill);
-        Ok(v)
+        Ok(v.into_vec())
     };
     let l = Linear {
         a: matrix_rows(&get(0), n, name, "A")?,
-        b: get(1).to_real()?.d,
+        b: get(1).to_real()?.d.into_vec(),
         a_eq: matrix_rows(&get(2), n, name, "Aeq")?,
-        b_eq: get(3).to_real()?.d,
+        b_eq: get(3).to_real()?.d.into_vec(),
         lb: bound(4, f64::NEG_INFINITY)?,
         ub: bound(5, f64::INFINITY)?,
     };
@@ -90,10 +90,10 @@ fn f_quadprog(i: &mut Interp, a: &[Value], _: usize) -> Out {
     let n = h.c;
     let mut f = match a.get(1) {
         Some(v) => v.to_real()?.d,
-        None => vec![],
+        None => vec![].into(),
     };
     if f.is_empty() {
-        f = vec![0.0; n];
+        f = vec![0.0; n].into();
     }
     let l = linear(a, 2, n, "quadprog")?;
     let s = con::quadprog(&dense(&h)?, &f, &l, Some(&i.cancel)).map_err(num_err)?;
@@ -243,8 +243,8 @@ fn f_fmincon(i: &mut Interp, a: &[Value], _: usize) -> Out {
                     "`fmincon`: nonlcon must return [c, ceq]; use deal(c, []) in a handle",
                 );
             };
-            out.c = c.to_real()?.d;
-            out.ceq = ceq.to_real()?.d;
+            out.c = c.to_real()?.d.into_vec();
+            out.ceq = ceq.to_real()?.d.into_vec();
         }
         Ok(out)
     };

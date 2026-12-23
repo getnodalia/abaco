@@ -139,7 +139,7 @@ fn f_orth(_: &mut Interp, a: &[Value], _: usize) -> Out {
     real_out(Arr {
         r: u.r,
         c: k,
-        d: u.d.get(..u.r * k).unwrap_or(&[]).to_vec(),
+        d: u.d.get(..u.r * k).unwrap_or(&[]).to_vec().into(),
     })
 }
 
@@ -275,10 +275,10 @@ fn f_eig(_: &mut Interp, args: &[Value], nargout: usize) -> Out {
                 sym.set(j, i, v).map_err(num_err)?;
             }
         }
-        let e = eigen::symmetric(&sym).map_err(num_err)?;
         if nargout <= 1 {
-            return one(Value::col(e.values));
+            return one(Value::col(eigen::symmetric_values(&sym).map_err(num_err)?));
         }
+        let e = eigen::symmetric(&sym).map_err(num_err)?;
         let mut d = vec![0.0; n * n];
         for (i, x) in e.values.iter().enumerate() {
             d[i * n + i] = *x;
@@ -404,49 +404,8 @@ fn f_qr(_: &mut Interp, args: &[Value], nargout: usize) -> Out {
     let econ = args.len() == 2;
     let (m, n) = (a.r, a.c);
     let mut r = a.clone();
-    let mut q = Arr::filled(m, m, 0.0);
-    for i in 0..m {
-        q.d[i * m + i] = 1.0;
-    }
-    for k in 0..m.saturating_sub(1).min(n.max(1)).min(m) {
-        if k >= n {
-            break;
-        }
-        let x: Vec<f64> = (k..m).map(|i| r.at(i, k).copied().unwrap_or(0.0)).collect();
-        let norm = x.iter().map(|v| v * v).sum::<f64>().sqrt();
-        if norm == 0.0 {
-            continue;
-        }
-        let alpha = if x[0] >= 0.0 { -norm } else { norm };
-        let mut v = x;
-        v[0] -= alpha;
-        let vn = v.iter().map(|t| t * t).sum::<f64>().sqrt();
-        if vn == 0.0 {
-            continue;
-        }
-        for t in &mut v {
-            *t /= vn;
-        }
-        for j in k..n {
-            let dot: f64 = (k..m)
-                .map(|i| v[i - k] * r.at(i, j).copied().unwrap_or(0.0))
-                .sum();
-            for i in k..m {
-                r.d[j * m + i] -= 2.0 * v[i - k] * dot;
-            }
-        }
-        for row in 0..m {
-            let dot: f64 = (k..m).map(|i| q.d[i * m + row] * v[i - k]).sum();
-            for i in k..m {
-                q.d[i * m + row] -= 2.0 * dot * v[i - k];
-            }
-        }
-    }
-    for j in 0..n {
-        for i in j + 1..m {
-            r.d[j * m + i] = 0.0;
-        }
-    }
+    let q = nodalia_numerics::dense::qr_by_columns(&mut r.d, m, n, nargout > 1);
+    let q = Arr::new(m, if nargout > 1 { m } else { 0 }, q);
     if nargout <= 1 {
         return real_out(r);
     }
@@ -454,7 +413,7 @@ fn f_qr(_: &mut Interp, args: &[Value], nargout: usize) -> Out {
         let qe = Arr {
             r: m,
             c: n,
-            d: q.d.get(..m * n).unwrap_or(&[]).to_vec(),
+            d: q.d.get(..m * n).unwrap_or(&[]).to_vec().into(),
         };
         let mut re = Arr::filled(n, n, 0.0);
         for j in 0..n {

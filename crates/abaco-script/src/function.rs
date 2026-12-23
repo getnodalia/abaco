@@ -109,7 +109,7 @@ impl ScriptFunction {
             .take(self.n_out)
             .zip(&self.out_names)
             .map(|(v, name)| match v {
-                Value::Num(a) => Ok(a.d),
+                Value::Num(a) => Ok(a.d.into_vec()),
                 Value::Bool(a) => Ok(a.d.iter().map(|b| f64::from(u8::from(*b))).collect()),
                 _ => err(
                     "Abaco:type",

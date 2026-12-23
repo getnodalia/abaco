@@ -175,12 +175,12 @@ fn matrix_body(v: &Value, long: bool) -> String {
             let re = Arr {
                 r: a.r,
                 c: a.c,
-                d: a.d.iter().map(|z| z.re).collect::<Vec<_>>(),
+                d: a.d.iter().map(|z| z.re).collect::<Vec<_>>().into(),
             };
             let im = Arr {
                 r: a.r,
                 c: a.c,
-                d: a.d.iter().map(|z| z.im.abs()).collect::<Vec<_>>(),
+                d: a.d.iter().map(|z| z.im.abs()).collect::<Vec<_>>().into(),
             };
             let rc = real_cells(&re, long);
             let ic = real_cells(&im, long);
@@ -199,7 +199,7 @@ fn matrix_body(v: &Value, long: bool) -> String {
             (cells, a.r, a.c, 3)
         }
         Value::Typed(t) => match crate::typed::digits(t) {
-            Some(a) => (a.d, a.r, a.c, 3),
+            Some(a) => (a.d.into_vec(), a.r, a.c, 3),
             None => return String::new(),
         },
         _ => return String::new(),

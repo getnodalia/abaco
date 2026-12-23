@@ -318,11 +318,19 @@ pub(crate) fn reduce_dim<T: Clone, U: Clone>(
             let d: Vec<U> = (0..a.c)
                 .map(|j| f(a.d.get(j * a.r..(j + 1) * a.r).unwrap_or(&[])))
                 .collect();
-            Arr { r: 1, c: a.c, d }
+            Arr {
+                r: 1,
+                c: a.c,
+                d: d.into(),
+            }
         }
         2 => {
             let d: Vec<U> = (0..a.r).map(|i| f(&a.row_vec(i))).collect();
-            Arr { r: a.r, c: 1, d }
+            Arr {
+                r: a.r,
+                c: 1,
+                d: d.into(),
+            }
         }
         _ => Arr {
             r: a.r,
@@ -340,7 +348,11 @@ pub(crate) fn scan_dim<T: Clone>(a: &Arr<T>, dim: usize, f: impl Fn(&[T]) -> Vec
             for j in 0..a.c {
                 d.extend(f(a.d.get(j * a.r..(j + 1) * a.r).unwrap_or(&[])));
             }
-            Arr { r: a.r, c: a.c, d }
+            Arr {
+                r: a.r,
+                c: a.c,
+                d: d.into(),
+            }
         }
         2 => {
             let mut out = a.clone();
@@ -360,7 +372,7 @@ pub(crate) fn scan_dim<T: Clone>(a: &Arr<T>, dim: usize, f: impl Fn(&[T]) -> Vec
 
 /// The values of a vector-like argument as a plain `Vec`.
 pub(crate) fn vec_arg(args: &[Value], i: usize, name: &str) -> Result<Vec<f64>> {
-    Ok(real_arg(args, i, name)?.d)
+    Ok(real_arg(args, i, name)?.d.into_vec())
 }
 
 /// A real vector shaped like `like` (row when it is a row).

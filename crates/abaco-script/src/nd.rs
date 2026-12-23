@@ -69,7 +69,7 @@ pub fn make(dims: Vec<usize>, d: Vec<f64>, logical: bool) -> Result<Value> {
                 d: d.iter().map(|&x| x != 0.0).collect(),
             })
         } else {
-            Value::Num(Arr { r, c, d })
+            Value::Num(Arr { r, c, d: d.into() })
         });
     }
     Ok(Value::Nd(Arc::new(NdArr { dims, d, logical })))
@@ -140,7 +140,7 @@ pub fn as_nd(v: &Value) -> Result<NdArr> {
             let a = other.to_real()?;
             Ok(NdArr {
                 dims: vec![a.r, a.c],
-                d: a.d,
+                d: a.d.into_vec(),
                 logical: false,
             })
         }
@@ -227,6 +227,34 @@ pub fn index(a: &NdArr, args: &[Sel]) -> Result<Value> {
     }
 }
 
+/// The value of a real scalar.
+fn one_real(v: &Value) -> Option<f64> {
+    match v {
+        Value::Num(a) if a.d.len() == 1 => a.d.first().copied(),
+        _ => None,
+    }
+}
+
+/// Where in `a` the subscripts name a single element that exists; `None` for a logical array, whose
+/// kind can change.
+fn one_place(a: &NdArr, args: &[Sel]) -> Option<usize> {
+    if a.logical || args.is_empty() || args.iter().any(|s| s.colon || s.idx.len() != 1) {
+        return None;
+    }
+    let sizes = fold_dims(&a.dims, args.len());
+    let mut at = 0usize;
+    let mut stride = 1usize;
+    for (k, s) in args.iter().enumerate() {
+        let (i, size) = (*s.idx.first()?, sizes.get(k).copied().unwrap_or(1));
+        if i >= size {
+            return None;
+        }
+        at = at.checked_add(i.checked_mul(stride)?)?;
+        stride = stride.checked_mul(size)?;
+    }
+    Some(at)
+}
+
 /// `target(args) = rhs` when either side is N-d or three or more subscripts are used.
 pub fn assign(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()> {
     if !matches!(target, Value::Num(_) | Value::Bool(_) | Value::Nd(_)) {
@@ -234,6 +262,16 @@ pub fn assign(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()> {
             "Abaco:type",
             "an N-d assignment needs a numeric or logical array",
         );
+    }
+    if let (Value::Nd(a), Some(x)) = (&mut *target, one_real(rhs)) {
+        if let Some(at) = one_place(a, args) {
+            // One number into a place that exists: written where it is, so filling an array in a loop
+            // does not copy it for every element.
+            if let Some(slot) = Arc::make_mut(a).d.get_mut(at) {
+                *slot = x;
+                return Ok(());
+            }
+        }
     }
     let empty = target.is_empty() && !matches!(target, Value::Nd(_));
     let mut a = if empty {
@@ -617,7 +655,11 @@ pub fn slices_text(a: &NdArr, name: &str, long: bool) -> String {
                 d: part.iter().map(|&x| x != 0.0).collect(),
             })
         } else {
-            Value::Num(Arr { r, c, d: part })
+            Value::Num(Arr {
+                r,
+                c,
+                d: part.into(),
+            })
         };
         out.push_str(&format!("{}\n\n", slice_header(name, &a.dims, k)));
         out.push_str(&crate::display::matrix_text(&v, long));
@@ -690,7 +732,7 @@ fn via_2d(
         let Ok(x) = v.to_real() else {
             return err("Abaco:unsupported", "N-d arrays are real only");
         };
-        res.push(make(dims.to_vec(), x.d, logical)?);
+        res.push(make(dims.to_vec(), x.d.into_vec(), logical)?);
     }
     Ok(Some(res))
 }
@@ -1549,7 +1591,11 @@ pub fn call(interp: &mut crate::interp::Interp, name: &str, args: &[Value], narg
                 out.push((off + 1) as f64);
             }
             let (r, c) = args[1].dims();
-            return some(Value::Num(Arr { r, c, d: out }));
+            return some(Value::Num(Arr {
+                r,
+                c,
+                d: out.into(),
+            }));
         }
         "ind2sub" => {
             let [dv, iv] = args else { return Ok(None) };
@@ -1587,7 +1633,7 @@ pub fn call(interp: &mut crate::interp::Interp, name: &str, args: &[Value], narg
                         Value::Num(Arr {
                             r: ind.r,
                             c: ind.c,
-                            d,
+                            d: d.into(),
                         })
                     })
                     .collect(),
@@ -1623,7 +1669,7 @@ pub fn call(interp: &mut crate::interp::Interp, name: &str, args: &[Value], narg
             Value::Num(Arr {
                 r,
                 c,
-                d: a.d.clone(),
+                d: a.d.clone().into(),
             })
         };
         let Some(out) = crate::builtins::call(interp, name, &[two], 1)? else {
@@ -1640,7 +1686,7 @@ pub fn call(interp: &mut crate::interp::Interp, name: &str, args: &[Value], narg
         }
         let logical = matches!(v, Value::Bool(_));
         let x = v.to_real()?;
-        return some(make(a.dims.clone(), x.d, logical)?);
+        return some(make(a.dims.clone(), x.d.into_vec(), logical)?);
     }
     Ok(None)
 }

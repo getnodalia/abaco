@@ -54,8 +54,9 @@ fn along(
     }
 }
 
-fn limit_points(n: usize, cols: usize) -> Result<()> {
-    if n.saturating_mul(cols.max(1)) > crate::ops::MAX_ELEMENTS {
+/// Refuses a result of `count` transforms of `n` points each that would be too large.
+fn limit_points(n: usize, count: usize) -> Result<()> {
+    if n.saturating_mul(count.max(1)) > crate::ops::MAX_ELEMENTS {
         return err(
             "Abaco:limit",
             format!("a transform of {n} points would be too large"),
@@ -72,7 +73,8 @@ fn fourier(interp: &mut Interp, a: &[Value], name: &str, inverse: bool) -> Out {
         _ => None,
     };
     let dim = pick_dim(a, 2, x.r, name)?;
-    limit_points(n.unwrap_or_else(|| x.r.max(x.c)), x.r.max(x.c))?;
+    let (length, count) = if dim == 2 { (x.c, x.r) } else { (x.r, x.c) };
+    limit_points(n.unwrap_or(length), count)?;
     interp.charge(x.d.len() as u64 / 8 + 1)?;
     let out = along(&x, n, dim, &|v| {
         if inverse {
@@ -164,7 +166,7 @@ fn f_ifft(i: &mut Interp, a: &[Value], _: usize) -> Out {
 fn fourier2(interp: &mut Interp, a: &[Value], name: &str, inverse: bool) -> Out {
     arity(a, 1, 1, name)?;
     let x = arg(a, 0, name)?.to_complex()?;
-    limit_points(x.r.max(x.c), x.r.max(x.c))?;
+    limit_points(x.r, x.c)?;
     interp.charge(x.d.len() as u64 / 4 + 1)?;
     let f = |v: &[C]| {
         if inverse {
@@ -345,12 +347,12 @@ fn f_filter(interp: &mut Interp, a: &[Value], nargout: usize) -> Out {
     let (bb, aa) = normalise(&b, &den)?;
     let zi = match a.get(3) {
         Some(v) => v.to_real()?.d,
-        None => Vec::new(),
+        None => Vec::new().into(),
     };
     interp.charge((x.d.len() * bb.len()) as u64 / 16 + 1)?;
     let _ = nargout;
     let cols: Vec<Vec<f64>> = if x.r == 1 {
-        vec![x.d.clone()]
+        vec![x.d.clone().into_vec()]
     } else {
         (0..x.c).map(|j| x.column(j)).collect()
     };
@@ -387,7 +389,7 @@ fn f_filtfilt(interp: &mut Interp, a: &[Value], _: usize) -> Out {
     let pad = 3 * order.max(1);
     let zi = filter_zi(&bb, &aa)?;
     let cols: Vec<Vec<f64>> = if x.r == 1 {
-        vec![x.d.clone()]
+        vec![x.d.clone().into_vec()]
     } else {
         (0..x.c).map(|j| x.column(j)).collect()
     };
@@ -517,10 +519,10 @@ fn f_freqz(interp: &mut Interp, a: &[Value], _: usize) -> Out {
     let b = real_arg(a, 0, "freqz")?.d;
     let den = match a.get(1) {
         Some(v) if !v.is_empty() => v.to_real()?.d,
-        _ => vec![1.0],
+        _ => vec![1.0].into(),
     };
     let w: Vec<f64> = match a.get(2) {
-        Some(v) if v.numel() > 1 => v.to_real()?.d,
+        Some(v) if v.numel() > 1 => v.to_real()?.d.into_vec(),
         Some(v) => {
             let n = v.scalar_usize("the number of points")?;
             (0..n).map(|k| PI * k as f64 / n as f64).collect()
@@ -690,7 +692,7 @@ fn band_args(a: &[Value], from: usize, name: &str) -> Result<(Band, Vec<f64>)> {
             format!("`{name}`: the band edges must increase"),
         );
     }
-    Ok((band, wn))
+    Ok((band, wn.into_vec()))
 }
 
 fn order_arg(a: &[Value], name: &str) -> Result<usize> {
@@ -770,7 +772,7 @@ fn f_fir1(_: &mut Interp, a: &[Value], _: usize) -> Out {
     for v in a.iter().skip(2) {
         match v {
             Value::Str(s) => kind = s.to_ascii_lowercase(),
-            other => win = Some(other.to_real()?.d),
+            other => win = Some(other.to_real()?.d.into_vec()),
         }
     }
     let band = match (wn.len(), kind.as_str()) {

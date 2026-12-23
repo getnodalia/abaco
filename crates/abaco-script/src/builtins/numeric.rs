@@ -68,7 +68,7 @@ fn options(args: &[Value], from: usize) -> Result<Options> {
             "abstol" => o.abs = value.scalar_f64("AbsTol")?,
             "reltol" => o.rel = value.scalar_f64("RelTol")?,
             "arrayvalued" => o.array = value.scalar_f64("ArrayValued")? != 0.0,
-            "waypoints" => o.waypoints = value.to_real()?.d,
+            "waypoints" => o.waypoints = value.to_real()?.d.into_vec(),
             _ => {
                 return err(
                     "Abaco:argument",

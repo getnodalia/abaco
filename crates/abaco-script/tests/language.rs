@@ -20,7 +20,7 @@ fn val(src: &str) -> Value {
 }
 
 fn real(src: &str) -> Vec<f64> {
-    val(src).to_real().unwrap().d
+    val(src).to_real().unwrap().d.into_vec()
 }
 
 fn scalar(src: &str) -> f64 {
