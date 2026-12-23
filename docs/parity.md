@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 32 · 2026-12-23 · Ábaco 0.41.0.** Rows are written from what runs and what
+verified. **Revision 33 · 2026-12-23 · Ábaco 0.44.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -73,6 +73,13 @@ references that back the row; "Not tested" says what nobody has run.
 | Attitude and control | Experimental | Representation round trips, torque-free conservation, axisymmetric precession; 9 quaternion functions and `rigidbody` in Script; `RigidBodyAttitude`, `QuatError`, `AttitudePd` and `QuatToEuler` blocks: a PD slew settles on the target (either quaternion sign), torque limit respected, constant-torque spin-up against its closed form, momentum and energy conserved while tumbling; `examples/attitude-slew.json` | No sensor or actuator models (reaction wheels, thrusters, star trackers, noise), no gain scheduling or optimal control design, no Simulink export of the blocks |
 | Mission analysis (STK/GMAT scenarios) | Planned | `examples/orbit-3d.m` and `examples/satellite-tle.m`: a 3-D orbit around a wireframe Earth (`plotearth`, `axis equal` in 3-D) and a ground track, drawn by script and shown in the existing figures panel; `examples/earth-globe.m` shades the Earth as a parametric surface with an orbit passing behind it | Scenario objects, a dedicated orbit viewer, report generation |
 
+## Automation and agents (new in 0.44.0)
+
+| Area | State | Evidence | Gaps |
+|---|---|---|---|
+| AI assistant in the window | Partially functional | `apps/abaco-app/src/assistant`, 15 tools: maths documents, scripts, block diagrams and notebooks written, changed by pieces, run and read back with their results, names and formulas looked up, step responses measured, and pictures of the window. One undo step per call, all or nothing, and what the person changed since is not taken back. Scripts it runs have no access to files. Tests drive every tool over the real workers, with wrong calls that must change nothing | Works with the person's own provider and key; not tried with a real provider; variables a script defines are not taken back; a script that needs data files has to be run by the person |
+| Agents of the person over MCP | Partially functional | `abaco --mcp` connects an agent to the open window with the same tools. Off by default, on the loopback only, with a secret per launch. Checked on Linux in the real window with a scripted client: a beam, a motor loop, a curve fit and an oscillator, in light and dark | Not tried with a third party's client, nor on macOS or Windows |
+
 ## Competitive differentiation
 
 Each row says what an engineer does today, what the reference tools offer, what Ábaco adds and how far
@@ -130,3 +137,4 @@ Nothing below is claimed as exclusive: equivalents exist and are named.
 | 30 | 2026-12-22 | The loading banner can stay a minimum time (Preferences, Startup) and, after two starts that never finished, offers to open with the default settings. No row changed state. |
 | 31 | 2026-12-23 | Release 0.41.0: about 150 functions that MATLAB scripts call and Ábaco lacked, Bessel, Airy, elliptic and related functions, double and triple integrals with function limits, constrained optimisation, `deval` and `sscanf`. No row changed state. Wrong results found and fixed: `[c{:}] = f(x)` gave every cell the first output; `randperm(n, k)` ignored `k`; `prctile` of a matrix mixed its columns; `conv` ignored `'same'` and `'valid'`; the first `tic` of a session read 0; `linprog` without bounds took every variable as non-negative. Checked with 1397 special-function values against mpmath (4 outside tolerance, each traced to the reference) and the 550-call sweep against NumPy and SciPy, where 15 calls still differ: integer and `single` types, complex N-d results, `dot`/`rot90` of N-d arrays, `typecast`, a `fzero` root very far from its start, spacing of `num2str` with several numbers, trailing zeros of `sprintf('%d', 1.5)`; the other three (`ode45` output count, `fminsearch` minimum, `gmres` stopped at 10 iterations) are within the method's tolerance or step choice. Linux only, from the command line; the interface did not change; not compared with MATLAB |
 | 32 | 2026-12-23 | Release 0.41.0, second part: integer types and `single` in Script. New row, not supported to functional. Wrong results fixed: integer arithmetic neither rounded nor saturated after the conversion, and `class(int32(1))` said `double`. MAT-files keep the class of integers and `single` instead of widening them. Evidence level 1 plus NumPy: 40 522 random operations without a difference. This settles the integer, `single` and `typecast` differences that revision 31 lists |
+| 33 | 2026-12-23 | Release 0.44.0: AI assistant and MCP, two new rows, not supported to partially functional. Lines of a block diagram that go back pass below the blocks instead of behind them; no row changed state for it. |

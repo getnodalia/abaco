@@ -24,6 +24,7 @@ use nodalia_theme::engineering::{self as eng, Look};
 use nodalia_theme::for_egui::Appearance as NdlAppearance;
 use nodalia_theme::{Accent, Mode};
 
+use crate::assistant::{paint_soon, Runtime};
 use crate::blocks_ui::BlocksView;
 use crate::figure::FigureView;
 use crate::panels::UnitsState;
@@ -119,6 +120,8 @@ pub struct App {
     /// Home (start cards and recent documents) covers the document.
     pub home: bool,
     pub toasts: Vec<Toast>,
+    /// The AI assistant.
+    pub ai: Runtime,
     pub units: UnitsState,
     /// The script workspace: editor, command window, variables, figures.
     pub script: Session,
@@ -182,11 +185,11 @@ impl App {
         i18n::set(Lang::from_setting(&settings.language));
         let ctx = ctx.clone();
         let wake = ctx.clone();
-        opener.set_wake(move || wake.request_repaint());
+        opener.set_wake(move || paint_soon(&wake));
         eng::install_fonts(&ctx);
         let (tx, rx) = channel();
         let wake = ctx.clone();
-        let engine = Engine::spawn(move || wake.request_repaint()).ok();
+        let engine = Engine::spawn(move || paint_soon(&wake)).ok();
         let mut app = App {
             wb: Workbook::new(),
             engine_lost: engine.is_none(),
@@ -196,6 +199,7 @@ impl App {
             tabs: Tabs::new(Workspace::Document),
             home: false,
             toasts: Vec::new(),
+            ai: Runtime::new(&ctx),
             units: UnitsState::default(),
             script: Session::new(),
             script_lost: false,
@@ -359,7 +363,7 @@ impl App {
         self.send(requests);
     }
 
-    fn poll(&mut self) {
+    pub(crate) fn poll(&mut self) {
         let replies = self.engine.as_mut().map(Engine::poll).unwrap_or_default();
         for reply in replies {
             self.wb.apply(reply);
@@ -1346,7 +1350,7 @@ impl App {
     /// A blank session of `kind` with a worker of its own.
     fn fresh(&self, kind: Workspace) -> Parked {
         let ctx = self.ctx.clone();
-        let wake = move || ctx.request_repaint();
+        let wake = move || paint_soon(&ctx);
         match kind {
             Workspace::Document => {
                 let engine = Engine::spawn(wake).ok();
@@ -1460,7 +1464,7 @@ impl App {
     }
 
     /// Closes the tab with this id. The last tab is replaced by a blank document.
-    fn close_tab(&mut self, id: u64) {
+    pub(crate) fn close_tab(&mut self, id: u64) {
         let Some(index) = self.tabs.position_of(id) else {
             return;
         };
@@ -1594,6 +1598,49 @@ impl App {
         }
     }
 
+    /// Makes ready a blank page of `kind` for the assistant: the one in front when nothing is in
+    /// it, else a new tab. `false` when there are too many.
+    pub(crate) fn open_page(&mut self, kind: Workspace) -> bool {
+        let blank = self.tabs.active_kind() == Workspace::Document && self.active_is_pristine();
+        if self.tab_for_open(kind, None) != TabFor::Ready {
+            return false;
+        }
+        if kind == Workspace::Document && !blank {
+            self.msg(Msg::NewBlank);
+        }
+        true
+    }
+
+    /// The window's egui context.
+    pub(crate) fn context(&self) -> &egui::Context {
+        &self.ctx
+    }
+
+    /// Whether the tab at `index` was opened from a file or saved to one.
+    pub(crate) fn has_file(&self, index: usize) -> bool {
+        self.tab_path(index).is_some()
+    }
+
+    /// Whether what is in front is still being worked out.
+    pub(crate) fn busy(&self) -> bool {
+        match self.tabs.active_kind() {
+            Workspace::Document => self.engine.as_ref().is_some_and(|e| e.in_flight() > 0),
+            Workspace::Script => self.script.running,
+            Workspace::Blocks => self.blocks.running,
+            Workspace::Notebook => self.notebook.running,
+        }
+    }
+
+    /// Whether the worker of what is in front is gone, so nothing is worked out any more.
+    pub(crate) fn lost(&self) -> bool {
+        match self.tabs.active_kind() {
+            Workspace::Document => self.engine_lost,
+            Workspace::Script => self.script_lost,
+            Workspace::Blocks => self.blocks_lost,
+            Workspace::Notebook => self.notebook_lost,
+        }
+    }
+
     /// Opens a maths document in a tab: the one that holds it already, a blank one, or a new one.
     fn open_document(&mut self, path: PathBuf) {
         let pristine = self.tabs.active_kind() == Workspace::Document && self.active_is_pristine();
@@ -1607,19 +1654,54 @@ impl App {
         self.msg(Msg::Open(path));
     }
 
-    /// Folds in what the documents behind the front tab were told, so that what they hold is
-    /// current when their tab comes forward and when asking whether they are saved.
+    /// Folds in what the tabs behind the front one were told, so that what they hold is current
+    /// when their tab comes forward, when asking whether they are saved and when the assistant
+    /// reads them.
     fn poll_parked(&mut self) {
         for tab in self.tabs.iter_mut() {
-            if let Some(Parked::Document {
-                wb,
-                engine: Some(engine),
-                ..
-            }) = tab.parked.as_mut()
-            {
-                for reply in engine.poll() {
-                    wb.apply(reply);
+            match tab.parked.as_mut() {
+                Some(Parked::Document {
+                    wb,
+                    engine: Some(engine),
+                    ..
+                }) => {
+                    for reply in engine.poll() {
+                        wb.apply(reply);
+                    }
                 }
+                Some(Parked::Script {
+                    session,
+                    engine: Some(engine),
+                    ..
+                }) => {
+                    for reply in engine.poll() {
+                        session.apply(reply);
+                    }
+                }
+                Some(Parked::Blocks {
+                    session,
+                    engine: Some(engine),
+                    ..
+                }) => {
+                    for reply in engine.poll() {
+                        session.apply(reply);
+                    }
+                }
+                Some(Parked::Notebook {
+                    session,
+                    engine: Some(engine),
+                    lost,
+                }) => {
+                    for reply in engine.poll() {
+                        if let Some(next) = session.apply(reply) {
+                            if engine.send(next).is_err() {
+                                session.running = false;
+                                *lost = true;
+                            }
+                        }
+                    }
+                }
+                _ => {}
             }
         }
     }
@@ -1726,6 +1808,7 @@ impl App {
                 self.settings.show_navigator = !self.settings.show_navigator;
                 self.save_settings();
             }
+            Cmd::ToggleAssistant => self.toggle_assistant(),
             Cmd::ToggleSidePanel => {
                 self.settings.show_side_panel = !self.settings.show_side_panel;
                 self.save_settings();
@@ -1897,6 +1980,7 @@ impl eframe::App for App {
         self.shortcuts(&ctx);
         self.drop_files(&ctx);
         self.open_from_file_manager(&ctx);
+        self.assistant_tick(&ctx);
         ui::show(ui, self);
         // An install waits until nothing is unsaved and no dialog is open.
         let safe_to_close =
@@ -1926,7 +2010,7 @@ impl eframe::App for App {
 }
 
 #[cfg(test)]
-mod tab_tests;
+pub(crate) mod tab_tests;
 
 /// What making ready a tab for a file came to.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

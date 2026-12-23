@@ -85,6 +85,21 @@ pub struct ManipState {
 }
 
 impl Cell {
+    /// A cell that has not been run. A session gives it its number when it takes it.
+    pub fn new(style: &str, text: &str) -> Cell {
+        Cell {
+            id: 0,
+            style: style.to_owned(),
+            text: text.to_owned(),
+            result: CellResult::None,
+            number: None,
+            manip: None,
+            raw: None,
+            before: Vec::new(),
+            kept: Kept::default(),
+        }
+    }
+
     pub fn is_input(&self) -> bool {
         NbCell::new(&self.style, "").kind() == CellKind::Input
     }
@@ -179,14 +194,7 @@ impl Session {
         let id = self.fresh_id();
         let cell = Cell {
             id,
-            style: style.to_owned(),
-            text: text.to_owned(),
-            result: CellResult::None,
-            number: None,
-            manip: None,
-            raw: None,
-            before: Vec::new(),
-            kept: Kept::default(),
+            ..Cell::new(style, text)
         };
         let at = after
             .and_then(|a| self.position(a))
@@ -241,6 +249,31 @@ impl Session {
                 .or_else(|| self.cells.last())
                 .map(|c| c.id);
             self.selected = next;
+        }
+        self.dirty = true;
+    }
+
+    /// Puts `cells` in place of the notebook's. The ones that were there and say the same keep
+    /// what they are now, their results too; the rest have not been run.
+    pub fn replace(&mut self, cells: Vec<Cell>) {
+        let old = std::mem::take(&mut self.cells);
+        self.stop();
+        for mut cell in cells.into_iter().take(MAX_CELLS) {
+            let kept = old
+                .iter()
+                .find(|o| o.id == cell.id && o.text == cell.text && o.style == cell.style);
+            if let Some(kept) = kept {
+                cell = kept.clone();
+            } else if cell.id == 0 {
+                cell.id = self.fresh_id();
+            }
+            self.cells.push(cell);
+        }
+        if self.cells.is_empty() {
+            self.insert(None, "Input", "");
+        }
+        if self.selected.is_none_or(|id| self.cell(id).is_none()) {
+            self.selected = self.cells.first().map(|c| c.id);
         }
         self.dirty = true;
     }

@@ -274,6 +274,11 @@ impl Interp {
         self.limits.files
     }
 
+    /// Lets the runs that follow touch files, or not. Functions a script loaded before stay loaded.
+    pub fn allow_files(&mut self, allowed: bool) {
+        self.limits.files = allowed;
+    }
+
     /// Names of the functions defined by scripts.
     pub fn user_functions(&self) -> Vec<String> {
         let mut v: Vec<String> = self.funcs.keys().cloned().collect();

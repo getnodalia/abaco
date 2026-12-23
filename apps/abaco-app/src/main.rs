@@ -18,6 +18,7 @@
 )]
 
 mod app;
+mod assistant;
 mod blocks_ui;
 mod cells;
 mod chrome;
@@ -44,6 +45,16 @@ use std::process::ExitCode;
 use abaco_app::settings::Settings;
 
 fn main() -> ExitCode {
+    // `abaco-app --mcp`: the pipe an agent starts to work in the window that is already open.
+    if nodalia_assistant::live::wanted() {
+        return match nodalia_assistant::live::stdio("abaco", abaco_app::NAME) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("abaco-app: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     for arg in std::env::args().skip(1) {
         match arg.as_str() {
             "--version" | "-V" => {
@@ -52,7 +63,7 @@ fn main() -> ExitCode {
             }
             "--help" | "-h" => {
                 println!(
-                    "Usage: abaco-app [FILE.abaco | SCRIPT.m]\n\nABACO_CONFIG_DIR=<folder> keeps the preferences in <folder>."
+                    "Usage: abaco-app [FILE.abaco | SCRIPT.m]\n\nABACO_CONFIG_DIR=<folder> keeps the preferences in <folder>.\n--mcp connects an AI agent to the open window; allow it in Preferences, AI assistant."
                 );
                 return ExitCode::SUCCESS;
             }
