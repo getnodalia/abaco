@@ -2,8 +2,7 @@
 //! The variable browser on Nodalia UI's own core: the first panel of Ábaco that does not use egui's
 //! widgets. Only the rows in view exist, and a pass in which nothing changed lays out and paints none.
 //!
-//! It is used when `ABACO_OWN_PANELS` is `1`. The list still lacks the inertia and the soft bounce of
-//! the other panels, and its bar changes width at once, so it is not the default.
+//! With `ABACO_OWN_PANELS=0` the one drawn with egui is used instead. The tests hold the two together.
 
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
@@ -34,10 +33,10 @@ const CLASS: TextStyle = TextStyle::new(size::BODY)
     .one_line();
 const SUMMARY: TextStyle = TextStyle::new(size::BODY).one_line();
 
-/// Whether to use this panel instead of the one drawn with egui.
+/// Whether to use this panel, or the one drawn with egui.
 pub fn chosen() -> bool {
     static CHOSEN: OnceLock<bool> = OnceLock::new();
-    *CHOSEN.get_or_init(|| std::env::var_os("ABACO_OWN_PANELS").is_some_and(|v| v == "1"))
+    *CHOSEN.get_or_init(|| std::env::var_os("ABACO_OWN_PANELS").is_none_or(|v| v != "0"))
 }
 
 /// What the panel shows. It is set in every frame, and only what is different has consequences.
@@ -59,6 +58,8 @@ struct Measures {
     /// Between two rows: the same as between any two things.
     gap: f32,
     bar: egui::style::ScrollStyle,
+    /// How long the bar takes to open.
+    time: f32,
 }
 
 impl Measures {
@@ -67,6 +68,7 @@ impl Measures {
         Measures {
             gap: spacing.item_spacing.y,
             bar: spacing.scroll,
+            time: ui.style().animation_time,
         }
     }
 }
@@ -139,7 +141,7 @@ fn faint(c: nodalia_theme::Rgba, opacity: f32) -> Color {
 }
 
 fn panel(shown: &Shown, measures: &Measures) -> View {
-    let (shown, Measures { gap, bar }) = (shown.clone(), measures.clone());
+    let (shown, Measures { gap, bar, time }) = (shown.clone(), measures.clone());
     let count = Memo::new({
         let vars = shown.vars.clone();
         move || vars.with(|v| v.len())
@@ -177,9 +179,11 @@ fn panel(shown: &Shown, measures: &Measures) -> View {
                 margin: bar.bar_outer_margin,
                 track: Color::TRANSPARENT,
                 thumb: faint(ink, bar.dormant_handle_opacity),
+                near: faint(ink, bar.active_handle_opacity),
                 active: faint(ink, bar.interact_handle_opacity),
                 radius: bar.bar_width / 2.0,
                 shortest: bar.handle_min_length,
+                time,
             }
         };
         let gutter = gutter.clone();
@@ -483,6 +487,52 @@ mod tests {
         let (a, b) = (old.frame(&s, up.clone()).picked, own.frame(&s, up).picked);
         assert!(a.is_some());
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn scrolling_ends_in_the_same_place_with_the_same_bar() {
+        let wheel = |source, y| Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(0.0, y),
+            phase: egui::TouchPhase::Move,
+            source,
+            modifiers: Modifiers::NONE,
+        };
+        use egui::MouseWheelSource::{Trackpad, Wheel};
+        for mode in [Mode::Light, Mode::Dark] {
+            let (mut old, mut own) = both(mode);
+            let s = session(30);
+            // Never between two rows, where egui takes the closest one.
+            let steps = [
+                ("over the rows", Event::PointerMoved(pos2(60.0, 30.0))),
+                ("a mouse wheel", wheel(Wheel, -130.0)),
+                ("fingers", wheel(Trackpad, -200.0)),
+                ("past the start and back", wheel(Trackpad, 5_000.0)),
+                ("past the end and back", wheel(Trackpad, -5_000.0)),
+                (
+                    "over the bar",
+                    Event::PointerMoved(pos2(LIST.x - 5.0, 60.0)),
+                ),
+                ("away", Event::PointerGone),
+            ];
+            for (what, event) in steps {
+                old.frame(&s, vec![event.clone()]);
+                own.frame(&s, vec![event]);
+                for _ in 0..4 {
+                    old.settled(&s);
+                    own.settled(&s);
+                }
+                let (mut a, b) = (old.settled(&s), own.settled(&s));
+                assert_eq!(a.fills.len(), b.fills.len(), "{mode:?}, {what}");
+                for ((_, a), (_, b)) in a.fills.iter_mut().zip(&b.fills) {
+                    // They fade the bar in another order, and round once more or once less.
+                    if a.iter().zip(b).all(|(a, b)| a.abs_diff(*b) <= 1) {
+                        *a = *b;
+                    }
+                }
+                assert_eq!(a, b, "{mode:?}, {what}");
+            }
+        }
     }
 
     #[test]

@@ -28,8 +28,8 @@ nodalia-knowledge = { path = "../../crates/nodalia-knowledge" }
 nodalia-trace = { path = "../../crates/nodalia-trace" }
 nodalia-units = { path = "../../crates/nodalia-units" }
 # Nodalia UI's own core, and how it is shown inside egui (src/vars_view.rs).
-nodalia-ui-core = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
-nodalia-ui-egui = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
+nodalia-ui-core = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
+nodalia-ui-egui = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
 eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "system_fonts", "wayland", "x11"] }
 egui = "0.37"
 # The loading banner and the eframe wrapper that shows it while the app gets ready.

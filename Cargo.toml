@@ -41,13 +41,13 @@ codegen-units = 4
 # The interface engine is Nodalia UI (https://github.com/getnodalia/nodalia-ui, a commit
 # after 0.3.0 that has the pieces its own core needs here), winit included.
 [patch.crates-io]
-ecolor = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
-emath = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
-epaint = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
-epaint_default_fonts = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
-egui = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
-egui-winit = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
-egui-wgpu = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
-egui_glow = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
-eframe = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
-winit = { git = "https://github.com/getnodalia/nodalia-ui", rev = "30ae467a39e740f15e1032843badc69365d65e12" }
+ecolor = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
+emath = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
+epaint = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
+epaint_default_fonts = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
+egui = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
+egui-winit = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
+egui-wgpu = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
+egui_glow = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
+eframe = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
+winit = { git = "https://github.com/getnodalia/nodalia-ui", rev = "460d6480bba2da8f9c29f9f3cb217d61fd53961d" }
