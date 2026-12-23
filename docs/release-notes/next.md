@@ -6,6 +6,7 @@ La próxima versión trae las fechas a Script: momentos, duraciones y pasos de c
 
 ### Novedades
 
+- **Miniaturas en los archivos recientes:** Inicio muestra el diagrama, o las primeras líneas del documento, script o cuaderno. Se desactivan en Preferencias > Archivos.
 - **Fechas y duraciones:** `datetime`, `duration` y las duraciones de calendario. `datetime(2024,1,31) + calmonths(1)` es el 29 de febrero.
 - **Cuentas con fechas:** resta, ordena y compara; saca el año, la semana o el día del año; redondea con `dateshift` y mide con `between`.
 - **Texto:** lee y escribe fechas con el formato que quieras (`uuuu-MM-dd HH:mm:ss`).
@@ -24,6 +25,7 @@ La próxima versión trae las fechas a Script: momentos, duraciones y pasos de c
 
 ### New
 
+- **Pictures in the recent files:** Home shows the block diagram, or the first lines of the document, script or notebook. Preferences > Files turns them off.
 - **Dates and durations:** `datetime`, `duration` and calendar durations. `datetime(2024,1,31) + calmonths(1)` is 29 February.
 - **Arithmetic:** subtract, sort and compare; take the year, week or day of the year; round with `dateshift` and measure with `between`.
 - **Text:** read and write dates in the format you choose (`uuuu-MM-dd HH:mm:ss`).
