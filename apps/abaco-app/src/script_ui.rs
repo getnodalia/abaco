@@ -18,6 +18,7 @@ use crate::app::App;
 use crate::figure::{self, FigureView};
 use crate::style;
 use crate::ui::island;
+use crate::vars_view::{self, VarsView};
 use crate::widgets;
 
 const MIN_CENTER: f32 = 420.0;
@@ -54,13 +55,14 @@ pub fn body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, out: &mut Out) 
     let App {
         script,
         figure_view,
+        vars_view,
         script_lost,
         ..
     } = app;
     if left {
         let r = Rect::from_min_max(body.min, pos2(body.left() + left_w, body.bottom()));
         island(ui, look, r, "workspace", |ui| {
-            workspace_panel(ui, look, script, out)
+            workspace_panel(ui, look, script, vars_view, out)
         });
         x0 = r.right() + gap;
     }
@@ -334,16 +336,8 @@ fn input_row(ui: &mut Ui, look: &Look, s: &mut Session, out: &mut Out) {
 
 // --- Variables ----------------------------------------------------------------------------------
 
-fn workspace_panel(ui: &mut Ui, look: &Look, s: &mut Session, out: &mut Out) {
+pub(crate) fn variables(ui: &mut Ui, look: &Look, s: &Session, list_h: f32) -> Option<String> {
     let p = &look.palette;
-    eng::panel_header(ui, look, tr("Workspace"), |ui| {
-        ui.label(
-            RichText::new(s.vars.len().to_string())
-                .font(eng::value_font())
-                .color(color(p.text_tertiary)),
-        );
-    });
-    let list_h = (ui.available_height() * 0.5).max(80.0);
     let mut picked: Option<String> = None;
     egui::ScrollArea::vertical()
         .id_salt("variables-scroll")
@@ -357,9 +351,11 @@ fn workspace_panel(ui: &mut Ui, look: &Look, s: &mut Session, out: &mut Out) {
                         .color(color(p.text_tertiary)),
                 );
             }
-            for v in &s.vars {
-                let (rect, response) =
-                    ui.allocate_exact_size(vec2(ui.available_width(), VAR_ROW), Sense::click());
+            for v in s.vars.iter() {
+                let (rect, response) = ui.allocate_exact_size(
+                    vec2(ui.available_width(), vars_view::ROW),
+                    Sense::click(),
+                );
                 let selected = s.selected_var.as_deref() == Some(v.name.as_str());
                 if selected {
                     ui.painter().rect_filled(rect, 7.0, color(p.accent_subtle));
@@ -394,6 +390,32 @@ fn workspace_panel(ui: &mut Ui, look: &Look, s: &mut Session, out: &mut Out) {
                 }
             }
         });
+    picked
+}
+
+fn workspace_panel(
+    ui: &mut Ui,
+    look: &Look,
+    s: &mut Session,
+    view: &mut Option<VarsView>,
+    out: &mut Out,
+) {
+    let p = &look.palette;
+    eng::panel_header(ui, look, tr("Workspace"), |ui| {
+        ui.label(
+            RichText::new(s.vars.len().to_string())
+                .font(eng::value_font())
+                .color(color(p.text_tertiary)),
+        );
+    });
+    let list_h = (ui.available_height() * 0.5).max(80.0);
+    let picked = if vars_view::chosen() {
+        let size = vec2(ui.available_width(), list_h);
+        let view = view.get_or_insert_with(|| VarsView::new(ui, look));
+        view.show(ui, look, size, &s.vars, s.selected_var.as_deref())
+    } else {
+        variables(ui, look, s, list_h)
+    };
     if let Some(name) = picked {
         out.jobs.push(s.select_var(&name));
     }

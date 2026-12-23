@@ -18,6 +18,7 @@ La próxima versión trae las fechas a Script: momentos, duraciones y pasos de c
 
 ### Notas
 
+- El panel de variables lo dibuja ya el núcleo de interfaz propio de Nodalia. Se ve igual; con `ABACO_OWN_PANELS=0` vuelve el anterior.
 - No hay zonas horarias ni `timetable`. Un `.mat` no guarda fechas, y `save` te avisa; `.abd` sí.
 
 ## English
@@ -36,4 +37,5 @@ La próxima versión trae las fechas a Script: momentos, duraciones y pasos de c
 
 ### Notes
 
+- The variables panel is now drawn by Nodalia's own interface core. It looks the same; `ABACO_OWN_PANELS=0` brings the old one back.
 - There are no time zones and no `timetable`. A `.mat` file does not keep dates, and `save` warns you; `.abd` does.
