@@ -223,6 +223,7 @@ pub fn pick_rows(v: &Value, rows: &[Option<usize>], fill: Fill) -> Result<Value>
             };
             crate::typed::with_values(t, pick_rows(&t.v, rows, fill)?)
         }
+        Value::Time(t) => crate::time::pick_rows(t, rows, fill == Fill::Missing)?,
         Value::Cell(a) => {
             let text = fill == Fill::Missing && a.d.iter().all(|x| matches!(x, Value::Str(_)));
             let blank = if text {
@@ -929,6 +930,7 @@ pub fn from_cells(cells: &[Value], as_cell: bool) -> Result<Value> {
                     | Value::Bool(_)
                     | Value::Cplx(_)
                     | Value::Typed(_)
+                    | Value::Time(_)
                     | Value::Struct(_)
             )
     };

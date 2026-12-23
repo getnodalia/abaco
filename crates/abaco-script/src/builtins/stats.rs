@@ -387,7 +387,9 @@ fn f_histcounts(_: &mut Interp, a: &[Value], _: usize) -> Out {
                 .collect()
         }
     };
-    if edges.len() < 2 || edges.windows(2).any(|w| w[1] <= w[0]) {
+    // a NaN is neither above nor below its neighbour, so it is asked for by name
+    if edges.len() < 2 || edges.iter().any(|e| e.is_nan()) || edges.windows(2).any(|w| w[1] <= w[0])
+    {
         return err(
             "Abaco:domain",
             "`histcounts`: the bin edges must be increasing",

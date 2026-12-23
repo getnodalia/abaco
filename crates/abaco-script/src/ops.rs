@@ -137,6 +137,9 @@ pub fn op_symbol(op: BinOp) -> &'static str {
 
 /// `a op b`.
 pub fn binary(op: BinOp, a: &Value, b: &Value) -> Result<Value> {
+    if crate::time::is_time(a) || crate::time::is_time(b) {
+        return crate::time::binary(op, a, b);
+    }
     if matches!(a, Value::Typed(_)) || matches!(b, Value::Typed(_)) {
         return crate::typed::binary(op, a, b);
     }
@@ -370,6 +373,9 @@ pub fn unary(op: UnOp, v: &Value) -> Result<Value> {
     if let Value::Typed(t) = v {
         return crate::typed::unary(op, t);
     }
+    if let Value::Time(t) = v {
+        return crate::time::unary(op, t);
+    }
     if crate::nd::is_nd(v) {
         return match op {
             UnOp::Pos => Ok(v.clone()),
@@ -411,6 +417,7 @@ pub fn transpose(v: &Value, conj: bool) -> Result<Value> {
     Ok(match v {
         Value::Sparse(s) => crate::sparse_value::transpose(s),
         Value::Typed(t) => crate::typed::with_values(t, transpose(&t.v, conj)?),
+        Value::Time(t) => t.map(|v| transpose(v, false))?.value(),
         Value::Num(a) => Value::Num(a.transposed()),
         Value::Bool(a) => Value::Bool(a.transposed()),
         Value::Cplx(a) => {

@@ -331,6 +331,10 @@ end
 if iscell(x)
     error('Abaco:type', '`groupsummary`: the method `%s` needs numbers', f);
 end
+if isdatetime(x) || isduration(x)
+    y = lib_group_times(f, x);
+    return
+end
 if ~isa(x, 'single') && ~isinteger(x)
     x = double(x);
 end
@@ -367,6 +371,27 @@ for j = 1:size(x, 2)
                     y(j) = std(double(c));
             end
     end
+end
+end
+
+function y = lib_group_times(f, x)
+% one value per column, NaT where the group has no times
+y = [];
+for j = 1:size(x, 2)
+    c = x(:, j);
+    c = c(~ismissing(c));
+    if isempty(c)
+        c = x(1:min(1, end), j);
+    end
+    switch f
+        case {'mean', 'min', 'max', 'median', 'mode', 'std', 'sum'}
+            v = feval(f, c);
+        case 'range'
+            v = max(c) - min(c);
+        otherwise
+            error('Abaco:type', '`%s` has no meaning for a %s', f, class(x));
+    end
+    y = [y, v];
 end
 end
 
@@ -527,13 +552,21 @@ f = o.AggregationFunction;
 for j = 1:numel(heads)
     at = find(col == j);
     r = row(at);
-    if iscell(x)
-        y = repmat({''}, numel(first), 1);
+    if iscell(x) || isdatetime(x)
+        if iscell(x)
+            y = repmat({''}, numel(first), 1);
+        else
+            y = NaT(numel(first), 1);
+        end
         if numel(unique(r)) ~= numel(r) && isempty(f)
             error('Abaco:value', '`unstack`: several values go to the same place; give an ''AggregationFunction''');
         end
     else
         y = NaN(numel(first), 1);
+        if isduration(x)
+            y = seconds(y);
+            y.Format = x.Format;
+        end
         if isempty(f)
             f = @sum;
         end
@@ -575,6 +608,12 @@ for n = t.Properties.VariableNames
             label = [upper(m{1}(1)) m{1}(2:end)];
             e.(label) = lib_group_value(m{1}, x);
         end
+    elseif isdatetime(x) || isduration(x)
+        e.NumMissing = sum(ismissing(x), 1);
+        for m = {'min', 'median', 'max'}
+            label = [upper(m{1}(1)) m{1}(2:end)];
+            e.(label) = lib_group_value(m{1}, x);
+        end
     elseif iscell(x)
         e.NumMissing = sum(ismissing(x), 1);
         if iscellstr(x)
@@ -599,7 +638,13 @@ for n = t.Properties.VariableNames
         fprintf('      %s\n', e.Description);
     end
     for f = setdiff(fieldnames(e)', {'Size', 'Type', 'Units', 'Description'}, 'stable')
-        fprintf('      %-10s  %s\n', f{1}, num2str(e.(f{1})));
+        x = e.(f{1});
+        if isdatetime(x) || isduration(x)
+            x = strjoin(cellstr(x), '  ');
+        else
+            x = num2str(x);
+        end
+        fprintf('      %-10s  %s\n', f{1}, x);
     end
 end
 fprintf('\n');

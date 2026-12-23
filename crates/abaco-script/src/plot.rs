@@ -98,6 +98,18 @@ impl Surface {
     }
 }
 
+/// What the numbers along an axis stand for, when they are times. They are held in milliseconds,
+/// moments counted from the start of 1970.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TimeAxis {
+    /// Moments or lengths of time.
+    pub kind: crate::time::Kind,
+    /// How the values are written; empty lets the span decide.
+    pub format: String,
+    /// The commands give this axis serial date numbers (`datetick`), not times.
+    pub serial: bool,
+}
+
 /// One set of axes.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Axes {
@@ -127,6 +139,10 @@ pub struct Axes {
     pub ylog: bool,
     /// Equal scaling on both axes.
     pub equal: bool,
+    /// The horizontal axis holds times.
+    pub xtime: Option<TimeAxis>,
+    /// The vertical axis holds times.
+    pub ytime: Option<TimeAxis>,
     /// The 3-D view as azimuth and elevation in degrees, when `view` set it.
     pub view: Option<(f64, f64)>,
 }
