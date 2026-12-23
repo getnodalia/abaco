@@ -558,7 +558,7 @@ fn tick_label(v: f64) -> String {
     if s.is_empty() || s == "-0" {
         "0".to_owned()
     } else {
-        s.to_owned()
+        abaco_app::region::shown(s)
     }
 }
 

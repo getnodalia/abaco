@@ -881,7 +881,7 @@ fn edit_text(
 }
 
 fn number_text(v: f64) -> String {
-    format!("{v}")
+    abaco_app::region::shown(&format!("{v}"))
 }
 
 fn block_inspector(
@@ -1027,7 +1027,8 @@ fn block_inspector(
 }
 
 fn parse_number(text: &str, integer: bool) -> Result<Value, String> {
-    let t = text.trim();
+    let t = abaco_app::region::typed(text);
+    let t = t.as_str();
     if integer {
         if let Ok(n) = t.parse::<i64>() {
             return Ok(Value::Number(n.into()));
@@ -1077,7 +1078,7 @@ fn number_row(
     row(ui, look, label, |ui| {
         let id = Id::unique(("solver", key));
         if let Some(text) = text_field(ui, look, id, &number_text(*value), view) {
-            if let Ok(v) = text.trim().parse::<f64>() {
+            if let Ok(v) = abaco_app::region::typed(&text).parse::<f64>() {
                 if v.is_finite() && minimum.is_none_or(|m| v >= m) {
                     *value = v;
                     changed = true;
@@ -1140,7 +1141,7 @@ fn diagram_inspector(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut Block
     row(ui, look, tr("Step (0 = automatic)"), |ui| {
         let id = Id::unique(("solver", "step"));
         if let Some(text) = text_field(ui, look, id, &number_text(step), view) {
-            if let Ok(v) = text.trim().parse::<f64>() {
+            if let Ok(v) = abaco_app::region::typed(&text).parse::<f64>() {
                 if v.is_finite() && v >= 0.0 {
                     step = v;
                     step_set = true;
@@ -1151,7 +1152,7 @@ fn diagram_inspector(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut Block
     row(ui, look, tr("Max step (0 = none)"), |ui| {
         let id = Id::unique(("solver", "max-step"));
         if let Some(text) = text_field(ui, look, id, &number_text(max_step), view) {
-            if let Ok(v) = text.trim().parse::<f64>() {
+            if let Ok(v) = abaco_app::region::typed(&text).parse::<f64>() {
                 if v.is_finite() && v >= 0.0 {
                     max_step = v;
                     max_set = true;

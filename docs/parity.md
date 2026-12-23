@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 35 · 2026-12-23 · Ábaco 0.45.0.** Rows are written from what runs and what
+verified. **Revision 36 · 2026-12-23 · Ábaco 0.45.0 and the next version.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -94,6 +94,7 @@ Nothing below is claimed as exclusive: equivalents exist and are named.
 | Panic safety | Functional | Workspace lints deny `unwrap`/`expect`/`panic`; the new engine has a proptest sweep of NaN/infinite/huge inputs |
 | Platforms | Linux tested | macOS and Windows build in CI for releases but nothing aerospace-specific was run there |
 | App UI for aerospace | Partial | The functions run in the script workspace and the CLI, 3-D orbits draw through `plot3`, and the 6-DOF body is a block; 3-D orbits show in the figures panel (with `plotearth` and `axis equal`); there is no dedicated mission panel yet. Figures with 3-D plots export to SVG as a fixed view (`examples/earth-globe.m`) |
+| Numbers in the system's region | Functional | The block inspector, plot axes, timings and sliders use the system's decimal mark and number fields read a comma (`0,01`); documents, scripts and notebooks keep the point. Unit tests; seen on Linux in Spanish (Spain), not on macOS or Windows |
 
 ## Revision history
 
@@ -133,3 +134,4 @@ Nothing below is claimed as exclusive: equivalents exist and are named.
 | 32 | 2026-12-23 | Release 0.41.0, second part: integer types and `single` in Script. New row, not supported to functional. Wrong results fixed: integer arithmetic neither rounded nor saturated after the conversion, and `class(int32(1))` said `double`. MAT-files keep the class of integers and `single` instead of widening them. Evidence level 1 plus NumPy: 40 522 random operations without a difference. This settles the integer, `single` and `typecast` differences that revision 31 lists |
 | 34 | 2026-12-23 | Release 0.43.0: struct arrays, `containers.Map`, `jsonencode` and `jsondecode`. No row changed state. Wrong result found and fixed: `s.x(end+1) = v` and `c{2}(end+1) = v` took `end` as 0 and wrote over element 1 without a warning, in every version until now; `s.x(2) = []` was refused, and `s.a.b = v` moved `a` to the end of the field list. MAT-files keep struct arrays: 60 random files (708 values) written by SciPy read, saved and read back by SciPy without a difference. Evidence level 1 plus Python and SciPy; nothing compared with MATLAB (revision 33 is taken by the recent-files pictures of 0.42.0) |
 | 35 | 2026-12-23 | Release 0.45.0: tables in Script. New row, not supported to functional. The set functions (`unique`, `union`, `intersect`, `setdiff`, `setxor`, `ismember`) take `'stable'`, `'sorted'` and `'rows'`, give positions, and no longer compare every pair. Crash found and fixed: `x = []; x(1e9) = 3` and `x = {}; x{1e9} = 3` skipped the size limit, asked for gigabytes and ended the program. Evidence level 1 plus pandas; nothing compared with MATLAB |
+| 36 | 2026-12-23 | Numbers of the interface follow the system's region (next version) |
