@@ -32,14 +32,27 @@ mod poly;
 mod quadcmp;
 mod reduce;
 mod scan;
+mod sets;
 mod signal;
 mod sparse;
 mod special;
 mod stats;
 mod structs;
 mod system;
+mod tables;
 mod text;
 mod uncertainty;
+
+/// Functions that name what they make after the variables they are given.
+pub(crate) const NAMES_AFTER_ARGUMENTS: &[&str] = &[
+    "table",
+    "array2table",
+    "cell2table",
+    "addvars",
+    "join",
+    "innerjoin",
+    "outerjoin",
+];
 
 /// What a built-in returns.
 pub type Out = Result<Vec<Value>>;
@@ -72,6 +85,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             quadcmp::TABLE,
             reduce::TABLE,
             scan::TABLE,
+            sets::TABLE,
             signal::TABLE,
             sparse::TABLE,
             functions::TABLE,
@@ -79,6 +93,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             stats::TABLE,
             structs::TABLE,
             system::TABLE,
+            tables::TABLE,
             text::TABLE,
             uncertainty::TABLE,
             crate::typed::BUILTINS,
@@ -98,7 +113,12 @@ pub fn lookup(name: &str) -> Option<Bf> {
 
 /// Every name a script may call without defining it, sorted: the built-ins and the library.
 pub fn names() -> Vec<&'static str> {
-    let mut v: Vec<&'static str> = registry().keys().copied().collect();
+    // what starts with `lib_` only serves the library
+    let mut v: Vec<&'static str> = registry()
+        .keys()
+        .copied()
+        .filter(|n| !n.starts_with("lib_"))
+        .collect();
     v.extend(crate::library::names());
     v.sort_unstable();
     v
@@ -111,6 +131,13 @@ pub fn call(
     args: &[Value],
     nargout: usize,
 ) -> Result<Option<Vec<Value>>> {
+    // functions that do something of their own with a table
+    if args.iter().any(|a| matches!(a, Value::Table(_))) {
+        if let Some(mut out) = tables::call(interp, name, args, nargout)? {
+            out.truncate(nargout.max(1));
+            return Ok(Some(out));
+        }
+    }
     // integers and `single` keep their class
     if let Some(mut out) = crate::typed::call(interp, name, args, nargout)? {
         out.truncate(nargout.max(1));

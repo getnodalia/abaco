@@ -211,7 +211,7 @@ fn parse_matrix(text: &str, delim: Delim, header_lines: Option<usize>) -> Result
 }
 
 /// A number as text that reads back exactly.
-fn fmt_num(x: f64) -> String {
+pub(super) fn fmt_num(x: f64) -> String {
     if x.is_nan() {
         "NaN".into()
     } else if x.is_infinite() {
@@ -260,6 +260,176 @@ fn f_readmatrix(i: &mut Interp, a: &[Value], _: usize) -> Out {
     let o = options(a, 1, "readmatrix")?;
     let text = read_text(Path::new(path))?;
     one(Value::Num(parse_matrix(&text, o.delim, o.header_lines)?))
+}
+
+/// The delimiter of a table file: the character that splits the first line most often.
+fn table_delim(text: &str, given: Delim, path: &str) -> Option<char> {
+    match given {
+        Delim::Char(c) => Some(c),
+        Delim::Space => None,
+        Delim::Auto => {
+            if path.to_ascii_lowercase().ends_with(".tsv") {
+                return Some('\t');
+            }
+            let line = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+            // what is inside quotes does not count
+            let bare: String = line.split('"').step_by(2).collect();
+            [',', ';', '\t', '|']
+                .into_iter()
+                .map(|c| (bare.matches(c).count(), c))
+                .filter(|(n, _)| *n > 0)
+                .reduce(|a, b| if b.0 > a.0 { b } else { a })
+                .map(|(_, c)| c)
+                .or(
+                    if line.trim().contains(char::is_whitespace) && !line.contains('"') {
+                        None
+                    } else {
+                        Some(',')
+                    },
+                )
+        }
+    }
+}
+
+fn one_char(v: &Value, what: &str) -> Result<char> {
+    let mut it = v.as_str(what)?.chars();
+    match (it.next(), it.next()) {
+        (Some(c), None) => Ok(c),
+        _ => err("Abaco:value", format!("{what} must be one character")),
+    }
+}
+
+/// `readtable(file, 'Delimiter', ';', …)`.
+fn f_readtable(i: &mut Interp, a: &[Value], _: usize) -> Out {
+    need_files(i, "readtable")?;
+    let path = str_arg(a, 0, "readtable")?;
+    let lower = path.to_ascii_lowercase();
+    if [".xls", ".xlsx", ".xlsm", ".xlsb", ".ods"]
+        .iter()
+        .any(|e| lower.ends_with(e))
+    {
+        return err(
+            "Abaco:file",
+            "`readtable` reads delimited text; save the spreadsheet as .csv first",
+        );
+    }
+    let mut delim = Delim::Auto;
+    let mut o = super::tables::Reading {
+        delim: None,
+        decimal: '.',
+        skip: 0,
+        names: None,
+        row_names: false,
+        preserve: false,
+    };
+    let mut k = 1;
+    while k < a.len() {
+        let key = str_arg(a, k, "readtable")?.to_ascii_lowercase();
+        let v = arg(a, k + 1, "readtable")?;
+        match key.as_str() {
+            "delimiter" => delim = delim_from(v.as_str("the Delimiter")?)?,
+            "readvariablenames" => o.names = Some(v.is_true()?),
+            "readrownames" => o.row_names = v.is_true()?,
+            "numheaderlines" => o.skip = v.scalar_usize("NumHeaderLines")?,
+            "decimalseparator" => o.decimal = one_char(v, "the DecimalSeparator")?,
+            "variablenamingrule" => {
+                o.preserve = match v.as_str("VariableNamingRule")? {
+                    "preserve" => true,
+                    "modify" => false,
+                    other => {
+                        return err(
+                            "Abaco:value",
+                            format!("`readtable`: VariableNamingRule is modify or preserve, not `{other}`"),
+                        )
+                    }
+                }
+            }
+            // text is always text here, and the file is always delimited
+            "texttype" | "filetype" => {}
+            other => {
+                return err(
+                    "Abaco:arity",
+                    format!("`readtable` does not know the option `{other}` (Delimiter, ReadVariableNames, ReadRowNames, NumHeaderLines, DecimalSeparator, VariableNamingRule)"),
+                )
+            }
+        }
+        k += 2;
+    }
+    let text = read_text(Path::new(path))?;
+    let body = text.lines().skip(o.skip).find(|l| !l.trim().is_empty());
+    o.delim = table_delim(body.unwrap_or(""), delim, path);
+    if o.delim == Some(o.decimal) {
+        return err(
+            "Abaco:value",
+            "`readtable`: the delimiter and the decimal separator are the same; give 'Delimiter'",
+        );
+    }
+    one(super::tables::parse_table(&text, &o)?.value())
+}
+
+/// `writetable(t, file, 'Delimiter', ';', …)`.
+fn f_writetable(i: &mut Interp, a: &[Value], _: usize) -> Out {
+    need_files(i, "writetable")?;
+    let Value::Table(t) = arg(a, 0, "writetable")? else {
+        return err("Abaco:type", "`writetable` needs a table and a file name");
+    };
+    let path = str_arg(a, 1, "writetable")?;
+    let lower = path.to_ascii_lowercase();
+    if lower.ends_with(".xls") || lower.ends_with(".xlsx") {
+        return err(
+            "Abaco:file",
+            "`writetable` writes delimited text; use a .csv, .tsv or .txt file",
+        );
+    }
+    let mut o = super::tables::Writing {
+        delim: if lower.ends_with(".tsv") { '\t' } else { ',' },
+        decimal: '.',
+        names: true,
+        row_names: false,
+        quote: false,
+    };
+    let mut k = 2;
+    while k < a.len() {
+        let key = str_arg(a, k, "writetable")?.to_ascii_lowercase();
+        let v = arg(a, k + 1, "writetable")?;
+        match key.as_str() {
+            "delimiter" => {
+                o.delim = match delim_from(v.as_str("the Delimiter")?)? {
+                    Delim::Char(c) => c,
+                    Delim::Space => ' ',
+                    Delim::Auto => o.delim,
+                }
+            }
+            "writevariablenames" => o.names = v.is_true()?,
+            "writerownames" => o.row_names = v.is_true()?,
+            "decimalseparator" => o.decimal = one_char(v, "the DecimalSeparator")?,
+            "quotestrings" => {
+                o.quote = match v {
+                    Value::Str(s) => s == "all",
+                    v => v.is_true()?,
+                }
+            }
+            "filetype" => {}
+            other => {
+                return err(
+                    "Abaco:arity",
+                    format!("`writetable` does not know the option `{other}` (Delimiter, WriteVariableNames, WriteRowNames, QuoteStrings, DecimalSeparator)"),
+                )
+            }
+        }
+        k += 2;
+    }
+    if o.delim == o.decimal {
+        return err(
+            "Abaco:value",
+            "`writetable`: the delimiter and the decimal separator are the same; give 'Delimiter'",
+        );
+    }
+    write_atomic(
+        Path::new(path),
+        super::tables::table_text(t, &o)?.as_bytes(),
+    )?;
+    Ok(vec![])
 }
 
 /// `csvread(file)` and `dlmread(file, delimiter)`.
@@ -459,6 +629,21 @@ fn put(v: &Value, out: &mut String, depth: usize) -> Result<()> {
                 put(item, out, depth + 1)?;
             }
         }
+        Value::Table(t) => {
+            let _ = writeln!(out, "table {}", t.rows);
+            for texts in [&vec![t.about.clone()], &t.row_names, &t.names()] {
+                put(
+                    &crate::table::text_row(texts.iter().cloned()),
+                    out,
+                    depth + 1,
+                )?;
+            }
+            for c in &t.cols {
+                put(&Value::text(c.unit.clone()), out, depth + 1)?;
+                put(&Value::text(c.about.clone()), out, depth + 1)?;
+                put(&c.v, out, depth + 1)?;
+            }
+        }
         Value::Map(_) => {
             return err(
                 "Abaco:save",
@@ -528,6 +713,36 @@ impl<'a> Reader<'a> {
             return self.bad(&format!("expected {n} values, found {}", out.len()));
         }
         Ok(out)
+    }
+
+    fn table(&mut self, rest: &str, depth: usize) -> Result<Value> {
+        use crate::table::{texts, Column, Table};
+        let Ok(rows) = rest.trim().parse::<usize>() else {
+            return self.bad("expected a number of rows");
+        };
+        let about = texts(&self.value(depth + 1)?, "a description")?.concat();
+        let row_names = texts(&self.value(depth + 1)?, "a row name")?;
+        let names = texts(&self.value(depth + 1)?, "a variable name")?;
+        let mut cols = Vec::with_capacity(names.len());
+        for name in names {
+            let unit = texts(&self.value(depth + 1)?, "a unit")?.concat();
+            let about = texts(&self.value(depth + 1)?, "a description")?.concat();
+            cols.push(Column {
+                name,
+                v: crate::table::content(self.value(depth + 1)?)?,
+                unit,
+                about,
+            });
+        }
+        let mut t = Table::new(cols, row_names)?;
+        if t.cols.is_empty() && rows <= MAX_ELEMENTS {
+            t.rows = rows;
+        }
+        if t.rows != rows {
+            return self.bad("the table does not have the rows it says");
+        }
+        t.about = about;
+        Ok(t.value())
     }
 
     fn value(&mut self, depth: usize) -> Result<Value> {
@@ -628,6 +843,7 @@ impl<'a> Reader<'a> {
                 }
                 .value())
             }
+            "table" => self.table(rest, depth),
             "fn" => {
                 if !valid_name(rest) {
                     return self.bad(&format!("`{rest}` is not a function name"));
@@ -959,6 +1175,8 @@ pub(super) const TABLE: &[(&str, Bf)] = &[
     ("isfile", f_isfile),
     ("load", f_load),
     ("readmatrix", f_readmatrix),
+    ("readtable", f_readtable),
+    ("writetable", f_writetable),
     ("save", f_save),
     ("writematrix", f_writematrix),
 ];

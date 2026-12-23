@@ -10,7 +10,6 @@ use crate::interp::Interp;
 use crate::struct_array;
 use crate::typed::{self, NumClass};
 use crate::value::{Arr, FnValue, StructV, Value};
-use std::cmp::Ordering;
 use std::sync::Arc;
 
 // ---------- class predicates ----------
@@ -620,6 +619,15 @@ fn equal_with(a: &Value, b: &Value, nan_equal: bool) -> bool {
                 && x.fields.iter().all(|f| y.fields.contains(f))
                 && x.a.d.iter().zip(&y.a.d).all(|(s, t)| element(s, t))
         }
+        (Value::Table(x), Value::Table(y)) => {
+            x.rows == y.rows
+                && x.row_names == y.row_names
+                && x.cols.len() == y.cols.len()
+                && x.cols
+                    .iter()
+                    .zip(&y.cols)
+                    .all(|(p, q)| p.name == q.name && equal_with(&p.v, &q.v, nan_equal))
+        }
         (Value::Map(x), Value::Map(y)) => x.equal(y, &|p, q| equal_with(p, q, nan_equal)),
         (Value::Fn(x), Value::Fn(y)) => x == y,
         (Value::Cplx(_), _) | (_, Value::Cplx(_)) => match (a.to_complex(), b.to_complex()) {
@@ -675,97 +683,6 @@ fn cellstr(v: &Value, what: &str) -> Result<Vec<String>> {
     }
 }
 
-fn is_text_like(v: &Value) -> bool {
-    matches!(v, Value::Cell(_)) || matches!(v, Value::Str(s) if !s.is_empty())
-}
-
-fn f_ismember(_: &mut Interp, a: &[Value], nargout: usize) -> Out {
-    arity(a, 2, 2, "ismember")?;
-    if matches!(a[1], Value::Cell(_)) {
-        let set = cellstr(&a[1], "`ismember`")?;
-        let probes = cellstr(&a[0], "`ismember`")?;
-        let idx: Vec<f64> = probes
-            .iter()
-            .map(|p| {
-                set.iter()
-                    .position(|s| s == p)
-                    .map_or(0.0, |k| k as f64 + 1.0)
-            })
-            .collect();
-        let tf: Vec<bool> = idx.iter().map(|&k| k > 0.0).collect();
-        let shape = match &a[0] {
-            Value::Cell(c) => (c.r, c.c),
-            _ => (1, 1),
-        };
-        return Ok(vec![
-            Value::Bool(Arr::new(shape.0, shape.1, tf)),
-            Value::Num(Arr::new(shape.0, shape.1, idx)),
-        ]);
-    }
-    let (x, s) = (real_arg(a, 0, "ismember")?, real_arg(a, 1, "ismember")?);
-    let idx = x.map(|v| {
-        s.d.iter()
-            .position(|t| t == v)
-            .map_or(0.0, |k| k as f64 + 1.0)
-    });
-    let tf = idx.map(|&k| k > 0.0);
-    if nargout > 1 {
-        Ok(vec![Value::Bool(tf), Value::Num(idx)])
-    } else {
-        bool_arr(tf)
-    }
-}
-
-fn sorted_unique(mut v: Vec<f64>) -> Vec<f64> {
-    v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(Ordering::Equal));
-    v.dedup();
-    v
-}
-
-fn set_op(a: &[Value], name: &str, keep: fn(bool, bool) -> bool) -> Out {
-    arity(a, 2, 2, name)?;
-    if is_text_like(&a[0]) || is_text_like(&a[1]) {
-        let (x, y) = (cellstr(&a[0], name)?, cellstr(&a[1], name)?);
-        let mut all: Vec<String> = x.iter().chain(&y).cloned().collect();
-        all.sort();
-        all.dedup();
-        let out: Vec<Value> = all
-            .into_iter()
-            .filter(|s| keep(x.contains(s), y.contains(s)))
-            .map(Value::Str)
-            .collect();
-        return one(Value::Cell(Arr::row(out)));
-    }
-    let (x, y) = (real_arg(a, 0, name)?, real_arg(a, 1, name)?);
-    let all = sorted_unique(x.d.iter().chain(&y.d).copied().collect());
-    let out: Vec<f64> = all
-        .into_iter()
-        .filter(|v| keep(x.d.contains(v), y.d.contains(v)))
-        .collect();
-    let col = x.c == 1 && x.r > 1 && (y.c == 1 || y.d.is_empty());
-    one(if col {
-        Value::col(out)
-    } else {
-        Value::row(out)
-    })
-}
-
-fn f_union(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    set_op(a, "union", |p, q| p || q)
-}
-
-fn f_intersect(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    set_op(a, "intersect", |p, q| p && q)
-}
-
-fn f_setdiff(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    set_op(a, "setdiff", |p, q| p && !q)
-}
-
-fn f_setxor(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    set_op(a, "setxor", |p, q| p != q)
-}
-
 pub const TABLE: &[(&str, Bf)] = &[
     ("ischar", f_ischar),
     ("iscell", f_iscell),
@@ -818,9 +735,4 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("structfun", f_structfun),
     ("isequal", f_isequal),
     ("isequaln", f_isequaln),
-    ("ismember", f_ismember),
-    ("union", f_union),
-    ("intersect", f_intersect),
-    ("setdiff", f_setdiff),
-    ("setxor", f_setxor),
 ];

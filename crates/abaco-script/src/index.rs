@@ -248,13 +248,13 @@ pub fn set1<T: Clone>(a: &mut Arr<T>, s: &Sel, rhs: &Arr<T>, fill: &T) -> Result
                 } else {
                     (1, m + 1)
                 };
-                *a = Arr {
-                    r,
-                    c,
+                let mut new = Arr {
+                    r: 0,
+                    c: 0,
                     d: Vec::new().into(),
                 };
-                resize(a, r, c, fill)?;
-                a.d.resize(r * c, fill.clone());
+                resize(&mut new, r, c, fill)?;
+                *a = new;
             } else if a.r == 1 {
                 resize(a, 1, m + 1, fill)?;
             } else if a.c == 1 {
@@ -485,6 +485,10 @@ pub fn index_value(v: &Value, args: &[Sel]) -> Result<Value> {
             err("Abaco:internal", "unreachable index")
         }
         Value::Map(_) => err("Abaco:internal", "unreachable map index"),
+        Value::Table(_) => err(
+            "Abaco:index",
+            "a table takes rows and variables, as in `t(1:3, 'x')`",
+        ),
         Value::Sparse(s) => crate::sparse_value::index(s, args),
         Value::Num(a) => go!(a, Value::Num),
         Value::Cplx(a) => go!(a, Value::cplx),
@@ -523,13 +527,14 @@ fn assign_kind(target: &Value, rhs: &Value) -> Result<&'static str> {
         }
         (_, Value::Cell(_)) if target.is_empty() => "cell",
         (_, Value::Cell(_)) => return err("Abaco:type", "cannot store a cell into a numeric array"),
-        (t, _) if t.is_empty() && !matches!(rhs, Value::Map(_) | Value::Fn(_)) => match rhs {
+        (t, _) if t.is_empty() && !matches!(rhs, Value::Map(_) | Value::Table(_) | Value::Fn(_)) => match rhs {
             Value::Cplx(_) => "cplx",
             Value::Bool(_) => "bool",
             Value::Str(_) => "str",
             _ => "num",
         },
         (Value::Map(_), _) | (_, Value::Map(_)) => return err("Abaco:type", "a containers.Map cannot be stored with `()` indexing; put it in a cell"),
+        (Value::Table(_), _) | (_, Value::Table(_)) => return err("Abaco:type", "a table cannot be stored with `()` indexing; put it in a cell"),
         (Value::Fn(_), _) | (_, Value::Fn(_)) => return err("Abaco:type", "function handles cannot be stored with `()` indexing; put them in a cell"),
         (Value::Cplx(_), _) | (_, Value::Cplx(_)) => "cplx",
         (Value::Bool(_), Value::Bool(_)) => "bool",
@@ -735,7 +740,11 @@ fn kind_of(vals: &[Value]) -> Result<Kind> {
                 k = Kind::Cplx;
             }
             Value::Bool(_) => {}
-            Value::Struct(_) | Value::Structs(_) | Value::Map(_) | Value::Fn(_) => {
+            Value::Struct(_)
+            | Value::Structs(_)
+            | Value::Map(_)
+            | Value::Table(_)
+            | Value::Fn(_) => {
                 return err("Abaco:type", "structs, maps and function handles cannot be joined with `[ ]`; use a cell array `{ }`");
             }
         }
@@ -816,6 +825,9 @@ pub(crate) fn cat_generic<T: Clone>(parts: &[Arr<T>], horizontal: bool) -> Resul
 
 /// Joins values side by side (`horizontal`) or one above the other.
 pub fn concat(vals: &[Value], horizontal: bool) -> Result<Value> {
+    if vals.len() > 1 && vals.iter().any(|v| matches!(v, Value::Table(_))) {
+        return crate::table::concat(vals, horizontal);
+    }
     if vals.len() > 1 && !vals.iter().any(|v| matches!(v, Value::Cell(_))) {
         if vals.iter().any(crate::struct_array::is_struct) {
             return crate::struct_array::concat(vals, horizontal);

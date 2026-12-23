@@ -160,50 +160,40 @@ fn is_int_matrix(t: &crate::typed::TypedArr) -> bool {
     !t.v.is_empty() && crate::typed::digits(t).is_some()
 }
 
-fn matrix_body(v: &Value, long: bool) -> String {
-    let (cells, rows, cols, gap): (Vec<String>, usize, usize, usize) = match v {
-        Value::Num(a) => (real_cells(a, long), a.r, a.c, 3),
-        Value::Bool(a) => (
+/// The elements of a numeric or logical array as text, column by column.
+pub(crate) fn cells_of(v: &Value, long: bool) -> Option<Vec<String>> {
+    Some(match v {
+        Value::Num(a) => real_cells(a, long),
+        Value::Bool(a) => {
             a.d.iter()
                 .map(|&b| if b { "1" } else { "0" }.to_string())
-                .collect(),
-            a.r,
-            a.c,
-            3,
-        ),
+                .collect()
+        }
         Value::Cplx(a) => {
-            let re = Arr {
-                r: a.r,
-                c: a.c,
-                d: a.d.iter().map(|z| z.re).collect::<Vec<_>>().into(),
-            };
-            let im = Arr {
-                r: a.r,
-                c: a.c,
-                d: a.d.iter().map(|z| z.im.abs()).collect::<Vec<_>>().into(),
-            };
-            let rc = real_cells(&re, long);
-            let ic = real_cells(&im, long);
-            let cells =
-                a.d.iter()
-                    .enumerate()
-                    .map(|(k, z)| {
-                        let sign = if z.im < 0.0 { '-' } else { '+' };
-                        format!(
-                            "{} {sign} {}i",
-                            rc.get(k).cloned().unwrap_or_default(),
-                            ic.get(k).cloned().unwrap_or_default()
-                        )
-                    })
-                    .collect();
-            (cells, a.r, a.c, 3)
+            let re = real_cells(&a.map(|z| z.re), long);
+            let im = real_cells(&a.map(|z| z.im.abs()), long);
+            a.d.iter()
+                .zip(re.iter().zip(&im))
+                .map(|(z, (re, im))| {
+                    let sign = if z.im < 0.0 { '-' } else { '+' };
+                    format!("{re} {sign} {im}i")
+                })
+                .collect()
         }
         Value::Typed(t) => match crate::typed::digits(t) {
-            Some(a) => (a.d.into_vec(), a.r, a.c, 3),
-            None => return String::new(),
+            Some(a) => a.d.into_vec(),
+            None => return cells_of(&crate::typed::shown(t), long),
         },
-        _ => return String::new(),
+        _ => return None,
+    })
+}
+
+/// The body of a two-dimensional matrix.
+fn matrix_body(v: &Value, long: bool) -> String {
+    let Some(cells) = cells_of(v, long) else {
+        return String::new();
     };
+    let ((rows, cols), gap) = (v.dims(), 3);
     if cols <= MAX_SHOWN_COLS {
         return grid(rows, cols, &cells, gap);
     }
@@ -262,6 +252,7 @@ pub fn summary(v: &Value, long: bool) -> String {
             if m.count() == 1 { "" } else { "s" }
         ),
         Value::Structs(s) => format!("{}x{} struct", s.a.r, s.a.c),
+        Value::Table(t) => crate::table::size_text(t),
         Value::Nd(_) => format!("{} {}", crate::nd::shape_text(v), v.class()),
         Value::Sparse(s) => format!(
             "{}x{} sparse double with {} nonzero{}",
@@ -324,6 +315,7 @@ pub fn disp(v: &Value, long: bool) -> String {
             out
         }
         Value::Structs(s) => struct_array_body(s),
+        Value::Table(t) => crate::table::body(t, long).unwrap_or_default(),
         Value::Map(m) => map_body(m),
         Value::Fn(f) => format!("{}\n", fn_text(f)),
         Value::Sparse(s) => sparse_body(s, long),
@@ -425,6 +417,13 @@ pub fn show(name: &str, v: &Value, long: bool) -> String {
             out
         }
         Value::Structs(s) => format!("{name} =\n\n{}\n", struct_array_body(s)),
+        Value::Table(t) => format!(
+            "{name} =\n\n  {}x{} {}table\n\n{}",
+            t.rows,
+            t.cols.len(),
+            if v.is_empty() { "empty " } else { "" },
+            crate::table::body(t, long).unwrap_or_default()
+        ),
         Value::Map(m) => format!("{name} =\n\n{}\n", map_body(m)),
         Value::Fn(f) => format!(
             "{name} =\n\n  function_handle with value:\n\n    {}\n\n",
