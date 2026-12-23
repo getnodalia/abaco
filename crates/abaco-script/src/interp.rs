@@ -553,16 +553,22 @@ impl Interp {
     fn exec_for(&mut self, var: &Expr, iter: &Expr, body: &[Stmt]) -> Result<Flow> {
         // Ranges iterate lazily so `for i = 1:1e7` needs no array.
         if let ExprKind::Range(a, step, b) = &iter.kind {
-            let start = self.eval(a)?.scalar_f64("the start of a range")?;
-            let st = match step {
-                Some(s) => self.eval(s)?.scalar_f64("the step of a range")?,
-                None => 1.0,
-            };
-            let stop = self.eval(b)?.scalar_f64("the end of a range")?;
-            let n = range_count(start, st, stop)?;
+            let (from, by, to) = self.range_parts(a, step.as_deref(), b)?;
+            let class = crate::typed::common(&[from.clone(), to.clone(), by.clone()]);
+            if class.is_some() {
+                // refuses a fractional start or step of an integer range
+                crate::typed::range(&from, Some(&by), &from)?;
+            }
+            let start = from.scalar_f64("the start of a range")?;
+            let st = by.scalar_f64("the step of a range")?;
+            let n = range_count(start, st, to.scalar_f64("the end of a range")?)?;
             for k in 0..n {
                 self.charge(1)?;
-                self.assign_to(var, Value::num(start + k as f64 * st))?;
+                let mut item = Value::num(start + k as f64 * st);
+                if let Some(c) = class {
+                    item = crate::typed::cast(c, &item)?;
+                }
+                self.assign_to(var, item)?;
                 match self.exec_block(body)? {
                     Flow::Break => break,
                     Flow::Return => return Ok(Flow::Return),
@@ -584,6 +590,10 @@ impl Interp {
                 Value::Cplx(a) => Value::cplx(Arr::col(a.column(j))),
                 Value::Cell(a) => Value::Cell(Arr::col(a.column(j))),
                 Value::Str(s) => Value::Str(s.chars().nth(j).map(String::from).unwrap_or_default()),
+                Value::Typed(_) => {
+                    let rows = index::Sel::colon(r);
+                    index::index_value(&v, &[rows, index::Sel::one(j)])?
+                }
                 other => other.clone(),
             };
             self.assign_to(var, item)?;
@@ -594,6 +604,21 @@ impl Interp {
             }
         }
         Ok(Flow::Normal)
+    }
+
+    /// The start, step (1 when it is not written) and end of a range.
+    fn range_parts(
+        &mut self,
+        a: &Expr,
+        step: Option<&Expr>,
+        b: &Expr,
+    ) -> Result<(Value, Value, Value)> {
+        let from = self.eval(a)?;
+        let by = match step {
+            Some(s) => self.eval(s)?,
+            None => Value::num(1.0),
+        };
+        Ok((from, by, self.eval(b)?))
     }
 
     /// The targets with every `c{…}` that names several cells written out as that many targets, as
@@ -888,13 +913,8 @@ impl Interp {
                 Ok(vec![ops::transpose(&v, *conj)?])
             }
             ExprKind::Range(a, step, b) => {
-                let start = self.eval(a)?.scalar_f64("the start of a range")?;
-                let st = match step {
-                    Some(s) => self.eval(s)?.scalar_f64("the step of a range")?,
-                    None => 1.0,
-                };
-                let stop = self.eval(b)?.scalar_f64("the end of a range")?;
-                Ok(vec![make_range(start, st, stop)?])
+                let (from, by, to) = self.range_parts(a, step.as_deref(), b)?;
+                Ok(vec![crate::typed::range(&from, Some(&by), &to)?])
             }
             ExprKind::Matrix(rows) => Ok(vec![self.matrix(rows)?]),
             ExprKind::CellLit(rows) => Ok(vec![self.cell_literal(rows)?]),
@@ -1134,15 +1154,24 @@ impl Interp {
     fn call_library(
         &mut self,
         name: &str,
-        args: Vec<Value>,
+        mut args: Vec<Value>,
         nargout: usize,
         inside: bool,
     ) -> Result<Vec<Value>> {
         if let Some(f) = crate::library::find(name, inside)? {
             let given = args.len();
-            return self
+            let class = if inside {
+                None
+            } else {
+                crate::typed::library_call(name, &mut args)
+            };
+            let mut outs = self
                 .call_def(&f, args, nargout, true)
-                .map_err(|e| crate::library::outward(&f, given, e));
+                .map_err(|e| crate::library::outward(&f, given, e))?;
+            if let Some((class, count)) = class {
+                crate::typed::retype(&mut outs, class, count)?;
+            }
+            return Ok(outs);
         }
         err("Abaco:undefined", format!("`{name}` is not defined"))
     }

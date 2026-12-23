@@ -308,6 +308,7 @@ pub(crate) fn gather(v: &Value, r: usize, c: usize, src: &[usize]) -> Result<Val
     Ok(match v {
         Value::Num(a) => Value::Num(pick(a, r, c, src)),
         Value::Cplx(a) => Value::Cplx(pick(a, r, c, src)),
+        Value::Typed(t) => crate::typed::with_values(t, gather(&t.v, r, c, src)?),
         Value::Bool(a) => Value::Bool(pick(a, r, c, src)),
         Value::Cell(a) => Value::Cell(pick(a, r, c, src)),
         Value::Str(s) => {

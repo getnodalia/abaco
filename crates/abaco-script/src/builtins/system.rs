@@ -525,47 +525,7 @@ fn f_stderr(_: &mut Interp, _: &[Value], _: usize) -> Out {
     num(2.0)
 }
 
-// ---------- integer limits and bit operations ----------
-
-fn int_bounds(class: &str) -> Option<(f64, f64)> {
-    Some(match class {
-        "int8" => (-128.0, 127.0),
-        "uint8" => (0.0, 255.0),
-        "int16" => (-32_768.0, 32_767.0),
-        "uint16" => (0.0, 65_535.0),
-        "int32" => (-2_147_483_648.0, 2_147_483_647.0),
-        "uint32" => (0.0, 4_294_967_295.0),
-        "int64" => (-9_223_372_036_854_775_808.0, 9_223_372_036_854_775_807.0),
-        "uint64" => (0.0, 18_446_744_073_709_551_615.0),
-        _ => return None,
-    })
-}
-
-fn int_limit(a: &[Value], name: &str, upper: bool) -> Out {
-    arity(a, 0, 1, name)?;
-    let class = if a.is_empty() {
-        "int32"
-    } else {
-        str_arg(a, 0, name)?
-    };
-    match int_bounds(class) {
-        Some((lo, hi)) => num(if upper { hi } else { lo }),
-        None => err(
-            "Abaco:type",
-            format!(
-                "`{name}`: `{class}` is not an integer class; use int8 … int64 or uint8 … uint64"
-            ),
-        ),
-    }
-}
-
-fn f_intmax(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    int_limit(a, "intmax", true)
-}
-
-fn f_intmin(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    int_limit(a, "intmin", false)
-}
+// ---------- bit operations ----------
 
 /// Reads a bit-operation operand as a non-negative whole number below 2^53.
 fn bits(x: f64, name: &str) -> Result<u64> {
@@ -665,8 +625,6 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("fflush", f_noop),
     ("format", f_format),
     ("input", f_input),
-    ("intmax", f_intmax),
-    ("intmin", f_intmin),
     ("isdeployed", f_false),
     ("ismac", f_ismac),
     ("ispc", f_ispc),

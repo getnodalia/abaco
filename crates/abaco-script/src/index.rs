@@ -92,6 +92,7 @@ impl Sel {
                     colon: false,
                 })
             }
+            Value::Typed(t) => Sel::from_value(&t.v, n),
             Value::Str(s) if s == ":" => Ok(Sel::colon(n)),
             Value::Str(_) => Sel::from_value(&Value::Num(v.to_real()?), n),
             other => err(
@@ -439,6 +440,9 @@ fn string_from(a: &Arr<f64>) -> String {
 
 /// `v(args)`.
 pub fn index_value(v: &Value, args: &[Sel]) -> Result<Value> {
+    if let Value::Typed(t) = v {
+        return Ok(crate::typed::with_values(t, index_value(&t.v, args)?));
+    }
     macro_rules! go {
         ($a:expr, $wrap:expr) => {
             match args {
@@ -470,7 +474,7 @@ pub fn index_value(v: &Value, args: &[Sel]) -> Result<Value> {
         return crate::nd::index(&crate::nd::as_nd(v)?, args);
     }
     match v {
-        Value::Nd(_) => err("Abaco:internal", "unreachable N-d index"),
+        Value::Nd(_) | Value::Typed(_) => err("Abaco:internal", "unreachable N-d index"),
         Value::Sparse(s) => crate::sparse_value::index(s, args),
         Value::Num(a) => go!(a, Value::Num),
         Value::Cplx(a) => go!(a, Value::cplx),
@@ -526,6 +530,11 @@ fn assign_kind(target: &Value, rhs: &Value) -> Result<&'static str> {
 
 /// `target(args) = rhs`.
 pub fn assign_value(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()> {
+    if matches!(target, Value::Typed(_))
+        || (matches!(rhs, Value::Typed(_)) && !matches!(target, Value::Cell(_)))
+    {
+        return crate::typed::assign(target, args, rhs);
+    }
     let real = |v: &Value| matches!(v, Value::Num(_) | Value::Bool(_) | Value::Nd(_));
     if (matches!(target, Value::Nd(_)) || args.len() >= 3 && !matches!(target, Value::Cell(_)))
         && real(target)
@@ -624,6 +633,12 @@ pub fn assign_value(target: &mut Value, args: &[Sel], rhs: &Value) -> Result<()>
 
 /// `target(args) = []`.
 pub fn delete_value(target: &mut Value, args: &[Sel]) -> Result<()> {
+    if let Value::Typed(t) = target {
+        let mut inner = t.v.clone();
+        delete_value(&mut inner, args)?;
+        *target = crate::typed::with_values(t, inner);
+        return Ok(());
+    }
     if matches!(target, Value::Nd(_)) {
         return crate::nd::delete(target, args);
     }
@@ -681,7 +696,7 @@ fn kind_of(vals: &[Value]) -> Result<Kind> {
                 any_str = true;
                 all_bool = false;
             }
-            Value::Num(_) | Value::Sparse(_) | Value::Nd(_) => {
+            Value::Num(_) | Value::Sparse(_) | Value::Nd(_) | Value::Typed(_) => {
                 all_bool = false;
                 if k == Kind::Bool {
                     k = Kind::Num;
@@ -773,6 +788,9 @@ fn cat_generic<T: Clone>(parts: &[Arr<T>], horizontal: bool) -> Result<Arr<T>> {
 
 /// Joins values side by side (`horizontal`) or one above the other.
 pub fn concat(vals: &[Value], horizontal: bool) -> Result<Value> {
+    if vals.len() > 1 && vals.iter().any(|v| matches!(v, Value::Typed(_))) {
+        return crate::typed::concat(vals, horizontal);
+    }
     if vals.iter().any(crate::nd::is_nd) {
         return crate::nd::cat_values(vals, usize::from(horizontal));
     }

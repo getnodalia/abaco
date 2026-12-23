@@ -79,6 +79,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             system::TABLE,
             text::TABLE,
             uncertainty::TABLE,
+            crate::typed::BUILTINS,
         ] {
             for (name, f) in table {
                 m.insert(name, *f);
@@ -108,6 +109,11 @@ pub fn call(
     args: &[Value],
     nargout: usize,
 ) -> Result<Option<Vec<Value>>> {
+    // integers and `single` keep their class
+    if let Some(mut out) = crate::typed::call(interp, name, args, nargout)? {
+        out.truncate(nargout.max(1));
+        return Ok(Some(out));
+    }
     // `'all'`, `'omitnan'`, vectors of dimensions and lane functions over N-d arrays
     if let Some(mut out) = crate::forms::call(interp, name, args, nargout)? {
         out.truncate(nargout.max(1));

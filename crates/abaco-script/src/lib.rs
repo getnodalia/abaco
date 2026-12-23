@@ -23,6 +23,7 @@ pub mod plot;
 pub mod plotmath;
 pub mod sparse_value;
 pub mod svg;
+pub mod typed;
 pub mod value;
 pub mod workspace;
 

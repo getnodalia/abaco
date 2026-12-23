@@ -116,6 +116,29 @@ Reductions take a dimension (`sum(A, 3)`, `max(A, [], 2)` with the index as a se
 `inv`, `dot`, `rot90`, …) says so and names the plane to use instead; complex results (an `fft`
 along a dimension of an N-d array) are refused.
 
+## Integer types and `single`
+
+`int8 … int64`, `uint8 … uint64` and `single` are classes of their own, with MATLAB's rules:
+
+* Integer results round to the nearest (halves away from zero) and saturate: `int32(7)/2` is 4 and
+  `uint8(200) + 100` is 255. NaN becomes 0.
+* An integer combines with its own class or with a scalar `double`, `single` or logical, and the
+  result is of the integer class. Two integer classes, or an integer and an array of another class,
+  are refused. `single` with `double` gives `single`.
+* `*`, `/`, `\` and `^` between two integer matrices are refused; the element-wise forms work.
+* `x(i) = y` converts `y` to the class of `x`; `[a, b]` takes the first integer class, else `single`;
+  `int8(1):int8(3)` and a `for` over it are `int8`.
+* `sum` and `prod` of integers are `double` unless `'native'` is given; `mean` is `double`; `max`,
+  `min`, `sort`, `unique`, `cumsum`, `reshape` and the like keep the class. `sin`, `sqrt`, `inv` and other functions of real numbers
+  need `double(x)` or `single(x)` first.
+* `cast`, `typecast`, `swapbytes`, `isinteger`, `isfloat`, `isa(x, 'integer')`, `intmax`, `intmin`,
+  `idivide`, `bitand`, `bitor`, `bitxor`, `bitshift`, `zeros(…, 'int8')`, `ones(…, 'like', x)`,
+  `eps('single')`, `realmax('single')` and `mat2str(x, 'class')` are available, and MAT-files keep the class.
+
+Storage is a double per element, whatever the class: the types give MATLAB's results, not its memory
+savings. A 64-bit result that a double cannot hold exactly stops with an error, and so does a sum or
+product whose partial results could pass 2⁵³. `single` results are computed in double and rounded once.
+
 ## Argument forms shared by many functions
 
 `sum`, `prod`, `mean`, `median`, `mode`, `var`, `std`, `max`, `min`, `any`, `all` and `range` take
@@ -129,8 +152,9 @@ Size is capped like every array (20 million elements) and checked before anythin
 * Real and logical arrays may have any number of dimensions (`zeros(2,3,4)`, `cat(3, A, B)`,
   `A(:,:,k)`; see *N-d arrays* below); text, cell and complex arrays are two-dimensional. There are no
   struct arrays (a struct is scalar).
-* There are no integer types: `int8 … uint64` round and saturate and `single` rounds to 32 bits, but
-  values are stored and displayed as doubles. `intmax`/`intmin` return the class bounds as doubles.
+* 64-bit integers are exact up to 2⁵³ and wherever a double can hold them; beyond that an operation
+  is refused instead of losing digits. There are no complex integers and no sparse `single`. See
+  *Integer types and `single`* above.
 * `eig` of a complex matrix and complex least squares are not supported; `svd` always returns the
   economy-size `U` and `V`.
 * `fft` accepts any length (Bluestein for non-powers of two) up to 2²⁴ points. `butter`/`cheby1` return transfer-function coefficients only.
@@ -183,10 +207,11 @@ Size is capped like every array (20 million elements) and checked before anythin
   name ends in `.abd` keeps Ábaco's older text format. `load` detects a MAT-file by its signature or its
   extension (`-mat` forces it, `-ascii` reads a text file of numbers); `S = load(file)` returns a struct,
   and `load(file, 'a')` picks variables. Real and complex doubles, logicals, text, cells and scalar
-  structs round-trip. What the language cannot hold is said, never dropped silently: other numeric
-  classes are widened to double, character matrices become a cell column of strings, struct arrays a
+  structs round-trip. What the language cannot hold is said, never dropped silently: complex integers
+  are widened to double, character matrices become a cell column of strings, struct arrays a
   cell of structs, and complex N-d arrays, objects and function handles are left out with a warning. Real and logical N-d arrays round-trip. A real
-  sparse matrix stays sparse (complex and logical sparse matrices load as full ones). Integers wider than 53 bits lose precision, and `-v7.3` data is written uncompressed
+  sparse matrix stays sparse (complex and logical sparse matrices load as full ones). 64-bit integers past 2⁵³ are rounded to
+  53 significant bits, with a warning, and `-v7.3` data is written uncompressed
   and with variables in name order. Both are function calls only: `save file x` is not command syntax.
   There is no `fopen`/`fgetl`/`fwrite`, no `readtable`, no Excel or image files and no network functions;
   `input` and `keyboard` are refused. `pause` never blocks.
