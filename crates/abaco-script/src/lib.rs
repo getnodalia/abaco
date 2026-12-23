@@ -14,6 +14,7 @@ pub mod function;
 pub mod index;
 pub mod interp;
 pub mod lexer;
+mod library;
 pub mod linalg;
 pub mod nd;
 pub mod ops;
@@ -22,6 +23,7 @@ pub mod plot;
 pub mod plotmath;
 pub mod sparse_value;
 pub mod svg;
+pub mod typed;
 pub mod value;
 pub mod workspace;
 

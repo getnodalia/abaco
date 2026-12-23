@@ -16,6 +16,7 @@ enum Method {
     Next,
     Pchip,
     Spline,
+    Makima,
 }
 
 fn parse_method(s: &str) -> Result<Method> {
@@ -26,10 +27,11 @@ fn parse_method(s: &str) -> Result<Method> {
         "next" => Method::Next,
         "pchip" | "cubic" => Method::Pchip,
         "spline" => Method::Spline,
+        "makima" => Method::Makima,
         other => {
             return err(
                 "Abaco:domain",
-                format!("`interp1`: unknown method '{other}' (linear, nearest, previous, next, pchip, cubic or spline)"),
+                format!("`interp1`: unknown method '{other}' (linear, nearest, previous, next, pchip, cubic, spline or makima)"),
             )
         }
     })
@@ -65,7 +67,7 @@ fn eval_one(m: Method, x: &[f64], y: &[f64], pp: Option<&PiecewiseCubic>, q: f64
     }
     match m {
         Method::Linear => ni::linear(x, y, q).unwrap_or(f64::NAN),
-        Method::Pchip | Method::Spline => pp.map_or(f64::NAN, |p| p.eval(q)),
+        Method::Pchip | Method::Spline | Method::Makima => pp.map_or(f64::NAN, |p| p.eval(q)),
         Method::Nearest => {
             let i = x.partition_point(|&b| b <= q);
             if i == 0 {
@@ -159,6 +161,7 @@ fn f_interp1(interp: &mut Interp, a: &[Value], _: usize) -> Out {
         let pp = match method {
             Method::Pchip => Some(ni::pchip(&xs, y).map_err(num_err)?),
             Method::Spline => Some(ni::spline(&xs, y).map_err(num_err)?),
+            Method::Makima => Some(ni::makima(&xs, y).map_err(num_err)?),
             _ => None,
         };
         let (lo, hi) = (xs[0], xs[xs.len() - 1]);
@@ -233,25 +236,27 @@ fn pp_from_value(v: &Value) -> Result<PiecewiseCubic> {
     Ok(PiecewiseCubic { breaks, coefs })
 }
 
-fn spline_like(a: &[Value], name: &str, pchip: bool) -> Out {
+fn spline_like(a: &[Value], name: &str, method: Method) -> Out {
     arity(a, 2, 3, name)?;
-    let (x, y) = (real_arg(a, 0, name)?.d, real_arg(a, 1, name)?.d);
-    // spline(x, y) with y holding two extra end slopes is clamped in MATLAB; not supported.
+    let (x, mut y) = (real_arg(a, 0, name)?.d, real_arg(a, 1, name)?.d);
+    // spline(x, y) with two more values than points: the first and the last are the end slopes
+    let mut ends = None;
+    if method == Method::Spline && y.len() == x.len() + 2 && !x.is_empty() {
+        let last = y.pop().unwrap_or(f64::NAN);
+        ends = Some((y.remove(0), last));
+    }
     if y.len() != x.len() {
         return err(
             "Abaco:size",
-            format!(
-                "`{name}`: x has {} points and y has {}; clamped end slopes are not supported",
-                x.len(),
-                y.len()
-            ),
+            format!("`{name}`: x has {} points and y has {}", x.len(), y.len()),
         );
     }
     let (xs, ys) = sorted_points(&x, &[y])?;
-    let p = if pchip {
-        ni::pchip(&xs, &ys[0])
-    } else {
-        ni::spline(&xs, &ys[0])
+    let p = match (method, ends) {
+        (_, Some((first, last))) => ni::clamped_spline(&xs, &ys[0], first, last),
+        (Method::Pchip, _) => ni::pchip(&xs, &ys[0]),
+        (Method::Makima, _) => ni::makima(&xs, &ys[0]),
+        _ => ni::spline(&xs, &ys[0]),
     }
     .map_err(num_err)?;
     match a.get(2) {
@@ -264,11 +269,15 @@ fn spline_like(a: &[Value], name: &str, pchip: bool) -> Out {
 }
 
 fn f_spline(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    spline_like(a, "spline", false)
+    spline_like(a, "spline", Method::Spline)
 }
 
 fn f_pchip(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    spline_like(a, "pchip", true)
+    spline_like(a, "pchip", Method::Pchip)
+}
+
+fn f_makima(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    spline_like(a, "makima", Method::Makima)
 }
 
 fn f_ppval(_: &mut Interp, a: &[Value], _: usize) -> Out {
@@ -412,6 +421,7 @@ fn f_interp2(interp: &mut Interp, a: &[Value], _: usize) -> Out {
 
 pub const TABLE: &[(&str, Bf)] = &[
     ("interp1", f_interp1),
+    ("makima", f_makima),
     ("interp2", f_interp2),
     ("mkpp", f_mkpp),
     ("pchip", f_pchip),

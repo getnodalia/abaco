@@ -2,17 +2,20 @@
 //! Text: formatted output, conversion between numbers and text, searching and regular
 //! expressions.
 
-use super::{arity, bool_arr, boolean, num, one, real_arg, real_out, str_arg, Bf, Out};
+use super::{arity, bool_arr, boolean, num, one, real_arg, str_arg, Bf, Out};
 use crate::display;
 use crate::error::{err, Result};
 use crate::interp::Interp;
 use crate::value::{Arr, Value};
+use nodalia_numerics::Complex64;
 use regex::RegexBuilder;
 
 // ---------- the printf engine ----------
 
 enum A {
     Num(f64),
+    /// The largest value of a 64-bit class and its digits, which the number cannot show.
+    Max(f64, String),
     Text(String),
 }
 
@@ -27,6 +30,17 @@ fn flatten_args(args: &[Value]) -> Result<Vec<A>> {
                 for z in &a.d {
                     out.push(A::Num(z.re));
                     out.push(A::Num(z.im));
+                }
+            }
+            Value::Typed(t) => {
+                for a in flatten_args(std::slice::from_ref(&t.v))? {
+                    out.push(match a {
+                        A::Num(x) => match crate::typed::max_text(t.class, x) {
+                            Some(digits) => A::Max(x, digits),
+                            None => A::Num(x),
+                        },
+                        other => other,
+                    });
                 }
             }
             Value::Cell(_) => {
@@ -172,6 +186,15 @@ fn signed(body: String, x: f64, sp: &Spec) -> String {
     }
 }
 
+/// The 64-bit pattern of a whole number, for `%x` and `%o`.
+fn whole_bits(x: f64) -> u64 {
+    if x < 0.0 {
+        x as i64 as u64
+    } else {
+        x as u64
+    }
+}
+
 fn format_number(x: f64, sp: &Spec) -> String {
     if x.is_nan() || x.is_infinite() {
         let t = if x.is_nan() {
@@ -199,9 +222,9 @@ fn format_number(x: f64, sp: &Spec) -> String {
         'E' => exp_form(x, sp.prec.unwrap_or(6), true),
         'g' => general_form(x, sp.prec, sp.alt, false),
         'G' => general_form(x, sp.prec, sp.alt, true),
-        'x' => format!("{}{:x}", if sp.alt { "0x" } else { "" }, x as i64),
-        'X' => format!("{}{:X}", if sp.alt { "0X" } else { "" }, x as i64),
-        'o' => format!("{}{:o}", if sp.alt { "0" } else { "" }, x as i64),
+        'x' => format!("{}{:x}", if sp.alt { "0x" } else { "" }, whole_bits(x)),
+        'X' => format!("{}{:X}", if sp.alt { "0X" } else { "" }, whole_bits(x)),
+        'o' => format!("{}{:o}", if sp.alt { "0" } else { "" }, whole_bits(x)),
         _ => format!("{x}"),
     };
     pad(signed(body, x, sp), sp, true)
@@ -298,7 +321,7 @@ pub(crate) fn sprintf(fmt: &str, args: &[Value]) -> Result<String> {
             i = next;
             if star {
                 match queue.pop_front() {
-                    Some(A::Num(w)) => {
+                    Some(A::Num(w) | A::Max(w, _)) => {
                         sp.width = Some(w.abs() as usize);
                         if w < 0.0 {
                             sp.minus = true;
@@ -315,6 +338,14 @@ pub(crate) fn sprintf(fmt: &str, args: &[Value]) -> Result<String> {
                 return Ok(out);
             };
             consumed_any = true;
+            let a = match (sp.conv, a) {
+                ('d' | 'i' | 'u', A::Max(x, digits)) => {
+                    out.push_str(&pad(signed(digits, x, &sp), &sp, true));
+                    continue;
+                }
+                (_, A::Max(x, _)) => A::Num(x),
+                (_, other) => other,
+            };
             match (sp.conv, a) {
                 ('s', A::Text(t)) => {
                     let t = match sp.prec {
@@ -356,7 +387,7 @@ pub(crate) fn sprintf(fmt: &str, args: &[Value]) -> Result<String> {
                         queue.push_front(extra);
                     }
                 }
-                (_, A::Num(x)) => out.push_str(&format_number(x, &sp)),
+                (_, A::Num(x) | A::Max(x, _)) => out.push_str(&format_number(x, &sp)),
             }
         }
         if queue.is_empty() || !has_conv || !consumed_any {
@@ -486,7 +517,17 @@ fn num2str_real(a: &Arr<f64>, prec: Option<usize>) -> String {
 }
 
 fn f_num2str(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    num2str(a)
+}
+
+fn num2str(a: &[Value]) -> Out {
     arity(a, 1, 2, "num2str")?;
+    if let (Value::Typed(t), 1) = (&a[0], a.len()) {
+        return match crate::typed::scalar_digits(t) {
+            Some(digits) => one(Value::text(digits)),
+            None => num2str(&[crate::typed::shown(t)]),
+        };
+    }
     if let Value::Str(s) = &a[0] {
         return one(Value::text(s.clone()));
     }
@@ -519,6 +560,9 @@ fn f_num2str(_: &mut Interp, a: &[Value], _: usize) -> Out {
 
 fn f_int2str(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 1, "int2str")?;
+    if let Value::Typed(_) = &a[0] {
+        return num2str(a);
+    }
     let x = real_arg(a, 0, "int2str")?.map(|v| v.round());
     one(Value::text(num2str_real(&x, None)))
 }
@@ -528,7 +572,43 @@ fn mat2str_num(x: f64, prec: usize) -> String {
 }
 
 fn f_mat2str(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    mat2str(a)
+}
+
+fn mat2str(a: &[Value]) -> Out {
+    arity(a, 1, 3, "mat2str")?;
+    if matches!(a.last(), Some(Value::Str(s)) if s == "class") && a.len() > 1 {
+        // `int8([1 2])`: the text evaluates to a value of the same class
+        let rest = &a[..a.len() - 1];
+        let text = mat2str(rest)?;
+        return match (&a[0], text.first()) {
+            (Value::Typed(t), Some(Value::Str(s))) => {
+                one(Value::text(format!("{}({s})", t.class.name())))
+            }
+            _ => Ok(text),
+        };
+    }
     arity(a, 1, 2, "mat2str")?;
+    if let Value::Typed(t) = &a[0] {
+        if let Some(m) = crate::typed::digits(t) {
+            let row = |i: usize| {
+                let cells: Vec<&str> = (0..m.c)
+                    .filter_map(|j| m.d.get(j * m.r + i).map(String::as_str))
+                    .collect();
+                cells.join(" ")
+            };
+            if m.is_scalar() {
+                return one(Value::text(row(0)));
+            }
+            if !m.is_empty() {
+                let rows: Vec<String> = (0..m.r).map(row).collect();
+                return one(Value::text(format!("[{}]", rows.join(";"))));
+            }
+        }
+        let mut plain = a.to_vec();
+        plain[0] = crate::typed::shown(t);
+        return mat2str(&plain);
+    }
     let prec = if a.len() > 1 {
         a[1].scalar_usize("the precision")?.max(1)
     } else {
@@ -588,23 +668,57 @@ fn parse_number(s: &str) -> f64 {
         "nan" => return f64::NAN,
         _ => {}
     }
-    if t.is_empty() || t.contains(|c: char| c.is_alphabetic() && c != 'e' && c != 'E') {
+    // both e and d mark the exponent
+    if t.is_empty() || lower.contains(|c: char| c.is_alphabetic() && c != 'e' && c != 'd') {
         return f64::NAN;
     }
-    t.replace(',', "").parse::<f64>().unwrap_or(f64::NAN)
+    lower
+        .replace(',', "")
+        .replace('d', "e")
+        .parse::<f64>()
+        .unwrap_or(f64::NAN)
+}
+
+/// A number that may be complex: `3`, `2i`, `1+2i`, `1 - 2*i`, `i`.
+fn parse_complex(s: &str) -> Complex64 {
+    let whole = parse_number(s);
+    let t: String = s
+        .split_whitespace()
+        .collect::<String>()
+        .to_ascii_lowercase();
+    let Some(body) = t.strip_suffix(['i', 'j']) else {
+        return Complex64::new(whole, 0.0);
+    };
+    let body = body.strip_suffix('*').unwrap_or(body);
+    // the last sign that does not belong to an exponent starts the imaginary part
+    let at = body
+        .char_indices()
+        .rev()
+        .find(|&(k, c)| {
+            matches!(c, '+' | '-') && !body.get(..k).is_some_and(|p| p.ends_with(['e', 'd']))
+        })
+        .map_or(0, |(k, _)| k);
+    let (re, im) = (body.get(..at).unwrap_or(""), body.get(at..).unwrap_or(""));
+    let im = match im {
+        "" | "+" => 1.0,
+        "-" => -1.0,
+        _ => parse_number(im),
+    };
+    let re = if re.is_empty() { 0.0 } else { parse_number(re) };
+    if re.is_nan() || im.is_nan() {
+        return Complex64::new(f64::NAN, 0.0);
+    }
+    Complex64::new(re, im)
 }
 
 fn f_str2double(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 1, "str2double")?;
     match &a[0] {
-        Value::Str(s) => num(parse_number(s)),
-        Value::Cell(c) => real_out(c.map(|v| {
-            if let Value::Str(s) = v {
-                parse_number(s)
-            } else {
-                f64::NAN
-            }
-        })),
+        Value::Str(s) => one(Value::cscalar(parse_complex(s))),
+        Value::Cell(c) => one(Value::cplx(c.map(|v| match v {
+            Value::Str(s) => parse_complex(s),
+            _ => Complex64::new(f64::NAN, 0.0),
+        }))),
         _ => num(f64::NAN),
     }
 }

@@ -7,6 +7,7 @@
 //! the start is an error). Every routine has an iteration and an evaluation budget and can be
 //! cancelled, and none returns a point it has not evaluated.
 
+use crate::constrained::{quadprog, Linear, QpStatus};
 use crate::error::{NumError, Result};
 use crate::lu::solve;
 use crate::matrix::Matrix;
@@ -430,13 +431,46 @@ pub struct LeastSquares {
 /// Levenberg–Marquardt (Marquardt's diagonal scaling) for `min ‖r(x)‖²` with a forward-difference
 /// Jacobian. Used for curve fitting and for square systems `r(x) = 0`.
 pub fn levenberg_marquardt(
+    r: impl FnMut(&[f64]) -> Vec<f64>,
+    x0: &[f64],
+    opts: &Options<'_>,
+) -> Result<LeastSquares> {
+    bounded_least_squares(r, x0, &[], &[], opts)
+}
+
+/// [`levenberg_marquardt`] with `lb ≤ x ≤ ub` (empty for none). Each step is the best one of the
+/// damped model inside the bounds, and the residual is never evaluated outside them.
+pub fn bounded_least_squares(
     mut r: impl FnMut(&[f64]) -> Vec<f64>,
     x0: &[f64],
+    lb: &[f64],
+    ub: &[f64],
     opts: &Options<'_>,
 ) -> Result<LeastSquares> {
     check_start(x0)?;
     let n = x0.len();
     let mut x = x0.to_vec();
+    let bounded = lb.iter().chain(ub).any(|v| v.is_finite());
+    for (b, what) in [(lb, "lower"), (ub, "upper")] {
+        if !b.is_empty() && b.len() != n {
+            return Err(NumError::DimensionMismatch(format!(
+                "there are {} {what} bounds for {n} parameters",
+                b.len()
+            )));
+        }
+    }
+    let low = |j: usize| lb.get(j).copied().unwrap_or(f64::NEG_INFINITY);
+    let high = |j: usize| ub.get(j).copied().unwrap_or(f64::INFINITY);
+    for j in 0..n {
+        // written so that a NaN bound fails too
+        if !(low(j) <= high(j) && low(j) < f64::INFINITY && high(j) > f64::NEG_INFINITY) {
+            return Err(NumError::InvalidInput(format!(
+                "the bounds of parameter {} leave it no value",
+                j + 1
+            )));
+        }
+        x[j] = x[j].max(low(j)).min(high(j));
+    }
     let mut res = r(&x);
     let mut evals = 1;
     let m = res.len();
@@ -460,7 +494,13 @@ pub fn levenberg_marquardt(
         let mut jac = vec![0.0; m * n];
         let mut p = x.clone();
         for j in 0..n {
-            let h = f64::EPSILON.sqrt() * x[j].abs().max(1.0);
+            let mut h = f64::EPSILON.sqrt() * x[j].abs().max(1.0);
+            if x[j] + h > high(j) {
+                h = -h.min(x[j] - low(j));
+            }
+            if h == 0.0 {
+                continue; // fixed by its bounds
+            }
             p[j] = x[j] + h;
             let rp = r(&p);
             evals += 1;
@@ -482,7 +522,12 @@ pub fn levenberg_marquardt(
                 }
             }
         }
-        if jtr.iter().fold(0.0_f64, |mx, v| mx.max(v.abs())) <= 1e-14 * (1.0 + cost) {
+        // the slope towards a bound that already holds cannot be followed
+        let free = |j: usize| (jtr[j] > 0.0 && x[j] > low(j)) || (jtr[j] < 0.0 && x[j] < high(j));
+        let steepest = (0..n)
+            .filter(|&j| free(j))
+            .fold(0.0_f64, |mx, j| mx.max(jtr[j].abs()));
+        if steepest <= 1e-14 * (1.0 + cost) {
             converged = true;
             break;
         }
@@ -493,14 +538,32 @@ pub fn levenberg_marquardt(
                 a[i * n + i] += lambda * jtj[i * n + i].max(1e-12);
             }
             let rhs: Vec<f64> = jtr.iter().map(|v| -v).collect();
-            let step = match Matrix::new(n, n, a).and_then(|mat| solve(&mat, &rhs)) {
+            let step = match Matrix::new(n, n, a).and_then(|mat| {
+                if !bounded {
+                    return solve(&mat, &rhs);
+                }
+                let room = Linear {
+                    lb: (0..n).map(|j| low(j) - x[j]).collect(),
+                    ub: (0..n).map(|j| high(j) - x[j]).collect(),
+                    ..Linear::default()
+                };
+                let s = quadprog(&mat, &jtr, &room, opts.cancel)?;
+                if s.status == QpStatus::Optimal {
+                    Ok(s.x)
+                } else {
+                    Err(NumError::NonFinite("the step"))
+                }
+            }) {
                 Ok(s) => s,
+                Err(NumError::Cancelled) => return Err(NumError::Cancelled),
                 Err(_) => {
                     lambda *= 10.0;
                     continue;
                 }
             };
-            let trial: Vec<f64> = x.iter().zip(&step).map(|(a, b)| a + b).collect();
+            let trial: Vec<f64> = (0..n)
+                .map(|j| (x[j] + step[j]).max(low(j)).min(high(j)))
+                .collect();
             let rt = r(&trial);
             evals += 1;
             let ct = if rt.len() == m && rt.iter().all(|v| v.is_finite()) {

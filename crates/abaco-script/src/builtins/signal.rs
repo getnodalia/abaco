@@ -854,7 +854,10 @@ fn f_fir1(_: &mut Interp, a: &[Value], _: usize) -> Out {
 
 fn f_xcorr(interp: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 3, "xcorr")?;
-    let x = real_arg(a, 0, "xcorr")?.d;
+    let x = real_arg(a, 0, "xcorr")?;
+    // the correlation lies the way the first signal does
+    let row = x.r == 1 && x.c > 1;
+    let x = x.d;
     let (y, mode_at) = match a.get(1) {
         Some(Value::Str(_)) | None => (x.clone(), 1),
         Some(_) => (real_arg(a, 1, "xcorr")?.d, 2),
@@ -898,7 +901,8 @@ fn f_xcorr(interp: &mut Interp, a: &[Value], _: usize) -> Out {
         }
     }
     let lags: Vec<f64> = (0..c.len()).map(|k| k as f64 - (m as f64 - 1.0)).collect();
-    Ok(vec![Value::col(c), Value::col(lags)])
+    let c = if row { Value::row(c) } else { Value::col(c) };
+    Ok(vec![c, Value::row(lags)])
 }
 
 fn f_findpeaks(_: &mut Interp, a: &[Value], _: usize) -> Out {

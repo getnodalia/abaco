@@ -11,11 +11,13 @@ use std::sync::OnceLock;
 
 mod aerospace;
 mod compat;
+mod constrained;
 mod control;
 mod create;
 mod elementwise;
 mod files;
 mod flightdyn;
+mod functions;
 mod interpolate;
 mod knowledge;
 mod linear;
@@ -28,6 +30,7 @@ mod plotting;
 mod poly;
 mod quadcmp;
 mod reduce;
+mod scan;
 mod signal;
 mod sparse;
 mod special;
@@ -51,6 +54,7 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             compat::TABLE,
             flightdyn::TABLE,
             mission::TABLE,
+            constrained::TABLE,
             control::TABLE,
             create::TABLE,
             elementwise::TABLE,
@@ -65,14 +69,17 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             poly::TABLE,
             quadcmp::TABLE,
             reduce::TABLE,
+            scan::TABLE,
             signal::TABLE,
             sparse::TABLE,
+            functions::TABLE,
             special::TABLE,
             stats::TABLE,
             structs::TABLE,
             system::TABLE,
             text::TABLE,
             uncertainty::TABLE,
+            crate::typed::BUILTINS,
         ] {
             for (name, f) in table {
                 m.insert(name, *f);
@@ -87,9 +94,10 @@ pub fn lookup(name: &str) -> Option<Bf> {
     registry().get(name).copied()
 }
 
-/// Every built-in name, sorted.
+/// Every name a script may call without defining it, sorted: the built-ins and the library.
 pub fn names() -> Vec<&'static str> {
     let mut v: Vec<&'static str> = registry().keys().copied().collect();
+    v.extend(crate::library::names());
     v.sort_unstable();
     v
 }
@@ -101,6 +109,11 @@ pub fn call(
     args: &[Value],
     nargout: usize,
 ) -> Result<Option<Vec<Value>>> {
+    // integers and `single` keep their class
+    if let Some(mut out) = crate::typed::call(interp, name, args, nargout)? {
+        out.truncate(nargout.max(1));
+        return Ok(Some(out));
+    }
     // `'all'`, `'omitnan'`, vectors of dimensions and lane functions over N-d arrays
     if let Some(mut out) = crate::forms::call(interp, name, args, nargout)? {
         out.truncate(nargout.max(1));

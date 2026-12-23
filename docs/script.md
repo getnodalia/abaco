@@ -32,38 +32,48 @@ coexist. Units inside scripts are planned.
 * Errors carry an identifier and a message that says what to do, and `catch err` gives
   `err.message`, `err.identifier` and `err.stack`.
 
-## Library (more than 430 functions; `abaco functions` lists them)
+## Library (more than 750 functions; `abaco functions` lists them)
 
 | Area | Functions |
 |---|---|
 | Creation | `zeros ones eye rand randn randi randperm rng linspace logspace colon meshgrid ndgrid magic toeplitz hankel vander hilb pascal wilkinson compan blkdiag perms diag triu tril kron repmat reshape cat horzcat vertcat circshift flip* rot90` |
 | Elementwise maths | trigonometric and hyperbolic (reciprocals `sec csc cot sech csch coth` and their inverses, degree variants `sind … acotd atan2d`, `sinpi cospi`), `exp log log2 log10 sqrt abs sign floor ceil round fix mod rem hypot atan2 nthroot gamma lgamma erf erfc factorial nchoosek gcd lcm isprime primes factor`, complex parts |
-| Structure and rounding | `isdiag istril istriu isbanded repelem erase pow2 idivide permute (2-D) cellstr polyvalm` |
-| Reductions | `accumarray gradient sum prod mean median mode var std range min max cumsum cumprod cummax cummin diff dot cross trapz cumtrapz any all find nnz sort sortrows unique histc cov corrcoef prctile` |
-| Linear algebra | `det inv \ linsolve trace rank pinv null orth cond rcond norm svd eig chol lu qr expm sqrtm logm issymmetric`; `A^p` takes any real `p` (a matrix without a full set of eigenvectors is refused) |
-| Sparse matrices | `sparse full issparse nnz nonzeros spones speye spdiags pcg`; `kron` with a sparse factor stays sparse |
-| Polynomials | `roots poly polyval polyfit polyder polyint conv deconv conv2` |
+| Structure and rounding | `isdiag istril istriu isbanded bandwidth ishermitian issortedrows ismissing isstring isstrprop repelem erase pow2 idivide permute (2-D) cellstr polyvalm` |
+| Reductions | `accumarray gradient sum prod mean median mode var std range min max cumsum cumprod cummax cummin diff dot cross trapz cumtrapz any all find nnz sort sortrows topkrows maxk mink unique uniquetol histc cov corrcoef prctile vecnorm nanmax nanmin nansum nanmean nanmedian nanstd nanvar` |
+| Linear algebra | `det inv \ linsolve trace rank pinv null orth cond condest rcond norm svd eig chol lu qr expm sqrtm logm issymmetric rref lscov lsqnonneg lsqminnorm hadamard rosser invhilb pagemtimes pagetranspose`; `A^p` takes any real `p` (a matrix without a full set of eigenvectors is refused) |
+| Sparse matrices | `sparse full issparse nnz nonzeros spones speye spdiags sprand sprandn spfun nzmax pcg gmres bicgstab eigs svds`; `kron` with a sparse factor stays sparse |
+| Polynomials | `roots poly polyval polyfit polyder polyint conv deconv conv2 residue legendre`; `conv` takes `'same'` and `'valid'` |
 | Fourier and filtering | `fft ifft fft2 ifft2 fftshift ifftshift nextpow2 filter filtfilt freqz xcorr findpeaks detrend unwrap sinc` |
 | Filter design and windows | `butter cheby1 fir1 hamming hann bartlett blackman kaiser rectwin` |
-| Interpolation | `interp1 interp2 spline pchip ppval mkpp` |
-| Statistics | `skewness kurtosis quantile iqr mad rms zscore rescale bounds corr histcounts movmean movsum movmedian movmax movmin movstd movprod movvar movmad` |
-| Distributions and special functions | `normpdf normcdf norminv normrnd exppdf expcdf expinv unifpdf unifcdf chi2pdf chi2cdf tpdf tcdf fcdf binopdf binocdf poisspdf poisscdf erfinv erfcinv gammainc betainc beta betaln` |
-| Calculus | `integral quad quadgk integral2 fzero`; `r = integralcmp(f, a, b [, abstol [, reltol]])` integrates with three unrelated methods (adaptive Gauss–Kronrod, double exponential, Romberg) and returns a struct: `value`, `error`, the `method` chosen and the `reason`, a `verdict` (`agree`, `unconfirmed` when only one method got there, `disagree`, `failed`), `methods`/`values`/`errors`/`evaluations` of each, and `findings` in words (peaks, singularities, oscillation, a likely divergence). A method that gives nothing is `NaN`, never a guess; the run is recorded in the calculation trace |
-| Optimisation | `fminsearch fminunc fminbnd fsolve lsqnonlin lsqcurvefit linprog optimset optimget` |
-| Differential equations | `ode45 ode23 ode113 ode23s ode15s ode23t odeset odeget` |
+| Interpolation | `interp1 interp2 spline pchip makima ppval mkpp`; `spline(x, [s0 y s1], xq)` clamps the end slopes |
+| Statistics | `skewness kurtosis quantile iqr mad rms zscore rescale bounds corr histcounts movmean movsum movmedian movmax movmin movstd movprod movvar movmad geomean harmmean trimmean moment xcov regress nlinfit` |
+| Cleaning data | `fillmissing rmmissing standardizeMissing isoutlier rmoutliers normalize discretize islocalmax islocalmin` |
+| Distributions and special functions | `normpdf normcdf norminv normrnd exppdf expcdf expinv unifpdf unifcdf chi2pdf chi2cdf tpdf tcdf fcdf binopdf binocdf poisspdf poisscdf erfinv erfcinv gammainc betainc beta betaln tinv besselj bessely besseli besselk airy ellipke ellipj expint psi erfcx` |
+| Calculus | `integral quad quadl quadv quadgk integral2 integral3 quad2d dblquad triplequad fzero del2 curl divergence`; the limits of `integral2` and `integral3` may be functions, and `integral` takes `'ArrayValued'`, `'Waypoints'`, `'AbsTol'` and `'RelTol'`; `r = integralcmp(f, a, b [, abstol [, reltol]])` integrates with three unrelated methods (adaptive Gauss–Kronrod, double exponential, Romberg) and returns a struct: `value`, `error`, the `method` chosen and the `reason`, a `verdict` (`agree`, `unconfirmed` when only one method got there, `disagree`, `failed`), `methods`/`values`/`errors`/`evaluations` of each, and `findings` in words (peaks, singularities, oscillation, a likely divergence). A method that gives nothing is `NaN`, never a guess; the run is recorded in the calculation trace |
+| Optimisation | `fminsearch fminunc fminbnd fsolve lsqnonlin lsqcurvefit lsqlin linprog quadprog intlinprog fmincon optimset optimoptions optimget` |
+| Differential equations | `ode45 ode23 ode113 ode23s ode15s ode23t deval odeset odeget` |
 | Control systems | `tf zpk ss tfdata zpkdata ssdata tf2ss ss2tf pole zero pzmap damp dcgain isstable evalfr freqresp series parallel feedback pid c2d ctrb obsv step impulse initial lsim stepinfo bode nyquist margin rlocus place lqr dlqr care dare lyap dlyap` |
 | Aeronautics and space | `stdatm geopotential pressalt airspeed stallspeed ldmax breguet phugoid shortperiod kepler coe2rv rv2coe orbitprop lambert lambertn lambertrevs hohmann bielliptic planechange ssoinc visviva orbperiod j2rates bodyconst rocketdv rocketmass staging juliandate gmst gast nutation precession eci2ecef ecef2eci lla2ecef ecef2lla lookangles coverage walker tleread sgp4 plotearth planetpos moonpos sunpos taiminusutc utc2tt tt2tdb porkchop eul2quat quat2eul quat2dcm dcm2quat quatmultiply quatconj quatrotate axang2quat quaterr rigidbody sixdof sixdofderiv trimflight jacobianfd flightmodes` (reference in [`aerospace.md`](aerospace.md)) |
 | Uncertainty | `[y, uy, J, share] = uncert(f, x, u [, R])`: first-order propagation of the standard uncertainties `u` of the values `x` through `f` (one column-vector argument, any number of outputs; `R` is the correlation matrix); `share` is each input's part of each output variance. `[m, s, ci] = mcprop(f, x, u, N [, seed [, dist [, coverage]]])`: Monte Carlo with `N` seeded draws (`dist` is `'normal'`, `'uniform'` or `'triangular'`, or a cell with one per input); `ci` is the probabilistically symmetric coverage interval (95 % unless given). `r = uncertcmp(f, x, u [, N [, seed]])` runs both and returns a struct whose `reliable` field says whether first order can be trusted, with `findings` in words. Every call is recorded in the calculation trace |
 | Formula library | `formula(id, inputs...)`: a formula of the versioned library (`abaco formula list`, `show`) with its inputs in SI, domain-checked; every call is recorded in a calculation trace that `abaco script --trace calc.md` (or `.json`) writes (formula and revision, inputs, output, hypotheses) |
-| Text | `sprintf printf fprintf disp display num2str int2str mat2str str2double str2num upper lower strtrim strrep strsplit strjoin strcat strtok strcmp strcmpi strncmp contains startsWith endsWith strfind regexp regexpi regexprep dec2bin bin2dec dec2hex hex2dec` |
-| Cells and structs | `cell struct fieldnames isfield rmfield getfield setfield struct2cell cell2struct num2cell cell2mat deal cellfun arrayfun structfun isequal isequaln ismember union intersect setdiff setxor` |
+| Text | `sscanf sprintf printf fprintf disp display num2str int2str mat2str str2double str2num upper lower strtrim strrep strsplit strjoin strcat strtok strcmp strcmpi strncmp contains startsWith endsWith replace replaceBetween extractBetween extractBefore extractAfter eraseBetween insertAfter insertBefore strip pad strjust reverse split join splitlines string strlength validatestring strfind regexp regexpi regexprep dec2bin bin2dec dec2hex hex2dec dec2base base2dec rat rats` |
+| Cells and structs | `cell struct fieldnames isfield rmfield getfield setfield struct2cell cell2struct orderfields num2cell mat2cell cell2mat deal cellfun arrayfun structfun isequal isequaln ismember union intersect setdiff setxor` |
 | Files | `readmatrix writematrix csvread csvwrite dlmread dlmwrite fileread isfile save load addpath rmpath path pwd run` |
 | Indices | `sub2ind ind2sub` |
+| Dates | `datenum datestr datevec date weekday eomday addtodate etime` (serial numbers and date vectors) |
+| Plane geometry and coordinates | `cart2pol pol2cart cart2sph sph2cart polyarea convhull inpolygon rectint` |
+| Operators as functions | `mpower mrdivide mldivide uplus uminus eq ne lt le gt ge and or not bsxfun compose` |
+| Checks on arguments | `validateattributes mustBeFinite mustBeInteger mustBeMember mustBeNonempty mustBeNonnegative mustBeNumeric mustBePositive` |
 | System | `error warning assert rethrow MException lasterr tic toc clock now cputime eval evalc exist isvarname who format bitand bitor bitxor bitshift intmax intmin` |
 | Plots (recorded) | `plot plot3 scatter stem stairs bar hist semilogx semilogy loglog surf mesh contour imagesc fplot title xlabel ylabel zlabel legend grid axis view xlim ylim hold figure close clf cla subplot` |
 
 Plot commands do not draw: they record series and surfaces in `Interp::figures` and emit an
 `Event::Figure`. The app draws them; the CLI ignores them.
+
+About 150 of these functions are written in the language itself
+(`crates/abaco-script/src/library/*.m`) and compiled into the program. A function of your own or a
+built-in with the same name comes first in that order, then `.m` files of the project, then the
+library. Their helpers are named `lib_…` and an error inside one is reported without that prefix.
 
 ## Safety
 
@@ -106,6 +116,29 @@ Reductions take a dimension (`sum(A, 3)`, `max(A, [], 2)` with the index as a se
 `inv`, `dot`, `rot90`, …) says so and names the plane to use instead; complex results (an `fft`
 along a dimension of an N-d array) are refused.
 
+## Integer types and `single`
+
+`int8 … int64`, `uint8 … uint64` and `single` are classes of their own, with MATLAB's rules:
+
+* Integer results round to the nearest (halves away from zero) and saturate: `int32(7)/2` is 4 and
+  `uint8(200) + 100` is 255. NaN becomes 0.
+* An integer combines with its own class or with a scalar `double`, `single` or logical, and the
+  result is of the integer class. Two integer classes, or an integer and an array of another class,
+  are refused. `single` with `double` gives `single`.
+* `*`, `/`, `\` and `^` between two integer matrices are refused; the element-wise forms work.
+* `x(i) = y` converts `y` to the class of `x`; `[a, b]` takes the first integer class, else `single`;
+  `int8(1):int8(3)` and a `for` over it are `int8`.
+* `sum` and `prod` of integers are `double` unless `'native'` is given; `mean` is `double`; `max`,
+  `min`, `sort`, `unique`, `cumsum`, `reshape` and the like keep the class. `sin`, `sqrt`, `inv` and other functions of real numbers
+  need `double(x)` or `single(x)` first.
+* `cast`, `typecast`, `swapbytes`, `isinteger`, `isfloat`, `isa(x, 'integer')`, `intmax`, `intmin`,
+  `idivide`, `bitand`, `bitor`, `bitxor`, `bitshift`, `zeros(…, 'int8')`, `ones(…, 'like', x)`,
+  `eps('single')`, `realmax('single')` and `mat2str(x, 'class')` are available, and MAT-files keep the class.
+
+Storage is a double per element, whatever the class: the types give MATLAB's results, not its memory
+savings. A 64-bit result that a double cannot hold exactly stops with an error, and so does a sum or
+product whose partial results could pass 2⁵³. `single` results are computed in double and rounded once.
+
 ## Argument forms shared by many functions
 
 `sum`, `prod`, `mean`, `median`, `mode`, `var`, `std`, `max`, `min`, `any`, `all` and `range` take
@@ -119,21 +152,28 @@ Size is capped like every array (20 million elements) and checked before anythin
 * Real and logical arrays may have any number of dimensions (`zeros(2,3,4)`, `cat(3, A, B)`,
   `A(:,:,k)`; see *N-d arrays* below); text, cell and complex arrays are two-dimensional. There are no
   struct arrays (a struct is scalar).
-* There are no integer types: `int8 … uint64` round and saturate and `single` rounds to 32 bits, but
-  values are stored and displayed as doubles. `intmax`/`intmin` return the class bounds as doubles.
+* 64-bit integers are exact up to 2⁵³ and wherever a double can hold them; beyond that an operation
+  is refused instead of losing digits. There are no complex integers and no sparse `single`. See
+  *Integer types and `single`* above.
 * `eig` of a complex matrix and complex least squares are not supported; `svd` always returns the
   economy-size `U` and `V`.
-* `fft` accepts any length (Bluestein for non-powers of two) up to 2²⁴ points. `interp1` has no `makima`,
-  `spline` has no clamped end slopes, and `butter`/`cheby1` return transfer-function coefficients only.
+* `fft` accepts any length (Bluestein for non-powers of two) up to 2²⁴ points. `butter`/`cheby1` return transfer-function coefficients only.
 * Optimisation: `fminsearch` is Nelder–Mead, `fminunc` BFGS with finite-difference gradients, `fsolve`
-  and the `lsq*` functions Levenberg–Marquardt, `linprog` a two-phase simplex. There are no bounds or
-  constraints for the nonlinear solvers yet (`lb`/`ub`, `fmincon`, `quadprog`, `intlinprog` are missing).
+  and the `lsq*` functions Levenberg–Marquardt, `linprog` a two-phase simplex. `quadprog` and `lsqlin` are a
+  primal-dual interior-point method finished on the active constraints; they need a convex problem (flag −6
+  otherwise) and `lsqlin` works on the normal equations, so with the square of the conditioning of `C`. `fmincon` is
+  sequential quadratic programming with finite differences that stay inside the bounds: it finds a local minimum,
+  does not read gradients the function returns, and reports in `output` the constraint violation and the optimality.
+  `intlinprog` is branch and bound without cuts or presolve, for small problems (`MaxNodes`, one million by default;
+  flag 2 when a point was found but not proved the best). `lsqnonlin` and `lsqcurvefit` take `lb` and `ub`. Problems are
+  dense, up to 2000 variables plus equalities. Exit flags are 1, 0, −2 (no feasible point), −3 (unbounded). There is no
+  `ga`, `patternsearch`, `particleswarm`, `fminimax` or problem-based `optimvar`.
 * ODEs: `ode45`, `ode23` and `ode113` all run the Dormand–Prince 5(4) pair, and `ode23s`, `ode15s` and
   `ode23t` all run a Rosenbrock (2,3) solver; the names are accepted so MATLAB code runs, but they are not
   the same algorithms. Output comes from the continuous extension at the times in `tspan` (or at every
   step for a two-element `tspan`, without MATLAB's `Refine`). `Events` (terminal and direction),
   backward integration and a constant `Mass` matrix (index-1 DAEs, singular allowed) work; a vector
-  `AbsTol`, a time-dependent `Mass`, `deval`, `ode15i` and `dde23` do not.
+  `AbsTol`, a time-dependent `Mass`, `ode15i` and `dde23` do not.
 * Control systems: a model is a struct (`tf`, `zpk` or `ss`, continuous or with a sample time). There is no
   operator overloading (`G1*G2`, `G/(1+G)`) and no `tf('s')`: use `series`, `parallel` and `feedback`, which
   need single-input single-output models and return a transfer function. `step`, `impulse`, `lsim`, `initial`,
@@ -148,8 +188,16 @@ Size is capped like every array (20 million elements) and checked before anythin
   once and checked: a relative residual above 1e-8 is an error, not a result. `pcg(A, b, tol, maxit)` is
   Jacobi-preconditioned conjugate gradients for symmetric positive definite matrices and reports non-convergence
   as an error. Everything else (`det`, `eig`, `svd`, `inv`, a least-squares `\`, functions such as `sin`)
-  works on the full matrix and refuses, saying so, when that would be too large to hold. There are no
-  `sprand`, `spalloc`, `ilu`, `ichol`, `gmres`, `bicgstab`, `eigs` or `svds`, and a 1x1 result is a plain number.
+  works on the full matrix and refuses, saying so, when that would be too large to hold. `eigs` and
+  `svds` go through the full matrix, up to 2000 rows, and refuse a larger one; `gmres` and `bicgstab` warn
+  when they stop short of the tolerance. There are no `spalloc`, `ilu` or `ichol`, and a 1x1 result is a plain number.
+* Special functions: `besselj`, `bessely`, `besseli`, `besselk` and `airy` take real orders and real arguments
+  (the results may be complex); a complex argument is an error. `legendre` stops at degree 1000.
+* `integral2` and `integral3` use one method (nested Gauss–Kronrod) whatever `'Method'` says, and an unknown
+  option of any integration function is an error.
+* Dates are serial numbers and vectors; there is no `datetime`, `duration` or `table`.
+* Missing and refused by name: `textscan`, `typecast`, `schur`, `qz`, `gsvd`, `ldl`, `bvp4c`,
+  `pdepe`, `delaunay`, `griddata` and `interpn`.
 * There are no character matrices: `char` and `num2str` of a matrix join rows with a newline.
 * Files: `readmatrix`, `writematrix`, `csvread`, `csvwrite`, `dlmread`, `dlmwrite` (delimited text; headers
   are skipped, empty or non-numeric fields read as NaN; numbers are written so they read back exactly),
@@ -159,10 +207,11 @@ Size is capped like every array (20 million elements) and checked before anythin
   name ends in `.abd` keeps Ábaco's older text format. `load` detects a MAT-file by its signature or its
   extension (`-mat` forces it, `-ascii` reads a text file of numbers); `S = load(file)` returns a struct,
   and `load(file, 'a')` picks variables. Real and complex doubles, logicals, text, cells and scalar
-  structs round-trip. What the language cannot hold is said, never dropped silently: other numeric
-  classes are widened to double, character matrices become a cell column of strings, struct arrays a
+  structs round-trip. What the language cannot hold is said, never dropped silently: complex integers
+  are widened to double, character matrices become a cell column of strings, struct arrays a
   cell of structs, and complex N-d arrays, objects and function handles are left out with a warning. Real and logical N-d arrays round-trip. A real
-  sparse matrix stays sparse (complex and logical sparse matrices load as full ones). Integers wider than 53 bits lose precision, and `-v7.3` data is written uncompressed
+  sparse matrix stays sparse (complex and logical sparse matrices load as full ones). 64-bit integers past 2⁵³ are rounded to
+  53 significant bits, with a warning, and `-v7.3` data is written uncompressed
   and with variables in name order. Both are function calls only: `save file x` is not command syntax.
   There is no `fopen`/`fgetl`/`fwrite`, no `readtable`, no Excel or image files and no network functions;
   `input` and `keyboard` are refused. `pause` never blocks.

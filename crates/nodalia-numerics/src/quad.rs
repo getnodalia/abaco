@@ -207,6 +207,20 @@ pub fn integrate(
 /// [`integrate`] for callers that can use a value short of the tolerance: the flag says whether the
 /// tolerance was met, and `error` how far the estimate got.
 pub fn estimate(
+    f: impl FnMut(f64) -> f64,
+    a: f64,
+    b: f64,
+    abs_tol: f64,
+    rel_tol: f64,
+    max_intervals: usize,
+) -> Result<(Integral, bool)> {
+    estimate_from(INITIAL, f, a, b, abs_tol, rel_tol, max_intervals)
+}
+
+/// [`estimate`] with the number of intervals the range is divided into to begin with. Few of them
+/// make nested integrals affordable, at the price of a feature that all the samples miss.
+pub fn estimate_from(
+    initial: usize,
     mut f: impl FnMut(f64) -> f64,
     a: f64,
     b: f64,
@@ -214,6 +228,7 @@ pub fn estimate(
     rel_tol: f64,
     max_intervals: usize,
 ) -> Result<(Integral, bool)> {
+    let first = initial.max(1).min(max_intervals.max(1));
     if a.is_nan()
         || b.is_nan()
         || abs_tol.is_nan()
@@ -243,20 +258,20 @@ pub fn estimate(
     };
     // Map infinite ranges onto a finite one; the Jacobian is folded into the integrand.
     let (result, converged) = match (lo.is_infinite(), hi.is_infinite()) {
-        (false, false) => run(&mut counted, lo, hi, abs_tol, rel_tol, max_intervals),
+        (false, false) => run(&mut counted, lo, hi, abs_tol, rel_tol, max_intervals, first),
         (false, true) => {
             let mut g = |t: f64| {
                 let x = lo + t / (1.0 - t);
                 counted(x) / ((1.0 - t) * (1.0 - t))
             };
-            run(&mut g, 0.0, 1.0, abs_tol, rel_tol, max_intervals)
+            run(&mut g, 0.0, 1.0, abs_tol, rel_tol, max_intervals, first)
         }
         (true, false) => {
             let mut g = |t: f64| {
                 let x = hi - t / (1.0 - t);
                 counted(x) / ((1.0 - t) * (1.0 - t))
             };
-            run(&mut g, 0.0, 1.0, abs_tol, rel_tol, max_intervals)
+            run(&mut g, 0.0, 1.0, abs_tol, rel_tol, max_intervals, first)
         }
         (true, true) => {
             let mut g = |t: f64| {
@@ -264,7 +279,7 @@ pub fn estimate(
                 let x = t / d;
                 counted(x) * (1.0 + t * t) / (d * d)
             };
-            run(&mut g, -1.0, 1.0, abs_tol, rel_tol, max_intervals)
+            run(&mut g, -1.0, 1.0, abs_tol, rel_tol, max_intervals, first)
         }
     }?;
     let result = Integral {
@@ -282,8 +297,8 @@ fn run(
     abs_tol: f64,
     rel_tol: f64,
     max_intervals: usize,
+    first: usize,
 ) -> Result<(Integral, bool)> {
-    let first = INITIAL.min(max_intervals.max(1));
     let cut = |i: usize| match i {
         0 => a,
         i if i == first => b,

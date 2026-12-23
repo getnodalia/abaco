@@ -60,26 +60,15 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
                     warns.push(format!("`{name}` is inconsistent and was left out"));
                     return None;
                 }
-                if *class != NumClass::Double {
-                    warns.push(format!(
-                        "`{name}` is {}; it is held as double",
-                        class.name()
-                    ));
-                }
-                return crate::nd::make(dims.clone(), re.clone(), false).ok();
+                let v = crate::nd::make(dims.clone(), re.clone(), false).ok()?;
+                return in_class(*class, v, name, warns);
             }
             let (r, c) = shape(dims, warns)?;
             if checked_len(r, c)? != re.len() {
                 warns.push(format!("`{name}` is inconsistent and was left out"));
                 return None;
             }
-            if *class != NumClass::Double {
-                warns.push(format!(
-                    "`{name}` is {}; it is held as double",
-                    class.name()
-                ));
-            }
-            Some(match im {
+            let v = match im {
                 Some(im) => {
                     let d = re
                         .iter()
@@ -89,7 +78,8 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
                     Value::cplx(Arr::new(r, c, d))
                 }
                 None => Value::Num(Arr::new(r, c, re.clone())),
-            })
+            };
+            in_class(*class, v, name, warns)
         }
         MatValue::Logical { dims, data } => {
             if dims.len() > 2 {
@@ -259,6 +249,30 @@ fn convert_in(v: &MatValue, name: &str, warns: &mut Vec<String>, depth: usize) -
     }
 }
 
+/// The numbers with the class the file gives them. Complex integers, which the interpreter does
+/// not have, stay `double`; 64-bit integers past 2^53 may have been rounded when they were read.
+fn in_class(class: NumClass, v: Value, name: &str, warns: &mut Vec<String>) -> Option<Value> {
+    if class == NumClass::Double {
+        return Some(v);
+    }
+    if crate::typed::beyond_exact(class, &v) {
+        warns.push(format!(
+            "`{name}` has {} values beyond 2^53, which are held rounded to 53 significant bits",
+            class.name()
+        ));
+    }
+    match crate::typed::cast(class, &v) {
+        Ok(typed) => Some(typed),
+        Err(_) => {
+            warns.push(format!(
+                "`{name}` is a complex {}; it is held as double",
+                class.name()
+            ));
+            Some(v)
+        }
+    }
+}
+
 /// An interpreter value as a MAT variable; `None` (with a warning) when MAT-files cannot hold it.
 pub(super) fn from_value(v: &Value, name: &str, warns: &mut Vec<String>) -> Option<MatValue> {
     convert_out(v, name, warns, 0)
@@ -300,6 +314,15 @@ fn convert_out(v: &Value, name: &str, warns: &mut Vec<String>, depth: usize) -> 
             dims: a.dims.clone(),
             re: a.d.clone(),
             im: None,
+        },
+        Value::Typed(t) => match convert_out(&t.v, name, warns, depth)? {
+            MatValue::Numeric { dims, re, im, .. } => MatValue::Numeric {
+                class: t.class,
+                dims,
+                re,
+                im,
+            },
+            other => other,
         },
         Value::Num(a) => MatValue::Numeric {
             class: NumClass::Double,
@@ -402,8 +425,26 @@ mod tests {
             re: vec![1.0, 2.0],
             im: None,
         };
-        assert_eq!(to_value(&m, "k", &mut w), Some(Value::row(vec![1.0, 2.0])));
-        assert!(w[0].contains("int8"));
+        let int8 = to_value(&m, "k", &mut w).unwrap();
+        assert_eq!((int8.class(), w.len()), ("int8", 0));
+        assert_eq!(from_value(&int8, "k", &mut w), Some(m));
+        let numeric = |class, re: Vec<f64>, im| MatValue::Numeric {
+            class,
+            dims: vec![1, re.len()],
+            re,
+            im,
+        };
+        let complex = numeric(NumClass::Int8, vec![1.0], Some(vec![2.0]));
+        assert_eq!(to_value(&complex, "z", &mut w).unwrap().class(), "double");
+        assert!(w.last().is_some_and(|m| m.contains("complex int8")));
+        // the largest value is exact; one just above 2^53 may not be what the file said
+        w.clear();
+        let top = numeric(NumClass::Int64, vec![9_223_372_036_854_775_808.0], None);
+        assert_eq!(to_value(&top, "t", &mut w).unwrap().class(), "int64");
+        assert!(w.is_empty(), "{w:?}");
+        let big = numeric(NumClass::Int64, vec![9_007_199_254_740_994.0], None);
+        assert_eq!(to_value(&big, "b", &mut w).unwrap().class(), "int64");
+        assert!(w.last().is_some_and(|m| m.contains("2^53")));
         let nd = MatValue::Numeric {
             class: NumClass::Double,
             dims: vec![2, 2, 2],

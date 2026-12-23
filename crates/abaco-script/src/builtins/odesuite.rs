@@ -9,7 +9,7 @@ use crate::interp::Interp;
 use crate::linalg::num_err;
 use crate::ops::MAX_ELEMENTS;
 use crate::value::{Arr, StructV, Value};
-use nodalia_numerics::ivp::{self, EventSpec, Method, Options};
+use nodalia_numerics::ivp::{self, EventSpec, Method, Options, Step};
 
 fn read_ode_options(a: &[Value], from: usize) -> Result<Option<StructV>> {
     match a.get(from) {
@@ -57,7 +57,7 @@ fn positive(s: &Option<StructV>, name: &str) -> Result<Option<f64>> {
     }
 }
 
-fn solve_with(i: &mut Interp, a: &[Value], name: &str, method: Method) -> Out {
+fn solve_with(i: &mut Interp, a: &[Value], name: &str, method: Method, keep: bool) -> Out {
     arity(a, 3, 4, name)?;
     let tspan = super::real_arg(a, 1, name)?;
     if tspan.d.len() < 2 || tspan.d.iter().any(|t| !t.is_finite()) {
@@ -88,6 +88,7 @@ fn solve_with(i: &mut Interp, a: &[Value], name: &str, method: Method) -> Out {
     let o = read_ode_options(a, 3)?;
     let mut opts = Options {
         method,
+        keep_steps: keep,
         ..Options::default()
     };
     if let Some(v) = positive(&o, "RelTol")? {
@@ -244,7 +245,7 @@ fn solve_with(i: &mut Interp, a: &[Value], name: &str, method: Method) -> Out {
     caller.into_inner().finish()?;
     let sol = r.map_err(num_err)?;
     let nt = sol.t.len();
-    if nt.saturating_mul(n) > MAX_ELEMENTS {
+    if nt.saturating_mul(n) > MAX_ELEMENTS || sol.steps.len().saturating_mul(5 * n) > MAX_ELEMENTS {
         return err(
             "Abaco:limit",
             "the solution would be too large; ask for fewer output times",
@@ -291,6 +292,25 @@ fn solve_with(i: &mut Interp, a: &[Value], name: &str, method: Method) -> Out {
         Value::Struct(Box::new(st))
     };
     s.set("stats", stats);
+    if keep {
+        // what `deval` reads: per step its start, its length and n coefficients per power
+        let mut id = StructV::default();
+        id.set(
+            "start",
+            Value::row(sol.steps.iter().map(|k| k.start).collect()),
+        );
+        id.set(
+            "length",
+            Value::row(sol.steps.iter().map(|k| k.length).collect()),
+        );
+        let c: Vec<f64> = sol
+            .steps
+            .iter()
+            .flat_map(|k| k.powers.iter().flatten().copied())
+            .collect();
+        id.set("powers", Value::mat(5 * n, sol.steps.len(), c));
+        s.set("idata", Value::Struct(Box::new(id)));
+    }
     Ok(vec![
         t_col,
         y_mat,
@@ -302,11 +322,95 @@ fn solve_with(i: &mut Interp, a: &[Value], name: &str, method: Method) -> Out {
 }
 
 fn run(i: &mut Interp, a: &[Value], nargout: usize, name: &str, m: Method) -> Out {
-    let all = solve_with(i, a, name, m)?;
+    let all = solve_with(i, a, name, m, nargout <= 1)?;
     if nargout <= 1 {
         return one(all[5].clone());
     }
     Ok(all[..5].to_vec())
+}
+
+/// `[y, yp] = deval(sol, t [, components])`: the solution and its derivative at any time inside
+/// the interval that was integrated, from the solver's own continuous extension.
+fn f_deval(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 2, 3, "deval")?;
+    let (sol, at) = match (&a[0], &a[1]) {
+        (Value::Struct(s), t) | (t, Value::Struct(s)) => (s, t.to_real()?.d),
+        _ => {
+            return err(
+                "Abaco:type",
+                "`deval` needs the struct that `sol = ode45(...)` returns",
+            )
+        }
+    };
+    let bad = || {
+        Error::new(
+            "Abaco:type",
+            "`deval`: the struct is not a solution of an ODE solver",
+        )
+    };
+    let Some(Value::Struct(id)) = sol.get("idata") else {
+        return Err(bad());
+    };
+    let field = |k: &str| id.get(k).ok_or_else(bad).and_then(|v| v.to_real());
+    let (start, length, powers) = (field("start")?.d, field("length")?.d, field("powers")?);
+    let times = sol.get("x").ok_or_else(bad)?.to_real()?.d;
+    let (Some(&first), Some(&last)) = (start.first(), times.last()) else {
+        return Err(bad());
+    };
+    let n = powers.r / 5;
+    if n == 0
+        || powers.r != 5 * n
+        || powers.c != start.len()
+        || length.len() != start.len()
+        || length.iter().any(|h| *h == 0.0 || h.is_nan())
+    {
+        return Err(bad());
+    }
+    let forward = length[0] > 0.0;
+    let pick = match a.get(2) {
+        None => (0..n).collect(),
+        Some(v) => {
+            let mut p = Vec::new();
+            for k in v.to_real()?.d {
+                if k.fract() != 0.0 || k < 1.0 || k > n as f64 {
+                    return err(
+                        "Abaco:index",
+                        format!("`deval`: {k} is not one of the {n} components"),
+                    );
+                }
+                p.push(k as usize - 1);
+            }
+            p
+        }
+    };
+    if at.len().saturating_mul(pick.len()) > MAX_ELEMENTS {
+        return err("Abaco:limit", "`deval`: too many values");
+    }
+    let (mut y, mut yp) = (Vec::new(), Vec::new());
+    for t in &at {
+        if !(*t >= first.min(last) && *t <= first.max(last)) {
+            return err(
+                "Abaco:domain",
+                format!("`deval`: {t} is outside the interval of the solution, [{first}, {last}]"),
+            );
+        }
+        let k = start
+            .partition_point(|s| if forward { s <= t } else { s >= t })
+            .saturating_sub(1);
+        let col = &powers.d[k * 5 * n..(k + 1) * 5 * n];
+        let step = Step {
+            start: start[k],
+            length: length[k],
+            powers: std::array::from_fn(|p| pick.iter().map(|i| col[p * n + i]).collect()),
+        };
+        let (v, d) = step.at(*t);
+        y.extend(v);
+        yp.extend(d);
+    }
+    Ok(vec![
+        Value::mat(pick.len(), at.len(), y),
+        Value::mat(pick.len(), at.len(), yp),
+    ])
 }
 
 fn f_ode45(i: &mut Interp, a: &[Value], n: usize) -> Out {
@@ -380,6 +484,7 @@ fn f_odeget(_: &mut Interp, a: &[Value], _: usize) -> Out {
 }
 
 pub const TABLE: &[(&str, Bf)] = &[
+    ("deval", f_deval),
     ("ode113", f_ode113),
     ("ode15s", f_ode15s),
     ("ode23", f_ode23),
