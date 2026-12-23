@@ -11,6 +11,7 @@ use abaco_app::settings::{
 };
 use abaco_script::plot::{Axes, Kind, Series, Surface};
 use egui::{pos2, vec2, Align2, DragValue, FontId, Id, Painter, Rect, Ui};
+use nodalia_splash::preference::STAYS;
 use nodalia_theme::engineering::preferences::pictures::{self as pics, Sheet as Paint, Side};
 use nodalia_theme::engineering::preferences::{self as prefs, Card, Cx, Page};
 use nodalia_theme::engineering::{self as eng, Look};
@@ -297,12 +298,20 @@ fn startup(ui: &mut Ui, cx: &Cx, s: &mut Settings) -> bool {
         tr("Off, Ábaco goes straight to your last document"),
         &mut s.start_on_home,
     );
-    let banner = cx.switch(
+    let mut banner = cx.switch(
         ui,
         tr("Show the loading banner"),
         tr("Ábaco's banner while the window gets ready"),
         &mut s.loading_banner,
     );
+    if s.loading_banner {
+        // The banner's crate carries its own texts in every Nodalia language.
+        let texts = nodalia_splash::texts(i18n::code());
+        let names = STAYS.map(|seconds| texts.stay_option(seconds));
+        let names = names.each_ref().map(String::as_str);
+        let picked = cx.choice(ui, texts.stay, "", &names, position(&STAYS, &s.banner_stay));
+        banner |= choose(picked, &STAYS, &mut s.banner_stay);
+    }
     home | banner
 }
 

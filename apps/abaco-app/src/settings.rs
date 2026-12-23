@@ -258,6 +258,8 @@ pub struct Settings {
     pub start_on_home: bool,
     /// Show the loading banner while the app starts.
     pub loading_banner: bool,
+    /// Seconds the banner stays at least; 0 closes it as soon as the app is ready.
+    pub banner_stay: u64,
     /// How many recent files are remembered (3 to 20).
     pub recent_limit: usize,
     /// Home shows a picture of each recent file.
@@ -293,6 +295,7 @@ impl Default for Settings {
             ui_scale: 100,
             start_on_home: true,
             loading_banner: true,
+            banner_stay: 0,
             recent_limit: MAX_RECENT,
             recent_thumbnails: true,
             native_window_controls: false,
@@ -437,11 +440,13 @@ mod tests {
         let off = Settings {
             start_on_home: false,
             loading_banner: false,
+            banner_stay: 3,
             ..Settings::default()
         };
         off.save_to(&path).unwrap();
         let s = Settings::load_from(&path);
         assert!(!s.start_on_home && !s.loading_banner);
+        assert_eq!(s.banner_stay, 3);
     }
 
     #[test]
