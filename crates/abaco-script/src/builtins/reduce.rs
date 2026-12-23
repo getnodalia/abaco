@@ -308,13 +308,13 @@ fn f_diff(_: &mut Interp, args: &[Value], _: usize) -> Out {
             Arr {
                 r: a.r - 1,
                 c: a.c,
-                d: out,
+                d: out.into(),
             }
         } else {
             let mut out = Arr {
                 r: a.r,
                 c: a.c.saturating_sub(1),
-                d: Vec::new(),
+                d: Vec::new().into(),
             };
             for j in 1..a.c {
                 for i in 0..a.r {
@@ -495,7 +495,7 @@ fn extremum(args: &[Value], nargout: usize, name: &str, better: fn(f64, f64) -> 
             let r = Arr {
                 r: idx.r,
                 c: idx.c,
-                d: out,
+                d: out.into(),
             };
             return Ok(if nargout > 1 {
                 vec![Value::cplx(r), Value::Num(pairs.map(|p| p.1))]
@@ -601,7 +601,7 @@ fn f_sub2ind(_: &mut Interp, args: &[Value], _: usize) -> Out {
     real_out(Arr {
         r: rows.r,
         c: rows.c,
-        d: out,
+        d: out.into(),
     })
 }
 

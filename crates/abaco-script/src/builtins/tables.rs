@@ -317,7 +317,7 @@ fn f_table2cell(_: &mut Interp, a: &[Value], _: usize) -> Out {
     one(Value::Cell(Arr {
         r: t.rows,
         c: t.cols.len(),
-        d,
+        d: d.into(),
     }))
 }
 
@@ -1509,7 +1509,7 @@ pub(super) fn table_text(t: &Table, o: &Writing) -> Result<String> {
         let flat: Vec<String> = match &c.v {
             Value::Num(a) => a.d.iter().map(|&x| number(x)).collect(),
             Value::Typed(t) => match crate::typed::digits(t) {
-                Some(a) => a.d,
+                Some(a) => a.d.into_vec(),
                 None => {
                     t.v.to_real()?
                         .d

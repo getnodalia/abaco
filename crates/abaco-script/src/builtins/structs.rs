@@ -142,7 +142,11 @@ fn f_num2cell(_: &mut Interp, a: &[Value], _: usize) -> Out {
     for k in 0..r * c {
         out.push(gather(v, 1, 1, &[k])?);
     }
-    one(Value::Cell(Arr { r, c, d: out }))
+    one(Value::Cell(Arr {
+        r,
+        c,
+        d: out.into(),
+    }))
 }
 
 fn f_cell2mat(_: &mut Interp, a: &[Value], _: usize) -> Out {
@@ -186,11 +190,9 @@ fn f_fieldnames(_: &mut Interp, a: &[Value], _: usize) -> Out {
             format!("`fieldnames` needs a struct, got {}", a[0].describe()),
         );
     };
-    one(Value::Cell(Arr {
-        r: names.len(),
-        c: 1,
-        d: names.into_iter().map(Value::Str).collect(),
-    }))
+    one(Value::Cell(Arr::col(
+        names.into_iter().map(Value::Str).collect::<Vec<_>>(),
+    )))
 }
 
 fn f_isfield(_: &mut Interp, a: &[Value], _: usize) -> Out {
@@ -480,7 +482,7 @@ fn higher_order(i: &mut Interp, a: &[Value], nargout: usize, name: &str, over_ce
             outs.push(Value::Cell(Arr {
                 r: shape.0,
                 c: shape.1,
-                d: vals,
+                d: vals.into(),
             }));
             continue;
         }
@@ -512,7 +514,7 @@ fn higher_order(i: &mut Interp, a: &[Value], nargout: usize, name: &str, over_ce
             outs.push(Value::cplx(Arr {
                 r: shape.0,
                 c: shape.1,
-                d,
+                d: d.into(),
             }));
         } else {
             let mut d = Vec::with_capacity(vals.len());
@@ -527,7 +529,7 @@ fn higher_order(i: &mut Interp, a: &[Value], nargout: usize, name: &str, over_ce
             outs.push(Value::Num(Arr {
                 r: shape.0,
                 c: shape.1,
-                d,
+                d: d.into(),
             }));
         }
         if let (Some(c), Some(v)) = (class, outs.last_mut()) {
@@ -571,7 +573,9 @@ fn f_structfun(i: &mut Interp, a: &[Value], n: usize) -> Out {
             "`structfun` needs a struct as its second argument",
         );
     };
-    let cell = Value::Cell(Arr::col(s.fields.iter().map(|(_, v)| v.clone()).collect()));
+    let cell = Value::Cell(Arr::col(
+        s.fields.iter().map(|(_, v)| v.clone()).collect::<Vec<_>>(),
+    ));
     let mut args = vec![a[0].clone(), cell];
     args.extend(a[2..].iter().cloned());
     higher_order(i, &args, n, "structfun", true)

@@ -111,12 +111,12 @@ fn parse(v: &Value, name: &str) -> Result<Model> {
         .to_ascii_lowercase();
     let kind = match ty.as_str() {
         "tf" => Kind::Tf(
-            field(s, "num", "tf")?.to_real()?.d,
-            field(s, "den", "tf")?.to_real()?.d,
+            field(s, "num", "tf")?.to_real()?.d.into_vec(),
+            field(s, "den", "tf")?.to_real()?.d.into_vec(),
         ),
         "zpk" => Kind::Zpk(
-            field(s, "z", "zpk")?.to_complex()?.d,
-            field(s, "p", "zpk")?.to_complex()?.d,
+            field(s, "z", "zpk")?.to_complex()?.d.into_vec(),
+            field(s, "p", "zpk")?.to_complex()?.d.into_vec(),
             field(s, "k", "zpk")?.scalar_f64("the gain k")?,
         ),
         "ss" => Kind::Ss(
@@ -307,7 +307,7 @@ fn row_arg(a: &[Value], i: usize, name: &str) -> Result<Vec<f64>> {
             format!("`{name}`: the coefficients must be finite"),
         );
     }
-    Ok(v)
+    Ok(v.into_vec())
 }
 
 fn convert_to(v: &Value, name: &str, to: &str, extra: &[Value]) -> Out {
@@ -382,7 +382,7 @@ fn f_zpk(_: &mut Interp, a: &[Value], _: usize) -> Out {
     }
     poly_from_roots(&z)?;
     poly_from_roots(&p)?;
-    one(zpk_value(z, p, k, ts))
+    one(zpk_value(z.into_vec(), p.into_vec(), k, ts))
 }
 
 fn f_ss(_: &mut Interp, a: &[Value], _: usize) -> Out {
@@ -824,7 +824,7 @@ fn time_grid(m: &Model, v: Option<&Value>, name: &str) -> Result<(Vec<f64>, f64)
                             ),
                         );
                     }
-                    Ok((t.clone(), dt))
+                    Ok((t.clone().into_vec(), dt))
                 }
             }
         }
@@ -952,7 +952,7 @@ fn f_lsim(i: &mut Interp, a: &[Value], nargout: usize) -> Out {
         .collect();
     let x0 = match a.get(3) {
         Some(v) => v.to_real()?.d,
-        None => vec![0.0; ss.states()],
+        None => vec![0.0; ss.states()].into(),
     };
     i.charge(nt as u64)?;
     let (ys, xs) = nc::simulate(&ss, m.discrete(), dt, &rows, &x0).map_err(num_err)?;
@@ -978,7 +978,7 @@ fn f_lsim(i: &mut Interp, a: &[Value], nargout: usize) -> Out {
     }
     Ok(vec![
         Value::mat(nt, p, y),
-        Value::col(t),
+        Value::col(t.into_vec()),
         Value::mat(nt, ns, xc),
     ])
 }
@@ -1143,7 +1143,7 @@ fn freq_arg(m: &Model, a: &[Value], i: usize, name: &str) -> Result<Vec<f64>> {
             {
                 return err("Abaco:domain", format!("`{name}`: the frequencies must be 1 to {MAX_POINTS} finite non-negative values"));
             }
-            Ok(w)
+            Ok(w.into_vec())
         }
     }
 }
@@ -1453,7 +1453,7 @@ fn f_rlocus(i: &mut Interp, a: &[Value], nargout: usize) -> Out {
     let m = parse(&a[0], "rlocus")?;
     let (num, den) = m.siso_tf()?;
     let ks: Vec<f64> = match a.get(1) {
-        Some(v) => v.to_real()?.d,
+        Some(v) => v.to_real()?.d.into_vec(),
         None => std::iter::once(0.0)
             .chain((0..300).map(|k| 10f64.powf(-3.0 + 6.0 * f64::from(k) / 299.0)))
             .collect(),

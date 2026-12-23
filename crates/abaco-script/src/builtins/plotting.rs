@@ -47,7 +47,7 @@ fn split_series(
     name: &str,
 ) -> Result<Vec<(Vec<f64>, Vec<f64>)>> {
     let cols: Vec<Vec<f64>> = if y.is_vector() || y.is_empty() {
-        vec![y.d.clone()]
+        vec![y.d.clone().into_vec()]
     } else {
         (0..y.c).map(|j| y.column(j)).collect()
     };
@@ -64,9 +64,9 @@ fn split_series(
     for (j, ycol) in cols.into_iter().enumerate() {
         let xs: Vec<f64> = match x {
             None => (1..=ycol.len()).map(|k| k as f64).collect(),
-            Some(x) if x.is_vector() || x.is_empty() => x.d.clone(),
+            Some(x) if x.is_vector() || x.is_empty() => x.d.clone().into_vec(),
             Some(x) if x.r == y.r && x.c == y.c => x.column(j),
-            Some(x) => x.d.clone(),
+            Some(x) => x.d.clone().into_vec(),
         };
         if xs.len() != ycol.len() {
             return err(
@@ -357,9 +357,9 @@ fn f_plot3(i: &mut Interp, a: &[Value], _: usize) -> Out {
     let ax = target(i);
     ax.series.push(Series {
         kind: Kind::Line3,
-        x: x.d,
-        y: y.d,
-        z: z.d,
+        x: x.d.into_vec(),
+        y: y.d.into_vec(),
+        z: z.d.into_vec(),
         spec,
         label: String::new(),
     });
@@ -441,7 +441,7 @@ fn f_hist(i: &mut Interp, a: &[Value], nargout: usize) -> Out {
             if b.is_scalar() {
                 bin_centers(&data, count_arg(b.d[0])?)
             } else {
-                b.d
+                b.d.into_vec()
             }
         }
         None => bin_centers(&data, 10),
@@ -514,14 +514,14 @@ fn grid_axis(v: &Arr<f64>, along_rows: bool, n: usize, name: &str) -> Result<Vec
     let xs = if v.is_vector() {
         v.d.clone()
     } else if along_rows {
-        v.row_vec(0)
+        v.row_vec(0).into()
     } else {
-        v.column(0)
+        v.column(0).into()
     };
     if xs.len() != n {
         return err("Abaco:size", format!("`{name}`: the grid coordinates have {} values but the data has {n} in that direction", xs.len()));
     }
-    Ok(xs)
+    Ok(xs.into_vec())
 }
 
 /// Full vertex coordinates when `v` is a matrix as large as `z`: a parametric surface.
@@ -669,7 +669,7 @@ fn eval_function(i: &mut Interp, f: &Value, xs: &[f64]) -> Result<Vec<f64>> {
     if let Ok(v) = call(i, vec![Value::row(xs.to_vec())]) {
         if let Ok(r) = v.to_real() {
             if r.len() == xs.len() {
-                return Ok(r.d);
+                return Ok(r.d.into_vec());
             }
         }
     }
@@ -1022,7 +1022,7 @@ fn f_ylim(i: &mut Interp, a: &[Value], n: usize) -> Out {
 fn f_view(i: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 2, "view")?;
     let nums: Vec<f64> = match a {
-        [v] => v.to_real()?.d,
+        [v] => v.to_real()?.d.into_vec(),
         [az, el] => vec![az.scalar_f64("azimuth")?, el.scalar_f64("elevation")?],
         _ => Vec::new(),
     };

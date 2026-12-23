@@ -8,6 +8,7 @@ pub mod bessel;
 pub mod cholesky;
 pub mod constrained;
 pub mod control;
+pub mod dense;
 pub mod eigen;
 pub mod error;
 pub mod extrap;

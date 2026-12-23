@@ -143,7 +143,7 @@ fn solve_with(i: &mut Interp, a: &[Value], name: &str, method: Method, keep: boo
     // The event function's flags are read once, at the start.
     let mut specs: Vec<EventSpec> = Vec::new();
     if let Some(ef) = &ev_fn {
-        let r = i.call_value(ef, vec![Value::num(t0), Value::col(y0.d.clone())], 3)?;
+        let r = i.call_value(ef, vec![Value::num(t0), Value::col(y0.d.to_vec())], 3)?;
         if r.len() < 3 {
             return err(
                 "Abaco:arity",
@@ -213,7 +213,7 @@ fn solve_with(i: &mut Interp, a: &[Value], name: &str, method: Method, keep: boo
                     .map_or(Ok(Arr::empty()), |x| x.to_real())
             });
         match r {
-            Ok(a) if a.d.len() == want => a.d,
+            Ok(a) if a.d.len() == want => a.d.into_vec(),
             Ok(a) => {
                 c.failure = Some(Error::new(
                     "Abaco:size",

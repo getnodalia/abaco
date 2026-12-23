@@ -10,7 +10,7 @@ fn run(src: &str) -> Interp {
 }
 
 fn real(i: &Interp, name: &str) -> Vec<f64> {
-    i.get(name).unwrap().to_real().unwrap().d
+    i.get(name).unwrap().to_real().unwrap().d.into_vec()
 }
 
 fn near(got: &[f64], want: &[f64], tol: f64) {

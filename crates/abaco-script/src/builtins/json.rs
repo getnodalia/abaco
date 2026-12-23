@@ -513,7 +513,7 @@ fn list(items: Vec<Json>) -> Value {
             items
                 .iter()
                 .map(|x| matches!(x, Json::Bool(true)))
-                .collect(),
+                .collect::<Vec<_>>(),
         ));
     }
     let rows = items.iter().all(|x| matches!(x, Json::List(_)));
@@ -536,7 +536,7 @@ fn list(items: Vec<Json>) -> Value {
                     Value::Struct(s) => Some(*s),
                     _ => None,
                 })
-                .collect();
+                .collect::<Vec<_>>();
             return StructArr {
                 fields,
                 a: Arr::col(d),

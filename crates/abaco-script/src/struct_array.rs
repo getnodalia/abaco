@@ -432,7 +432,7 @@ pub fn build(args: &[Value]) -> Result<Value> {
         a: Arr {
             r,
             c,
-            d: vec![StructV::default(); count],
+            d: vec![StructV::default(); count].into(),
         },
     };
     for pair in args.chunks(2) {

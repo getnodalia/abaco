@@ -1056,7 +1056,7 @@ impl Interp {
                     [r, cc] => index::get2(c, r, cc)?,
                     _ => return err("Abaco:index", "cell indexing takes one or two indices"),
                 };
-                Ok(picked.d)
+                Ok(picked.d.into_vec())
             }
         }
     }
@@ -1142,7 +1142,7 @@ impl Interp {
         Ok(Value::Cell(Arr {
             r,
             c: if r == 0 { 0 } else { c },
-            d,
+            d: d.into(),
         }))
     }
 
@@ -1521,9 +1521,10 @@ impl Interp {
                     }
                 }
                 if has_varargin {
-                    frame
-                        .vars
-                        .insert("varargin".into(), Value::Cell(Arr::row(it.collect())));
+                    frame.vars.insert(
+                        "varargin".into(),
+                        Value::Cell(Arr::row(it.collect::<Vec<_>>())),
+                    );
                 }
                 frame.nargin = nargs;
                 frame.nargout = nargout;
@@ -1643,9 +1644,10 @@ impl Interp {
             }
         }
         if has_varargin {
-            frame
-                .vars
-                .insert("varargin".into(), Value::Cell(Arr::row(it.collect())));
+            frame.vars.insert(
+                "varargin".into(),
+                Value::Cell(Arr::row(it.collect::<Vec<_>>())),
+            );
         }
         self.frames.push(frame);
         let saved_end = std::mem::take(&mut self.end_stack);
@@ -1814,7 +1816,7 @@ fn set_path(target: &mut Value, accs: &[RAcc], rhs: Value) -> Result<()> {
                 &Value::Cell(Arr {
                     r: c.r,
                     c: c.c,
-                    d: Vec::new(),
+                    d: Vec::new().into(),
                 }),
                 args,
             )?;
@@ -2133,7 +2135,7 @@ pub fn make_range(start: f64, step: f64, stop: f64) -> Result<Value> {
         return Ok(Value::Num(Arr {
             r: 1,
             c: 0,
-            d: Vec::new(),
+            d: Vec::new().into(),
         }));
     }
     Ok(Value::row(

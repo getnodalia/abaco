@@ -57,7 +57,7 @@ fn times_arg(a: &[Value], i: usize, name: &str) -> Result<Vec<f64>> {
             format!("`{name}`: at most {MAX_TIMES} output times"),
         );
     }
-    Ok(t.d)
+    Ok(t.d.into_vec())
 }
 
 /// Three numbers either as one 3-element argument or as three scalars starting at `i`.
@@ -507,7 +507,7 @@ fn f_flightmodes(_: &mut Interp, a: &[Value], _: usize) -> Out {
     let lam = Value::cplx(Arr::new(
         modes.len(),
         1,
-        modes.iter().map(|x| x.eigenvalue).collect(),
+        modes.iter().map(|x| x.eigenvalue).collect::<Vec<_>>(),
     ));
     Ok(vec![wn, zeta, lam])
 }

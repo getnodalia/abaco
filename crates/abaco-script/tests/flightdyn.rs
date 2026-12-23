@@ -25,6 +25,7 @@ fn vecs(i: &Interp, name: &str) -> Vec<f64> {
         .to_real()
         .unwrap()
         .d
+        .into_vec()
 }
 
 fn near(a: f64, b: f64, tol: f64) {

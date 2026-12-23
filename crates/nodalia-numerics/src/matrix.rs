@@ -234,19 +234,10 @@ impl<T: Scalar> Matrix<T> {
                 self.rows, self.cols, other.rows, other.cols
             )));
         }
-        let mut out = Self::zeros(self.rows, other.cols)?;
-        for i in 0..self.rows {
-            for k in 0..self.cols {
-                let a = self.data[i * self.cols + k];
-                if a == T::zero() {
-                    continue;
-                }
-                for j in 0..other.cols {
-                    out.data[i * other.cols + j] += a * other.data[k * other.cols + j];
-                }
-            }
-        }
-        Self::checked(out.rows, out.cols, out.data)
+        let out = Self::zeros(self.rows, other.cols)?;
+        let (m, k, n) = (self.rows, self.cols, other.cols);
+        let data = crate::dense::product(&self.data, &other.data, m, k, n);
+        Self::checked(out.rows, out.cols, data)
     }
 
     /// The product `self * x` with a vector.

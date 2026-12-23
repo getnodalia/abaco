@@ -13,7 +13,7 @@ fn val(src: &str) -> Value {
 }
 
 fn real(src: &str) -> Vec<f64> {
-    val(src).to_real().unwrap().d
+    val(src).to_real().unwrap().d.into_vec()
 }
 
 fn scalar(src: &str) -> f64 {
@@ -378,7 +378,7 @@ fn system_functions() {
 fn eval_real(src: &str) -> Vec<f64> {
     let mut i = Interp::new();
     i.run(src).unwrap_or_else(|e| panic!("{}", e.render(src)));
-    i.get("r").unwrap().to_real().unwrap().d
+    i.get("r").unwrap().to_real().unwrap().d.into_vec()
 }
 
 #[test]

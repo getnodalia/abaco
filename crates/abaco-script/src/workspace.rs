@@ -65,7 +65,7 @@ fn run_scripts(
     let mut out = base.clone();
     for (name, v) in interp.variables() {
         let (r, c, data): (usize, usize, Vec<f64>) = match &crate::typed::plain(&v) {
-            Value::Num(a) => (a.r, a.c, a.d.clone()),
+            Value::Num(a) => (a.r, a.c, a.d.clone().into_vec()),
             Value::Bool(a) => (
                 a.r,
                 a.c,
