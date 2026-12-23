@@ -216,6 +216,8 @@ pub enum Value {
     Struct(Box<StructV>),
     /// A struct array with any number of elements but one.
     Structs(Box<crate::struct_array::StructArr>),
+    /// A table: named columns of the same height.
+    Table(Box<crate::table::Table>),
     /// A reference to a `containers.Map`.
     Map(crate::map::MapRef),
     /// A function handle.
@@ -297,6 +299,7 @@ impl Value {
             Value::Str(_) => "char",
             Value::Cell(_) => "cell",
             Value::Struct(_) | Value::Structs(_) => "struct",
+            Value::Table(_) => "table",
             Value::Map(_) => "containers.Map",
             Value::Fn(_) => "function_handle",
             Value::Sparse(_) => "double",
@@ -338,6 +341,7 @@ impl Value {
             Value::Cell(a) => (a.r, a.c),
             Value::Struct(_) | Value::Fn(_) => (1, 1),
             Value::Structs(s) => (s.a.r, s.a.c),
+            Value::Table(t) => (t.rows, t.cols.len()),
             Value::Map(m) => (m.count(), 1),
             Value::Sparse(s) => (s.nrows(), s.ncols()),
             Value::Typed(t) => t.v.dims(),

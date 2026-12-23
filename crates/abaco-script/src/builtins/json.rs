@@ -165,6 +165,13 @@ impl Writer {
             Value::Structs(s) => self.list(depth, ('[', ']'), s.a.d.iter(), |w, e| {
                 w.structure(e, depth + 1)
             })?,
+            // one object per row
+            Value::Table(t) => {
+                let rows = super::tables::rows_as_structs(t)?;
+                self.list(depth, ('[', ']'), rows.iter(), |w, e| {
+                    w.structure(e, depth + 1)
+                })?;
+            }
             Value::Map(m) => {
                 let entries = m.entries();
                 let named: Vec<(String, &Value)> = entries
