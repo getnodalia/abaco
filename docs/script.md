@@ -147,11 +147,33 @@ product whose partial results could pass 2⁵³. `single` results are computed i
 `round(x, n, 'significant')` keep digits, and `unique(A, 'rows')` works on the rows of a matrix.
 Size is capped like every array (20 million elements) and checked before anything is allocated.
 
+## Struct arrays, maps and JSON
+
+`s(3).x = 1` makes a 1×3 struct array whose elements share their fields; the new ones are `[]`.
+`[s.x]`, `{s.name}` and `f(s.x)` use the field of every element, `[s.x] = deal(0)` and
+`[s(1:2).x] = deal(3, 4)` assign it, and `s([s.x] > 2)`, `s(2) = []`, `[a b]`, `for e = s` and
+`arrayfun` work on the elements. `struct('x', {1, 2, 3})` builds one, and `fieldnames`, `isfield`,
+`rmfield`, `orderfields`, `struct2cell` and `cell2struct` accept it. Elements must have the same fields:
+joining or storing a struct with others is an error that names both lists. Where one value is needed,
+`s.x` of several elements is an error, not the first value. `struct2cell` of a row of structs would be
+a three-dimensional cell, which does not exist here; use `struct2cell(s(:))`.
+
+`end` and deletion with `[]` follow the whole path: `s.x(end+1) = 9`, `c{2}(end) = []`, `s(k).list(end+1).v = 1`.
+
+`containers.Map` keeps values by a text or numeric key, sorted by key. It is a handle: a function that
+changes the map it receives changes the caller's. `m(key)`, `m(key) = v`, `keys`, `values(m, {…})`,
+`isKey`, `remove`, `Count`, `length`, `KeyType`, `ValueType`, `'UniformValues'` and `[a; b]` work, as calls or
+as methods (`m.keys()`). A map cannot be stored inside itself, nor saved to a file.
+
+`jsondecode` gives a column for a list of numbers (`null` is NaN), a matrix for equal rows, a struct for an
+object, a struct array for a list of objects with the same fields, and a cell column for the rest; names
+that are not field names are adapted (`3k` becomes `x3k`). `jsonencode` takes `'PrettyPrint'` and
+`'ConvertInfAndNaN'`.
+
 ## Limits, stated plainly
 
 * Real and logical arrays may have any number of dimensions (`zeros(2,3,4)`, `cat(3, A, B)`,
-  `A(:,:,k)`; see *N-d arrays* below); text, cell and complex arrays are two-dimensional. There are no
-  struct arrays (a struct is scalar).
+  `A(:,:,k)`; see *N-d arrays* below); text, cell, struct and complex arrays are two-dimensional.
 * 64-bit integers are exact up to 2⁵³ and wherever a double can hold them; beyond that an operation
   is refused instead of losing digits. There are no complex integers and no sparse `single`. See
   *Integer types and `single`* above.
@@ -206,10 +228,10 @@ Size is capped like every array (20 million elements) and checked before anythin
   reads it. `-v4`, `-v6`, `-v7`, `-v7.3` (HDF5), `-append` and `-nocompression` are accepted; a file whose
   name ends in `.abd` keeps Ábaco's older text format. `load` detects a MAT-file by its signature or its
   extension (`-mat` forces it, `-ascii` reads a text file of numbers); `S = load(file)` returns a struct,
-  and `load(file, 'a')` picks variables. Real and complex doubles, logicals, text, cells and scalar
-  structs round-trip. What the language cannot hold is said, never dropped silently: complex integers
-  are widened to double, character matrices become a cell column of strings, struct arrays a
-  cell of structs, and complex N-d arrays, objects and function handles are left out with a warning. Real and logical N-d arrays round-trip. A real
+  and `load(file, 'a')` picks variables. Real and complex doubles, logicals, text, cells, structs
+  and struct arrays round-trip. What the language cannot hold is said, never dropped silently: complex integers
+  are widened to double, character matrices become a cell column of strings,
+  and complex N-d arrays, objects, maps and function handles are left out with a warning. Real and logical N-d arrays round-trip. A real
   sparse matrix stays sparse (complex and logical sparse matrices load as full ones). 64-bit integers past 2⁵³ are rounded to
   53 significant bits, with a warning, and `-v7.3` data is written uncompressed
   and with variables in name order. Both are function calls only: `save file x` is not command syntax.

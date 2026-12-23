@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// A two-dimensional array stored column-major.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct Arr<T> {
     /// Rows.
     pub r: usize,
@@ -214,6 +214,10 @@ pub enum Value {
     Cell(Arr<Value>),
     /// A scalar struct.
     Struct(Box<StructV>),
+    /// A struct array with any number of elements but one.
+    Structs(Box<crate::struct_array::StructArr>),
+    /// A reference to a `containers.Map`.
+    Map(crate::map::MapRef),
     /// A function handle.
     Fn(Arc<FnValue>),
     /// A sparse real matrix.
@@ -292,7 +296,8 @@ impl Value {
             Value::Bool(_) => "logical",
             Value::Str(_) => "char",
             Value::Cell(_) => "cell",
-            Value::Struct(_) => "struct",
+            Value::Struct(_) | Value::Structs(_) => "struct",
+            Value::Map(_) => "containers.Map",
             Value::Fn(_) => "function_handle",
             Value::Sparse(_) => "double",
             Value::Typed(t) => t.class.name(),
@@ -332,6 +337,8 @@ impl Value {
             }
             Value::Cell(a) => (a.r, a.c),
             Value::Struct(_) | Value::Fn(_) => (1, 1),
+            Value::Structs(s) => (s.a.r, s.a.c),
+            Value::Map(m) => (m.count(), 1),
             Value::Sparse(s) => (s.nrows(), s.ncols()),
             Value::Typed(t) => t.v.dims(),
             // rows, and every other dimension folded into the columns

@@ -311,6 +311,11 @@ pub(crate) fn gather(v: &Value, r: usize, c: usize, src: &[usize]) -> Result<Val
         Value::Typed(t) => crate::typed::with_values(t, gather(&t.v, r, c, src)?),
         Value::Bool(a) => Value::Bool(pick(a, r, c, src)),
         Value::Cell(a) => Value::Cell(pick(a, r, c, src)),
+        Value::Structs(s) => crate::struct_array::gather(s, r, c, src)?,
+        Value::Struct(_) => match crate::struct_array::StructArr::of(v) {
+            Some(s) => crate::struct_array::gather(&s, r, c, src)?,
+            None => return err("Abaco:internal", "unreachable struct"),
+        },
         Value::Str(s) => {
             let chars: Vec<char> = s.chars().collect();
             if r <= 1 || c == 0 {

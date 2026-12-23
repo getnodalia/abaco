@@ -7,6 +7,7 @@ use crate::display;
 use crate::error::{err, Result};
 use crate::index;
 use crate::interp::Interp;
+use crate::struct_array;
 use crate::typed::{self, NumClass};
 use crate::value::{Arr, FnValue, StructV, Value};
 use std::cmp::Ordering;
@@ -25,7 +26,7 @@ macro_rules! is_class {
 
 is_class!(f_ischar, "ischar", Value::Str(_));
 is_class!(f_iscell, "iscell", Value::Cell(_));
-is_class!(f_isstruct, "isstruct", Value::Struct(_));
+is_class!(f_isstruct, "isstruct", Value::Struct(_) | Value::Structs(_));
 is_class!(f_islogical, "islogical", Value::Bool(_));
 is_class!(f_isfunc, "is_function_handle", Value::Fn(_));
 
@@ -89,6 +90,7 @@ fn f_isa(_: &mut Interp, a: &[Value], _: usize) -> Out {
         "numeric" => is_numeric(&a[0]),
         "float" => is_numeric(&a[0]) && !is_integer(&a[0]),
         "integer" => is_integer(&a[0]),
+        "handle" => matches!(a[0], Value::Map(_)),
         _ => class == want,
     })
 }
@@ -174,71 +176,102 @@ fn f_deal(_: &mut Interp, a: &[Value], nargout: usize) -> Out {
 }
 
 fn f_struct(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    if !a.len().is_multiple_of(2) {
-        return err(
-            "Abaco:arity",
-            "`struct` needs field names and values in pairs",
-        );
-    }
-    let mut s = StructV::default();
-    for pair in a.chunks(2) {
-        let name = pair[0].as_str("a field name")?;
-        let v = match &pair[1] {
-            Value::Cell(c) if c.d.len() == 1 => c.d[0].clone(),
-            Value::Cell(c) if c.d.is_empty() => Value::empty(),
-            Value::Cell(_) => return err("Abaco:type", "struct arrays are not supported; wrap a cell in a second pair of braces to store it as a value"),
-            other => other.clone(),
-        };
-        s.set(name, v);
-    }
-    one(Value::Struct(Box::new(s)))
+    one(struct_array::build(a)?)
 }
 
 fn f_fieldnames(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 1, "fieldnames")?;
-    let Value::Struct(s) = &a[0] else {
+    let Some(names) = struct_array::field_names(&a[0]) else {
         return err(
             "Abaco:type",
             format!("`fieldnames` needs a struct, got {}", a[0].describe()),
         );
     };
-    one(Value::Cell(Arr::col(
-        s.fields
-            .iter()
-            .map(|(n, _)| Value::text(n.clone()))
-            .collect(),
-    )))
+    one(Value::Cell(Arr {
+        r: names.len(),
+        c: 1,
+        d: names.into_iter().map(Value::Str).collect(),
+    }))
 }
 
 fn f_isfield(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 2, 2, "isfield")?;
-    let Value::Struct(s) = &a[0] else {
-        return boolean(false);
+    let names = struct_array::field_names(&a[0]);
+    let has = |v: &Value| match (v, &names) {
+        (Value::Str(n), Some(names)) => names.contains(n),
+        _ => false,
     };
     match &a[1] {
-        Value::Str(n) => boolean(s.get(n).is_some()),
-        Value::Cell(c) => bool_arr(c.map(|v| matches!(v, Value::Str(n) if s.get(n).is_some()))),
-        _ => boolean(false),
+        Value::Cell(c) if names.is_some() => bool_arr(c.map(has)),
+        v => boolean(has(v)),
     }
 }
 
 fn f_rmfield(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 2, 2, "rmfield")?;
-    let Value::Struct(s) = &a[0] else {
-        return err("Abaco:type", "`rmfield` needs a struct");
+    one(struct_array::without(&a[0], &cellstr(&a[1], "`rmfield`")?)?)
+}
+
+fn f_orderfields(_: &mut Interp, a: &[Value], nargout: usize) -> Out {
+    arity(a, 1, 2, "orderfields")?;
+    let Some(old) = struct_array::field_names(&a[0]) else {
+        return err("Abaco:type", "`orderfields` needs a struct");
     };
-    let mut s = s.clone();
-    let n = str_arg(a, 1, "rmfield")?;
-    if !s.remove(n) {
-        return err("Abaco:field", format!("the struct has no field `{n}`"));
+    let new = match a.get(1) {
+        None => {
+            let mut n = old.clone();
+            n.sort();
+            n
+        }
+        Some(v) => match (struct_array::field_names(v), v) {
+            (Some(n), _) => n,
+            (None, Value::Cell(_)) => cellstr(v, "`orderfields`")?,
+            (None, v) => {
+                let p = v.to_real()?;
+                let n: Option<Vec<String>> =
+                    p.d.iter()
+                        .map(|&k| old.get((k.max(0.0) as usize).wrapping_sub(1)).cloned())
+                        .collect();
+                match n {
+                    Some(n) => n,
+                    None => {
+                        return err(
+                            "Abaco:index",
+                            "the order given to `orderfields` must list every field once",
+                        )
+                    }
+                }
+            }
+        },
+    };
+    let mut check = new.clone();
+    check.sort();
+    check.dedup();
+    if check.len() != old.len() {
+        return err(
+            "Abaco:struct",
+            "the order given to `orderfields` must list every field once",
+        );
     }
-    one(Value::Struct(s))
+    let mut out = vec![struct_array::reordered(&a[0], &new)?];
+    if nargout > 1 {
+        out.push(Value::col(
+            new.iter()
+                .map(|n| {
+                    old.iter()
+                        .position(|o| o == n)
+                        .map_or(0.0, |k| k as f64 + 1.0)
+                })
+                .collect(),
+        ));
+    }
+    Ok(out)
 }
 
 fn f_setfield(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 3, 3, "setfield")?;
     let Value::Struct(s) = &a[0] else {
-        return err("Abaco:type", "`setfield` needs a struct");
+        return err("Abaco:type", "`setfield` needs a scalar struct");
     };
     let mut s = s.clone();
     s.set(str_arg(a, 1, "setfield")?, a[2].clone());
@@ -248,7 +281,7 @@ fn f_setfield(_: &mut Interp, a: &[Value], _: usize) -> Out {
 fn f_getfield(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 2, 2, "getfield")?;
     let Value::Struct(s) = &a[0] else {
-        return err("Abaco:type", "`getfield` needs a struct");
+        return err("Abaco:type", "`getfield` needs a scalar struct");
     };
     let n = str_arg(a, 1, "getfield")?;
     match s.get(n) {
@@ -259,33 +292,67 @@ fn f_getfield(_: &mut Interp, a: &[Value], _: usize) -> Out {
 
 fn f_struct2cell(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 1, "struct2cell")?;
-    let Value::Struct(s) = &a[0] else {
-        return err("Abaco:type", "`struct2cell` needs a struct");
-    };
-    one(Value::Cell(Arr::col(
-        s.fields.iter().map(|(_, v)| v.clone()).collect(),
-    )))
+    one(struct_array::to_cell(&a[0])?)
 }
 
 fn f_cell2struct(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 2, 3, "cell2struct")?;
-    let (Value::Cell(c), Value::Cell(f)) = (&a[0], &a[1]) else {
+    let Value::Cell(c) = &a[0] else {
         return err(
             "Abaco:type",
             "`cell2struct` needs a cell of values and a cell of field names",
         );
     };
-    if c.d.len() != f.d.len() {
-        return err(
-            "Abaco:size",
-            "`cell2struct` needs as many field names as values",
-        );
+    let dim = match a.get(2) {
+        Some(v) => v.scalar_usize("the dimension")?,
+        None => 1,
+    };
+    if !(1..=2).contains(&dim) {
+        return err("Abaco:size", "`cell2struct` supports dimensions 1 and 2");
     }
-    let mut s = StructV::default();
-    for (n, v) in f.d.iter().zip(&c.d) {
-        s.set(n.as_str("a field name")?, v.clone());
+    one(struct_array::from_cell(
+        c,
+        &cellstr(&a[1], "`cell2struct`")?,
+        dim,
+    )?)
+}
+
+// ---------- containers.Map ----------
+
+fn f_map(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    one(crate::map::construct(a)?)
+}
+
+fn map_method(a: &[Value], name: &str) -> Out {
+    match a.split_first() {
+        Some((Value::Map(m), rest)) => one(m.method(name, rest)?),
+        Some((v, _)) => err(
+            "Abaco:type",
+            format!("`{name}` needs a containers.Map, got {}", v.describe()),
+        ),
+        None => err("Abaco:arity", format!("`{name}` needs a containers.Map")),
     }
-    one(Value::Struct(Box::new(s)))
+}
+
+fn f_keys(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    map_method(a, "keys")
+}
+
+fn f_values(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    map_method(a, "values")
+}
+
+fn f_iskey(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    map_method(a, "isKey")
+}
+
+fn f_remove(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    map_method(a, "remove")
+}
+
+fn f_isobject(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, 1, "isobject")?;
+    boolean(matches!(a[0], Value::Map(_)))
 }
 
 // ---------- function handles and higher-order functions ----------
@@ -536,6 +603,20 @@ fn equal_with(a: &Value, b: &Value, nan_equal: bool) -> bool {
                     .iter()
                     .all(|(n, v)| y.get(n).is_some_and(|w| equal_with(v, w, nan_equal)))
         }
+        (Value::Structs(x), Value::Structs(y)) => {
+            // the order of the fields does not matter
+            let element = |s: &StructV, t: &StructV| {
+                s.fields
+                    .iter()
+                    .all(|(n, v)| t.get(n).is_some_and(|w| equal_with(v, w, nan_equal)))
+            };
+            x.a.r == y.a.r
+                && x.a.c == y.a.c
+                && x.fields.len() == y.fields.len()
+                && x.fields.iter().all(|f| y.fields.contains(f))
+                && x.a.d.iter().zip(&y.a.d).all(|(s, t)| element(s, t))
+        }
+        (Value::Map(x), Value::Map(y)) => x.equal(y, &|p, q| equal_with(p, q, nan_equal)),
         (Value::Fn(x), Value::Fn(y)) => x == y,
         (Value::Cplx(_), _) | (_, Value::Cplx(_)) => match (a.to_complex(), b.to_complex()) {
             (Ok(x), Ok(y)) => {
@@ -714,6 +795,13 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("fieldnames", f_fieldnames),
     ("isfield", f_isfield),
     ("rmfield", f_rmfield),
+    ("orderfields", f_orderfields),
+    ("containers.Map", f_map),
+    ("keys", f_keys),
+    ("values", f_values),
+    ("isKey", f_iskey),
+    ("remove", f_remove),
+    ("isobject", f_isobject),
     ("setfield", f_setfield),
     ("getfield", f_getfield),
     ("struct2cell", f_struct2cell),
