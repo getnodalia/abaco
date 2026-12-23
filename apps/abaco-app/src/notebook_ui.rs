@@ -455,7 +455,7 @@ fn animation(
                 ui.spacing_mut().slider_width = (ui.available_width() - 90.0).clamp(120.0, 460.0);
                 let mut n = at + 1;
                 let moved = ui.add(
-                    egui::Slider::new(&mut n, 1..=count.max(1))
+                    nodalia_theme::slider::Slider::new(&mut n, 1..=count.max(1))
                         .clamping(egui::SliderClamping::Always),
                 );
                 if moved.changed() {
@@ -622,7 +622,7 @@ fn manip_controls(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut 
                             ui.spacing_mut().slider_width =
                                 (ui.available_width() - 90.0).clamp(120.0, 460.0);
                             let Some(v) = values.get_mut(i) else { return };
-                            let mut slider = egui::Slider::new(v, *lo..=*hi)
+                            let mut slider = nodalia_theme::slider::Slider::new(v, *lo..=*hi)
                                 .clamping(egui::SliderClamping::Always);
                             if let Some(step) = step {
                                 slider = slider.step_by(*step);

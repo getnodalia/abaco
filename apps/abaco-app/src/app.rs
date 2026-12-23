@@ -290,6 +290,13 @@ impl App {
     }
 
     fn apply_appearance(&mut self, ctx: &egui::Context) {
+        // The sliders fill with the accent itself, not the ink egui's selection stroke carries.
+        let dark = ctx.global_style().visuals.dark_mode;
+        let palette = eng::palette(mode_for(dark, self.settings.high_contrast), Accent::Abaco);
+        nodalia_theme::slider::set_accent(
+            ctx,
+            nodalia_theme::for_egui::color(palette.accent_default),
+        );
         let key = (
             self.settings.appearance,
             self.settings.high_contrast,
