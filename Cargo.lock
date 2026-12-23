@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "abaco-app"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "abaco-blocks",
  "abaco-doc",
@@ -36,7 +36,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-blocks"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "abaco-formats",
  "abaco-script",
@@ -50,7 +50,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-cli"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "abaco-blocks",
  "abaco-doc",
@@ -66,7 +66,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-doc"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "abaco-expr",
  "nodalia-units",
@@ -78,7 +78,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-expr"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "nodalia-numerics",
  "nodalia-units",
@@ -90,7 +90,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-formats"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "proptest",
  "thiserror 2.0.21",
@@ -98,7 +98,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-script"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "abaco-formats",
  "nodalia-aerospace",
@@ -112,7 +112,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-symbolic"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "nodalia-numerics",
  "proptest",
@@ -960,7 +960,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 [[package]]
 name = "ecolor"
 version = "0.37.0"
-source = "git+https://github.com/getnodalia/nodalia-ui?rev=3d30ea12fb3d5168fb85093ca5ebc742848f526a#3d30ea12fb3d5168fb85093ca5ebc742848f526a"
+source = "git+https://github.com/getnodalia/nodalia-ui?rev=385be78aa19234b17c4528a0d0a690377fe1c32c#385be78aa19234b17c4528a0d0a690377fe1c32c"
 dependencies = [
  "bytemuck",
  "emath",
@@ -969,7 +969,7 @@ dependencies = [
 [[package]]
 name = "eframe"
 version = "0.37.0"
-source = "git+https://github.com/getnodalia/nodalia-ui?rev=3d30ea12fb3d5168fb85093ca5ebc742848f526a#3d30ea12fb3d5168fb85093ca5ebc742848f526a"
+source = "git+https://github.com/getnodalia/nodalia-ui?rev=385be78aa19234b17c4528a0d0a690377fe1c32c#385be78aa19234b17c4528a0d0a690377fe1c32c"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -1004,7 +1004,7 @@ dependencies = [
 [[package]]
 name = "egui"
 version = "0.37.0"
-source = "git+https://github.com/getnodalia/nodalia-ui?rev=3d30ea12fb3d5168fb85093ca5ebc742848f526a#3d30ea12fb3d5168fb85093ca5ebc742848f526a"
+source = "git+https://github.com/getnodalia/nodalia-ui?rev=385be78aa19234b17c4528a0d0a690377fe1c32c#385be78aa19234b17c4528a0d0a690377fe1c32c"
 dependencies = [
  "accesskit",
  "ahash",
@@ -1023,7 +1023,7 @@ dependencies = [
 [[package]]
 name = "egui-wgpu"
 version = "0.37.0"
-source = "git+https://github.com/getnodalia/nodalia-ui?rev=3d30ea12fb3d5168fb85093ca5ebc742848f526a#3d30ea12fb3d5168fb85093ca5ebc742848f526a"
+source = "git+https://github.com/getnodalia/nodalia-ui?rev=385be78aa19234b17c4528a0d0a690377fe1c32c#385be78aa19234b17c4528a0d0a690377fe1c32c"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -1042,7 +1042,7 @@ dependencies = [
 [[package]]
 name = "egui-winit"
 version = "0.37.0"
-source = "git+https://github.com/getnodalia/nodalia-ui?rev=3d30ea12fb3d5168fb85093ca5ebc742848f526a#3d30ea12fb3d5168fb85093ca5ebc742848f526a"
+source = "git+https://github.com/getnodalia/nodalia-ui?rev=385be78aa19234b17c4528a0d0a690377fe1c32c#385be78aa19234b17c4528a0d0a690377fe1c32c"
 dependencies = [
  "accesskit_winit",
  "arboard",
@@ -1067,7 +1067,7 @@ dependencies = [
 [[package]]
 name = "egui_glow"
 version = "0.37.0"
-source = "git+https://github.com/getnodalia/nodalia-ui?rev=3d30ea12fb3d5168fb85093ca5ebc742848f526a#3d30ea12fb3d5168fb85093ca5ebc742848f526a"
+source = "git+https://github.com/getnodalia/nodalia-ui?rev=385be78aa19234b17c4528a0d0a690377fe1c32c#385be78aa19234b17c4528a0d0a690377fe1c32c"
 dependencies = [
  "bytemuck",
  "egui",
@@ -1080,7 +1080,7 @@ dependencies = [
 [[package]]
 name = "egui_system_font_provider"
 version = "0.37.0"
-source = "git+https://github.com/getnodalia/nodalia-ui?rev=3d30ea12fb3d5168fb85093ca5ebc742848f526a#3d30ea12fb3d5168fb85093ca5ebc742848f526a"
+source = "git+https://github.com/getnodalia/nodalia-ui?rev=385be78aa19234b17c4528a0d0a690377fe1c32c#385be78aa19234b17c4528a0d0a690377fe1c32c"
 dependencies = [
  "epaint",
  "fontique",
@@ -1100,7 +1100,7 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 [[package]]
 name = "emath"
 version = "0.37.0"
-source = "git+https://github.com/getnodalia/nodalia-ui?rev=3d30ea12fb3d5168fb85093ca5ebc742848f526a#3d30ea12fb3d5168fb85093ca5ebc742848f526a"
+source = "git+https://github.com/getnodalia/nodalia-ui?rev=385be78aa19234b17c4528a0d0a690377fe1c32c#385be78aa19234b17c4528a0d0a690377fe1c32c"
 dependencies = [
  "bytemuck",
 ]
@@ -1135,7 +1135,7 @@ dependencies = [
 [[package]]
 name = "epaint"
 version = "0.37.0"
-source = "git+https://github.com/getnodalia/nodalia-ui?rev=3d30ea12fb3d5168fb85093ca5ebc742848f526a#3d30ea12fb3d5168fb85093ca5ebc742848f526a"
+source = "git+https://github.com/getnodalia/nodalia-ui?rev=385be78aa19234b17c4528a0d0a690377fe1c32c#385be78aa19234b17c4528a0d0a690377fe1c32c"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -1161,7 +1161,7 @@ dependencies = [
 [[package]]
 name = "epaint_default_fonts"
 version = "0.37.0"
-source = "git+https://github.com/getnodalia/nodalia-ui?rev=3d30ea12fb3d5168fb85093ca5ebc742848f526a#3d30ea12fb3d5168fb85093ca5ebc742848f526a"
+source = "git+https://github.com/getnodalia/nodalia-ui?rev=385be78aa19234b17c4528a0d0a690377fe1c32c#385be78aa19234b17c4528a0d0a690377fe1c32c"
 
 [[package]]
 name = "equivalent"
@@ -1974,7 +1974,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-aerospace"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "nodalia-numerics",
  "proptest",
@@ -2001,7 +2001,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-knowledge"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "nodalia-trace",
  "nodalia-units",
@@ -2010,7 +2010,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-numerics"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "nodalia-trace",
  "num-complex",
@@ -2049,7 +2049,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-trace"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2058,7 +2058,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-units"
-version = "0.40.0"
+version = "0.41.0"
 dependencies = [
  "proptest",
  "thiserror 2.0.21",
@@ -4362,7 +4362,7 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 [[package]]
 name = "winit"
 version = "0.30.13"
-source = "git+https://github.com/getnodalia/foundation?rev=a517b3846ee8457d84ee4975110bfda6797c44dc#a517b3846ee8457d84ee4975110bfda6797c44dc"
+source = "git+https://github.com/getnodalia/nodalia-ui?rev=385be78aa19234b17c4528a0d0a690377fe1c32c#385be78aa19234b17c4528a0d0a690377fe1c32c"
 dependencies = [
  "ahash",
  "android-activity",
@@ -4399,6 +4399,7 @@ dependencies = [
  "wasm-bindgen-futures",
  "wayland-backend",
  "wayland-client",
+ "wayland-cursor",
  "wayland-protocols",
  "wayland-protocols-plasma",
  "web-sys",

@@ -137,6 +137,9 @@ pub fn op_symbol(op: BinOp) -> &'static str {
 
 /// `a op b`.
 pub fn binary(op: BinOp, a: &Value, b: &Value) -> Result<Value> {
+    if matches!(a, Value::Typed(_)) || matches!(b, Value::Typed(_)) {
+        return crate::typed::binary(op, a, b);
+    }
     if crate::nd::is_nd(a) || crate::nd::is_nd(b) {
         return crate::nd::binary(op, a, b);
     }
@@ -277,7 +280,7 @@ pub fn truth(v: &Value) -> Result<Arr<bool>> {
         Value::Bool(a) => Ok(a.clone()),
         Value::Num(a) => Ok(a.map(|&x| x != 0.0)),
         Value::Cplx(a) => Ok(a.map(|z| z.re != 0.0 || z.im != 0.0)),
-        Value::Str(_) => Ok(v.to_real()?.map(|&x| x != 0.0)),
+        Value::Str(_) | Value::Typed(_) => Ok(v.to_real()?.map(|&x| x != 0.0)),
         other => err(
             "Abaco:type",
             format!("expected logical values, got {}", other.describe()),
@@ -364,6 +367,9 @@ pub fn matmul(a: &Value, b: &Value) -> Result<Value> {
 
 /// A unary operator.
 pub fn unary(op: UnOp, v: &Value) -> Result<Value> {
+    if let Value::Typed(t) = v {
+        return crate::typed::unary(op, t);
+    }
     if crate::nd::is_nd(v) {
         return match op {
             UnOp::Pos => Ok(v.clone()),
@@ -404,6 +410,7 @@ pub fn unary(op: UnOp, v: &Value) -> Result<Value> {
 pub fn transpose(v: &Value, conj: bool) -> Result<Value> {
     Ok(match v {
         Value::Sparse(s) => crate::sparse_value::transpose(s),
+        Value::Typed(t) => crate::typed::with_values(t, transpose(&t.v, conj)?),
         Value::Num(a) => Value::Num(a.transposed()),
         Value::Bool(a) => Value::Bool(a.transposed()),
         Value::Cplx(a) => {

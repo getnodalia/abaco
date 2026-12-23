@@ -416,6 +416,10 @@ fn put(v: &Value, out: &mut String, depth: usize) -> Result<()> {
                 "the text format holds two-dimensional arrays only; save N-d arrays in a MAT-file",
             );
         }
+        Value::Typed(t) => {
+            let _ = writeln!(out, "class {}", t.class.name());
+            put(&t.v, out, depth + 1)?;
+        }
         Value::Num(a) => {
             let _ = writeln!(out, "num {} {}", a.r, a.c);
             put_list(out, &a.d, |o, x| o.push_str(&format!("{x:?}")));
@@ -522,6 +526,12 @@ impl<'a> Reader<'a> {
                 let (r, c) = self.dims(rest)?;
                 let d = self.list(r * c, |t| t.parse::<f64>().ok())?;
                 Ok(Value::Num(Arr { r, c, d }))
+            }
+            "class" => {
+                let Some(class) = crate::typed::NumClass::from_name(rest.trim()) else {
+                    return self.bad(&format!("`{rest}` is not a numeric class"));
+                };
+                crate::typed::cast(class, &self.value(depth + 1)?)
             }
             "cplx" => {
                 let (r, c) = self.dims(rest)?;

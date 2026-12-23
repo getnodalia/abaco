@@ -145,15 +145,27 @@ fn f_randi(i: &mut Interp, a: &[Value], _: usize) -> Out {
 }
 
 fn f_randperm(i: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, 2, "randperm")?;
     let n = usize_arg(a, 0, "randperm")?;
+    let k = match a.get(1) {
+        Some(_) => usize_arg(a, 1, "randperm")?,
+        None => n,
+    };
     if n > 10_000_000 {
         return err("Abaco:limit", "`randperm` is limited to 10 million");
+    }
+    if k > n {
+        return err(
+            "Abaco:domain",
+            format!("`randperm` cannot draw {k} different numbers out of {n}"),
+        );
     }
     let mut v: Vec<f64> = (1..=n).map(|k| k as f64).collect();
     for k in (1..n).rev() {
         let j = (i.rng.uniform() * (k + 1) as f64) as usize;
         v.swap(k, j.min(k));
     }
+    v.truncate(k);
     one(Value::row(v))
 }
 
@@ -296,6 +308,7 @@ pub(crate) fn gather(v: &Value, r: usize, c: usize, src: &[usize]) -> Result<Val
     Ok(match v {
         Value::Num(a) => Value::Num(pick(a, r, c, src)),
         Value::Cplx(a) => Value::Cplx(pick(a, r, c, src)),
+        Value::Typed(t) => crate::typed::with_values(t, gather(&t.v, r, c, src)?),
         Value::Bool(a) => Value::Bool(pick(a, r, c, src)),
         Value::Cell(a) => Value::Cell(pick(a, r, c, src)),
         Value::Str(s) => {
@@ -344,7 +357,10 @@ fn f_reshape(_: &mut Interp, a: &[Value], _: usize) -> Out {
             })
             .collect::<Result<_>>()?
     };
-    let known: usize = dims.iter().flatten().product();
+    let known = dims
+        .iter()
+        .flatten()
+        .fold(1usize, |p, d| p.saturating_mul(*d));
     let unknown = dims.iter().filter(|d| d.is_none()).count();
     if unknown > 1 {
         return err("Abaco:size", "`reshape` can leave only one dimension empty");
@@ -370,11 +386,24 @@ fn f_reshape(_: &mut Interp, a: &[Value], _: usize) -> Out {
             )
         }
     };
-    if r * c != n {
+    if r.checked_mul(c) != Some(n) {
         return err(
             "Abaco:size",
             format!("cannot reshape {n} elements into {r}x{c}"),
         );
+    }
+    if let Value::Sparse(m) = v {
+        let moved: Vec<(usize, usize, f64)> = m
+            .triplets()
+            .into_iter()
+            .map(|(i, j, x)| {
+                let k = j * m.nrows() + i;
+                (k % r.max(1), k / r.max(1), x)
+            })
+            .collect();
+        let s = nodalia_numerics::sparse::Sparse::from_triplets(r, c, &moved)
+            .map_err(crate::linalg::num_err)?;
+        return one(Value::Sparse(std::sync::Arc::new(s)));
     }
     let src: Vec<usize> = (0..n).collect();
     one(gather(v, r, c, &src)?)

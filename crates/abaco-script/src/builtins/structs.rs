@@ -7,6 +7,7 @@ use crate::display;
 use crate::error::{err, Result};
 use crate::index;
 use crate::interp::Interp;
+use crate::typed::{self, NumClass};
 use crate::value::{Arr, FnValue, StructV, Value};
 use std::cmp::Ordering;
 use std::sync::Arc;
@@ -27,14 +28,41 @@ is_class!(f_iscell, "iscell", Value::Cell(_));
 is_class!(f_isstruct, "isstruct", Value::Struct(_));
 is_class!(f_islogical, "islogical", Value::Bool(_));
 is_class!(f_isfunc, "is_function_handle", Value::Fn(_));
-is_class!(f_isnumeric, "isnumeric", Value::Num(_) | Value::Cplx(_));
-is_class!(f_isfloat, "isfloat", Value::Num(_) | Value::Cplx(_));
+
+fn is_integer(v: &Value) -> bool {
+    typed::class_of(v).is_some_and(typed::is_int)
+}
+
+fn is_numeric(v: &Value) -> bool {
+    match v {
+        Value::Nd(a) => !a.logical,
+        v => matches!(
+            v,
+            Value::Num(_) | Value::Cplx(_) | Value::Sparse(_) | Value::Typed(_)
+        ),
+    }
+}
+
+fn f_isnumeric(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, 1, "isnumeric")?;
+    boolean(is_numeric(&a[0]))
+}
+
+fn f_isfloat(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, 1, "isfloat")?;
+    boolean(is_numeric(&a[0]) && !is_integer(&a[0]))
+}
+
+fn f_isinteger(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    arity(a, 1, 1, "isinteger")?;
+    boolean(is_integer(&a[0]))
+}
 
 fn f_isreal(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 1, 1, "isreal")?;
     boolean(matches!(
-        a[0],
-        Value::Num(_) | Value::Bool(_) | Value::Str(_)
+        typed::plain(&a[0]),
+        Value::Nd(_) | Value::Num(_) | Value::Bool(_) | Value::Str(_) | Value::Sparse(_)
     ))
 }
 
@@ -57,8 +85,12 @@ fn f_isa(_: &mut Interp, a: &[Value], _: usize) -> Out {
     arity(a, 2, 2, "isa")?;
     let want = str_arg(a, 1, "isa")?;
     let class = a[0].class();
-    let numeric = matches!(a[0], Value::Num(_) | Value::Cplx(_));
-    boolean(class == want || (want == "numeric" && numeric) || (want == "float" && numeric))
+    boolean(match want {
+        "numeric" => is_numeric(&a[0]),
+        "float" => is_numeric(&a[0]) && !is_integer(&a[0]),
+        "integer" => is_integer(&a[0]),
+        _ => class == want,
+    })
 }
 
 // ---------- conversions ----------
@@ -80,46 +112,24 @@ fn f_logical(_: &mut Interp, a: &[Value], _: usize) -> Out {
     bool_arr(x.map(|&v| v != 0.0))
 }
 
-fn sat(name: &'static str, lo: f64, hi: f64) -> impl Fn(&[Value]) -> Out {
-    move |a: &[Value]| {
-        arity(a, 1, 1, name)?;
-        let x = real_arg(a, 0, name)?;
-        super::real_out(x.map(|&v| {
-            if v.is_nan() {
-                0.0
-            } else {
-                v.round().clamp(lo, hi)
-            }
-        }))
-    }
-}
-
-macro_rules! int_conv {
-    ($fname:ident, $name:literal, $lo:expr, $hi:expr) => {
+macro_rules! numeric_conv {
+    ($fname:ident, $name:literal, $class:ident) => {
         fn $fname(_: &mut Interp, a: &[Value], _: usize) -> Out {
-            sat($name, $lo, $hi)(a)
+            arity(a, 1, 1, $name)?;
+            one(typed::cast(NumClass::$class, &a[0])?)
         }
     };
 }
 
-int_conv!(f_int8, "int8", -128.0, 127.0);
-int_conv!(f_int16, "int16", -32_768.0, 32_767.0);
-int_conv!(f_int32, "int32", -2_147_483_648.0, 2_147_483_647.0);
-int_conv!(
-    f_int64,
-    "int64",
-    -9_223_372_036_854_775_808.0,
-    9_223_372_036_854_775_807.0
-);
-int_conv!(f_uint8, "uint8", 0.0, 255.0);
-int_conv!(f_uint16, "uint16", 0.0, 65_535.0);
-int_conv!(f_uint32, "uint32", 0.0, 4_294_967_295.0);
-int_conv!(f_uint64, "uint64", 0.0, 1.844_674_407_370_955_2e19);
-
-fn f_single(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    arity(a, 1, 1, "single")?;
-    super::real_out(real_arg(a, 0, "single")?.map(|&v| f64::from(v as f32)))
-}
+numeric_conv!(f_int8, "int8", Int8);
+numeric_conv!(f_int16, "int16", Int16);
+numeric_conv!(f_int32, "int32", Int32);
+numeric_conv!(f_int64, "int64", Int64);
+numeric_conv!(f_uint8, "uint8", UInt8);
+numeric_conv!(f_uint16, "uint16", UInt16);
+numeric_conv!(f_uint32, "uint32", UInt32);
+numeric_conv!(f_uint64, "uint64", UInt64);
+numeric_conv!(f_single, "single", Single);
 
 // ---------- cells ----------
 
@@ -408,6 +418,8 @@ fn higher_order(i: &mut Interp, a: &[Value], nargout: usize, name: &str, over_ce
             }));
             continue;
         }
+        let class = typed::common(&vals);
+        let vals: Vec<Value> = vals.iter().map(typed::plain).collect();
         if vals
             .iter()
             .all(|v| matches!(v, Value::Bool(b) if b.d.len() == 1))
@@ -451,6 +463,9 @@ fn higher_order(i: &mut Interp, a: &[Value], nargout: usize, name: &str, over_ce
                 c: shape.1,
                 d,
             }));
+        }
+        if let (Some(c), Some(v)) = (class, outs.last_mut()) {
+            *v = typed::cast(c, v)?;
         }
     }
     Ok(outs)
@@ -675,6 +690,7 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("is_function_handle", f_isfunc),
     ("isnumeric", f_isnumeric),
     ("isfloat", f_isfloat),
+    ("isinteger", f_isinteger),
     ("isreal", f_isreal),
     ("iscomplex", f_iscomplex),
     ("iscellstr", f_iscellstr),

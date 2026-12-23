@@ -155,6 +155,8 @@ pub enum FnValue {
         captured: BTreeMap<String, Value>,
         /// The source text, for display.
         src: String,
+        /// Whether the library wrote it, so its names mean the library's functions.
+        library: bool,
     },
 }
 
@@ -218,6 +220,8 @@ pub enum Value {
     Sparse(Arc<nodalia_numerics::sparse::Sparse>),
     /// A real or logical array with three or more dimensions.
     Nd(Arc<crate::nd::NdArr>),
+    /// An array of an integer class or `single`.
+    Typed(Arc<crate::typed::TypedArr>),
 }
 
 impl Default for Value {
@@ -291,6 +295,7 @@ impl Value {
             Value::Struct(_) => "struct",
             Value::Fn(_) => "function_handle",
             Value::Sparse(_) => "double",
+            Value::Typed(t) => t.class.name(),
             Value::Nd(a) => {
                 if a.logical {
                     "logical"
@@ -328,6 +333,7 @@ impl Value {
             Value::Cell(a) => (a.r, a.c),
             Value::Struct(_) | Value::Fn(_) => (1, 1),
             Value::Sparse(s) => (s.nrows(), s.ncols()),
+            Value::Typed(t) => t.v.dims(),
             // rows, and every other dimension folded into the columns
             Value::Nd(a) => (
                 a.dims.first().copied().unwrap_or(0),
@@ -357,6 +363,7 @@ impl Value {
                 | Value::Str(_)
                 | Value::Sparse(_)
                 | Value::Nd(_)
+                | Value::Typed(_)
         )
     }
 
@@ -370,6 +377,7 @@ impl Value {
             ))
             .map(|a: Arr<f64>| if a.d.is_empty() { Arr::empty() } else { a }),
             Value::Sparse(s) => crate::sparse_value::to_arr(s),
+            Value::Typed(t) => t.v.to_real(),
             Value::Nd(_) => err(
                 "Abaco:unsupported",
                 format!(
@@ -392,6 +400,7 @@ impl Value {
     pub fn to_complex(&self) -> Result<Arr<Complex64>> {
         match self {
             Value::Cplx(a) => Ok(a.clone()),
+            Value::Typed(t) => t.v.to_complex(),
             other => Ok(other.to_real()?.map(|&x| Complex64::new(x, 0.0))),
         }
     }
@@ -404,6 +413,7 @@ impl Value {
                 Ok(f64::from(u8::from(a.d.first().copied().unwrap_or(false))))
             }
             Value::Sparse(s) if s.nrows() == 1 && s.ncols() == 1 => Ok(s.get(0, 0).unwrap_or(0.0)),
+            Value::Typed(t) if t.v.numel() == 1 => t.v.scalar_f64(what),
             other => err(
                 "Abaco:type",
                 format!("{what} must be a real scalar, got {}", other.describe()),
@@ -445,6 +455,7 @@ impl Value {
             Value::Sparse(s) => Ok(s.nrows() > 0
                 && s.ncols() > 0
                 && s.nnz() == s.nrows().saturating_mul(s.ncols())),
+            Value::Typed(t) => t.v.is_true(),
             Value::Nd(a) => Ok(!a.d.is_empty() && a.d.iter().all(|&x| x != 0.0)),
             other => err(
                 "Abaco:type",

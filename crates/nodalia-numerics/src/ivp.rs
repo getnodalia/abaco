@@ -47,6 +47,8 @@ pub struct Options<'a> {
     pub mass: Option<Vec<f64>>,
     /// Set from another thread to stop with [`NumError::Cancelled`].
     pub cancel: Option<&'a AtomicBool>,
+    /// Keep the continuous extension of every step in [`Solution::steps`].
+    pub keep_steps: bool,
 }
 
 impl Default for Options<'_> {
@@ -60,6 +62,7 @@ impl Default for Options<'_> {
             method: Method::Dopri5,
             mass: None,
             cancel: None,
+            keep_steps: false,
         }
     }
 }
@@ -101,6 +104,34 @@ pub struct Solution {
     pub rejected: usize,
     /// Evaluations of `f`.
     pub evaluations: usize,
+    /// The continuous extension of every accepted step, when [`Options::keep_steps`] asks for it.
+    pub steps: Vec<Step>,
+}
+
+/// The solution over one step, as a polynomial of `θ = (t − start) / length` from 0 to 1.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Step {
+    /// Time at which the step begins.
+    pub start: f64,
+    /// Its length, negative when integrating backwards.
+    pub length: f64,
+    /// For each power of `θ`, from 0 to 4, one coefficient per state.
+    pub powers: [Vec<f64>; 5],
+}
+
+impl Step {
+    /// The state and its derivative at time `t`.
+    pub fn at(&self, t: f64) -> (Vec<f64>, Vec<f64>) {
+        let th = (t - self.start) / self.length;
+        let [a, b, c, d, e] = &self.powers;
+        (0..a.len())
+            .map(|i| {
+                let y = a[i] + th * (b[i] + th * (c[i] + th * (d[i] + th * e[i])));
+                let v = b[i] + th * (2.0 * c[i] + th * (3.0 * d[i] + th * 4.0 * e[i]));
+                (y, v / self.length)
+            })
+            .unzip()
+    }
 }
 
 type Rhs<'f> = dyn FnMut(f64, &[f64], &mut [f64]) + 'f;
@@ -122,6 +153,33 @@ enum Dense {
 const RD: f64 = 1.0 / (2.0 + std::f64::consts::SQRT_2);
 
 impl Dense {
+    /// The same polynomial in powers of `theta`.
+    fn powers(&self) -> [Vec<f64>; 5] {
+        match self {
+            Dense::Dopri([r0, r1, r2, r3, r4]) => {
+                let n = r0.len();
+                [
+                    r0.clone(),
+                    (0..n).map(|i| r1[i] + r2[i]).collect(),
+                    (0..n).map(|i| r3[i] + r4[i] - r2[i]).collect(),
+                    (0..n).map(|i| -r3[i] - 2.0 * r4[i]).collect(),
+                    r4.clone(),
+                ]
+            }
+            Dense::Rosen { y, k1, k2, h } => {
+                let n = y.len();
+                let c = h / (1.0 - 2.0 * RD);
+                [
+                    y.clone(),
+                    (0..n).map(|i| c * (k1[i] - 2.0 * RD * k2[i])).collect(),
+                    (0..n).map(|i| c * (k2[i] - k1[i])).collect(),
+                    vec![0.0; n],
+                    vec![0.0; n],
+                ]
+            }
+        }
+    }
+
     fn eval(&self, theta: f64) -> Vec<f64> {
         match self {
             Dense::Dopri(r) => {
@@ -229,6 +287,7 @@ pub fn solve(
         accepted: 0,
         rejected: 0,
         evaluations: 0,
+        steps: Vec::new(),
     };
     let mut fcall = |s: f64, y: &[f64], dy: &mut [f64], out: &mut Solution| -> Result<()> {
         f(sgn * s, y, dy);
@@ -429,6 +488,13 @@ pub fn solve(
             }
         }
         let limit = stop_at.map_or(s1, |th| s + th * step_h);
+        if opts.keep_steps {
+            out.steps.push(Step {
+                start: sgn * s,
+                length: sgn * step_h,
+                powers: dense.powers(),
+            });
+        }
 
         // Output rows inside (s, limit].
         match &outs {

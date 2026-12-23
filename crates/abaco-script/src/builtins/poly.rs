@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Polynomials: roots, evaluation, fitting, products and calculus.
 
-use super::{arg, arity, num, one, real_arg, real_out, shaped_like, usize_arg, vec_arg, Bf, Out};
+use super::{arg, arity, num, one, real_arg, real_out, str_arg, usize_arg, vec_arg, Bf, Out};
 use crate::error::err;
 use crate::interp::Interp;
 use crate::linalg::{num_err, to_matrix};
@@ -82,30 +82,57 @@ fn f_polyfit(_: &mut Interp, a: &[Value], _: usize) -> Out {
     one(Value::row(sol.x))
 }
 
-fn conv_vec(a: &[f64], b: &[f64]) -> Vec<f64> {
+fn conv_vec<T: nodalia_numerics::Scalar>(a: &[T], b: &[T]) -> Vec<T> {
     if a.is_empty() || b.is_empty() {
         return Vec::new();
     }
-    let mut out = vec![0.0; a.len() + b.len() - 1];
+    let mut out = vec![T::zero(); a.len() + b.len() - 1];
     for (i, x) in a.iter().enumerate() {
         for (j, y) in b.iter().enumerate() {
-            out[i + j] += x * y;
+            out[i + j] += *x * *y;
         }
     }
     out
 }
 
 fn f_conv(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    arity(a, 2, 2, "conv")?;
-    let (x, y) = (real_arg(a, 0, "conv")?, real_arg(a, 1, "conv")?);
-    let out = conv_vec(&x.d, &y.d);
+    arity(a, 2, 3, "conv")?;
+    let ((xr, xc), (yr, yc)) = (a[0].dims(), a[1].dims());
     // a column input gives a column result, as in MATLAB
-    let like = if x.c == 1 && x.r > 1 || (x.d.len() == 1 && y.c == 1 && y.r > 1) {
-        Arr::col(vec![0.0])
-    } else {
-        Arr::row(vec![0.0])
+    let column = xc == 1 && xr > 1 || (xr * xc == 1 && yc == 1 && yr > 1);
+    // the part of the full result that was asked for: where it starts and its length
+    let (n, m) = (xr * xc, yr * yc);
+    let part = match a.get(2) {
+        None => None,
+        Some(_) => match str_arg(a, 2, "conv")?.to_ascii_lowercase().as_str() {
+            "full" => None,
+            "same" => Some((m / 2, n)),
+            "valid" => Some((m.saturating_sub(1), (n + 1).saturating_sub(m.max(1)))),
+            other => {
+                return err(
+                    "Abaco:argument",
+                    format!("`conv` knows 'full', 'same' and 'valid', not '{other}'"),
+                )
+            }
+        },
     };
-    one(shaped_like(out, &like))
+    fn cut<T: Clone>(v: Vec<T>, part: Option<(usize, usize)>, column: bool) -> Arr<T> {
+        let v = match part {
+            Some((from, len)) => v.into_iter().skip(from).take(len).collect(),
+            None => v,
+        };
+        if column {
+            Arr::col(v)
+        } else {
+            Arr::row(v)
+        }
+    }
+    if matches!(a[0], Value::Cplx(_)) || matches!(a[1], Value::Cplx(_)) {
+        let (x, y) = (a[0].to_complex()?, a[1].to_complex()?);
+        return one(Value::cplx(cut(conv_vec(&x.d, &y.d), part, column)));
+    }
+    let (x, y) = (real_arg(a, 0, "conv")?, real_arg(a, 1, "conv")?);
+    one(Value::Num(cut(conv_vec(&x.d, &y.d), part, column)))
 }
 
 fn f_deconv(_: &mut Interp, a: &[Value], _: usize) -> Out {

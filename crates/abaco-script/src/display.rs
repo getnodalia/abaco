@@ -155,6 +155,11 @@ pub fn matrix_text(v: &Value, long: bool) -> String {
     matrix_body(v, long)
 }
 
+/// An integer matrix with something to show; its digits are printed in full.
+fn is_int_matrix(t: &crate::typed::TypedArr) -> bool {
+    !t.v.is_empty() && crate::typed::digits(t).is_some()
+}
+
 fn matrix_body(v: &Value, long: bool) -> String {
     let (cells, rows, cols, gap): (Vec<String>, usize, usize, usize) = match v {
         Value::Num(a) => (real_cells(a, long), a.r, a.c, 3),
@@ -193,6 +198,10 @@ fn matrix_body(v: &Value, long: bool) -> String {
                     .collect();
             (cells, a.r, a.c, 3)
         }
+        Value::Typed(t) => match crate::typed::digits(t) {
+            Some(a) => (a.d, a.r, a.c, 3),
+            None => return String::new(),
+        },
         _ => return String::new(),
     };
     if cols <= MAX_SHOWN_COLS {
@@ -217,6 +226,13 @@ fn matrix_body(v: &Value, long: bool) -> String {
 /// A one-line summary of a value inside a cell or struct display.
 pub fn summary(v: &Value, long: bool) -> String {
     match v {
+        Value::Typed(t) if t.v.numel() != 1 => {
+            format!("{} {}", crate::nd::shape_text(v), v.class())
+        }
+        Value::Typed(t) => match crate::typed::scalar_digits(t) {
+            Some(digits) => digits,
+            None => summary(&crate::typed::shown(t), long),
+        },
         Value::Num(a) if a.is_scalar() => {
             fmt_scalar(a.d.first().copied().unwrap_or(0.0), long).to_string()
         }
@@ -270,6 +286,11 @@ pub fn fn_text(f: &FnValue) -> String {
 /// What `disp(v)` prints.
 pub fn disp(v: &Value, long: bool) -> String {
     match v {
+        Value::Typed(t) => match crate::typed::scalar_digits(t) {
+            Some(digits) => format!("{digits}\n"),
+            None if is_int_matrix(t) => matrix_body(v, long),
+            None => disp(&crate::typed::shown(t), long),
+        },
         Value::Str(s) => format!("{s}\n"),
         Value::Num(a) if a.is_scalar() => format!(
             "{}\n",
@@ -320,6 +341,11 @@ fn cell_body(a: &Arr<Value>, long: bool) -> String {
 /// What the interpreter prints for an unsuppressed result named `name`.
 pub fn show(name: &str, v: &Value, long: bool) -> String {
     match v {
+        Value::Typed(t) => match crate::typed::scalar_digits(t) {
+            Some(digits) => format!("{name} = {digits}\n\n"),
+            None if is_int_matrix(t) => format!("{name} =\n\n{}\n", matrix_body(v, long)),
+            None => show(name, &crate::typed::shown(t), long),
+        },
         Value::Str(s) => format!("{name} = {s}\n\n"),
         Value::Num(a) if a.is_scalar() => format!(
             "{name} = {}\n\n",
