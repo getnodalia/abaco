@@ -79,6 +79,7 @@ pub fn make(dims: Vec<usize>, d: Vec<f64>, logical: bool) -> Result<Value> {
 pub fn shape_of(v: &Value) -> Vec<usize> {
     match v {
         Value::Nd(a) => a.dims.clone(),
+        Value::Typed(t) => shape_of(&t.v),
         other => {
             let (r, c) = other.dims();
             vec![r, c]
@@ -125,6 +126,7 @@ fn step(pos: &mut [usize], lens: &[usize]) -> bool {
 pub fn as_nd(v: &Value) -> Result<NdArr> {
     match v {
         Value::Nd(a) => Ok((**a).clone()),
+        Value::Typed(t) => as_nd(&t.v),
         Value::Bool(a) => Ok(NdArr {
             dims: vec![a.r, a.c],
             d: a.d.iter().map(|&b| f64::from(u8::from(b))).collect(),

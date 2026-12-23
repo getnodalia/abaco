@@ -224,57 +224,71 @@ fn f_accumarray(_: &mut Interp, a: &[Value], _: usize) -> Out {
     one(Value::mat(rows, cols, d))
 }
 
-/// One-dimensional derivative estimates: central differences inside, one-sided at the ends.
-fn diff1(x: &[f64], h: f64) -> Vec<f64> {
+/// Derivative estimates at the points `t`: over the two neighbours inside, one-sided at the ends.
+fn diff1(x: &[f64], t: &[f64]) -> Vec<f64> {
     let n = x.len();
     (0..n)
         .map(|i| {
-            if n < 2 {
+            let (lo, hi) = (i.saturating_sub(1), (i + 1).min(n - 1));
+            if lo == hi {
                 0.0
-            } else if i == 0 {
-                (x[1] - x[0]) / h
-            } else if i == n - 1 {
-                (x[n - 1] - x[n - 2]) / h
             } else {
-                (x[i + 1] - x[i - 1]) / (2.0 * h)
+                (x[hi] - x[lo]) / (t[hi] - t[lo])
             }
         })
         .collect()
 }
 
-/// `gradient(F)`, `gradient(F, h)`; with two outputs, the derivative along columns then rows.
+/// `gradient(F)`, `gradient(F, h)` and `gradient(F, hx, hy)`; with two outputs, the derivative
+/// along columns then rows. Each spacing is a number or the positions themselves.
 fn f_gradient(_: &mut Interp, a: &[Value], nout: usize) -> Out {
-    arity(a, 1, 2, "gradient")?;
+    arity(a, 1, 3, "gradient")?;
     let f = real_arg(a, 0, "gradient")?;
-    let h = if a.len() > 1 {
-        let v = real_arg(a, 1, "gradient")?;
-        if v.d.len() != 1 {
-            return err("Abaco:argument", "`gradient` takes a single spacing");
+    let positions = |k: usize, n: usize| -> Result<Vec<f64>> {
+        let h = match a.get(k).or(a.get(1)) {
+            Some(_) => real_arg(a, if k < a.len() { k } else { 1 }, "gradient")?.d,
+            None => vec![1.0],
+        };
+        let t = match h.as_slice() {
+            [h] => (0..n).map(|i| i as f64 * h).collect(),
+            _ if h.len() == n => h,
+            _ => {
+                return err(
+                    "Abaco:size",
+                    format!(
+                        "`gradient`: {} positions for {n} values along that direction",
+                        h.len()
+                    ),
+                )
+            }
+        };
+        if t.iter().any(|v| !v.is_finite()) || t.windows(2).any(|w| w[0] == w[1]) {
+            return err(
+                "Abaco:argument",
+                "`gradient` needs a spacing that is finite and not zero",
+            );
         }
-        v.d[0]
-    } else {
-        1.0
+        Ok(t)
     };
-    if !(h.is_finite() && h != 0.0) {
-        return err(
-            "Abaco:argument",
-            "`gradient` needs a spacing that is finite and not zero",
-        );
+    if f.d.is_empty() {
+        return one(Value::mat(f.r, f.c, vec![]));
     }
     if f.r == 1 || f.c == 1 {
-        return one(Value::mat(f.r, f.c, diff1(&f.d, h)));
+        let t = positions(1, f.d.len())?;
+        return one(Value::mat(f.r, f.c, diff1(&f.d, &t)));
     }
+    let (tx, ty) = (positions(1, f.c)?, positions(2, f.r)?);
     let mut dx = vec![0.0; f.d.len()];
     let mut dy = vec![0.0; f.d.len()];
     for i in 0..f.r {
         let row: Vec<f64> = (0..f.c).map(|j| f.d[j * f.r + i]).collect();
-        for (j, v) in diff1(&row, h).into_iter().enumerate() {
+        for (j, v) in diff1(&row, &tx).into_iter().enumerate() {
             dx[j * f.r + i] = v;
         }
     }
     for j in 0..f.c {
         let col = &f.d[j * f.r..(j + 1) * f.r];
-        for (i, v) in diff1(col, h).into_iter().enumerate() {
+        for (i, v) in diff1(col, &ty).into_iter().enumerate() {
             dy[j * f.r + i] = v;
         }
     }

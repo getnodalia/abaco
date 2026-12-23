@@ -81,22 +81,57 @@ fn f_kurtosis(_: &mut Interp, a: &[Value], _: usize) -> Out {
 }
 
 fn f_quantile(_: &mut Interp, a: &[Value], _: usize) -> Out {
-    arity(a, 2, 2, "quantile")?;
-    let x = real_arg(a, 0, "quantile")?;
-    let p = real_arg(a, 1, "quantile")?;
-    if x.r == 1 || x.c == 1 {
-        let s = sorted(&x.d);
-        return one(Value::Num(p.map(|&q| quantile_of(&s, q))));
-    }
-    // matrix: one row per probability, one column per data column
-    let mut d = vec![0.0; p.d.len() * x.c];
-    for j in 0..x.c {
-        let s = sorted(&x.column(j));
-        for (i, &q) in p.d.iter().enumerate() {
-            d[j * p.d.len() + i] = quantile_of(&s, q);
+    quantiles(a, "quantile", 1.0)
+}
+
+fn f_prctile(_: &mut Interp, a: &[Value], _: usize) -> Out {
+    quantiles(a, "prctile", 100.0)
+}
+
+/// Quantiles down the columns, along a dimension or of everything; `whole` is what stands for one.
+fn quantiles(a: &[Value], name: &str, whole: f64) -> Out {
+    arity(a, 2, 3, name)?;
+    let x = real_arg(a, 0, name)?;
+    let p = real_arg(a, 1, name)?;
+    let dim = match a.get(2) {
+        None if x.r == 1 || x.c == 1 => {
+            let s = sorted(&x.d);
+            return one(Value::Num(p.map(|&q| quantile_of(&s, q / whole))));
         }
+        None => 1,
+        Some(Value::Str(s)) if s.eq_ignore_ascii_case("all") => {
+            let s = sorted(&x.d);
+            return one(Value::Num(p.map(|&q| quantile_of(&s, q / whole))));
+        }
+        Some(_) => scalar_arg(a, 2, name)? as usize,
+    };
+    let n = p.d.len();
+    match dim {
+        1 => {
+            // one row per probability, one column per data column
+            let mut d = Vec::with_capacity(n * x.c);
+            for j in 0..x.c {
+                let s = sorted(&x.column(j));
+                d.extend(p.d.iter().map(|&q| quantile_of(&s, q / whole)));
+            }
+            one(Value::mat(n, x.c, d))
+        }
+        2 => {
+            let mut d = vec![0.0; x.r * n];
+            for i in 0..x.r {
+                let row: Vec<f64> = x.d.iter().skip(i).step_by(x.r).copied().collect();
+                let s = sorted(&row);
+                for (j, &q) in p.d.iter().enumerate() {
+                    d[j * x.r + i] = quantile_of(&s, q / whole);
+                }
+            }
+            one(Value::mat(x.r, n, d))
+        }
+        _ => err(
+            "Abaco:domain",
+            format!("`{name}` works along dimension 1 or 2, or 'all'"),
+        ),
     }
-    one(Value::mat(p.d.len(), x.c, d))
 }
 
 fn f_iqr(_: &mut Interp, a: &[Value], _: usize) -> Out {
@@ -757,6 +792,7 @@ pub const TABLE: &[(&str, Bf)] = &[
     ("normrnd", f_normrnd),
     ("poisscdf", f_poisscdf),
     ("poisspdf", f_poisspdf),
+    ("prctile", f_prctile),
     ("quantile", f_quantile),
     ("rescale", f_rescale),
     ("rms", f_rms),

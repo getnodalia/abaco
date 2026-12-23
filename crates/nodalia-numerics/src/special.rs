@@ -357,6 +357,214 @@ pub fn erfcinv(p: f64) -> f64 {
     x
 }
 
+/// `exp(x²) erfc(x)`, which stays finite where `erfc` underflows.
+pub fn erfcx(x: f64) -> f64 {
+    if x < 1.0 {
+        return (x * x).exp() * erfc(x);
+    }
+    if x > 1e8 {
+        return 1.0 / (x * PI.sqrt());
+    }
+    // The continued fraction of Laplace, from the far end.
+    let n = 20 + (400.0 / (x * x)) as usize;
+    let mut f = x;
+    for k in (1..=n).rev() {
+        f = x + 0.5 * k as f64 / f;
+    }
+    1.0 / (f * PI.sqrt())
+}
+
+const EULER: f64 = 0.577_215_664_901_532_9;
+
+/// The digamma function `Γ'(x)/Γ(x)`; NaN at its poles.
+pub fn digamma(x: f64) -> f64 {
+    if x.is_nan() || x == f64::NEG_INFINITY || (x <= 0.0 && x.fract() == 0.0) {
+        return f64::NAN;
+    }
+    if x < 0.5 {
+        let t = crate::bessel::cos_pi(x) / crate::bessel::sin_pi(x);
+        return digamma(1.0 - x) - PI * t;
+    }
+    let mut y = x;
+    let mut lower = 0.0;
+    while y < 12.0 {
+        lower += 1.0 / y;
+        y += 1.0;
+    }
+    if y.is_infinite() {
+        return y;
+    }
+    let r = 1.0 / (y * y);
+    let tail = [
+        -1.0 / 12.0,
+        1.0 / 120.0,
+        -1.0 / 252.0,
+        1.0 / 240.0,
+        -1.0 / 132.0,
+        691.0 / 32_760.0,
+        -1.0 / 12.0,
+    ]
+    .iter()
+    .rev()
+    .fold(0.0, |s, c| (s + c) * r);
+    y.ln() - 0.5 / y + tail - lower
+}
+
+/// `B_{2k} / (2k)!` for `k = 1, 2, …`.
+const BERNOULLI: [f64; 10] = [
+    1.0 / 12.0,
+    -1.0 / 720.0,
+    1.0 / 30_240.0,
+    -1.0 / 1_209_600.0,
+    1.0 / 47_900_160.0,
+    -691.0 / 1_307_674_368_000.0,
+    1.0 / 74_724_249_600.0,
+    -3_617.0 / 10_670_622_842_880_000.0,
+    43_867.0 / 5_109_094_217_170_944_000.0,
+    -174_611.0 / 802_857_662_698_291_200_000.0,
+];
+
+/// The Hurwitz zeta function `Σ (x + k)^{-s}` for `s > 1` and `x > 0`, by Euler and Maclaurin.
+pub fn hurwitz_zeta(s: f64, x: f64) -> f64 {
+    if !(s > 1.0 && x > 0.0) {
+        return f64::NAN;
+    }
+    let n = 12 + (0.5 * s).min(200.0) as usize;
+    let mut sum = 0.0;
+    for k in (0..n).rev() {
+        sum += (x + k as f64).powf(-s);
+    }
+    let a = x + n as f64;
+    let base = a.powf(-s);
+    let mut rest = base * (a / (s - 1.0) + 0.5);
+    let mut rising = s;
+    let mut power = base / a;
+    for (k, b) in BERNOULLI.iter().enumerate() {
+        rest += b * rising * power;
+        let m = 2.0 * k as f64;
+        rising *= (s + m + 1.0) * (s + m + 2.0);
+        power /= a * a;
+    }
+    sum + rest
+}
+
+/// The derivative of order `n` of the digamma function, for `x > 0`.
+pub fn polygamma(n: usize, x: f64) -> f64 {
+    if n == 0 {
+        return digamma(x);
+    }
+    if n > 169 {
+        return f64::NAN;
+    }
+    let sign = if n % 2 == 1 { 1.0 } else { -1.0 };
+    sign * gamma(n as f64 + 1.0) * hurwitz_zeta(n as f64 + 1.0, x)
+}
+
+/// The real part of the exponential integral `E₁(x) = ∫_x^∞ e^{-t}/t dt`. For `x < 0` it is
+/// `-Ei(-x)`, and the imaginary part of the principal value is `-π`.
+pub fn expint(x: f64) -> f64 {
+    if x.is_nan() {
+        return x;
+    }
+    if x == 0.0 {
+        return f64::INFINITY;
+    }
+    if x > 1.0 {
+        if x > 745.0 {
+            return 0.0;
+        }
+        let n = 20 + (400.0 / x) as usize;
+        let mut f = x + 2.0 * n as f64 + 1.0;
+        for k in (1..=n).rev() {
+            let k = k as f64;
+            f = x + 2.0 * k - 1.0 - k * k / f;
+        }
+        return (-x).exp() / f;
+    }
+    if x < -720.0 {
+        return f64::NEG_INFINITY;
+    }
+    let (mut term, mut sum) = (1.0, 0.0);
+    for k in 1..5_000 {
+        let k = k as f64;
+        term *= -x / k;
+        let t = term / k;
+        sum += t;
+        if t.abs() <= 1e-17 * f64::abs(sum) {
+            break;
+        }
+    }
+    -EULER - x.abs().ln() - sum
+}
+
+/// The complete elliptic integrals of the first and second kinds, `(K, E)`, at the parameter
+/// `m = k² ≤ 1`.
+pub fn ellipke(m: f64) -> (f64, f64) {
+    if m.is_nan() || m > 1.0 {
+        return (f64::NAN, f64::NAN);
+    }
+    if m == 1.0 {
+        return (f64::INFINITY, 1.0);
+    }
+    if m == f64::NEG_INFINITY {
+        return (0.0, f64::INFINITY);
+    }
+    if m < 0.0 {
+        // the imaginary modulus, back to a parameter between 0 and 1
+        let r = (1.0 - m).sqrt();
+        let (k, e) = ellipke_agm(m / (m - 1.0), 1.0 / (1.0 - m));
+        return (k / r, e * r);
+    }
+    ellipke_agm(m, 1.0 - m)
+}
+
+/// The same from the parameter and its complement, by the arithmetic-geometric mean.
+fn ellipke_agm(m: f64, complement: f64) -> (f64, f64) {
+    let (mut a, mut b) = (1.0, complement.sqrt());
+    let (mut sum, mut weight) = (0.5 * m, 0.5);
+    for _ in 0..40 {
+        let c = 0.5 * (a - b);
+        (a, b) = (0.5 * (a + b), (a * b).sqrt());
+        weight *= 2.0;
+        sum += weight * c * c;
+        if c.abs() <= 1e-17 * a {
+            break;
+        }
+    }
+    let k = PI / (2.0 * a);
+    (k, k * (1.0 - sum))
+}
+
+/// The Jacobi elliptic functions `(sn, cn, dn)` at `u` and the parameter `0 ≤ m ≤ 1`.
+pub fn ellipj(u: f64, m: f64) -> (f64, f64, f64) {
+    if !(u.is_finite() && (0.0..=1.0).contains(&m)) {
+        return (f64::NAN, f64::NAN, f64::NAN);
+    }
+    if m == 1.0 {
+        let d = 1.0 / u.cosh();
+        return (u.tanh(), d, d);
+    }
+    // the angle at the end of the arithmetic-geometric mean is linear in u; walk it back
+    let (mut a, mut b) = (1.0, (1.0 - m).sqrt());
+    let mut ratios = Vec::with_capacity(12);
+    let mut scale = 1.0;
+    for _ in 0..40 {
+        let c = 0.5 * (a - b);
+        (a, b) = (0.5 * (a + b), (a * b).sqrt());
+        scale *= 2.0;
+        ratios.push(c / a);
+        if c.abs() <= 1e-17 * a {
+            break;
+        }
+    }
+    let mut phi = scale * a * u;
+    for r in ratios.iter().rev() {
+        phi = 0.5 * (phi + (r * phi.sin()).asin());
+    }
+    let (sn, cn) = phi.sin_cos();
+    (sn, cn, ((1.0 - m) + m * cn * cn).sqrt())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
