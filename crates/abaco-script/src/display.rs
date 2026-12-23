@@ -256,6 +256,12 @@ pub fn summary(v: &Value, long: bool) -> String {
             if s.fields.len() == 1 { "" } else { "s" }
         ),
         Value::Fn(f) => fn_text(f),
+        Value::Map(m) => format!(
+            "containers.Map with {} key{}",
+            m.count(),
+            if m.count() == 1 { "" } else { "s" }
+        ),
+        Value::Structs(s) => format!("{}x{} struct", s.a.r, s.a.c),
         Value::Nd(_) => format!("{} {}", crate::nd::shape_text(v), v.class()),
         Value::Sparse(s) => format!(
             "{}x{} sparse double with {} nonzero{}",
@@ -317,10 +323,38 @@ pub fn disp(v: &Value, long: bool) -> String {
             }
             out
         }
+        Value::Structs(s) => struct_array_body(s),
+        Value::Map(m) => map_body(m),
         Value::Fn(f) => format!("{}\n", fn_text(f)),
         Value::Sparse(s) => sparse_body(s, long),
         Value::Nd(a) => crate::nd::slices_text(a, "ans", long),
     }
+}
+
+fn struct_array_body(s: &crate::struct_array::StructArr) -> String {
+    let mut out = format!(
+        "  {}x{} {}struct array with {}\n",
+        s.a.r,
+        s.a.c,
+        if s.a.d.is_empty() { "empty " } else { "" },
+        if s.fields.is_empty() {
+            "no fields"
+        } else {
+            "fields:\n"
+        }
+    );
+    for f in &s.fields {
+        out.push_str(&format!("    {f}\n"));
+    }
+    out
+}
+
+fn map_body(m: &crate::map::MapRef) -> String {
+    let (key, value) = m.types();
+    format!(
+        "  Map with properties:\n\n        Count: {}\n      KeyType: {key}\n    ValueType: {value}\n",
+        m.count()
+    )
 }
 
 fn cell_body(a: &Arr<Value>, long: bool) -> String {
@@ -390,6 +424,8 @@ pub fn show(name: &str, v: &Value, long: bool) -> String {
             out.push('\n');
             out
         }
+        Value::Structs(s) => format!("{name} =\n\n{}\n", struct_array_body(s)),
+        Value::Map(m) => format!("{name} =\n\n{}\n", map_body(m)),
         Value::Fn(f) => format!(
             "{name} =\n\n  function_handle with value:\n\n    {}\n\n",
             fn_text(f)

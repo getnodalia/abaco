@@ -450,6 +450,21 @@ fn put(v: &Value, out: &mut String, depth: usize) -> Result<()> {
                 put(item, out, depth + 1)?;
             }
         }
+        Value::Structs(s) => {
+            let _ = writeln!(out, "structs {} {} {}", s.a.r, s.a.c, s.fields.len());
+            for name in &s.fields {
+                let _ = writeln!(out, "field {name}");
+            }
+            for (_, item) in s.a.d.iter().flat_map(|e| &e.fields) {
+                put(item, out, depth + 1)?;
+            }
+        }
+        Value::Map(_) => {
+            return err(
+                "Abaco:save",
+                "a containers.Map cannot be saved; save its keys and values instead",
+            )
+        }
         Value::Fn(f) => match &**f {
             FnValue::Named(n) => {
                 let _ = writeln!(out, "fn {n}");
@@ -585,6 +600,33 @@ impl<'a> Reader<'a> {
                     s.set(name, v);
                 }
                 Ok(Value::Struct(Box::new(s)))
+            }
+            "structs" => {
+                let (shape, n) = rest.trim().rsplit_once(' ').unwrap_or((rest, ""));
+                let (r, c) = self.dims(shape)?;
+                let Some(n) = n.parse::<usize>().ok().filter(|&n| n <= MAX_VARS) else {
+                    return self.bad("expected a field count");
+                };
+                let mut fields = Vec::with_capacity(n);
+                for _ in 0..n {
+                    match self.next()?.strip_prefix("field ") {
+                        Some(f) if valid_name(f) => fields.push(f.to_string()),
+                        _ => return self.bad("expected `field <name>`"),
+                    }
+                }
+                let mut d = Vec::with_capacity((r * c).min(1 << 12));
+                for _ in 0..r * c {
+                    let mut s = StructV::default();
+                    for f in &fields {
+                        s.set(f, self.value(depth + 1)?);
+                    }
+                    d.push(s);
+                }
+                Ok(crate::struct_array::StructArr {
+                    fields,
+                    a: Arr { r, c, d },
+                }
+                .value())
             }
             "fn" => {
                 if !valid_name(rest) {
