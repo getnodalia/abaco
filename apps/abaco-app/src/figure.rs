@@ -315,6 +315,16 @@ impl Map {
     }
 }
 
+/// A tick's label as the window writes it: numbers follow the region, dates and durations keep
+/// the format the axis gives them.
+fn tick_label(label: &str, time: bool) -> String {
+    if time {
+        label.to_owned()
+    } else {
+        abaco_app::region::shown(label)
+    }
+}
+
 /// Draws the 2-D axes in `rect`. `full` clips to the whole figure: the curves are clipped to the
 /// plotting rectangle here, the tick labels outside it are not.
 fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
@@ -388,7 +398,7 @@ fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
                 &outside,
                 pos2(pt.x, rect.bottom() + 3.0),
                 Align2::CENTER_TOP,
-                label,
+                &tick_label(label, axes.xtime.is_some()),
                 eng::caption(),
                 color(p.text_secondary),
             );
@@ -400,7 +410,7 @@ fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
                 &outside,
                 pos2(rect.left() - 5.0, pt.y),
                 Align2::RIGHT_CENTER,
-                label,
+                &tick_label(label, axes.ytime.is_some()),
                 eng::caption(),
                 color(p.text_secondary),
             );
@@ -591,7 +601,7 @@ fn colour_bar(painter: &Painter, look: &Look, plot: Rect, lo: f64, hi: f64) {
             painter,
             pos2(bar.right() + 7.0, y),
             Align2::LEFT_CENTER,
-            &tick_text(v),
+            &abaco_app::region::shown(&tick_text(v)),
             eng::caption(),
             color(p.text_secondary),
         );

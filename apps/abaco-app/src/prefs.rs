@@ -642,7 +642,7 @@ fn document_preview(painter: &Painter, rect: Rect, look: &Look, d: &Drawing, dig
         for (text, ink) in [
             ("=", p.text_tertiary),
             (
-                nodalia_units::format_sig(value, digits).as_str(),
+                abaco_app::region::shown(&nodalia_units::format_sig(value, digits)).as_str(),
                 p.text_primary,
             ),
             (unit, p.accent_text),

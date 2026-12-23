@@ -184,6 +184,8 @@ impl App {
         let wake = ctx.clone();
         opener.set_wake(move || wake.request_repaint());
         eng::install_fonts(&ctx);
+        let decimal = abaco_app::region::follow_system();
+        ctx.options_mut(|o| o.decimal_separator = decimal);
         let (tx, rx) = channel();
         let wake = ctx.clone();
         let engine = Engine::spawn(move || wake.request_repaint()).ok();
