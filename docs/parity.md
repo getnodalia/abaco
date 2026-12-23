@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 31 · 2026-12-22 · Ábaco 0.40.0.** Rows are written from what runs and what
+verified. **Revision 31 · 2026-12-22 · Ábaco 0.42.0.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
