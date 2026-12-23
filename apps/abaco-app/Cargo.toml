@@ -31,7 +31,7 @@ eframe = { version = "0.37", default-features = false, features = ["accesskit", 
 egui = "0.37"
 # The loading banner and the eframe wrapper that shows it while the app gets ready.
 nodalia-splash = { git = "https://github.com/getnodalia/nodalia-design", rev = "b015b4a21a26275705ae4d8d24bdbe20ecb3936d", features = ["glow", "jpeg"] }
-nodalia-theme = { git = "https://github.com/getnodalia/nodalia-design", rev = "3edc1aa0628bc0fb7a27c6d6772fceb0a9221313", features = ["egui", "engineering", "creator"] }
+nodalia-theme = { git = "https://github.com/getnodalia/nodalia-design", rev = "6490305087db537ea9245ae086d979b614345979", features = ["egui", "engineering", "creator"] }
 # Files opened from the file manager: the command line, the macOS open-documents Apple event and
 # the hand-over to the Ábaco already running.
 nodalia-caption = { git = "https://github.com/getnodalia/nodalia-design", rev = "e862fd8e6151bde3903a45d0f659fd0087652011" }
