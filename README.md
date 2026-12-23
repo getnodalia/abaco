@@ -181,7 +181,7 @@ Out[1]= x/2 - Sin[2 x]/4
 
 ## App icon
 
-Nodalia app icons are black-and-white portraits of historical figures over the app colour.
+Nodalia app icons are drawings of historical figures, each suite with its own treatment.
 Ábaco's is Carl Friedrich Gauss, who made the calculation of orbits and errors an exact science. Provenance and
 licence are in [`ATTRIBUTION.md`](ATTRIBUTION.md).
 
