@@ -108,6 +108,11 @@ written for Nodalia.
   workspace (`Ctrl+Shift+L`) and a notebook workspace (`Ctrl+Shift+K`). Evaluation and simulation
   run on threads of their own, so typing never waits. English and Spanish, light and dark, and the menu exported to the top bar on Linux.
 
+- **An AI assistant**, if you want one: with your own provider and key it writes maths documents,
+  scripts, block diagrams and notebooks, runs them, reads the results, looks at the plots and
+  corrects itself. Each step can be undone, and neither it nor the scripts it runs can open or write
+  files. The same tools are there for your own agents over MCP (`abaco --mcp`), off until you allow
+  it in Preferences.
 - **Undo and redo** in the document (`Ctrl+Z`, `Ctrl+Shift+Z`): a run of typing in one cell is one
   step, and so is adding, deleting, moving or duplicating a cell.
 - **Figures as SVG**: `abaco script file.m --svg figure.svg` (`--size 800x520`) writes what a script

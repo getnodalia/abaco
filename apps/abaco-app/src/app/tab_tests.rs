@@ -20,7 +20,7 @@ fn config_dir() -> &'static PathBuf {
     })
 }
 
-fn app() -> App {
+pub(crate) fn app() -> App {
     config_dir();
     let opener = match nodalia_open::Config::new("dev.danielmiguelt.Abaco.tests")
         .hand_over(false)
@@ -64,7 +64,7 @@ fn a_launch_goes_to_home_unless_the_person_chose_the_document() {
 }
 
 /// Folds in what the workers answered until the front document is idle.
-fn settle(app: &mut App) {
+pub(crate) fn settle(app: &mut App) {
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         app.poll();

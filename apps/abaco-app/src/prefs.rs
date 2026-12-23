@@ -24,8 +24,27 @@ use crate::{cells, figure, style};
 const ACCENT: Accent = Accent::Abaco;
 const SCALES: [u16; 6] = [80, 90, 100, 110, 125, 150];
 
+fn state_id() -> Id {
+    Id::unique("abaco-preferences-state")
+}
+
+/// Open Preferences on `page` the next time they are drawn.
+pub fn go_to(ctx: &egui::Context, page: &str) {
+    let state = prefs::State {
+        page: page.to_owned(),
+        ..prefs::State::default()
+    };
+    ctx.data_mut(|d| d.insert_temp(state_id(), state));
+}
+
 /// Draw Preferences in the room `ui` has. True when a setting changed.
-pub fn show(ui: &mut Ui, look: &Look, s: &mut Settings, thumbs: &mut Thumbs) -> bool {
+pub fn show(
+    ui: &mut Ui,
+    look: &Look,
+    s: &mut Settings,
+    thumbs: &mut Thumbs,
+    assistant: &mut Option<nodalia_assistant::Assistant>,
+) -> bool {
     let interface = tr("Interface");
     let work = tr("Workspaces");
     let program = tr("Program");
@@ -88,6 +107,13 @@ pub fn show(ui: &mut Ui, look: &Look, s: &mut Settings, thumbs: &mut Thumbs) -> 
             tr("The canvas where blocks are placed and joined."),
         ),
         page(
+            "assistant",
+            "sparkle",
+            tr("AI assistant"),
+            program,
+            tr("The assistant that calculates, programs and simulates with you."),
+        ),
+        page(
             "files",
             "folder",
             tr("Files"),
@@ -102,7 +128,7 @@ pub fn show(ui: &mut Ui, look: &Look, s: &mut Settings, thumbs: &mut Thumbs) -> 
             tr("New versions of Ábaco."),
         ),
     ];
-    let id = Id::unique("abaco-preferences-state");
+    let id = state_id();
     let mut state: prefs::State = ui.data(|d| d.get_temp(id)).unwrap_or_default();
     let labels = prefs::Labels {
         search: tr("Search settings"),
@@ -120,6 +146,10 @@ pub fn show(ui: &mut Ui, look: &Look, s: &mut Settings, thumbs: &mut Thumbs) -> 
             "figures" => figures(ui, cx, &mut s.drawing),
             "blocks" => blocks(ui, cx, &mut s.drawing),
             "files" => files(ui, cx, s, thumbs),
+            "assistant" => {
+                crate::assistant::preferences(ui, cx, look, assistant);
+                false
+            }
             _ => cx.switch(
                 ui,
                 tr("Check for updates when Ábaco starts"),
@@ -942,6 +972,10 @@ mod tests {
         let ctx = egui::Context::default();
         eng::install_fonts(&ctx);
         let look = Look::new(eng::palette(Mode::Light, ACCENT));
+        let mut assistant = Some(nodalia_assistant::Assistant::with_settings(
+            nodalia_assistant::Settings::default(),
+            std::sync::Arc::new(|| {}),
+        ));
         for id in [
             "appearance",
             "startup",
@@ -951,6 +985,7 @@ mod tests {
             "code",
             "figures",
             "blocks",
+            "assistant",
             "files",
             "updates",
         ] {
@@ -963,8 +998,11 @@ mod tests {
                         page: id.to_owned(),
                         ..prefs::State::default()
                     };
-                    ui.data_mut(|d| d.insert_temp(Id::unique("abaco-preferences-state"), state));
-                    assert!(!show(ui, &look, &mut s, &mut thumbs), "{id}");
+                    ui.data_mut(|d| d.insert_temp(state_id(), state));
+                    assert!(
+                        !show(ui, &look, &mut s, &mut thumbs, &mut assistant),
+                        "{id}"
+                    );
                 });
                 assert!(out.shapes.len() > 20, "{id}");
                 out.textures_delta.clear();

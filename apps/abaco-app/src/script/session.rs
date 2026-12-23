@@ -57,6 +57,8 @@ pub struct Session {
     /// What the person is typing in the command window.
     pub input: String,
     pub lines: Vec<Line>,
+    /// Every line the window was ever given, the ones it dropped too.
+    pushed: usize,
     history: Vec<String>,
     /// Where the up arrow is in the history (`None`: not browsing).
     cursor: Option<usize>,
@@ -146,6 +148,7 @@ impl Session {
     }
 
     pub fn push(&mut self, kind: Kind, text: impl Into<String>) {
+        self.pushed += 1;
         self.lines.push(Line {
             kind,
             text: text.into(),
@@ -156,13 +159,24 @@ impl Session {
         }
     }
 
+    /// How many lines the command window has been given, to ask later for the ones after them.
+    pub fn mark(&self) -> usize {
+        self.pushed
+    }
+
+    /// The lines given since [`mark`](Session::mark) that the window still keeps.
+    pub fn lines_since(&self, mark: usize) -> &[Line] {
+        let new = self.pushed.saturating_sub(mark).min(self.lines.len());
+        self.lines.get(self.lines.len() - new..).unwrap_or_default()
+    }
+
     pub fn clear_window(&mut self) {
         self.lines.clear();
     }
 
     // --- Running ------------------------------------------------------------------------------
 
-    fn start(&mut self, source: String, from: Source) -> Option<Job> {
+    fn start(&mut self, source: String, from: Source, files: bool) -> Option<Job> {
         if self.running || source.trim().is_empty() {
             return None;
         }
@@ -172,7 +186,7 @@ impl Session {
         self.running_id = Some(id);
         self.running_from = Some(from);
         self.error_line = None;
-        Some(Job::Run { id, source })
+        Some(Job::Run { id, source, files })
     }
 
     /// Enter in the command window: run what was typed.
@@ -192,22 +206,36 @@ impl Session {
                 self.history.remove(0);
             }
         }
-        self.start(trimmed.to_owned(), Source::Command)
+        self.start(trimmed.to_owned(), Source::Command, true)
     }
 
     /// Run the whole editor.
     pub fn run_editor(&mut self) -> Option<Job> {
         let source = self.editor.clone();
         let name = self.file_name().unwrap_or_else(|| "script".to_owned());
-        let job = self.start(source, Source::Editor)?;
+        let job = self.start(source, Source::Editor, true)?;
         self.push(Kind::Info, format!("▶ {name}"));
         Some(job)
     }
 
     /// Run `text` (a selection of the editor).
     pub fn run_text(&mut self, text: &str) -> Option<Job> {
-        let job = self.start(text.to_owned(), Source::Editor)?;
+        let job = self.start(text.to_owned(), Source::Editor, true)?;
         self.push(Kind::Info, "▶");
+        Some(job)
+    }
+
+    /// Runs the editor, or `code` in the command window, for the assistant: with no access to
+    /// files and without touching what the person is typing.
+    pub fn run_apart(&mut self, code: Option<&str>) -> Option<Job> {
+        let Some(code) = code else {
+            let name = self.file_name().unwrap_or_else(|| "script".to_owned());
+            let job = self.start(self.editor.clone(), Source::Editor, false)?;
+            self.push(Kind::Info, format!("▶ {name}"));
+            return Some(job);
+        };
+        let job = self.start(code.to_owned(), Source::Command, false)?;
+        self.push(Kind::Input, format!(">> {}", code.trim()));
         Some(job)
     }
 

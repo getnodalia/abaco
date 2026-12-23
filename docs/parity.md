@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 38 · 2026-12-23 · Ábaco 0.45.0 and the next version.** Rows are written from what runs and what
+verified. **Revision 39 · 2026-12-23 · Ábaco 0.45.0 and the next version.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -75,6 +75,13 @@ references that back the row; "Not tested" says what nobody has run.
 | Attitude and control | Experimental | Representation round trips, torque-free conservation, axisymmetric precession; 9 quaternion functions and `rigidbody` in Script; `RigidBodyAttitude`, `QuatError`, `AttitudePd` and `QuatToEuler` blocks: a PD slew settles on the target (either quaternion sign), torque limit respected, constant-torque spin-up against its closed form, momentum and energy conserved while tumbling; `examples/attitude-slew.json` | No sensor or actuator models (reaction wheels, thrusters, star trackers, noise), no gain scheduling or optimal control design, no Simulink export of the blocks |
 | Mission analysis (STK/GMAT scenarios) | Planned | `examples/orbit-3d.m` and `examples/satellite-tle.m`: a 3-D orbit around a wireframe Earth (`plotearth`, `axis equal` in 3-D) and a ground track, drawn by script and shown in the existing figures panel; `examples/earth-globe.m` shades the Earth as a parametric surface with an orbit passing behind it | Scenario objects, a dedicated orbit viewer, report generation |
 
+## Automation and agents (next release)
+
+| Area | State | Evidence | Gaps |
+|---|---|---|---|
+| AI assistant in the window | Partially functional | `apps/abaco-app/src/assistant`, 15 tools: maths documents, scripts, block diagrams and notebooks written, changed by pieces, run and read back with their results, names and formulas looked up, step responses measured, and pictures of the window. One undo step per call, all or nothing, and what the person changed since is not taken back. Scripts it runs have no access to files. Tests drive every tool over the real workers, with wrong calls that must change nothing | Works with the person's own provider and key; not tried with a real provider; variables a script defines are not taken back; a script that needs data files has to be run by the person |
+| Agents of the person over MCP | Partially functional | `abaco --mcp` connects an agent to the open window with the same tools. Off by default, on the loopback only, with a secret per launch. Checked on Linux in the real window with a scripted client: a beam, a motor loop, a curve fit and an oscillator, in light and dark | Not tried with a third party's client, nor on macOS or Windows |
+
 ## Competitive differentiation
 
 Each row says what an engineer does today, what the reference tools offer, what Ábaco adds and how far
@@ -138,3 +145,4 @@ Nothing below is claimed as exclusive: equivalents exist and are named.
 | 36 | 2026-12-23 | Numbers of the interface follow the system's region (next version) |
 | 37 | 2026-12-23 | Next release: `datetime`, `duration` and calendar durations in Script, dates on plot axes. State: serial numbers only to functional. Evidence level 2 (against Python `datetime`/`dateutil`, 657 000 results, no difference after fixes) and level 1 (11 tests). The search found and fixed: `datestr(1, NaT)` recursed until the program closed, `datevec(1e308)` never ended and `histcounts` with a NaN edge crashed (the last two are in every earlier version). Platforms: Linux measured; macOS and Windows built by CI. Limits as in the row. |
 | 38 | 2026-12-23 | Pictures of block diagrams, documents, scripts and notebooks in the recent files (`apps/abaco-app/src/recent_thumbs.rs`) (next version): no grade changed |
+| 39 | 2026-12-23 | Next release: AI assistant and MCP, two new rows, not supported to partially functional. Lines of a block diagram that go back pass below the blocks instead of behind them; no row changed state for it. |

@@ -25,6 +25,7 @@ pub enum Cmd {
     MoveDown,
     ToggleNavigator,
     ToggleSidePanel,
+    ToggleAssistant,
     ShowUnits,
     ShowDocumentSettings,
     ShowDocument,
@@ -105,7 +106,7 @@ const fn shortcut(command: bool, shift: bool, alt: bool, key: Key) -> Option<Key
 }
 
 impl Cmd {
-    pub const ALL: [Cmd; 45] = [
+    pub const ALL: [Cmd; 46] = [
         Cmd::NewBlank,
         Cmd::OpenSample,
         Cmd::Open,
@@ -123,6 +124,7 @@ impl Cmd {
         Cmd::MoveDown,
         Cmd::ToggleNavigator,
         Cmd::ToggleSidePanel,
+        Cmd::ToggleAssistant,
         Cmd::ShowUnits,
         Cmd::ShowDocumentSettings,
         Cmd::ShowDocument,
@@ -173,6 +175,7 @@ impl Cmd {
             Cmd::MoveDown => "cell.move-down",
             Cmd::ToggleNavigator => "view.navigator",
             Cmd::ToggleSidePanel => "view.side-panel",
+            Cmd::ToggleAssistant => "view.assistant",
             Cmd::ShowUnits => "view.units",
             Cmd::ShowDocumentSettings => "view.document",
             Cmd::ShowDocument => "view.maths-document",
@@ -228,6 +231,7 @@ impl Cmd {
             Cmd::MoveDown => "Move the cell down",
             Cmd::ToggleNavigator => "Show or hide the outline",
             Cmd::ToggleSidePanel => "Show or hide the side panel",
+            Cmd::ToggleAssistant => "Show the AI assistant",
             Cmd::ShowUnits => "Units and constants",
             Cmd::ShowDocumentSettings => "Document settings",
             Cmd::ShowDocument => "Maths document",
@@ -279,6 +283,7 @@ impl Cmd {
             | Cmd::MoveDown => Category::Cells,
             Cmd::ToggleNavigator
             | Cmd::ToggleSidePanel
+            | Cmd::ToggleAssistant
             | Cmd::ShowUnits
             | Cmd::ShowDocumentSettings
             | Cmd::ShowDocument
@@ -329,6 +334,7 @@ impl Cmd {
             Cmd::MoveDown => "move-down",
             Cmd::ToggleNavigator => "navigator",
             Cmd::ToggleSidePanel => "panel-right",
+            Cmd::ToggleAssistant => "sparkle",
             Cmd::ShowUnits => "ruler",
             Cmd::ShowDocumentSettings => "settings",
             Cmd::ShowDocument => "math-document",
@@ -378,6 +384,7 @@ impl Cmd {
             Cmd::MoveDown => shortcut(false, false, true, Key::ArrowDown),
             Cmd::ToggleNavigator => shortcut(true, false, false, Key::B),
             Cmd::ToggleSidePanel => shortcut(true, true, false, Key::B),
+            Cmd::ToggleAssistant => None,
             Cmd::ShowScript => shortcut(true, false, false, Key::J),
             Cmd::ShowDocument => shortcut(true, true, false, Key::J),
             Cmd::RunScript => shortcut(false, false, false, Key::F5),
