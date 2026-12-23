@@ -116,6 +116,9 @@ pub struct Interp {
     stack_base: usize,
     search_path: Vec<PathBuf>,
     file_funcs: HashSet<String>,
+    /// The variables written as arguments of the call being made, for functions that name
+    /// their results after them.
+    arg_names: Vec<Option<String>>,
 }
 
 impl Default for Interp {
@@ -156,6 +159,7 @@ impl Interp {
             stack_base: 0,
             search_path: Vec::new(),
             file_funcs: HashSet::new(),
+            arg_names: Vec::new(),
         }
     }
 
@@ -609,6 +613,7 @@ impl Interp {
                     let rows = index::Sel::colon(r);
                     index::index_value(&v, &[rows, index::Sel::one(j)])?
                 }
+                Value::Table(t) => t.take_vars(&[j]).value(),
                 other => other.clone(),
             };
             self.assign_to(var, item)?;
@@ -685,15 +690,18 @@ impl Interp {
             let array = matches!(v, Value::Structs(_));
             let could = crate::struct_array::is_struct(v)
                 || (v.is_empty() && !matches!(v, Value::Map(_) | Value::Cell(_)));
-            (crate::nd::shape_of(v), array && !v.is_empty(), could)
+            let table = matches!(v, Value::Table(_));
+            (crate::nd::shape_of(v), array && !v.is_empty(), could, table)
         };
-        let (shape, array, could) = match &base.kind {
+        let (shape, array, could, table) = match &base.kind {
             ExprKind::Ident(name) => self.get(name).map(look),
             // a field that is not there yet has no cells
             _ => self.eval(base).ok().map(|v| look(&v)),
         }
-        .unwrap_or_else(|| (vec![0, 0], false, true));
+        .unwrap_or_else(|| (vec![0, 0], false, true, false));
         let spreads = match &t.kind {
+            // `t{:, 'x'} = v` is one assignment
+            _ if table => false,
             ExprKind::CellIndex(..) => true,
             _ if all => array,
             _ => could,
@@ -865,7 +873,13 @@ impl Interp {
                 ExprKind::Field(_, f) => resolved.push(RAcc::Field(f.clone())),
                 ExprKind::DynField(_, e) => {
                     let n = self.eval(e)?;
-                    resolved.push(RAcc::Field(n.as_str("a dynamic field name")?.to_string()));
+                    let name = match self.get(name) {
+                        Some(Value::Table(t)) if resolved.is_empty() => {
+                            crate::table::var_name(t, &n)?
+                        }
+                        _ => n.as_str("a dynamic field name")?.to_string(),
+                    };
+                    resolved.push(RAcc::Field(name));
                 }
                 _ => {}
             }
@@ -1002,11 +1016,21 @@ impl Interp {
             ExprKind::DynField(base, ne) => {
                 let v = self.eval(base)?;
                 let n = self.eval(ne)?;
+                if let Value::Table(t) = &v {
+                    return Ok(vec![crate::table::member(
+                        t,
+                        &crate::table::var_name(t, &n)?,
+                    )?]);
+                }
                 field_values(&v, n.as_str("a dynamic field name")?)
             }
             ExprKind::Index(base, args) => self.index_or_call(base, args, nargout, e.span),
             ExprKind::CellIndex(base, args) => {
                 let v = self.eval(base)?;
+                if let Value::Table(t) = &v {
+                    let vals = self.eval_args_with_end(args, &[t.rows, t.cols.len()])?;
+                    return Ok(vec![crate::table::brace(t, &vals)?]);
+                }
                 let Value::Cell(c) = &v else {
                     return err(
                         "Abaco:type",
@@ -1155,6 +1179,18 @@ impl Interp {
                 for a in args {
                     vals.extend(self.eval_multi(a, 1)?);
                 }
+                if builtins::NAMES_AFTER_ARGUMENTS.contains(&name.as_str()) {
+                    self.arg_names = args
+                        .iter()
+                        .map(|a| match &a.kind {
+                            ExprKind::Ident(n) => Some(n.clone()),
+                            _ => None,
+                        })
+                        .collect();
+                    if args.len() != vals.len() {
+                        self.arg_names.clear();
+                    }
+                }
                 return self.call_from_here(name, vals, nargout).map_err(|e| {
                     let e = if e.id == "Abaco:undefined" {
                         self.undefined_message(name)
@@ -1200,11 +1236,19 @@ impl Interp {
         }
         let shape = crate::nd::shape_of(&v);
         let vals = self.eval_args_with_end(args, &shape)?;
+        if let Value::Table(t) = &v {
+            return Ok(vec![crate::table::paren(t, &vals)?]);
+        }
         let sels = self.sels(&vals, &shape)?;
         Ok(vec![index::index_value(&v, &sels)?])
     }
 
     // ---------- calls ----------
+
+    /// Takes the names of the variables written as arguments of the running call.
+    pub(crate) fn take_arg_names(&mut self) -> Vec<Option<String>> {
+        std::mem::take(&mut self.arg_names)
+    }
 
     /// Calls a function by name: a user function first, then a built-in.
     pub fn call_function(
@@ -1417,6 +1461,7 @@ impl Interp {
         args: Vec<Value>,
         nargout: usize,
     ) -> Result<Vec<Value>> {
+        self.arg_names.clear();
         match f {
             FnValue::Named(n) => self.call_function(n, args, nargout),
             FnValue::Anon {
@@ -1683,6 +1728,9 @@ fn set_path(target: &mut Value, accs: &[RAcc], rhs: Value) -> Result<()> {
         *target = rhs;
         return Ok(());
     };
+    if let Value::Table(t) = target {
+        return set_in_table(t, acc, rest, rhs);
+    }
     match acc {
         RAcc::Field(name) => {
             if let Value::Structs(s) = target {
@@ -1821,6 +1869,35 @@ fn set_path(target: &mut Value, accs: &[RAcc], rhs: Value) -> Result<()> {
     }
 }
 
+/// `t.name… = rhs`, `t(r, v)… = rhs` and `t{r, v}… = rhs` for a table.
+fn set_in_table(t: &mut crate::table::Table, acc: &RAcc, rest: &[RAcc], rhs: Value) -> Result<()> {
+    use crate::table as tb;
+    match acc {
+        RAcc::Field(name) if rest.is_empty() => tb::set_member(t, name, rhs),
+        RAcc::Field(name) => tb::edit_member(t, name, |v| set_path(v, rest, rhs)),
+        RAcc::Paren(args) if rest.is_empty() => {
+            if is_deletion(&rhs) {
+                tb::delete(t, args)
+            } else {
+                tb::set_paren(t, args, &rhs)
+            }
+        }
+        RAcc::Paren(args) => {
+            let mut part = tb::paren(t, args)?;
+            set_path(&mut part, rest, rhs)?;
+            tb::set_paren(t, args, &part)
+        }
+        RAcc::Brace(args) => {
+            let mut part = rhs;
+            if !rest.is_empty() {
+                let new = std::mem::replace(&mut part, tb::brace(t, args)?);
+                set_path(&mut part, rest, new)?;
+            }
+            tb::set_brace(t, args, &part)
+        }
+    }
+}
+
 /// The values of `v.name`: one for a struct, one per element for a struct array.
 fn field_values(v: &Value, name: &str) -> Result<Vec<Value>> {
     match v {
@@ -1836,6 +1913,7 @@ fn field_values(v: &Value, name: &str) -> Result<Vec<Value>> {
             )
         }),
         Value::Map(m) => Ok(vec![m.property(name)?]),
+        Value::Table(t) => Ok(vec![crate::table::member(t, name)?]),
         other => Ok(vec![field_get(other, name)?]),
     }
 }
@@ -1880,6 +1958,16 @@ fn shape_at(v: &Value, accs: &[RAcc]) -> Result<Vec<usize>> {
             Some(_) => shape_at(v, rest),
             None => Ok(none()),
         },
+        (acc, Value::Table(t)) => {
+            use crate::table as tb;
+            let inner = match acc {
+                RAcc::Field(n) => tb::member(t, n),
+                RAcc::Paren(args) => tb::paren(t, args),
+                RAcc::Brace(args) => tb::brace(t, args),
+            };
+            // a place that is not there yet
+            inner.map_or_else(|_| Ok(none()), |x| shape_at(&x, rest))
+        }
         (RAcc::Paren(args), Value::Map(m)) => match args.as_slice() {
             [k] if m.method("isKey", args)?.is_true()? => shape_at(&m.get(k)?, rest),
             _ => Ok(none()),

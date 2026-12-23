@@ -383,6 +383,12 @@ fn convert_out(v: &Value, name: &str, warns: &mut Vec<String>, depth: usize) -> 
                 values,
             }
         }
+        Value::Table(_) => {
+            warns.push(format!(
+                "`{name}` is a table; MAT-files written by Ábaco cannot hold one, so it was not saved. Save table2struct(t, 'ToScalar', true), a .abd file, or use writetable"
+            ));
+            return None;
+        }
         Value::Map(_) => {
             warns.push(format!(
                 "`{name}` is a containers.Map; MAT-files written by Ábaco cannot hold one, so it was not saved. Save its keys and values instead"
