@@ -58,6 +58,7 @@ coexist. Units inside scripts are planned.
 | Formula library | `formula(id, inputs...)`: a formula of the versioned library (`abaco formula list`, `show`) with its inputs in SI, domain-checked; every call is recorded in a calculation trace that `abaco script --trace calc.md` (or `.json`) writes (formula and revision, inputs, output, hypotheses) |
 | Text | `sscanf sprintf printf fprintf disp display num2str int2str mat2str str2double str2num upper lower strtrim strrep strsplit strjoin strcat strtok strcmp strcmpi strncmp contains startsWith endsWith replace replaceBetween extractBetween extractBefore extractAfter eraseBetween insertAfter insertBefore strip pad strjust reverse split join splitlines string strlength validatestring strfind regexp regexpi regexprep dec2bin bin2dec dec2hex hex2dec dec2base base2dec rat rats` |
 | Cells and structs | `cell struct fieldnames isfield rmfield getfield setfield struct2cell cell2struct orderfields num2cell mat2cell cell2mat deal cellfun arrayfun structfun isequal isequaln ismember union intersect setdiff setxor` |
+| Tables | `table array2table cell2table struct2table table2array table2cell table2struct istable height width head tail addvars removevars renamevars movevars sortrows unique ismissing rmmissing findgroups splitapply groupsummary groupcounts varfun rowfun innerjoin outerjoin join stack unstack summary readtable writetable` |
 | Files | `readmatrix writematrix csvread csvwrite dlmread dlmwrite fileread isfile save load addpath rmpath path pwd run` |
 | Indices | `sub2ind ind2sub` |
 | Dates | `datenum datestr datevec date weekday eomday addtodate etime` (serial numbers and date vectors) |
@@ -170,6 +171,27 @@ object, a struct array for a list of objects with the same fields, and a cell co
 that are not field names are adapted (`3k` becomes `x3k`). `jsonencode` takes `'PrettyPrint'` and
 `'ConvertInfAndNaN'`.
 
+## Tables
+
+`t = table(names, ages, 'VariableNames', {'name', 'age'})` keeps columns of different classes under one
+name each. Text columns are cells of texts. `t.age`, `t{rows, 'age'}` and `t.(k)` give values; `t(rows, {'name','age'})`
+gives a table; rows can be numbers, a logical mask or row names. Assignment works through the same forms, adds
+variables (`t.next = …`) and rows (`t(end+1, :) = {'Zoe', 9}`, `t.age(end+1) = 9`, with the other variables
+filled with 0, `false` or `[]`), and `[]` deletes. A change that is refused leaves the table as it was. `[a b]` and `[a; b]` join tables,
+matching variables by name. `t.Properties` has `VariableNames`, `VariableUnits`, `VariableDescriptions`, `RowNames` and `Description`.
+
+`groupsummary(t, 'g', {'mean','std'}, 'x')` names its columns `mean_x` and `std_x`, leaves missing values
+out and keeps a group for missing keys, placed last; with several variables, the methods of one come before the next variable. `varfun` and `rowfun` take
+`'GroupingVariables'` and `'OutputFormat'`. `innerjoin` and `outerjoin` use the variables both tables have, or `'Keys'`; a
+missing key matches nothing, and rows come out sorted by key. `outerjoin` gives both keys unless `'MergeKeys'` is true.
+
+`readtable` takes `'Delimiter'`, `'DecimalSeparator'`, `'NumHeaderLines'`, `'ReadVariableNames'`, `'ReadRowNames'` and
+`'VariableNamingRule'`. A column is numeric when every field is a number or empty; a number between quotes stays
+text (`"007"`), and blanks around a field without quotes are dropped. `writetable` puts quotes where the text needs them to read back
+the same, text that looks like a number included. A `.abd` file keeps a table; a MAT-file does not, and `save` says so.
+
+The set functions accept `'stable'`, `'sorted'` and `'rows'` and give positions: `[c, ia, ib] = intersect(a, b)`.
+
 ## Limits, stated plainly
 
 * Real and logical arrays may have any number of dimensions (`zeros(2,3,4)`, `cat(3, A, B)`,
@@ -217,8 +239,9 @@ that are not field names are adapted (`3k` becomes `x3k`). `jsonencode` takes `'
   (the results may be complex); a complex argument is an error. `legendre` stops at degree 1000.
 * `integral2` and `integral3` use one method (nested Gauss–Kronrod) whatever `'Method'` says, and an unknown
   option of any integration function is an error.
-* Dates are serial numbers and vectors; there is no `datetime`, `duration` or `table`.
-* Missing and refused by name: `textscan`, `typecast`, `schur`, `qz`, `gsvd`, `ldl`, `bvp4c`,
+* Dates are serial numbers and vectors; there is no `datetime` or `duration`.
+* Tables: no timetables, no categorical variables, no tables in MAT-files and no Excel files.
+* Missing and refused by name: `textscan`, `schur`, `qz`, `gsvd`, `ldl`, `bvp4c`,
   `pdepe`, `delaunay`, `griddata` and `interpn`.
 * There are no character matrices: `char` and `num2str` of a matrix join rows with a newline.
 * Files: `readmatrix`, `writematrix`, `csvread`, `csvwrite`, `dlmread`, `dlmwrite` (delimited text; headers
@@ -235,7 +258,7 @@ that are not field names are adapted (`3k` becomes `x3k`). `jsonencode` takes `'
   sparse matrix stays sparse (complex and logical sparse matrices load as full ones). 64-bit integers past 2⁵³ are rounded to
   53 significant bits, with a warning, and `-v7.3` data is written uncompressed
   and with variables in name order. Both are function calls only: `save file x` is not command syntax.
-  There is no `fopen`/`fgetl`/`fwrite`, no `readtable`, no Excel or image files and no network functions;
+  There is no `fopen`/`fgetl`/`fwrite`, no Excel or image files and no network functions;
   `input` and `keyboard` are refused. `pause` never blocks.
 * Function files: a call to a name that is not defined looks for `name.m` in the current folder and then on
   the search path (`addpath`, `rmpath`, `path`, `pwd`; `exist` answers 2 for such a file). The first
@@ -244,7 +267,7 @@ that are not field names are adapted (`3k` becomes `x3k`). `jsonencode` takes `'
   Errors name the file, line and column. Only with files enabled (the app and the CLI do; a host
   embedding the interpreter turns them off), files over 8 MB are refused, and clearing the workspace
   or changing the path makes the next call read the file again.
-* No units, classes, packages or `containers.Map`.
+* No units, classes or packages.
 * Random streams are xoshiro256++; they are reproducible with `rng(seed)` but do not match MATLAB's.
 
 ## In the app
