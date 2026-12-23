@@ -426,7 +426,13 @@ impl Interp {
             StmtKind::Expr(e) => {
                 let is_var = matches!(&e.kind, ExprKind::Ident(n) if self.get(n).is_some());
                 let vals = self.eval_multi(e, 0)?;
-                if let Some(v) = vals.into_iter().next() {
+                // `c{:}` and `s.name` show every value; `ans` keeps the last
+                let list = matches!(
+                    e.kind,
+                    ExprKind::CellIndex(..) | ExprKind::Field(..) | ExprKind::DynField(..)
+                );
+                let shown = if list { vals.len() } else { 1 };
+                for v in vals.into_iter().take(shown) {
                     if is_var {
                         if s.print {
                             if let ExprKind::Ident(n) = &e.kind {
@@ -599,6 +605,10 @@ impl Interp {
                     let rows = index::Sel::colon(r);
                     index::index_value(&v, &[rows, index::Sel::one(j)])?
                 }
+                Value::Structs(_) => {
+                    let rows = index::Sel::colon(r);
+                    index::index_value(&v, &[rows, index::Sel::one(j)])?
+                }
                 other => other.clone(),
             };
             self.assign_to(var, item)?;
@@ -626,65 +636,102 @@ impl Interp {
         Ok((from, by, self.eval(b)?))
     }
 
-    /// The targets with every `c{…}` that names several cells written out as that many targets, as
-    /// in `[c{:}] = f(x)`. Nothing when none does.
+    /// The targets with every `c{…}`, `s(…).name` and `s.name` that names several places written
+    /// out as that many targets, as in `[c{:}] = f(x)` and `[s.name] = deal(0)`. Nothing when none
+    /// does.
     fn spread_targets(&mut self, targets: &[Option<Expr>]) -> Result<Option<Vec<Option<Expr>>>> {
-        let several = |i: &Interp, t: &Option<Expr>| match t {
-            Some(Expr {
-                kind: ExprKind::CellIndex(_, args),
-                ..
-            }) => !args.iter().all(|a| i.names_one(a)),
-            _ => false,
+        let mut out: Option<Vec<Option<Expr>>> = None;
+        for (k, t) in targets.iter().enumerate() {
+            match t
+                .as_ref()
+                .map(|t| self.spread_one(t))
+                .transpose()?
+                .flatten()
+            {
+                Some(places) => {
+                    let list = out.get_or_insert_with(|| targets[..k].to_vec());
+                    list.extend(places.into_iter().map(Some));
+                }
+                None => {
+                    if let Some(list) = &mut out {
+                        list.push(t.clone());
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// The places one target names, when that is not known to be one.
+    fn spread_one(&mut self, t: &Expr) -> Result<Option<Vec<Expr>>> {
+        let place = |kind: ExprKind| Expr {
+            kind,
+            span: t.span,
+            height: t.height,
         };
-        if !targets.iter().any(|t| several(self, t)) {
+        let (base, args, all) = match &t.kind {
+            ExprKind::CellIndex(base, args) => (base, args.clone(), false),
+            ExprKind::Field(s, _) => match &s.kind {
+                ExprKind::Index(base, args) => (base, args.clone(), false),
+                _ => (s, vec![place(ExprKind::Colon)], true),
+            },
+            _ => return Ok(None),
+        };
+        if args.iter().all(|a| self.names_one(a)) {
             return Ok(None);
         }
-        let mut out = Vec::with_capacity(targets.len());
-        for t in targets {
-            let Some(Expr {
-                kind: ExprKind::CellIndex(base, args),
-                span,
-                height,
-            }) = t.as_ref().filter(|_| several(self, t))
-            else {
-                out.push(t.clone());
-                continue;
-            };
-            let shape = match &base.kind {
-                ExprKind::Ident(name) => self.get(name).map(crate::nd::shape_of),
-                // a field that is not there yet has no cells
-                _ => self.eval(base).ok().map(|v| crate::nd::shape_of(&v)),
-            }
-            .unwrap_or_else(|| vec![0, 0]);
-            let vals = self.eval_args_with_end(args, &shape)?;
-            let sels = self.sels(&vals, &shape)?;
-            let count = sels
+        // the shape, whether it is an array of structs, and whether it could become one
+        let look = |v: &Value| {
+            let array = matches!(v, Value::Structs(_));
+            let could = crate::struct_array::is_struct(v)
+                || (v.is_empty() && !matches!(v, Value::Map(_) | Value::Cell(_)));
+            (crate::nd::shape_of(v), array && !v.is_empty(), could)
+        };
+        let (shape, array, could) = match &base.kind {
+            ExprKind::Ident(name) => self.get(name).map(look),
+            // a field that is not there yet has no cells
+            _ => self.eval(base).ok().map(|v| look(&v)),
+        }
+        .unwrap_or_else(|| (vec![0, 0], false, true));
+        let spreads = match &t.kind {
+            ExprKind::CellIndex(..) => true,
+            _ if all => array,
+            _ => could,
+        };
+        if !spreads {
+            return Ok(None);
+        }
+        let vals = self.eval_args_with_end(&args, &shape)?;
+        let sels = self.sels(&vals, &shape)?;
+        let count = sels
+            .iter()
+            .fold(1usize, |n, s| n.saturating_mul(s.idx.len()));
+        if count > 100_000 {
+            return err("Abaco:limit", "too many outputs in one assignment");
+        }
+        let mut out = Vec::with_capacity(count);
+        for k in 0..count {
+            let mut rest = k;
+            let at = sels
                 .iter()
-                .fold(1usize, |n, s| n.saturating_mul(s.idx.len()));
-            if count > 100_000 {
-                return err("Abaco:limit", "too many outputs in one assignment");
-            }
-            for k in 0..count {
-                let mut rest = k;
-                let at = sels
-                    .iter()
-                    .map(|s| {
-                        let n = s.idx.len().max(1);
-                        let i = s.idx.get(rest % n).copied().unwrap_or(0);
-                        rest /= n;
-                        Expr {
-                            kind: ExprKind::Num(i as f64 + 1.0),
-                            span: *span,
-                            height: 1,
-                        }
-                    })
-                    .collect();
-                out.push(Some(Expr {
-                    kind: ExprKind::CellIndex(base.clone(), at),
-                    span: *span,
-                    height: *height,
-                }));
-            }
+                .map(|s| {
+                    let n = s.idx.len().max(1);
+                    let i = s.idx.get(rest % n).copied().unwrap_or(0);
+                    rest /= n;
+                    Expr {
+                        kind: ExprKind::Num(i as f64 + 1.0),
+                        span: t.span,
+                        height: 1,
+                    }
+                })
+                .collect();
+            out.push(place(match &t.kind {
+                ExprKind::Field(_, name) => ExprKind::Field(
+                    Box::new(place(ExprKind::Index(base.clone(), at))),
+                    name.clone(),
+                ),
+                _ => ExprKind::CellIndex(base.clone(), at),
+            }));
         }
         Ok(Some(out))
     }
@@ -734,10 +781,15 @@ impl Interp {
                     return err(
                         "Abaco:value",
                         format!(
-                            "the right side produced {} value{}, but {needed} {} needed",
+                            "the right side produced {} value{}, but {needed} {} needed{}",
                             v.len(),
                             if v.len() == 1 { "" } else { "s" },
-                            if needed == 1 { "is" } else { "are" }
+                            if needed == 1 { "is" } else { "are" },
+                            if spread.is_some() {
+                                "; `deal(value)` gives the same value to all of them"
+                            } else {
+                                ""
+                            }
                         ),
                     );
                 }
@@ -797,30 +849,23 @@ impl Interp {
         }
         // resolve index arguments with `end` bound to the current shape
         let mut resolved: Vec<RAcc> = Vec::with_capacity(accs.len());
-        let mut cur_val: Option<Vec<usize>> = self.get(name).map(crate::nd::shape_of);
         for a in &accs {
             match a {
-                ExprKind::Index(_, args) => {
-                    let shape = cur_val.clone().unwrap_or_else(|| vec![0, 0]);
+                ExprKind::Index(_, args) | ExprKind::CellIndex(_, args) => {
+                    let shape = match self.get(name) {
+                        Some(v) => shape_at(v, &resolved)?,
+                        None => vec![0, 0],
+                    };
                     let vals = self.eval_args_with_end(args, &shape)?;
-                    cur_val = None;
-                    resolved.push(RAcc::Paren(vals));
+                    resolved.push(match a {
+                        ExprKind::Index(..) => RAcc::Paren(vals),
+                        _ => RAcc::Brace(vals),
+                    });
                 }
-                ExprKind::CellIndex(_, args) => {
-                    let shape = cur_val.clone().unwrap_or_else(|| vec![0, 0]);
-                    let vals = self.eval_args_with_end(args, &shape)?;
-                    cur_val = None;
-                    resolved.push(RAcc::Brace(vals));
-                }
-                ExprKind::Field(_, f) => {
-                    cur_val = None;
-                    resolved.push(RAcc::Field(f.clone()));
-                }
+                ExprKind::Field(_, f) => resolved.push(RAcc::Field(f.clone())),
                 ExprKind::DynField(_, e) => {
                     let n = self.eval(e)?;
-                    let n = n.as_str("a dynamic field name")?.to_string();
-                    cur_val = None;
-                    resolved.push(RAcc::Field(n));
+                    resolved.push(RAcc::Field(n.as_str("a dynamic field name")?.to_string()));
                 }
                 _ => {}
             }
@@ -833,7 +878,7 @@ impl Interp {
             self.frames.last_mut().and_then(|f| f.vars.remove(name))
         }
         .unwrap_or_else(Value::empty);
-        let r = set_path(&mut v, &resolved, rhs, true);
+        let r = set_path(&mut v, &resolved, rhs);
         if global {
             self.globals.insert(name.clone(), v);
         } else if let Some(f) = self.frames.last_mut() {
@@ -848,6 +893,9 @@ impl Interp {
     pub fn eval(&mut self, e: &Expr) -> Result<Value> {
         self.charge(1)?;
         let mut v = self.eval_multi_inner(e, 1)?;
+        if v.len() > 1 && matches!(e.kind, ExprKind::Field(..) | ExprKind::DynField(..)) {
+            return single(v).map_err(|x| x.or_span(e.span));
+        }
         match v.len() {
             1 => Ok(v.remove(0)),
             0 => err("Abaco:value", "this expression produced no value")
@@ -945,13 +993,16 @@ impl Interp {
             }
             ExprKind::Handle(name) => Ok(vec![Value::Fn(Arc::new(FnValue::Named(name.clone())))]),
             ExprKind::Field(base, name) => {
+                if is_map_class(base, name) && self.get("containers").is_none() {
+                    return self.call_from_here("containers.Map", Vec::new(), nargout);
+                }
                 let v = self.eval(base)?;
-                Ok(vec![field_get(&v, name)?])
+                field_values(&v, name)
             }
             ExprKind::DynField(base, ne) => {
                 let v = self.eval(base)?;
                 let n = self.eval(ne)?;
-                Ok(vec![field_get(&v, n.as_str("a dynamic field name")?)?])
+                field_values(&v, n.as_str("a dynamic field name")?)
             }
             ExprKind::Index(base, args) => self.index_or_call(base, args, nargout, e.span),
             ExprKind::CellIndex(base, args) => {
@@ -1073,6 +1124,15 @@ impl Interp {
         Ok(out)
     }
 
+    /// Evaluates the arguments of a call, where `end` has no meaning of its own.
+    fn eval_plain_args(&mut self, args: &[Expr]) -> Result<Vec<Value>> {
+        let mut vals = Vec::with_capacity(args.len());
+        for a in args {
+            vals.extend(self.eval_multi(a, 1)?);
+        }
+        Ok(vals)
+    }
+
     fn sels(&self, vals: &[Value], shape: &[usize]) -> Result<Vec<Sel>> {
         let eff = crate::nd::fold_dims(shape, vals.len().max(1));
         vals.iter()
@@ -1105,7 +1165,32 @@ impl Interp {
                 });
             }
         }
-        let v = self.eval(base)?;
+        let v = match &base.kind {
+            ExprKind::Field(b, name) => {
+                if is_map_class(b, name) && self.get("containers").is_none() {
+                    let vals = self.eval_plain_args(args)?;
+                    return self.call_from_here("containers.Map", vals, nargout);
+                }
+                if crate::map::METHODS.contains(&name.as_str()) {
+                    let owner = self.eval(b)?;
+                    if let Value::Map(m) = &owner {
+                        let vals = self.eval_plain_args(args)?;
+                        return Ok(vec![m.method(name, &vals)?]);
+                    }
+                    single(field_values(&owner, name)?).map_err(|e| e.or_span(base.span))?
+                } else {
+                    self.eval(base)?
+                }
+            }
+            _ => self.eval(base)?,
+        };
+        if let Value::Map(m) = &v {
+            let vals = self.eval_plain_args(args)?;
+            let [key] = vals.as_slice() else {
+                return err("Abaco:index", "a containers.Map takes one key");
+            };
+            return Ok(vec![m.get(key)?]);
+        }
         if let Value::Fn(f) = &v {
             let mut vals = Vec::with_capacity(args.len());
             for a in args {
@@ -1569,18 +1654,53 @@ fn dims_sel(v: &Value, vals: &[Value]) -> Result<Vec<Sel>> {
         .collect()
 }
 
+/// `containers.Map`, the name of the class.
+fn is_map_class(base: &Expr, name: &str) -> bool {
+    name == "Map" && matches!(&base.kind, ExprKind::Ident(b) if b == "containers")
+}
+
+/// The only value of a field where one is needed.
+fn single(mut v: Vec<Value>) -> Result<Value> {
+    match (v.pop(), v.len()) {
+        (Some(x), 0) => Ok(x),
+        (None, _) => err("Abaco:value", "the struct array has no elements to take the field from"),
+        (_, n) => err(
+            "Abaco:value",
+            format!(
+                "one value is needed here, but the struct array gives {}; use `[s.name]`, `{{s.name}}` or an index",
+                n + 1
+            ),
+        ),
+    }
+}
+
 fn is_deletion(rhs: &Value) -> bool {
     matches!(rhs, Value::Num(a) if a.r == 0 && a.c == 0)
 }
 
-fn set_path(target: &mut Value, accs: &[RAcc], rhs: Value, top: bool) -> Result<()> {
+fn set_path(target: &mut Value, accs: &[RAcc], rhs: Value) -> Result<()> {
     let Some((acc, rest)) = accs.split_first() else {
         *target = rhs;
         return Ok(());
     };
     match acc {
         RAcc::Field(name) => {
-            if target.is_empty() && !matches!(target, Value::Struct(_)) {
+            if let Value::Structs(s) = target {
+                if s.a.d.is_empty() {
+                    let first = [Sel::one(0)];
+                    return crate::struct_array::edit_element(target, &first, |e| {
+                        set_path(e, accs, rhs)
+                    });
+                }
+                return err(
+                    "Abaco:type",
+                    format!(
+                        "`.{name} = …` needs one struct, but there are {}; use an index, or `[s.{name}] = deal(value)` for all of them",
+                        s.a.d.len()
+                    ),
+                );
+            }
+            if target.is_empty() && !matches!(target, Value::Map(_)) {
                 *target = Value::Struct(Box::default());
             }
             let Value::Struct(s) = target else {
@@ -1596,12 +1716,16 @@ fn set_path(target: &mut Value, accs: &[RAcc], rhs: Value, top: bool) -> Result<
                 s.set(name, rhs);
                 return Ok(());
             }
-            let mut inner = s.get(name).cloned().unwrap_or_else(Value::empty);
-            // detach the field while it is edited so large values are not copied twice
-            s.remove(name);
-            let r = set_path(&mut inner, rest, rhs, false);
-            s.set(name, inner);
-            r
+            // edited in place: the field keeps its position and is not copied
+            match s.fields.iter_mut().find(|(n, _)| n == name) {
+                Some((_, inner)) => set_path(inner, rest, rhs),
+                None => {
+                    let mut inner = Value::empty();
+                    set_path(&mut inner, rest, rhs)?;
+                    s.set(name, inner);
+                    Ok(())
+                }
+            }
         }
         RAcc::Brace(args) => {
             if target.is_empty() && !matches!(target, Value::Cell(_)) {
@@ -1659,21 +1783,108 @@ fn set_path(target: &mut Value, accs: &[RAcc], rhs: Value, top: bool) -> Result<
             let Some(slot) = c.d.get_mut(p) else {
                 return err("Abaco:index", "invalid cell index");
             };
-            set_path(slot, rest, rhs, false)
+            set_path(slot, rest, rhs)
         }
         RAcc::Paren(args) => {
-            if !rest.is_empty() {
-                return err(
-                    "Abaco:type",
-                    "struct arrays are not supported; use a cell array of structs, `c{i}.name`",
-                );
+            if let Value::Map(m) = target {
+                let [key] = args.as_slice() else {
+                    return err("Abaco:index", "a containers.Map takes one key");
+                };
+                if rest.is_empty() {
+                    return m.set(key, rhs);
+                }
+                let mut item = if m.method("isKey", std::slice::from_ref(key))?.is_true()? {
+                    m.get(key)?
+                } else {
+                    Value::empty()
+                };
+                set_path(&mut item, rest, rhs)?;
+                return m.set(key, item);
             }
             let sels = dims_sel(target, args)?;
-            if top && is_deletion(&rhs) {
+            if !rest.is_empty() {
+                if !matches!(rest.first(), Some(RAcc::Field(_))) {
+                    return err(
+                        "Abaco:index",
+                        "after `()` an assignment can only go on with a field, as in `s(2).name`",
+                    );
+                }
+                return crate::struct_array::edit_element(target, &sels, |e| {
+                    set_path(e, rest, rhs)
+                });
+            }
+            if is_deletion(&rhs) {
                 return index::delete_value(target, &sels);
             }
             index::assign_value(target, &sels, &rhs)
         }
+    }
+}
+
+/// The values of `v.name`: one for a struct, one per element for a struct array.
+fn field_values(v: &Value, name: &str) -> Result<Vec<Value>> {
+    match v {
+        Value::Structs(s) => s.field(name).ok_or_else(|| {
+            Error::new(
+                "Abaco:field",
+                match nearest(name, s.fields.iter().map(String::as_str)) {
+                    Some(h) => {
+                        format!("the struct array has no field `{name}`; did you mean `{h}`?")
+                    }
+                    None => format!("the struct array has no field `{name}`"),
+                },
+            )
+        }),
+        Value::Map(m) => Ok(vec![m.property(name)?]),
+        other => Ok(vec![field_get(other, name)?]),
+    }
+}
+
+/// The shape of the value `v` reaches after `accs`, for `end` in `s.x(end+1) = 1`. A place that
+/// does not exist yet is empty.
+fn shape_at(v: &Value, accs: &[RAcc]) -> Result<Vec<usize>> {
+    let none = || vec![0, 0];
+    let Some((acc, rest)) = accs.split_first() else {
+        return Ok(crate::nd::shape_of(v));
+    };
+    let first = |v: &Value, args: &[Value]| -> Result<Option<usize>> {
+        let sels = dims_sel(v, args)?;
+        let at = |s: &Sel| s.idx.first().copied();
+        let (r, c) = v.dims();
+        Ok(match sels.as_slice() {
+            [s] => at(s).filter(|&k| k < r * c),
+            [i, j] => match (at(i), at(j)) {
+                (Some(i), Some(j)) if i < r && j < c => Some(j * r + i),
+                _ => None,
+            },
+            _ => None,
+        })
+    };
+    match (acc, v) {
+        (RAcc::Field(n), Value::Struct(s)) => {
+            s.get(n).map_or_else(|| Ok(none()), |x| shape_at(x, rest))
+        }
+        (RAcc::Brace(args), Value::Cell(c)) => match first(v, args)?.and_then(|k| c.d.get(k)) {
+            Some(x) => shape_at(x, rest),
+            None => Ok(none()),
+        },
+        (RAcc::Paren(args), Value::Structs(s)) => {
+            match (first(v, args)?.and_then(|k| s.a.d.get(k)), rest) {
+                (Some(e), [RAcc::Field(n), rest @ ..]) => {
+                    e.get(n).map_or_else(|| Ok(none()), |x| shape_at(x, rest))
+                }
+                _ => Ok(none()),
+            }
+        }
+        (RAcc::Paren(args), Value::Struct(_)) => match first(v, args)? {
+            Some(_) => shape_at(v, rest),
+            None => Ok(none()),
+        },
+        (RAcc::Paren(args), Value::Map(m)) => match args.as_slice() {
+            [k] if m.method("isKey", args)?.is_true()? => shape_at(&m.get(k)?, rest),
+            _ => Ok(none()),
+        },
+        _ => Ok(none()),
     }
 }
 
