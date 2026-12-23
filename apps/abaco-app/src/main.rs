@@ -30,6 +30,7 @@ mod notebook_ui;
 mod overlays;
 mod panels;
 mod prefs;
+mod recent_thumbs;
 mod script_ui;
 mod splash;
 mod style;

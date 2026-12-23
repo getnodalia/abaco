@@ -16,6 +16,7 @@ use nodalia_theme::engineering::preferences::pictures::{self as pics, Sheet as P
 use nodalia_theme::engineering::preferences::{self as prefs, Card, Cx, Page};
 use nodalia_theme::engineering::{self as eng, Look};
 use nodalia_theme::for_egui::color;
+use nodalia_theme::thumbs::{size_text, Thumbs};
 use nodalia_theme::{Accent, Mode};
 
 use crate::{cells, figure, style};
@@ -24,7 +25,7 @@ const ACCENT: Accent = Accent::Abaco;
 const SCALES: [u16; 6] = [80, 90, 100, 110, 125, 150];
 
 /// Draw Preferences in the room `ui` has. True when a setting changed.
-pub fn show(ui: &mut Ui, look: &Look, s: &mut Settings) -> bool {
+pub fn show(ui: &mut Ui, look: &Look, s: &mut Settings, thumbs: &mut Thumbs) -> bool {
     let interface = tr("Interface");
     let work = tr("Workspaces");
     let program = tr("Program");
@@ -118,7 +119,7 @@ pub fn show(ui: &mut Ui, look: &Look, s: &mut Settings) -> bool {
             "code" => code(ui, cx, &mut s.drawing),
             "figures" => figures(ui, cx, &mut s.drawing),
             "blocks" => blocks(ui, cx, &mut s.drawing),
-            "files" => files(ui, cx, s),
+            "files" => files(ui, cx, s, thumbs),
             _ => cx.switch(
                 ui,
                 tr("Check for updates when Ábaco starts"),
@@ -566,7 +567,7 @@ fn blocks(ui: &mut Ui, cx: &Cx, d: &mut Drawing) -> bool {
     changed
 }
 
-fn files(ui: &mut Ui, cx: &Cx, s: &mut Settings) -> bool {
+fn files(ui: &mut Ui, cx: &Cx, s: &mut Settings, thumbs: &mut Thumbs) -> bool {
     let mut changed = false;
     cx.section(ui, tr("Recent files"), |ui| {
         let mut limit = s.recent_limit;
@@ -596,6 +597,22 @@ fn files(ui: &mut Ui, cx: &Cx, s: &mut Settings) -> bool {
         if cleared == Some(true) {
             s.recent.clear();
             changed = true;
+        }
+        changed |= cx.switch(
+            ui,
+            tr("Pictures of the recent files"),
+            tr("Home shows the start of each file; made in the background and kept on disk"),
+            &mut s.recent_thumbnails,
+        );
+        let on_disk = trf(
+            "{} on disk; they are made again when needed",
+            &[&size_text(thumbs.cache_bytes())],
+        );
+        let deleted = cx.row(ui, tr("Delete the saved pictures"), &on_disk, |ui| {
+            ui.button(tr("Delete")).clicked()
+        });
+        if deleted == Some(true) {
+            thumbs.clear();
         }
     });
     changed
@@ -916,6 +933,8 @@ fn canvas_grid(grid: CanvasGrid) -> impl Fn(&Paint) {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use super::*;
 
     #[test]
@@ -936,6 +955,8 @@ mod tests {
             "updates",
         ] {
             let mut s = Settings::default();
+            let dir = std::env::temp_dir().join("abaco-prefs-test-no-pictures");
+            let mut thumbs = Thumbs::in_dir(Some(dir), std::sync::Arc::new(|_: &Path| None));
             for _ in 0..2 {
                 let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
                     let state = prefs::State {
@@ -943,7 +964,7 @@ mod tests {
                         ..prefs::State::default()
                     };
                     ui.data_mut(|d| d.insert_temp(Id::unique("abaco-preferences-state"), state));
-                    assert!(!show(ui, &look, &mut s), "{id}");
+                    assert!(!show(ui, &look, &mut s, &mut thumbs), "{id}");
                 });
                 assert!(out.shapes.len() > 20, "{id}");
                 out.textures_delta.clear();

@@ -12,7 +12,7 @@ use abaco_app::blocks::session::{Session, Status, GRID};
 use abaco_app::commands::Cmd;
 use abaco_app::i18n::{tr, translate, trf};
 use abaco_app::settings::{CanvasGrid, WireShape};
-use abaco_blocks::{palette, Method, PaletteEntry, CATEGORIES};
+use abaco_blocks::{palette, Method, Model, PaletteEntry, CATEGORIES};
 use egui::{pos2, vec2, Align2, Id, Key, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use nodalia_theme::engineering::{self as eng, layout, Look};
 use nodalia_theme::for_egui::color;
@@ -212,17 +212,15 @@ fn library(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out
                             .rect_filled(rect, 7.0, color(p.control_bg_hover));
                     }
                     if let Some(glyph) = icons::get(block_icon(entry.name, entry.category)) {
-                        icons::paint(
+                        icons::suite::paint_color_tool(
                             ui.painter(),
                             Rect::from_center_size(
                                 rect.left_center() + vec2(18.0, 0.0),
                                 Vec2::splat(20.0),
                             ),
                             glyph,
-                            icons::Style {
-                                accent: Some(color(p.accent_default)),
-                                ..icons::Style::regular(color(p.text_primary))
-                            },
+                            color(p.text_primary),
+                            color(p.accent_default),
                         );
                     }
                     ui.painter().text(
@@ -370,6 +368,82 @@ fn distance_to_wire(points: &[Pos2], at: Pos2) -> f32 {
         .fold(f32::INFINITY, f32::min)
 }
 
+/// Where each block of `model` is, on screen.
+fn placed(model: &Model, origin: Pos2, pan: Vec2, zoom: f32) -> Vec<Placed> {
+    model
+        .blocks
+        .iter()
+        .enumerate()
+        .map(|(i, b)| {
+            let (ins, outs) = b.kind.ports().unwrap_or((0, 0));
+            let (w, h) = block_size(ins, outs);
+            let world = b
+                .position
+                .unwrap_or((20.0 + (i % 6) as f64 * 150.0, 20.0 + (i / 6) as f64 * 90.0));
+            let min = to_screen(origin, pan, zoom, world);
+            Placed {
+                name: b.name.clone(),
+                kind: b.kind.type_name(),
+                rect: Rect::from_min_size(min, vec2(w as f32 * zoom, h as f32 * zoom)),
+                ins,
+                outs,
+                world,
+            }
+        })
+        .collect()
+}
+
+/// The line of each connection between two placed blocks, with its index in the model.
+fn curves_of(
+    model: &Model,
+    blocks: &[Placed],
+    zoom: f32,
+    shape: WireShape,
+) -> Vec<(usize, Vec<Pos2>)> {
+    let rect_of = |name: &str| blocks.iter().find(|b| b.name == name);
+    model
+        .lines
+        .iter()
+        .enumerate()
+        .filter_map(|(i, line)| {
+            let (a, b) = (rect_of(&line.from.0)?, rect_of(&line.to.0)?);
+            let from = port_pos(a.rect, a.outs, line.from.1, true);
+            let to = port_pos(b.rect, b.ins, line.to.1, false);
+            Some((i, wire(from, to, zoom, shape)))
+        })
+        .collect()
+}
+
+/// `model` drawn to fill `rect`, boxes and lines only: a picture of the file.
+pub fn preview(painter: &egui::Painter, look: &Look, rect: Rect, model: &Model) {
+    let p = &look.palette;
+    let world = placed(model, Pos2::ZERO, Vec2::ZERO, 1.0);
+    let Some(bounds) = world.iter().map(|b| b.rect).reduce(Rect::union) else {
+        return;
+    };
+    let room = rect.shrink(6.0);
+    let zoom = (room.width() / bounds.width().max(1.0))
+        .min(room.height() / bounds.height().max(1.0))
+        .min(0.5);
+    let pan = room.center().to_vec2() - bounds.center().to_vec2() * zoom;
+    let blocks = placed(model, Pos2::ZERO, pan, zoom);
+    for (_, c) in curves_of(model, &blocks, zoom, WireShape::Curved) {
+        painter.add(egui::Shape::line(
+            c,
+            Stroke::new(1.2, color(p.text_secondary)),
+        ));
+    }
+    for b in &blocks {
+        painter.rect(
+            b.rect,
+            1.5,
+            color(p.accent_subtle),
+            Stroke::new(1.2, color(p.accent_default)),
+            egui::StrokeKind::Inside,
+        );
+    }
+}
+
 fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out: &mut Out) {
     let p = &look.palette;
     let title = s.file_name().unwrap_or_else(|| {
@@ -402,33 +476,8 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
     painter.rect_filled(rect, eng::layout::ISLAND_RADIUS, color(p.surface_sunken));
     let origin = rect.min;
 
-    // Where each block is, on screen.
-    let placed = |s: &Session, pan: Vec2, zoom: f32| -> Vec<Placed> {
-        s.model
-            .blocks
-            .iter()
-            .enumerate()
-            .map(|(i, b)| {
-                let (ins, outs) = b.kind.ports().unwrap_or((0, 0));
-                let (w, h) = block_size(ins, outs);
-                let world = b
-                    .position
-                    .unwrap_or((20.0 + (i % 6) as f64 * 150.0, 20.0 + (i / 6) as f64 * 90.0));
-                let min = to_screen(origin, pan, zoom, world);
-                Placed {
-                    name: b.name.clone(),
-                    kind: b.kind.type_name(),
-                    rect: Rect::from_min_size(min, vec2(w as f32 * zoom, h as f32 * zoom)),
-                    ins,
-                    outs,
-                    world,
-                }
-            })
-            .collect()
-    };
-
     if fit || std::mem::take(&mut view.fit_next) {
-        fit_view(view, rect, &placed(s, Vec2::ZERO, 1.0));
+        fit_view(view, rect, &placed(&s.model, origin, Vec2::ZERO, 1.0));
     }
 
     let background = ui.interact(rect, Id::unique("blocks-canvas"), Sense::click_and_drag());
@@ -455,18 +504,10 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
 
     let style = crate::style::get(ui.ctx());
     draw_grid(&painter, look, rect, pan, zoom, style.canvas_grid);
-    let blocks = placed(s, pan, zoom);
+    let blocks = placed(&s.model, origin, pan, zoom);
 
     // Lines, under the blocks.
-    let rect_of = |name: &str| blocks.iter().find(|b| b.name == name);
-    let mut curves: Vec<(usize, Vec<Pos2>)> = Vec::new();
-    for (i, line) in s.model.lines.iter().enumerate() {
-        if let (Some(a), Some(b)) = (rect_of(&line.from.0), rect_of(&line.to.0)) {
-            let from = port_pos(a.rect, a.outs, line.from.1, true);
-            let to = port_pos(b.rect, b.ins, line.to.1, false);
-            curves.push((i, wire(from, to, zoom, style.wires)));
-        }
-    }
+    let curves = curves_of(&s.model, &blocks, zoom, style.wires);
     for (i, c) in &curves {
         let selected = s.selected_line == Some(*i);
         let stroke = if selected {

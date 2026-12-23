@@ -13,6 +13,7 @@ use abaco_app::settings::Settings;
 use egui::{Id, Ui};
 use nodalia_theme::engineering::{self as eng, Look, RecentDocument, StartCard};
 use nodalia_theme::office::{self, Entry, Nav};
+use nodalia_theme::thumbs::Thumbs;
 
 use crate::panels::HomeAction;
 
@@ -174,6 +175,7 @@ pub fn home(
     look: &Look,
     icon: egui::TextureId,
     settings: &Settings,
+    thumbs: &mut Thumbs,
     back: bool,
 ) -> Option<HomeAction> {
     let page = page(ui);
@@ -227,7 +229,7 @@ pub fn home(
             }),
         }
         office::section(ui, &home, tr("Recent"), |ui| {
-            if let Some(path) = recent(ui, look, settings, &kinds, page) {
+            if let Some(path) = recent(ui, look, settings, thumbs, &kinds, page) {
                 action = Some(path);
             }
         });
@@ -277,6 +279,7 @@ fn recent(
     ui: &mut Ui,
     look: &Look,
     settings: &Settings,
+    thumbs: &mut Thumbs,
     kinds: &[FileKind],
     only: Option<Module>,
 ) -> Option<HomeAction> {
@@ -295,16 +298,20 @@ fn recent(
         })
         .collect();
     let folders: Vec<String> = rows.iter().map(|(path, _)| parent_text(path)).collect();
+    thumbs.set_enabled(settings.recent_thumbnails);
     let list: Vec<RecentDocument> = rows
         .iter()
         .zip(&names)
         .zip(&folders)
-        .map(|(((_, module), name), folder)| RecentDocument {
+        .map(|(((path, module), name), folder)| RecentDocument {
             name,
             folder,
             when: "",
             icon: module.icon(),
-            thumbnail: None,
+            thumbnail: path
+                .to_str()
+                .and_then(|p| thumbs.get(ui.ctx(), p))
+                .map(|(texture, _)| texture),
         })
         .collect();
     eng::recent_documents(ui, look, &list, tr("Files you open or save appear here."))
