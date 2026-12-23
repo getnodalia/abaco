@@ -20,6 +20,7 @@ const SOURCES: &[(&str, &str)] = &[
     ("matrix.m", include_str!("library/matrix.m")),
     ("numeric.m", include_str!("library/numeric.m")),
     ("operators.m", include_str!("library/operators.m")),
+    ("tables.m", include_str!("library/tables.m")),
     ("text.m", include_str!("library/text.m")),
     ("validate.m", include_str!("library/validate.m")),
 ];
