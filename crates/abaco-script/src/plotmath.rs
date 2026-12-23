@@ -3,7 +3,7 @@
 //! `r--o`, round tick values, the range an axes covers and the projection of 3-D data. The
 //! window's figure panel uses these and only paints.
 
-use crate::plot::{Axes, Kind};
+use crate::plot::{Axes, Kind, TimeAxis};
 
 /// A colour named by a `plot` specification. The window maps each to a theme token.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -180,6 +180,24 @@ pub fn tick_text(v: f64) -> String {
     }
     let s = format!("{v:.6}");
     s.trim_end_matches('0').trim_end_matches('.').to_owned()
+}
+
+/// Where to mark an axis over `range`, about `target` places, with the text of each.
+pub fn axis_ticks(
+    range: Range,
+    log: bool,
+    time: Option<&TimeAxis>,
+    target: usize,
+) -> Vec<(f64, String)> {
+    if let Some(t) = time {
+        return crate::time::ticks(t.kind, &t.format, range.lo, range.hi, target);
+    }
+    let at = if log {
+        log_ticks(range.lo, range.hi)
+    } else {
+        nice_ticks(range.lo, range.hi, target)
+    };
+    at.into_iter().map(|v| (v, tick_text(v))).collect()
 }
 
 /// The range an axes covers on one axis, with room around the data.

@@ -160,6 +160,8 @@ fn blank_column(kind: &str, r: usize) -> Result<Value> {
             Value::Num(Arr::filled(r, 1, x))
         }
         "logical" => Value::Bool(Arr::filled(r, 1, false)),
+        "datetime" => crate::time::TimeArr::moments(Arr::filled(r, 1, f64::NAN), "")?.value(),
+        "duration" => crate::time::TimeArr::lengths(Arr::filled(r, 1, 0.0), "").value(),
         "cellstr" | "string" | "char" => Value::Cell(Arr::filled(r, 1, Value::text(""))),
         "cell" => Value::Cell(Arr::filled(r, 1, Value::empty())),
         other => match crate::typed::NumClass::from_name(other) {
@@ -532,7 +534,24 @@ fn rank(parts: &[&Value], name: &str, blank_last: bool) -> Result<Ranks> {
         return Ok(Ranks { id, missing, nan });
     }
     let mut nums = Vec::with_capacity(parts.len());
+    let kind = |v: &Value| match v {
+        Value::Time(t) => Some(t.kind),
+        _ => None,
+    };
+    let first = parts.first().and_then(|v| kind(v));
     for v in parts {
+        if let Value::Time(t) = v {
+            if first == Some(t.kind) && t.kind != crate::time::Kind::Calendar {
+                nums.push(t.v.clone());
+                continue;
+            }
+        }
+        if kind(v) != first {
+            return err(
+                "Abaco:type",
+                format!("the variable `{name}` holds times in one table and not in the other"),
+            );
+        }
         if !v.is_numeric_like() || matches!(v, Value::Cplx(_) | Value::Str(_)) {
             return err(
                 "Abaco:type",
@@ -866,6 +885,10 @@ fn missing_rows(c: &Column) -> Vec<bool> {
         Value::Num(a) => any(&|k| a.d.get(k).is_some_and(|x| x.is_nan())),
         Value::Cplx(a) => any(&|k| a.d.get(k).is_some_and(|z| z.re.is_nan() || z.im.is_nan())),
         Value::Cell(a) => any(&|k| matches!(a.d.get(k), Some(Value::Str(s)) if s.is_empty())),
+        Value::Time(t) => {
+            let gone = t.missing();
+            any(&|k| gone.d.get(k) == Some(&true))
+        }
         Value::Typed(t) => match t.v.to_real() {
             Ok(a) => any(&|k| a.d.get(k).is_some_and(|x| x.is_nan())),
             Err(_) => vec![false; r],
@@ -1337,6 +1360,8 @@ pub(super) struct Reading {
     pub row_names: bool,
     /// Keeps the names as they are written.
     pub preserve: bool,
+    /// Whether columns of dates and of `hh:mm:ss` become times instead of text.
+    pub dates: bool,
 }
 
 fn parse_number(s: &str, decimal: char) -> Option<f64> {
@@ -1403,7 +1428,11 @@ pub(super) fn parse_table(text: &str, o: &Reading) -> Result<Table> {
                     .collect(),
             )
         } else {
-            text_col((0..rows).map(|i| field(i).0.clone()))
+            let texts: Vec<&str> = (0..rows).map(|i| field(i).0.as_str()).collect();
+            match o.dates.then(|| crate::time::read_column(&texts)).flatten() {
+                Some(t) => t.value(),
+                None => text_col(texts.into_iter().map(String::from)),
+            }
         };
         let raw = header.get(j).map_or("", |f| f.0.as_str());
         let k = cols.len() + 1;
@@ -1492,6 +1521,7 @@ pub(super) fn table_text(t: &Table, o: &Writing) -> Result<String> {
                         .collect()
                 }
             },
+            Value::Time(t) => t.exact_texts().iter().map(|s| text(s)).collect(),
             Value::Bool(a) => {
                 a.d.iter()
                     .map(|&b| if b { "1" } else { "0" }.to_string())

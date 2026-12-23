@@ -309,6 +309,7 @@ pub(crate) fn gather(v: &Value, r: usize, c: usize, src: &[usize]) -> Result<Val
         Value::Num(a) => Value::Num(pick(a, r, c, src)),
         Value::Cplx(a) => Value::Cplx(pick(a, r, c, src)),
         Value::Typed(t) => crate::typed::with_values(t, gather(&t.v, r, c, src)?),
+        Value::Time(t) => t.map(|v| gather(v, r, c, src))?.value(),
         Value::Bool(a) => Value::Bool(pick(a, r, c, src)),
         Value::Cell(a) => Value::Cell(pick(a, r, c, src)),
         Value::Structs(s) => crate::struct_array::gather(s, r, c, src)?,
