@@ -30,6 +30,13 @@ None.
 - `nodalia-update`: the in-app update check (`apps/abaco-app/src/updates.rs`): a quiet check at startup,
   "Check for updates…" in the menu, and the install window.
 
+## Nodalia UI's own core
+
+The interface engine is Nodalia UI. One panel, the variables of the script workspace, also exists on its
+own core (`nodalia-ui-core`, no egui widgets): start the app with `ABACO_OWN_PANELS=1` to use it. Tests
+compare it with the current one in both themes. It becomes the default once its list has the inertia, the
+soft bounce and the animated scroll bar the others have.
+
 ## NDL work pending
 
 - The app icon is a portrait of Carl Friedrich Gauss (`assets/icons/`, made with `tools/app-portrait` in
