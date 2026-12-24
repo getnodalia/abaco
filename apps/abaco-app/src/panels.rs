@@ -380,9 +380,9 @@ pub fn duration_text(d: Duration) -> String {
     if micros < 1000 {
         format!("{micros} µs")
     } else if micros < 1_000_000 {
-        format!("{:.1} ms", micros as f64 / 1000.0)
+        abaco_app::region::shown(&format!("{:.1} ms", micros as f64 / 1000.0))
     } else {
-        format!("{:.2} s", d.as_secs_f64())
+        abaco_app::region::shown(&format!("{:.2} s", d.as_secs_f64()))
     }
 }
 

@@ -41,6 +41,7 @@ mod structs;
 mod system;
 mod tables;
 mod text;
+mod times;
 mod uncertainty;
 
 /// Functions that name what they make after the variables they are given.
@@ -95,6 +96,8 @@ fn registry() -> &'static HashMap<&'static str, Bf> {
             system::TABLE,
             tables::TABLE,
             text::TABLE,
+            times::TABLE,
+            times::OF_DATES,
             uncertainty::TABLE,
             crate::typed::BUILTINS,
         ] {
@@ -134,6 +137,13 @@ pub fn call(
     // functions that do something of their own with a table
     if args.iter().any(|a| matches!(a, Value::Table(_))) {
         if let Some(mut out) = tables::call(interp, name, args, nargout)? {
+            out.truncate(nargout.max(1));
+            return Ok(Some(out));
+        }
+    }
+    // dates and durations know what each function means for them
+    if args.iter().any(crate::time::is_time) {
+        if let Some(mut out) = times::call(interp, name, args, nargout)? {
             out.truncate(nargout.max(1));
             return Ok(Some(out));
         }

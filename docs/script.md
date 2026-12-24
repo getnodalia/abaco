@@ -61,7 +61,7 @@ coexist. Units inside scripts are planned.
 | Tables | `table array2table cell2table struct2table table2array table2cell table2struct istable height width head tail addvars removevars renamevars movevars sortrows unique ismissing rmmissing findgroups splitapply groupsummary groupcounts varfun rowfun innerjoin outerjoin join stack unstack summary readtable writetable` |
 | Files | `readmatrix writematrix csvread csvwrite dlmread dlmwrite fileread isfile save load addpath rmpath path pwd run` |
 | Indices | `sub2ind ind2sub` |
-| Dates | `datenum datestr datevec date weekday eomday addtodate etime` (serial numbers and date vectors) |
+| Dates | `datetime duration calendarDuration NaT years days hours minutes seconds milliseconds calyears calquarters calmonths calweeks caldays year quarter month week day hour minute second ymd hms timeofday weekday isweekend dateshift between caldiff convertTo posixtime juliandate exceltime yyyymmdd isbetween isdatetime isduration datetick`; the serial-number functions `datenum datestr datevec date eomday addtodate etime` |
 | Plane geometry and coordinates | `cart2pol pol2cart cart2sph sph2cart polyarea convhull inpolygon rectint` |
 | Operators as functions | `mpower mrdivide mldivide uplus uminus eq ne lt le gt ge and or not bsxfun compose` |
 | Checks on arguments | `validateattributes mustBeFinite mustBeInteger mustBeMember mustBeNonempty mustBeNonnegative mustBeNumeric mustBePositive` |
@@ -171,6 +171,21 @@ object, a struct array for a list of objects with the same fields, and a cell co
 that are not field names are adapted (`3k` becomes `x3k`). `jsonencode` takes `'PrettyPrint'` and
 `'ConvertInfAndNaN'`.
 
+## Dates and durations
+
+`datetime` is a moment, `duration` a length of time (`hours`, `minutes`, `seconds`) and a calendar duration a step on the
+calendar (`calmonths`, `caldays`): `datetime(2024,1,31) + calmonths(1)` is 29 February. `datetime(text)` reads the
+usual forms, and `'InputFormat'` says the others; `'Format'` says how to write them. The letters are those of MATLAB
+(`uuuu-MM-dd HH:mm:ss.SSS`), and `MM` is the month while `mm` is the minutes. `'ConvertFrom'` takes `datenum`,
+`posixtime`, `excel`, `excel1904`, `juliandate`, `modifiedjuliandate` and `yyyymmdd`. Arrays of dates index, sort,
+compare, subtract and go into tables; `readtable` reads them from CSV (a text that could be day-month or month-day stays
+text), and `writetable` writes them back without loss. `plot`, `xlim` and the other figure commands take them on an axis,
+and `datetick` turns serial numbers into dates.
+
+Times here have no time zone (`''`, `UTC` and `Z` are accepted); `datetime('now')` is UTC. Moments hold about a quarter of
+a microsecond near today, and dates go about 271 000 years either side of 1970. A MAT-file does not keep them (`save`
+warns); a `.abd` file does.
+
 ## Tables
 
 `t = table(names, ages, 'VariableNames', {'name', 'age'})` keeps columns of different classes under one
@@ -239,7 +254,7 @@ The set functions accept `'stable'`, `'sorted'` and `'rows'` and give positions:
   (the results may be complex); a complex argument is an error. `legendre` stops at degree 1000.
 * `integral2` and `integral3` use one method (nested Gauss–Kronrod) whatever `'Method'` says, and an unknown
   option of any integration function is an error.
-* Dates are serial numbers and vectors; there is no `datetime` or `duration`.
+* Dates: no time zones, no `timetable`, and MAT-files do not keep `datetime` or `duration`.
 * Tables: no timetables, no categorical variables, no tables in MAT-files and no Excel files.
 * Missing and refused by name: `textscan`, `schur`, `qz`, `gsvd`, `ldl`, `bvp4c`,
   `pdepe`, `delaunay`, `griddata` and `interpn`.

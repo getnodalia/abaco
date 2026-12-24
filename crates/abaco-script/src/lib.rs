@@ -27,6 +27,7 @@ pub mod sparse_value;
 pub mod struct_array;
 pub mod svg;
 pub mod table;
+pub mod time;
 pub mod typed;
 pub mod value;
 pub mod workspace;

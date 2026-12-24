@@ -262,6 +262,8 @@ pub struct Settings {
     pub banner_stay: u64,
     /// How many recent files are remembered (3 to 20).
     pub recent_limit: usize,
+    /// Home shows a picture of each recent file.
+    pub recent_thumbnails: bool,
     /// Linux only: use the desktop's own window buttons instead of NDL's.
     pub native_window_controls: bool,
     /// `auto`, `es` or `en`.
@@ -295,6 +297,7 @@ impl Default for Settings {
             loading_banner: true,
             banner_stay: 0,
             recent_limit: MAX_RECENT,
+            recent_thumbnails: true,
             native_window_controls: false,
             language: "auto".to_owned(),
             significant_digits: abaco_doc::DEFAULT_SIGNIFICANT_DIGITS,
@@ -536,6 +539,7 @@ mod tests {
         let s = Settings::load_from(&path);
         assert_eq!(s.ui_scale, MAX_SCALE);
         assert_eq!(s.recent_limit, MIN_RECENT_LIMIT);
+        assert!(s.recent_thumbnails, "on unless the person turned it off");
         std::fs::write(&path, r#"{"significant_digits":6}"#).unwrap();
         let s = Settings::load_from(&path);
         assert_eq!((s.ui_scale, s.recent_limit), (100, MAX_RECENT));

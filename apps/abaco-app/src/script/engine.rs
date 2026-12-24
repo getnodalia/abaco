@@ -27,7 +27,12 @@ const MAX_INSPECT: usize = 20_000;
 #[derive(Debug)]
 pub enum Job {
     /// Run source text in the base workspace.
-    Run { id: u64, source: String },
+    Run {
+        id: u64,
+        source: String,
+        /// The run may read and write files. A run of the assistant's may not.
+        files: bool,
+    },
     /// Forget every variable.
     ClearVariables,
     /// Forget one variable.
@@ -216,8 +221,9 @@ fn record_of(interp: &Interp) -> Record {
 
 fn handle(interp: &mut Interp, job: Job, seen: &mut Seen) -> Reply {
     match job {
-        Job::Run { id, source } => {
+        Job::Run { id, source, files } => {
             let start = Instant::now();
+            interp.allow_files(files);
             let outcome =
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| interp.run(&source)));
             let events = interp.take_events();

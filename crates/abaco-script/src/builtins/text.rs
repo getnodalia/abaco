@@ -43,6 +43,7 @@ fn flatten_args(args: &[Value]) -> Result<Vec<A>> {
                     });
                 }
             }
+            Value::Time(t) => out.extend(t.texts().into_iter().map(A::Text)),
             Value::Cell(_) => {
                 return err(
                     "Abaco:type",

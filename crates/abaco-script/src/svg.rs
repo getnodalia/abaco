@@ -8,9 +8,9 @@
 
 use crate::plot::{Axes, Figure, Kind, Series};
 use crate::plotmath::{
-    axis_captions, cycle_slot, grid_cell, is_3d, lines_meet_surface, log_ticks, nice_ticks, ranges,
-    ranges_3d, scene_items, surface_quads, tick_text, unit, Camera, Dash, Hue, Item, LineSpec,
-    Marker, Projection, Quad, Range, CUBE_EDGES,
+    axis_captions, axis_ticks, cycle_slot, grid_cell, is_3d, lines_meet_surface, ranges, ranges_3d,
+    scene_items, surface_quads, unit, Camera, Dash, Hue, Item, LineSpec, Marker, Projection, Quad,
+    Range, CUBE_EDGES,
 };
 use std::fmt::Write as _;
 
@@ -443,25 +443,21 @@ fn clip_id(ox: f64, oy: f64) -> String {
 }
 
 fn ticks(out: &mut String, axes: &Axes, s: &Scale) {
-    let xs = if axes.xlog {
-        log_ticks(s.x.lo, s.x.hi)
-    } else {
-        nice_ticks(
-            s.x.lo,
-            s.x.hi,
-            ((s.area.width / 90.0) as usize).clamp(2, 10),
-        )
-    };
-    let ys = if axes.ylog {
-        log_ticks(s.y.lo, s.y.hi)
-    } else {
-        nice_ticks(
-            s.y.lo,
-            s.y.hi,
-            ((s.area.height / 55.0) as usize).clamp(2, 10),
-        )
-    };
-    for v in xs {
+    // Times have longer labels than numbers.
+    let apart = if axes.xtime.is_some() { 110.0 } else { 90.0 };
+    let xs = axis_ticks(
+        s.x,
+        axes.xlog,
+        axes.xtime.as_ref(),
+        ((s.area.width / apart) as usize).clamp(2, 10),
+    );
+    let ys = axis_ticks(
+        s.y,
+        axes.ylog,
+        axes.ytime.as_ref(),
+        ((s.area.height / 55.0) as usize).clamp(2, 10),
+    );
+    for (v, label) in xs {
         let u = unit(v, s.x, s.xlog);
         if !u.is_finite() || !(0.0..=1.0).contains(&u) {
             continue;
@@ -481,17 +477,9 @@ fn ticks(out: &mut String, axes: &Axes, s: &Scale) {
             s.area.bottom(),
             s.area.bottom() + 4.0
         );
-        text(
-            out,
-            x,
-            s.area.bottom() + 18.0,
-            "middle",
-            MUTED,
-            11,
-            &tick_text(v),
-        );
+        text(out, x, s.area.bottom() + 18.0, "middle", MUTED, 11, &label);
     }
-    for v in ys {
+    for (v, label) in ys {
         let u = unit(v, s.y, s.ylog);
         if !u.is_finite() || !(0.0..=1.0).contains(&u) {
             continue;
@@ -511,15 +499,7 @@ fn ticks(out: &mut String, axes: &Axes, s: &Scale) {
             s.area.left - 4.0,
             s.area.left
         );
-        text(
-            out,
-            s.area.left - 8.0,
-            y + 4.0,
-            "end",
-            MUTED,
-            11,
-            &tick_text(v),
-        );
+        text(out, s.area.left - 8.0, y + 4.0, "end", MUTED, 11, &label);
     }
 }
 

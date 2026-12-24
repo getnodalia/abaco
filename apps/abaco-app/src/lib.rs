@@ -34,6 +34,7 @@ pub mod highlight;
 pub mod i18n;
 pub mod icon;
 pub mod notebook;
+pub mod region;
 pub mod sample;
 pub mod script;
 pub mod settings;

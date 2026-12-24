@@ -278,6 +278,11 @@ impl Interp {
         self.limits.files
     }
 
+    /// Lets the runs that follow touch files, or not. Functions a script loaded before stay loaded.
+    pub fn allow_files(&mut self, allowed: bool) {
+        self.limits.files = allowed;
+    }
+
     /// Names of the functions defined by scripts.
     pub fn user_functions(&self) -> Vec<String> {
         let mut v: Vec<String> = self.funcs.keys().cloned().collect();
@@ -564,6 +569,10 @@ impl Interp {
         // Ranges iterate lazily so `for i = 1:1e7` needs no array.
         if let ExprKind::Range(a, step, b) = &iter.kind {
             let (from, by, to) = self.range_parts(a, step.as_deref(), b)?;
+            if [&from, &by, &to].into_iter().any(crate::time::is_time) {
+                let v = crate::time::range(&from, &by, &to)?;
+                return self.each_column(var, &v, body);
+            }
             let class = crate::typed::common(&[from.clone(), to.clone(), by.clone()]);
             if class.is_some() {
                 // refuses a fractional start or step of an integer range
@@ -588,25 +597,30 @@ impl Interp {
             return Ok(Flow::Normal);
         }
         let v = self.eval(iter)?;
+        self.each_column(var, &v, body)
+    }
+
+    /// Runs the body of a `for` once per column of `v`.
+    fn each_column(&mut self, var: &Expr, v: &Value, body: &[Stmt]) -> Result<Flow> {
         let (r, c) = v.dims();
         if r == 0 || c == 0 {
             return Ok(Flow::Normal);
         }
         for j in 0..c {
             self.charge(1)?;
-            let item = match &v {
+            let item = match v {
                 Value::Num(a) => Value::Num(Arr::col(a.column(j))),
                 Value::Bool(a) => Value::Bool(Arr::col(a.column(j))),
                 Value::Cplx(a) => Value::cplx(Arr::col(a.column(j))),
                 Value::Cell(a) => Value::Cell(Arr::col(a.column(j))),
                 Value::Str(s) => Value::Str(s.chars().nth(j).map(String::from).unwrap_or_default()),
-                Value::Typed(_) => {
+                Value::Typed(_) | Value::Time(_) => {
                     let rows = index::Sel::colon(r);
-                    index::index_value(&v, &[rows, index::Sel::one(j)])?
+                    index::index_value(v, &[rows, index::Sel::one(j)])?
                 }
                 Value::Structs(_) => {
                     let rows = index::Sel::colon(r);
-                    index::index_value(&v, &[rows, index::Sel::one(j)])?
+                    index::index_value(v, &[rows, index::Sel::one(j)])?
                 }
                 Value::Table(t) => t.take_vars(&[j]).value(),
                 other => other.clone(),
@@ -976,6 +990,9 @@ impl Interp {
             }
             ExprKind::Range(a, step, b) => {
                 let (from, by, to) = self.range_parts(a, step.as_deref(), b)?;
+                if [&from, &by, &to].into_iter().any(crate::time::is_time) {
+                    return Ok(vec![crate::time::range(&from, &by, &to)?]);
+                }
                 Ok(vec![crate::typed::range(&from, Some(&by), &to)?])
             }
             ExprKind::Matrix(rows) => Ok(vec![self.matrix(rows)?]),
@@ -1745,6 +1762,16 @@ fn set_path(target: &mut Value, accs: &[RAcc], rhs: Value) -> Result<()> {
                     ),
                 );
             }
+            if let Value::Time(t) = target {
+                let mut v = rhs;
+                if !rest.is_empty() {
+                    let mut old = crate::time::property(t, name)?;
+                    set_path(&mut old, rest, v)?;
+                    v = old;
+                }
+                *target = crate::time::set_property(t, name, &v)?.value();
+                return Ok(());
+            }
             if target.is_empty() && !matches!(target, Value::Map(_)) {
                 *target = Value::Struct(Box::default());
             }
@@ -1911,6 +1938,7 @@ fn field_values(v: &Value, name: &str) -> Result<Vec<Value>> {
         }),
         Value::Map(m) => Ok(vec![m.property(name)?]),
         Value::Table(t) => Ok(vec![crate::table::member(t, name)?]),
+        Value::Time(t) => Ok(vec![crate::time::property(t, name)?]),
         other => Ok(vec![field_get(other, name)?]),
     }
 }
@@ -1955,6 +1983,7 @@ fn shape_at(v: &Value, accs: &[RAcc]) -> Result<Vec<usize>> {
             Some(_) => shape_at(v, rest),
             None => Ok(none()),
         },
+        (RAcc::Field(n), Value::Time(t)) => shape_at(&crate::time::property(t, n)?, rest),
         (acc, Value::Table(t)) => {
             use crate::table as tb;
             let inner = match acc {

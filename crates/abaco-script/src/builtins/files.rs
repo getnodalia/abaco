@@ -321,6 +321,7 @@ fn f_readtable(i: &mut Interp, a: &[Value], _: usize) -> Out {
         names: None,
         row_names: false,
         preserve: false,
+        dates: true,
     };
     let mut k = 1;
     while k < a.len() {
@@ -344,12 +345,24 @@ fn f_readtable(i: &mut Interp, a: &[Value], _: usize) -> Out {
                     }
                 }
             }
+            "datetimetype" => {
+                o.dates = match v.as_str("DatetimeType")? {
+                    "datetime" => true,
+                    "text" => false,
+                    other => {
+                        return err(
+                            "Abaco:value",
+                            format!("`readtable`: DatetimeType is datetime or text, not `{other}`"),
+                        )
+                    }
+                }
+            }
             // text is always text here, and the file is always delimited
             "texttype" | "filetype" => {}
             other => {
                 return err(
                     "Abaco:arity",
-                    format!("`readtable` does not know the option `{other}` (Delimiter, ReadVariableNames, ReadRowNames, NumHeaderLines, DecimalSeparator, VariableNamingRule)"),
+                    format!("`readtable` does not know the option `{other}` (Delimiter, ReadVariableNames, ReadRowNames, NumHeaderLines, DecimalSeparator, VariableNamingRule, DatetimeType)"),
                 )
             }
         }
@@ -590,6 +603,13 @@ fn put(v: &Value, out: &mut String, depth: usize) -> Result<()> {
             let _ = writeln!(out, "class {}", t.class.name());
             put(&t.v, out, depth + 1)?;
         }
+        Value::Time(t) => {
+            let _ = writeln!(out, "{} {}", t.kind.name(), escape(&t.format));
+            put(&Value::Num(t.v.clone()), out, depth + 1)?;
+            for part in t.cal.iter().flat_map(|c| c.iter()) {
+                put(&Value::Num(part.clone()), out, depth + 1)?;
+            }
+        }
         Value::Num(a) => {
             let _ = writeln!(out, "num {} {}", a.r, a.c);
             put_list(out, &a.d, |o, x| o.push_str(&format!("{x:?}")));
@@ -745,6 +765,33 @@ impl<'a> Reader<'a> {
         Ok(t.value())
     }
 
+    /// The parts of an array of times after its kind and format.
+    fn time(&mut self, kind: &str, format: &str, depth: usize) -> Result<Value> {
+        use crate::time::{check_format, TimeArr};
+        let part = |r: &mut Self| match r.value(depth + 1)? {
+            Value::Num(a) => Ok(a),
+            _ => r.bad("expected the numbers of a time"),
+        };
+        let v = part(self)?;
+        let format = unescape(format)?;
+        let mut t = match kind {
+            "datetime" => TimeArr::moments(v, "")?,
+            "duration" => TimeArr::lengths(v, ""),
+            _ => {
+                let (m, d) = (part(self)?, part(self)?);
+                if (m.r, m.c, d.r, d.c) != (v.r, v.c, v.r, v.c) {
+                    return self.bad("the parts of a calendar duration differ in size");
+                }
+                TimeArr::steps(m, d, v)
+            }
+        };
+        if !format.is_empty() {
+            check_format(t.kind, &format)?;
+            t.format = format;
+        }
+        Ok(t.value())
+    }
+
     fn value(&mut self, depth: usize) -> Result<Value> {
         if depth > MAX_DEPTH {
             return self.bad("the value is nested too deeply");
@@ -844,6 +891,7 @@ impl<'a> Reader<'a> {
                 .value())
             }
             "table" => self.table(rest, depth),
+            "datetime" | "duration" | "calendarDuration" => self.time(kind, rest, depth),
             "fn" => {
                 if !valid_name(rest) {
                     return self.bad(&format!("`{rest}` is not a function name"));

@@ -157,6 +157,14 @@ impl Writer {
                     w.number(short);
                 })?,
             },
+            Value::Time(t) => {
+                let texts = t.v.map(|_| String::new());
+                let texts = Arr {
+                    d: t.exact_texts().into(),
+                    ..texts
+                };
+                self.array(&texts, depth, &mut |w, s| w.text(s))?;
+            }
             Value::Sparse(_) => self.value(&crate::sparse_value::dense(v)?, depth)?,
             Value::Cell(c) => {
                 self.list(depth, ('[', ']'), c.d.iter(), |w, x| w.value(x, depth + 1))?

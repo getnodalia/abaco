@@ -90,6 +90,8 @@ pub enum Msg {
     Undo,
     /// Puts back what Undo took.
     Redo,
+    /// Puts these cells in place of the document's, as one change.
+    Replace(Vec<CellSpec>),
     Open(PathBuf),
     /// Save to this path, or to the document's own when `None`.
     Save(Option<PathBuf>),
@@ -221,7 +223,7 @@ impl Workbook {
     }
 
     /// The cells as they would be written to a new document.
-    fn specs(&self) -> Vec<CellSpec> {
+    pub fn specs(&self) -> Vec<CellSpec> {
         self.cells
             .iter()
             .map(|c| match c.kind {
@@ -273,6 +275,14 @@ impl Workbook {
                 self.undo.push(self.specs());
                 return self.put_back(next);
             }
+            Msg::Replace(cells) => {
+                let before = self.specs();
+                if cells == before {
+                    return Vec::new();
+                }
+                self.remember(before);
+                return self.put_back(cells);
+            }
             _ => {}
         }
         let before = self.last.clone();
@@ -308,7 +318,7 @@ impl Workbook {
 
     fn change(&mut self, msg: Msg) -> Vec<Request> {
         match msg {
-            Msg::Undo | Msg::Redo => Vec::new(),
+            Msg::Undo | Msg::Redo | Msg::Replace(_) => Vec::new(),
             Msg::Edited(id) => match self.cell(id) {
                 Some(c) if c.kind == Kind::Math => vec![Request::SetSource {
                     id,

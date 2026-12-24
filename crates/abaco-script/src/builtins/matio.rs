@@ -383,6 +383,13 @@ fn convert_out(v: &Value, name: &str, warns: &mut Vec<String>, depth: usize) -> 
                 values,
             }
         }
+        Value::Time(t) => {
+            warns.push(format!(
+                "`{name}` is a {} array; MAT-files written by Ábaco cannot hold one, so it was not saved. Save datenum(t) or char(t), or a .abd file",
+                t.kind.name()
+            ));
+            return None;
+        }
         Value::Table(_) => {
             warns.push(format!(
                 "`{name}` is a table; MAT-files written by Ábaco cannot hold one, so it was not saved. Save table2struct(t, 'ToScalar', true), a .abd file, or use writetable"

@@ -3,6 +3,10 @@
 Every version has its notes here, written by hand: `docs/release-notes/vX.Y.Z.md`. They are the
 text of the GitHub release, so people reading the release page see exactly this file.
 
+Changes that are not released yet go to the `next` branch, and their notes to `next.md` here
+(sections 3 and 4 of the format below). No version bump there: when there is enough for a release,
+rename `next.md` to `vX.Y.Z.md`, complete it and set the version in the same change.
+
 ## Rules, enforced by CI
 
 - Bumping `version` in `[workspace.package]` of `Cargo.toml` needs `docs/release-notes/vX.Y.Z.md`

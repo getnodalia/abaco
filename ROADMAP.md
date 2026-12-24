@@ -28,6 +28,7 @@ functional, functional, validated (against analytic or published references), pr
 | Block-diagram modelling and simulation (Simulink-class) | Functional in the library and CLI (`abaco-blocks`, `abaco sim`): about 60 blocks, fixed and variable step solvers including a stiff one, exact discrete and switching events, zero-crossing detection, subsystems, linearisation; verified against analytic solutions and fuzzed; a graphical editor in the app (no undo yet, no subsystem drill-down yet); opens and exports `.mdl`/`.slx` (strict or lenient, `docs/blocks.md`); no Stateflow, physical networks or code generation |
 | ODE/DAE solver suite (`ode45`, stiff solvers, events) | Partially functional: Dormand–Prince 5(4) and Rosenbrock (2,3) with dense output, events, backward integration and a constant mass matrix (index-1 DAEs); no variable-order BDF/Adams, no `ode15i`, no delay equations |
 | MATLAB file formats | Functional: MAT 4, 5/6, 7 and 7.3 read and written (own DEFLATE and HDF5, checked against SciPy and h5py, and against the 111 MAT-files they ship: 106 round-trip, 5 are corrupt on purpose), `.mdl` and `.slx` read and written, `.m` function and script files run; `save`/`load` use MAT-files. Not covered: integer, single, complex N-d and struct-array values (widened or left out with a warning), compressed v7.3 output, and no `.slx` written here has been opened in real MATLAB |
+| AI assistant and MCP (`abaco --mcp`) | Partially functional: writes, runs, measures and corrects documents, scripts, block diagrams and notebooks in the open window; not tried with a real AI provider yet |
 | File I/O (CSV, text) | Functional (`readmatrix`, `writematrix`, `dlmread`, `fileread`, …) |
 
 ## Next
@@ -51,7 +52,7 @@ Also: selection of several cells, drag to reorder, running on macOS and Windows.
 
 ## Known limitations
 
-* Ábaco Script has real and logical N-d arrays but no complex, text or cell ones, no `datetime`, keeps 64-bit integers
+* Ábaco Script has real and logical N-d arrays but no complex, text or cell ones, has no time zones, keeps 64-bit integers
   exact only while a double can hold them (it refuses the rest), and does not know units yet; complex
   eigenvalue problems and complex least squares are not supported; `svd` returns the economy-size
   factors; there are no multi-row character arrays and no `fopen`-style file handles. See `docs/script.md`.

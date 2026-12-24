@@ -184,6 +184,7 @@ pub(crate) fn cells_of(v: &Value, long: bool) -> Option<Vec<String>> {
             Some(a) => a.d.into_vec(),
             None => return cells_of(&crate::typed::shown(t), long),
         },
+        Value::Time(t) => t.texts(),
         _ => return None,
     })
 }
@@ -223,6 +224,7 @@ pub fn summary(v: &Value, long: bool) -> String {
             Some(digits) => digits,
             None => summary(&crate::typed::shown(t), long),
         },
+        Value::Time(t) if t.v.d.len() == 1 => t.scalar_text().unwrap_or_default(),
         Value::Num(a) if a.is_scalar() => {
             fmt_scalar(a.d.first().copied().unwrap_or(0.0), long).to_string()
         }
@@ -287,6 +289,10 @@ pub fn disp(v: &Value, long: bool) -> String {
             Some(digits) => format!("{digits}\n"),
             None if is_int_matrix(t) => matrix_body(v, long),
             None => disp(&crate::typed::shown(t), long),
+        },
+        Value::Time(t) => match t.scalar_text() {
+            Some(s) => format!("{s}\n"),
+            None => matrix_body(v, long),
         },
         Value::Str(s) => format!("{s}\n"),
         Value::Num(a) if a.is_scalar() => format!(
@@ -371,6 +377,17 @@ pub fn show(name: &str, v: &Value, long: bool) -> String {
             Some(digits) => format!("{name} = {digits}\n\n"),
             None if is_int_matrix(t) => format!("{name} =\n\n{}\n", matrix_body(v, long)),
             None => show(name, &crate::typed::shown(t), long),
+        },
+        Value::Time(t) => match t.scalar_text() {
+            Some(s) => format!("{name} = {s}\n\n"),
+            None => format!(
+                "{name} =\n\n  {}x{} {}{} array\n\n{}\n",
+                t.v.r,
+                t.v.c,
+                if t.v.d.is_empty() { "empty " } else { "" },
+                t.kind.name(),
+                matrix_body(v, long)
+            ),
         },
         Value::Str(s) => format!("{name} = {s}\n\n"),
         Value::Num(a) if a.is_scalar() => format!(

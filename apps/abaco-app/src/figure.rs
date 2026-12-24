@@ -4,7 +4,7 @@
 //! [`abaco_app::script::plot`], and this paints the result with theme colours.
 
 use abaco_app::script::plot::{
-    axis_captions, cycle_slot, equalize, grid_cell, is_3d, lines_meet_surface, log_ticks,
+    axis_captions, axis_ticks, cycle_slot, equalize, grid_cell, is_3d, lines_meet_surface,
     nice_ticks, ranges, ranges_3d, scene_items, surface_quads, tick_text, unit, Camera, Dash, Hue,
     Item, LineSpec, Marker, Projection, Quad, Range, CUBE_EDGES,
 };
@@ -315,11 +315,13 @@ impl Map {
     }
 }
 
-fn axis_ticks(range: Range, log: bool, target: usize) -> Vec<f64> {
-    if log {
-        log_ticks(range.lo, range.hi)
+/// A tick's label as the window writes it: numbers follow the region, dates and durations keep
+/// the format the axis gives them.
+fn tick_label(label: &str, time: bool) -> String {
+    if time {
+        label.to_owned()
     } else {
-        nice_ticks(range.lo, range.hi, target)
+        abaco_app::region::shown(label)
     }
 }
 
@@ -351,10 +353,22 @@ fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
         xlog: axes.xlog,
         ylog: axes.ylog,
     };
-    let xt = axis_ticks(rx, axes.xlog, (rect.width() / 80.0) as usize + 1);
-    let yt = axis_ticks(ry, axes.ylog, (rect.height() / 45.0) as usize + 1);
+    // Times have longer labels than numbers.
+    let apart = if axes.xtime.is_some() { 105.0 } else { 80.0 };
+    let xt = axis_ticks(
+        rx,
+        axes.xlog,
+        axes.xtime.as_ref(),
+        (rect.width() / apart) as usize + 1,
+    );
+    let yt = axis_ticks(
+        ry,
+        axes.ylog,
+        axes.ytime.as_ref(),
+        (rect.height() / 45.0) as usize + 1,
+    );
     let grid = Stroke::new(1.0, color(p.border_subtle));
-    for &v in &xt {
+    for &(v, _) in &xt {
         if let Some(pt) = map.at(v, ry.lo) {
             if gridded {
                 painter.line_segment([pos2(pt.x, rect.top()), pos2(pt.x, rect.bottom())], grid);
@@ -365,7 +379,7 @@ fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
             );
         }
     }
-    for &v in &yt {
+    for &(v, _) in &yt {
         if let Some(pt) = map.at(rx.lo, v) {
             if gridded {
                 painter.line_segment([pos2(rect.left(), pt.y), pos2(rect.right(), pt.y)], grid);
@@ -378,25 +392,25 @@ fn draw_2d(full: &Painter, look: &Look, rect: Rect, axes: &Axes) {
     }
     // Axis labels sit outside the plotting rectangle, so they use an unclipped painter.
     let outside = full.with_clip_rect(rect.expand(60.0));
-    for &v in &xt {
-        if let Some(pt) = map.at(v, ry.lo) {
+    for (v, label) in &xt {
+        if let Some(pt) = map.at(*v, ry.lo) {
             text(
                 &outside,
                 pos2(pt.x, rect.bottom() + 3.0),
                 Align2::CENTER_TOP,
-                &tick_text(v),
+                &tick_label(label, axes.xtime.is_some()),
                 eng::caption(),
                 color(p.text_secondary),
             );
         }
     }
-    for &v in &yt {
-        if let Some(pt) = map.at(rx.lo, v) {
+    for (v, label) in &yt {
+        if let Some(pt) = map.at(rx.lo, *v) {
             text(
                 &outside,
                 pos2(rect.left() - 5.0, pt.y),
                 Align2::RIGHT_CENTER,
-                &tick_text(v),
+                &tick_label(label, axes.ytime.is_some()),
                 eng::caption(),
                 color(p.text_secondary),
             );
@@ -587,7 +601,7 @@ fn colour_bar(painter: &Painter, look: &Look, plot: Rect, lo: f64, hi: f64) {
             painter,
             pos2(bar.right() + 7.0, y),
             Align2::LEFT_CENTER,
-            &tick_text(v),
+            &abaco_app::region::shown(&tick_text(v)),
             eng::caption(),
             color(p.text_secondary),
         );

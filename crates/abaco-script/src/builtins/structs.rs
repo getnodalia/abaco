@@ -628,6 +628,26 @@ fn equal_with(a: &Value, b: &Value, nan_equal: bool) -> bool {
                     .zip(&y.cols)
                     .all(|(p, q)| p.name == q.name && equal_with(&p.v, &q.v, nan_equal))
         }
+        (Value::Time(x), Value::Time(y)) => {
+            let part = |k: usize, t: &crate::time::TimeArr| {
+                t.cal
+                    .as_ref()
+                    .and_then(|c| c.get(k).cloned())
+                    .map(Value::Num)
+            };
+            let parts = |k: usize| match (part(k, x), part(k, y)) {
+                (Some(p), Some(q)) => equal_with(&p, &q, nan_equal),
+                _ => true,
+            };
+            x.kind == y.kind
+                && equal_with(
+                    &Value::Num(x.v.clone()),
+                    &Value::Num(y.v.clone()),
+                    nan_equal,
+                )
+                && parts(0)
+                && parts(1)
+        }
         (Value::Map(x), Value::Map(y)) => x.equal(y, &|p, q| equal_with(p, q, nan_equal)),
         (Value::Fn(x), Value::Fn(y)) => x == y,
         (Value::Cplx(_), _) | (_, Value::Cplx(_)) => match (a.to_complex(), b.to_complex()) {

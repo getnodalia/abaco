@@ -16,6 +16,7 @@ use nodalia_theme::engineering::preferences::pictures::{self as pics, Sheet as P
 use nodalia_theme::engineering::preferences::{self as prefs, Card, Cx, Page};
 use nodalia_theme::engineering::{self as eng, Look};
 use nodalia_theme::for_egui::color;
+use nodalia_theme::thumbs::{size_text, Thumbs};
 use nodalia_theme::{Accent, Mode};
 
 use crate::{cells, figure, style};
@@ -23,8 +24,27 @@ use crate::{cells, figure, style};
 const ACCENT: Accent = Accent::Abaco;
 const SCALES: [u16; 6] = [80, 90, 100, 110, 125, 150];
 
+fn state_id() -> Id {
+    Id::unique("abaco-preferences-state")
+}
+
+/// Open Preferences on `page` the next time they are drawn.
+pub fn go_to(ctx: &egui::Context, page: &str) {
+    let state = prefs::State {
+        page: page.to_owned(),
+        ..prefs::State::default()
+    };
+    ctx.data_mut(|d| d.insert_temp(state_id(), state));
+}
+
 /// Draw Preferences in the room `ui` has. True when a setting changed.
-pub fn show(ui: &mut Ui, look: &Look, s: &mut Settings) -> bool {
+pub fn show(
+    ui: &mut Ui,
+    look: &Look,
+    s: &mut Settings,
+    thumbs: &mut Thumbs,
+    assistant: &mut Option<nodalia_assistant::Assistant>,
+) -> bool {
     let interface = tr("Interface");
     let work = tr("Workspaces");
     let program = tr("Program");
@@ -87,6 +107,13 @@ pub fn show(ui: &mut Ui, look: &Look, s: &mut Settings) -> bool {
             tr("The canvas where blocks are placed and joined."),
         ),
         page(
+            "assistant",
+            "sparkle",
+            tr("AI assistant"),
+            program,
+            tr("The assistant that calculates, programs and simulates with you."),
+        ),
+        page(
             "files",
             "folder",
             tr("Files"),
@@ -101,7 +128,7 @@ pub fn show(ui: &mut Ui, look: &Look, s: &mut Settings) -> bool {
             tr("New versions of Ábaco."),
         ),
     ];
-    let id = Id::unique("abaco-preferences-state");
+    let id = state_id();
     let mut state: prefs::State = ui.data(|d| d.get_temp(id)).unwrap_or_default();
     let labels = prefs::Labels {
         search: tr("Search settings"),
@@ -118,7 +145,11 @@ pub fn show(ui: &mut Ui, look: &Look, s: &mut Settings) -> bool {
             "code" => code(ui, cx, &mut s.drawing),
             "figures" => figures(ui, cx, &mut s.drawing),
             "blocks" => blocks(ui, cx, &mut s.drawing),
-            "files" => files(ui, cx, s),
+            "files" => files(ui, cx, s, thumbs),
+            "assistant" => {
+                crate::assistant::preferences(ui, cx, look, assistant);
+                false
+            }
             _ => cx.switch(
                 ui,
                 tr("Check for updates when Ábaco starts"),
@@ -566,7 +597,7 @@ fn blocks(ui: &mut Ui, cx: &Cx, d: &mut Drawing) -> bool {
     changed
 }
 
-fn files(ui: &mut Ui, cx: &Cx, s: &mut Settings) -> bool {
+fn files(ui: &mut Ui, cx: &Cx, s: &mut Settings, thumbs: &mut Thumbs) -> bool {
     let mut changed = false;
     cx.section(ui, tr("Recent files"), |ui| {
         let mut limit = s.recent_limit;
@@ -596,6 +627,22 @@ fn files(ui: &mut Ui, cx: &Cx, s: &mut Settings) -> bool {
         if cleared == Some(true) {
             s.recent.clear();
             changed = true;
+        }
+        changed |= cx.switch(
+            ui,
+            tr("Pictures of the recent files"),
+            tr("Home shows the start of each file; made in the background and kept on disk"),
+            &mut s.recent_thumbnails,
+        );
+        let on_disk = trf(
+            "{} on disk; they are made again when needed",
+            &[&size_text(thumbs.cache_bytes())],
+        );
+        let deleted = cx.row(ui, tr("Delete the saved pictures"), &on_disk, |ui| {
+            ui.button(tr("Delete")).clicked()
+        });
+        if deleted == Some(true) {
+            thumbs.clear();
         }
     });
     changed
@@ -642,7 +689,7 @@ fn document_preview(painter: &Painter, rect: Rect, look: &Look, d: &Drawing, dig
         for (text, ink) in [
             ("=", p.text_tertiary),
             (
-                nodalia_units::format_sig(value, digits).as_str(),
+                abaco_app::region::shown(&nodalia_units::format_sig(value, digits)).as_str(),
                 p.text_primary,
             ),
             (unit, p.accent_text),
@@ -916,6 +963,8 @@ fn canvas_grid(grid: CanvasGrid) -> impl Fn(&Paint) {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
     use super::*;
 
     #[test]
@@ -923,6 +972,10 @@ mod tests {
         let ctx = egui::Context::default();
         eng::install_fonts(&ctx);
         let look = Look::new(eng::palette(Mode::Light, ACCENT));
+        let mut assistant = Some(nodalia_assistant::Assistant::with_settings(
+            nodalia_assistant::Settings::default(),
+            std::sync::Arc::new(|| {}),
+        ));
         for id in [
             "appearance",
             "startup",
@@ -932,18 +985,24 @@ mod tests {
             "code",
             "figures",
             "blocks",
+            "assistant",
             "files",
             "updates",
         ] {
             let mut s = Settings::default();
+            let dir = std::env::temp_dir().join("abaco-prefs-test-no-pictures");
+            let mut thumbs = Thumbs::in_dir(Some(dir), std::sync::Arc::new(|_: &Path| None));
             for _ in 0..2 {
                 let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
                     let state = prefs::State {
                         page: id.to_owned(),
                         ..prefs::State::default()
                     };
-                    ui.data_mut(|d| d.insert_temp(Id::unique("abaco-preferences-state"), state));
-                    assert!(!show(ui, &look, &mut s), "{id}");
+                    ui.data_mut(|d| d.insert_temp(state_id(), state));
+                    assert!(
+                        !show(ui, &look, &mut s, &mut thumbs, &mut assistant),
+                        "{id}"
+                    );
                 });
                 assert!(out.shapes.len() > 20, "{id}");
                 out.textures_delta.clear();

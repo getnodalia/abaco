@@ -12,8 +12,8 @@ use abaco_app::blocks::session::{Session, Status, GRID};
 use abaco_app::commands::Cmd;
 use abaco_app::i18n::{tr, translate, trf};
 use abaco_app::settings::{CanvasGrid, WireShape};
-use abaco_blocks::{palette, Method, PaletteEntry, CATEGORIES};
-use egui::{pos2, vec2, Align2, Id, Key, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
+use abaco_blocks::{palette, Method, Model, PaletteEntry, CATEGORIES};
+use egui::{pos2, vec2, Align2, Id, Key, Pos2, Rangef, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use nodalia_theme::engineering::{self as eng, layout, Look};
 use nodalia_theme::for_egui::color;
 use nodalia_theme::icons;
@@ -212,17 +212,15 @@ fn library(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out
                             .rect_filled(rect, 7.0, color(p.control_bg_hover));
                     }
                     if let Some(glyph) = icons::get(block_icon(entry.name, entry.category)) {
-                        icons::paint(
+                        icons::suite::paint_color_tool(
                             ui.painter(),
                             Rect::from_center_size(
                                 rect.left_center() + vec2(18.0, 0.0),
                                 Vec2::splat(20.0),
                             ),
                             glyph,
-                            icons::Style {
-                                accent: Some(color(p.accent_default)),
-                                ..icons::Style::regular(color(p.text_primary))
-                            },
+                            color(p.text_primary),
+                            color(p.accent_default),
                         );
                     }
                     ui.painter().text(
@@ -320,8 +318,65 @@ fn to_world(origin: Pos2, view_pan: Vec2, zoom: f32, screen: Pos2) -> (f64, f64)
 /// Pieces of a curved line.
 const WIRE_STEPS: usize = 28;
 
-/// The points of the line from an output at `a` to an input at `b`.
-fn wire(a: Pos2, b: Pos2, zoom: f32, shape: WireShape) -> Vec<Pos2> {
+/// How far a line goes straight out of a port before it turns back.
+const WIRE_OUT: f32 = 14.0;
+
+/// Whether the line from an output at `a` to an input at `b` has to go back.
+fn goes_back(a: Pos2, b: Pos2, zoom: f32) -> bool {
+    b.x < a.x + 2.0 * WIRE_OUT * zoom
+}
+
+/// The height at which a line goes back from `a` to `b`: between the two when nothing is in the
+/// way there, and below them otherwise, clear of `blocks` and of the lines already going back at
+/// the heights of `lanes`.
+fn lane(a: Pos2, b: Pos2, zoom: f32, blocks: &[Rect], lanes: &[f32]) -> f32 {
+    let clear = 12.0 * zoom;
+    let span = Rangef::new(b.x - WIRE_OUT * zoom, a.x + WIRE_OUT * zoom);
+    let in_way = |y: f32| {
+        let block = blocks
+            .iter()
+            .filter(|r| r.x_range().intersects(span) && r.y_range().expand(clear * 0.9).contains(y))
+            .map(|r| r.bottom() + clear)
+            .reduce(f32::max);
+        let line = lanes
+            .iter()
+            .find(|l| (**l - y).abs() < clear * 0.6)
+            .map(|l| l + clear);
+        block.or(line)
+    };
+    let between = (a.y + b.y) / 2.0;
+    if (b.y - a.y).abs() > 2.0 * clear && in_way(between).is_none() {
+        return between;
+    }
+    let mut y = a.y.max(b.y) + clear;
+    // Each step passes a block or a line, so there are no more steps than those.
+    for _ in 0..=blocks.len() + lanes.len() {
+        match in_way(y) {
+            Some(below) if below > y => y = below,
+            _ => break,
+        }
+    }
+    y
+}
+
+/// The points of the line from an output at `a` to an input at `b`, which goes back at the height
+/// of `lane` when the input is behind.
+fn wire(a: Pos2, b: Pos2, zoom: f32, shape: WireShape, lane: f32) -> Vec<Pos2> {
+    if goes_back(a, b, zoom) {
+        let (x0, x1) = (a.x + WIRE_OUT * zoom, b.x - WIRE_OUT * zoom);
+        let corners = [
+            a,
+            pos2(x0, a.y),
+            pos2(x0, lane),
+            pos2(x1, lane),
+            pos2(x1, b.y),
+            b,
+        ];
+        return match shape {
+            WireShape::Curved => rounded(&corners, 10.0 * zoom),
+            WireShape::Angled => corners.to_vec(),
+        };
+    }
     match shape {
         WireShape::Curved => {
             let dx = ((b.x - a.x) * 0.5).abs().max(40.0 * zoom);
@@ -331,23 +386,26 @@ fn wire(a: Pos2, b: Pos2, zoom: f32, shape: WireShape) -> Vec<Pos2> {
                 .collect()
         }
         WireShape::Angled => {
-            let out = 14.0 * zoom;
-            if b.x >= a.x + 2.0 * out {
-                let x = (a.x + b.x) / 2.0;
-                vec![a, pos2(x, a.y), pos2(x, b.y), b]
-            } else {
-                // The input is behind: leave to the right, go back between the two and come in
-                // from the left.
-                let (x0, x1) = (a.x + out, b.x - out);
-                let y = if (b.y - a.y).abs() > 4.0 * out {
-                    (a.y + b.y) / 2.0
-                } else {
-                    a.y.max(b.y) + 44.0 * zoom
-                };
-                vec![a, pos2(x0, a.y), pos2(x0, y), pos2(x1, y), pos2(x1, b.y), b]
-            }
+            let x = (a.x + b.x) / 2.0;
+            vec![a, pos2(x, a.y), pos2(x, b.y), b]
         }
     }
+}
+
+/// The path through `corners` with each one rounded.
+fn rounded(corners: &[Pos2], radius: f32) -> Vec<Pos2> {
+    let mut out: Vec<Pos2> = corners.first().copied().into_iter().collect();
+    for w in corners.windows(3) {
+        let [before, at, after] = w else { continue };
+        let toward = |to: Pos2| {
+            let d = to - *at;
+            *at + d.normalized() * radius.min(d.length() / 2.0)
+        };
+        let (from, to) = (toward(*before), toward(*after));
+        out.extend((0..=6).map(|i| bezier_at(&[from, *at, *at, to], i as f32 / 6.0)));
+    }
+    out.extend(corners.last());
+    out
 }
 
 fn bezier_at(c: &[Pos2; 4], t: f32) -> Pos2 {
@@ -368,6 +426,86 @@ fn distance_to_wire(points: &[Pos2], at: Pos2) -> f32 {
             (a + d * t).distance(at)
         })
         .fold(f32::INFINITY, f32::min)
+}
+
+/// Where each block of `model` is, on screen.
+fn placed(model: &Model, origin: Pos2, pan: Vec2, zoom: f32) -> Vec<Placed> {
+    model
+        .blocks
+        .iter()
+        .enumerate()
+        .map(|(i, b)| {
+            let (ins, outs) = b.kind.ports().unwrap_or((0, 0));
+            let (w, h) = block_size(ins, outs);
+            let world = b
+                .position
+                .unwrap_or((20.0 + (i % 6) as f64 * 150.0, 20.0 + (i / 6) as f64 * 90.0));
+            let min = to_screen(origin, pan, zoom, world);
+            Placed {
+                name: b.name.clone(),
+                kind: b.kind.type_name(),
+                rect: Rect::from_min_size(min, vec2(w as f32 * zoom, h as f32 * zoom)),
+                ins,
+                outs,
+                world,
+            }
+        })
+        .collect()
+}
+
+/// The line of each connection between two placed blocks, with its index in the model.
+fn curves_of(
+    model: &Model,
+    blocks: &[Placed],
+    zoom: f32,
+    shape: WireShape,
+) -> (Vec<(usize, Vec<Pos2>)>, Vec<f32>) {
+    let rect_of = |name: &str| blocks.iter().find(|b| b.name == name);
+    let mut curves: Vec<(usize, Vec<Pos2>)> = Vec::new();
+    let rects: Vec<Rect> = blocks.iter().map(|b| b.rect).collect();
+    let mut lanes = Vec::new();
+    for (i, line) in model.lines.iter().enumerate() {
+        if let (Some(a), Some(b)) = (rect_of(&line.from.0), rect_of(&line.to.0)) {
+            let from = port_pos(a.rect, a.outs, line.from.1, true);
+            let to = port_pos(b.rect, b.ins, line.to.1, false);
+            let back = lane(from, to, zoom, &rects, &lanes);
+            if goes_back(from, to, zoom) {
+                lanes.push(back);
+            }
+            curves.push((i, wire(from, to, zoom, shape, back)));
+        }
+    }
+    (curves, lanes)
+}
+
+/// `model` drawn to fill `rect`, boxes and lines only: a picture of the file.
+pub fn preview(painter: &egui::Painter, look: &Look, rect: Rect, model: &Model) {
+    let p = &look.palette;
+    let world = placed(model, Pos2::ZERO, Vec2::ZERO, 1.0);
+    let Some(bounds) = world.iter().map(|b| b.rect).reduce(Rect::union) else {
+        return;
+    };
+    let room = rect.shrink(6.0);
+    let zoom = (room.width() / bounds.width().max(1.0))
+        .min(room.height() / bounds.height().max(1.0))
+        .min(0.5);
+    let pan = room.center().to_vec2() - bounds.center().to_vec2() * zoom;
+    let blocks = placed(model, Pos2::ZERO, pan, zoom);
+    for (_, c) in curves_of(model, &blocks, zoom, WireShape::Curved).0 {
+        painter.add(egui::Shape::line(
+            c,
+            Stroke::new(1.2, color(p.text_secondary)),
+        ));
+    }
+    for b in &blocks {
+        painter.rect(
+            b.rect,
+            1.5,
+            color(p.accent_subtle),
+            Stroke::new(1.2, color(p.accent_default)),
+            egui::StrokeKind::Inside,
+        );
+    }
 }
 
 fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out: &mut Out) {
@@ -402,33 +540,8 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
     painter.rect_filled(rect, eng::layout::ISLAND_RADIUS, color(p.surface_sunken));
     let origin = rect.min;
 
-    // Where each block is, on screen.
-    let placed = |s: &Session, pan: Vec2, zoom: f32| -> Vec<Placed> {
-        s.model
-            .blocks
-            .iter()
-            .enumerate()
-            .map(|(i, b)| {
-                let (ins, outs) = b.kind.ports().unwrap_or((0, 0));
-                let (w, h) = block_size(ins, outs);
-                let world = b
-                    .position
-                    .unwrap_or((20.0 + (i % 6) as f64 * 150.0, 20.0 + (i / 6) as f64 * 90.0));
-                let min = to_screen(origin, pan, zoom, world);
-                Placed {
-                    name: b.name.clone(),
-                    kind: b.kind.type_name(),
-                    rect: Rect::from_min_size(min, vec2(w as f32 * zoom, h as f32 * zoom)),
-                    ins,
-                    outs,
-                    world,
-                }
-            })
-            .collect()
-    };
-
     if fit || std::mem::take(&mut view.fit_next) {
-        fit_view(view, rect, &placed(s, Vec2::ZERO, 1.0));
+        fit_view(view, rect, &placed(&s.model, origin, Vec2::ZERO, 1.0));
     }
 
     let background = ui.interact(rect, Id::unique("blocks-canvas"), Sense::click_and_drag());
@@ -455,18 +568,11 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
 
     let style = crate::style::get(ui.ctx());
     draw_grid(&painter, look, rect, pan, zoom, style.canvas_grid);
-    let blocks = placed(s, pan, zoom);
+    let blocks = placed(&s.model, origin, pan, zoom);
 
     // Lines, under the blocks.
-    let rect_of = |name: &str| blocks.iter().find(|b| b.name == name);
-    let mut curves: Vec<(usize, Vec<Pos2>)> = Vec::new();
-    for (i, line) in s.model.lines.iter().enumerate() {
-        if let (Some(a), Some(b)) = (rect_of(&line.from.0), rect_of(&line.to.0)) {
-            let from = port_pos(a.rect, a.outs, line.from.1, true);
-            let to = port_pos(b.rect, b.ins, line.to.1, false);
-            curves.push((i, wire(from, to, zoom, style.wires)));
-        }
-    }
+    let (curves, lanes) = curves_of(&s.model, &blocks, zoom, style.wires);
+    let rects: Vec<Rect> = blocks.iter().map(|b| b.rect).collect();
     for (i, c) in &curves {
         let selected = s.selected_line == Some(*i);
         let stroke = if selected {
@@ -536,24 +642,25 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
                 egui::StrokeKind::Inside,
             );
         }
-        let clip = painter.with_clip_rect(b.rect.shrink2(vec2(6.0 * zoom, 0.0)));
+        let inside = b.rect.shrink2(vec2(6.0 * zoom, 0.0));
+        let clip = painter.with_clip_rect(inside);
         let big = (13.0 * zoom).clamp(8.0, 26.0);
         let small = (10.0 * zoom).clamp(7.0, 20.0);
         if zoom >= 0.3 {
-            clip.text(
-                b.rect.center() - vec2(0.0, small * 0.7),
-                Align2::CENTER_CENTER,
-                &b.name,
-                egui::FontId::proportional(big),
-                color(p.text_primary),
-            );
-            clip.text(
-                b.rect.center() + vec2(0.0, big * 0.7),
-                Align2::CENTER_CENTER,
-                translate(&b.kind),
-                egui::FontId::proportional(small),
-                color(p.text_tertiary),
-            );
+            // What does not fit ends in "…" instead of losing both of its ends.
+            let line = |text: &str, size: f32, tint, y: f32| {
+                let mut job = egui::text::LayoutJob::simple_singleline(
+                    text.to_owned(),
+                    egui::FontId::proportional(size),
+                    color(tint),
+                );
+                job.wrap = egui::text::TextWrapping::truncate_at_width(inside.width());
+                let galley = clip.layout_job(job);
+                let at = b.rect.center() + vec2(0.0, y) - galley.size() / 2.0;
+                clip.galley(at, galley, color(tint));
+            };
+            line(&b.name, big, p.text_primary, -small * 0.7);
+            line(translate(&b.kind), small, p.text_tertiary, big * 0.7);
         }
         for (count, output) in [(b.ins, false), (b.outs, true)] {
             for k in 0..count {
@@ -609,11 +716,12 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
                 (from.ins, false)
             };
             let anchor = port_pos(from.rect, count, w.port, output);
-            let c = if w.from_output {
-                wire(anchor, pointer, zoom, style.wires)
+            let (a, b) = if w.from_output {
+                (anchor, pointer)
             } else {
-                wire(pointer, anchor, zoom, style.wires)
+                (pointer, anchor)
             };
+            let c = wire(a, b, zoom, style.wires, lane(a, b, zoom, &rects, &lanes));
             let stroke = Stroke::new(2.0, color(p.accent_default));
             painter.add(egui::Shape::line(c, stroke));
             if ui.input(|i| i.pointer.any_released()) {
@@ -881,7 +989,7 @@ fn edit_text(
 }
 
 fn number_text(v: f64) -> String {
-    format!("{v}")
+    abaco_app::region::shown(&format!("{v}"))
 }
 
 fn block_inspector(
@@ -1027,7 +1135,8 @@ fn block_inspector(
 }
 
 fn parse_number(text: &str, integer: bool) -> Result<Value, String> {
-    let t = text.trim();
+    let t = abaco_app::region::typed(text);
+    let t = t.as_str();
     if integer {
         if let Ok(n) = t.parse::<i64>() {
             return Ok(Value::Number(n.into()));
@@ -1077,7 +1186,7 @@ fn number_row(
     row(ui, look, label, |ui| {
         let id = Id::unique(("solver", key));
         if let Some(text) = text_field(ui, look, id, &number_text(*value), view) {
-            if let Ok(v) = text.trim().parse::<f64>() {
+            if let Ok(v) = abaco_app::region::typed(&text).parse::<f64>() {
                 if v.is_finite() && minimum.is_none_or(|m| v >= m) {
                     *value = v;
                     changed = true;
@@ -1140,7 +1249,7 @@ fn diagram_inspector(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut Block
     row(ui, look, tr("Step (0 = automatic)"), |ui| {
         let id = Id::unique(("solver", "step"));
         if let Some(text) = text_field(ui, look, id, &number_text(step), view) {
-            if let Ok(v) = text.trim().parse::<f64>() {
+            if let Ok(v) = abaco_app::region::typed(&text).parse::<f64>() {
                 if v.is_finite() && v >= 0.0 {
                     step = v;
                     step_set = true;
@@ -1151,7 +1260,7 @@ fn diagram_inspector(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut Block
     row(ui, look, tr("Max step (0 = none)"), |ui| {
         let id = Id::unique(("solver", "max-step"));
         if let Some(text) = text_field(ui, look, id, &number_text(max_step), view) {
-            if let Ok(v) = text.trim().parse::<f64>() {
+            if let Ok(v) = abaco_app::region::typed(&text).parse::<f64>() {
                 if v.is_finite() && v >= 0.0 {
                     max_step = v;
                     max_set = true;
@@ -1304,4 +1413,31 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
             );
         },
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_line_that_goes_back_passes_below_the_blocks() {
+        let block = |x: f32, h: f32| Rect::from_min_size(pos2(x, 0.0), vec2(100.0, h));
+        let blocks = [block(0.0, 60.0), block(150.0, 40.0), block(300.0, 40.0)];
+        let (from, to) = (pos2(400.0, 20.0), pos2(0.0, 45.0));
+        assert!(goes_back(from, to, 1.0));
+        let y = lane(from, to, 1.0, &blocks, &[]);
+        assert!(y > 60.0);
+        for shape in WireShape::ALL {
+            let path = wire(from, to, 1.0, shape, y);
+            assert_eq!((path[0], path[path.len() - 1]), (from, to));
+            for p in &path[1..path.len() - 1] {
+                assert!(blocks.iter().all(|b| !b.shrink(1.0).contains(*p)), "{p:?}");
+            }
+        }
+        // A second one goes at a height of its own.
+        assert!(lane(from, to, 1.0, &blocks, &[y]) > y + 6.0);
+        // With nothing in the way it goes between the two.
+        let far = pos2(400.0, 200.0);
+        assert_eq!(lane(far, pos2(350.0, 100.0), 1.0, &[], &[]), 150.0);
+    }
 }
