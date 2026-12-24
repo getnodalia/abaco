@@ -366,7 +366,10 @@ impl Settings {
         if !(1..=17).contains(&self.significant_digits) {
             self.significant_digits = abaco_doc::DEFAULT_SIGNIFICANT_DIGITS;
         }
-        if !matches!(self.language.as_str(), "auto" | "es" | "en") {
+        let known = crate::i18n::Lang::ALL
+            .iter()
+            .any(|l| l.code() == self.language);
+        if self.language != "auto" && !known {
             self.language = "auto".to_owned();
         }
         self.ui_scale = self.ui_scale.clamp(MIN_SCALE, MAX_SCALE);

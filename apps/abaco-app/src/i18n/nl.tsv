@@ -1,0 +1,755 @@
+# A cantilever beam	# Een uitkragende balk
+## A function	## Een functie
+## Mesh currents	## Maaslussen
+A	A
+A blank page	Een lege pagina
+A cell sees only the cells above it	Een cel ziet alleen de cellen erboven
+A document keeps the number of digits it was saved with.	Een document onthoudt het aantal cijfers waarmee het is opgeslagen.
+A model ready to run	Een model klaar om uit te voeren
+A new document starts with this many digits	Een nieuw document begint met dit aantal cijfers
+A quantity, for example 5 km	Een grootheid, bijvoorbeeld 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Een stalen balk is aan één uiteinde ingeklemd en aan het andere belast. Elk getal heeft zijn eenheid, en elke cel rekent opnieuw wanneer iets waarvan hij afhangt verandert. Wijzig hieronder een waarde.
+AI assistant	AI-assistent
+AI provider, model and API key	AI-provider, model en API-sleutel
+About Ábaco	Over Ábaco
+Absolute tolerance	Absolute tolerantie
+Accuracy	Nauwkeurigheid
+Add a Scope block and run the simulation to see the signals.	Voeg een Scope-blok toe en start de simulatie om de signalen te zien.
+Add a code cell	Een codecel toevoegen
+Add a maths cell	Een wiskundecel toevoegen
+Add a text cell	Een tekstcel toevoegen
+Add blocks from the library on the left, then drag from an output to an input.	Voeg blokken toe uit de bibliotheek links en sleep van een uitgang naar een ingang.
+After	Na
+Airy	Airy
+Always draw the grid	Het raster altijd tekenen
+Amplitude	Amplitude
+An empty canvas	Een leeg canvas
+An empty editor	Een lege editor
+Angled	Schuin
+Animated	Geanimeerd
+Appearance	Weergave
+Assumes	Veronderstelt
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	Avogadroconstante
+Axes	Assen
+B	B
+Back	Terug
+Background	Achtergrond
+Beam, circuit, function	Balk, schakeling, functie
+Before	Voor
+Below	Onder
+Beside	Naast
+Beside the document	Naast het document
+Beside the editor	Naast de editor
+Beside the script; the line of an error is marked	Naast het script; de regel van een fout wordt gemarkeerd
+Bias	Bias
+Bits	Bits
+Block diagrams	Blokdiagrammen
+Blocks	Blokken
+Blocks: {}	Blokken: {}
+Blue to red	Van blauw naar rood
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (vaste stap)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2), zoals ode23
+Bold	Vet
+Boltzmann constant	Boltzmannconstante
+Bottom left	Linksonder
+Bottom right	Rechtsonder
+British thermal unit (IT)	Britse thermische eenheid (IT)
+Build a block diagram	Een blokdiagram bouwen
+Build the diagram {}	Het diagram {} bouwen
+C	C
+Calculation record	Rekenlogboek
+Cancel	Annuleren
+Cells	Cellen
+Cells with units	Cellen met eenheden
+Cells with units that recalculate as you write.	Cellen met eenheden die opnieuw rekenen terwijl je typt.
+Cells: {}	Cellen: {}
+Change the block diagram	Het blokdiagram wijzigen
+Change the maths document	Het wiskundedocument wijzigen
+Change the notebook	Het notebook wijzigen
+Change the script	Het script wijzigen
+Check for updates when Ábaco starts	Bij het starten van Ábaco op updates controleren
+Check for updates…	Controleren op updates…
+Chirp	Chirp
+Clear	Wissen
+Clear the command window	Het opdrachtvenster leegmaken
+Clear the record	Het logboek wissen
+Clear the variables	De variabelen wissen
+Click one to show it or hide it	Klik op een om die te tonen of te verbergen
+Click to add the block to the diagram	Klik om het blok aan het diagram toe te voegen
+Click to insert in the selected cell	Klik om in de geselecteerde cel in te voegen
+Clock	Klok
+Close	Sluiten
+Close all	Alles sluiten
+Close all figures	Alle figuren sluiten
+Close, minimise and maximise	Sluiten, minimaliseren en maximaliseren
+Code	Code
+Colour-blind safe	Kleurenblindvriendelijk
+Colours	Kleuren
+Cols	Kolommen
+Command window	Opdrachtvenster
+CompareConst	CompareConst
+Connections	Verbindingen
+Constant	Constante
+Constants	Constanten
+Contents	Inhoud
+Continuous	Continu
+Contrast	Contrast
+Convert	Converteren
+Copy	Kopiëren
+Could not export the diagram.	Het schema kon niet worden geëxporteerd.
+Could not export the diagram: {}	Het schema kon niet worden geëxporteerd: {}
+Could not export {}: {}	Kon {} niet exporteren: {}
+Could not open the diagram: {}	Kon het schema niet openen: {}
+Could not open the file dialog.	Het bestandsvenster kon niet worden geopend.
+Could not open the notebook: {}	Kon het notitieboek niet openen: {}
+Could not open the script: {}	Kon het script niet openen: {}
+Could not open {}: {}	Kon {} niet openen: {}
+Could not save the diagram.	Het schema kon niet worden opgeslagen.
+Could not save the diagram: {}	Het schema kon niet worden opgeslagen: {}
+Could not save the notebook.	Het notitieboek kon niet worden opgeslagen.
+Could not save the notebook: {}	Het notitieboek kon niet worden opgeslagen: {}
+Could not save the preferences.	De voorkeuren konden niet worden opgeslagen.
+Could not save the script.	Het script kon niet worden opgeslagen.
+Could not save {}: {}	Kon {} niet opslaan: {}
+Curved	Gebogen
+Curves	Curven
+D	D
+Dark	Donker
+DeadZone	DeadZone
+Defines {}	Definieert {}
+Delay	Vertraging
+Delete	Verwijderen
+Delete the cell	De cel verwijderen
+Delete the line	De regel verwijderen
+Delete the saved pictures	De opgeslagen afbeeldingen verwijderen
+Delete the selection	De selectie verwijderen
+Delete the variable	De variabele verwijderen
+Demux	Demux
+Den	Noemer
+Derivative	Afgeleide
+Design a PID controller for a motor and simulate its response	Ontwerp een PID-regelaar voor een motor en simuleer de respons
+Details	Details
+Diagram	Diagram
+Discrete	Discreet
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	Weergave
+Document	Document
+Document settings	Documentinstellingen
+Documents you open or save appear here.	Documenten die je opent of opslaat, verschijnen hier.
+Documents, notebooks, scripts and diagrams	Documenten, notitieboeken, scripts en diagrammen
+Don't save	Niet opslaan
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4), zoals ode45
+DotProduct	DotProduct
+Dots	Stippen
+Down	Omlaag
+Draw a block diagram and simulate it. Reads and writes Simulink files.	Teken een blokdiagram en simuleer het. Leest en schrijft Simulink-bestanden.
+Drop a file to open it	Zet een bestand neer om het te openen
+Duplicate	Dupliceren
+Duplicate the cell	De cel dupliceren
+Duty	Duty
+Edit	Bewerken
+Editor	Editor
+Empties the list; the files stay where they are	Leegt de lijst; de bestanden blijven waar ze zijn
+Empty cell	Lege cel
+Empty text cell	Lege tekstcel
+End	Einde
+Error on line {}	Fout op regel {}
+Euler (fixed step)	Euler (vaste stap)
+Evaluate	Evalueren
+Evaluate and add a cell	Een cel evalueren en toevoegen
+Evaluate the notebook	Het notitieboek evalueren
+Evaluated {} cell in {}	{} cel geëvalueerd in {}
+Evaluated {} cells in {}	{} cellen geëvalueerd in {}
+Evaluating…	Bezig met evalueren…
+Evaluation	Evaluatie
+Even when the script does not ask for it with grid on	Ook wanneer het script er niet om vraagt met het raster aan
+Example	Voorbeeld
+Exponent	Exponent
+Export as a Simulink model	Exporteren als Simulink-model
+Export as a Simulink model…	Exporteren als Simulink-model…
+Exported {}	{} geëxporteerd
+F0	F0
+F1	F1
+Falling	Dalend
+Figure	Figuur
+Figures	Figuren
+Figures and settings	Figuren en instellingen
+Figures: {}	Figuren: {}
+File	Bestand
+Files	Bestanden
+Files you open or save appear here.	Bestanden die je opent of opslaat, verschijnen hier.
+Filter commands…	Opdrachten filteren…
+Fine	Fijn
+Fit the diagram to the window	Het diagram in het venster passend maken
+For everyone	Voor iedereen
+Forget all definitions	Alle definities vergeten
+Forget the recent files	De recente bestanden vergeten
+Formula library	Formulebibliotheek
+Formulas	Formules
+Frequency	Frequentie
+From	Van
+From the lowest value to the highest	Van de laagste waarde naar de hoogste
+From your computer	Vanaf je computer
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	Functies zijn ook cellen. De slingertijd hangt alleen af van de lengte.
+Gain	Gain
+Goto	Goto
+Greys	Grijstinten
+Ground	Aarde
+Help	Help
+Heun (fixed step)	Heun (vaste stap)
+High contrast	Hoog contrast
+Hold	Hold
+Home	Start
+Home shows the start of each file; made in the background and kept on disk	Start toont het begin van elk bestand; wordt op de achtergrond gemaakt en op schijf bewaard
+How formulas and their results are shown. The sample follows the settings.	Hoe formules en hun resultaten worden getoond. Het voorbeeld volgt de instellingen.
+How many documents Home and File > Open recent list	Hoeveel documenten de lijst Start en Bestand > Recent openen bevat
+How plots are drawn when a script does not say otherwise.	Hoe grafieken worden getekend als een script niets anders aangeeft.
+Icon: original work.	Pictogram: origineel werk.
+If there is room	Als er ruimte is
+Imported {}	{} geïmporteerd
+Imported {} with {} notes: {}	{} geïmporteerd met {} notities: {}
+In colour	In kleur
+In[{}]	In[{}]
+Index	Index
+Indices	Indices
+Inertia	Traagheid
+Initial	Begin
+Inport	Inport
+Inputs	Ingangen
+Inputs: {} · outputs: {}	Ingangen: {} · uitgangen: {}
+Insert call	Aanroep invoegen
+Inspector	Inspecteur
+IntegerCast	IntegerCast
+Integrator	Integrator
+Interface	Interface
+Interface size	Grootte van de interface
+Interval	Interval
+It was changed after the assistant worked on it, so it stays as it is.	Het is gewijzigd nadat de assistent eraan heeft gewerkt, dus het blijft zoals het is.
+Its headings	De koppen
+Kd	Kd
+Keyboard shortcuts	Sneltoetsen
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	De wet van Kirchhoff voor de spanning in een circuit met drie lussen is een lineair stelsel. `solve` geeft de drie lusstromen terug.
+Kp	Kp
+Language	Taal
+Large	Groot
+Last cell: {}	Laatste cel: {}
+Last evaluation	Laatste evaluatie
+Last run: {}	Laatst uitgevoerd: {}
+Left panel	Linkerpaneel
+Legend	Legenda
+Length	Lengte
+Light	Licht
+Light, dark or the desktop's own	Licht, donker of de eigen instelling van het bureaublad
+Limit	Limiet
+Line numbers	Regelnummers
+Line weight	Lijndikte
+Line {}, column {}	Regel {}, kolom {}
+Lines	Lijnen
+Lines: {}	Regels: {}
+Logical	Logisch
+Look at the screen	Kijk naar het scherm
+Look up names	Namen opzoeken
+Look up {}	{} opzoeken
+Looks for a new release in the background	Zoekt op de achtergrond naar een nieuwe versie
+Lookup1D	Lookup1D
+Lower	Onder
+M	M
+Main menu	Hoofdmenu
+ManualSwitch	ManualSwitch
+Markers	Markeringen
+Mass	Massa
+Math	Wiskunde
+Maths	Wiskunde
+Maths cells	Wiskundecellen
+Maths document	Wiskundedocument
+Maths documents that compute as you write.	Wiskundedocumenten die rekenen terwijl je typt.
+Maths documents with units, matrices and functions that recompute as you write.	Wiskundedocumenten met eenheden, matrices en functies die opnieuw rekenen terwijl je typt.
+MatlabFunction	MatlabFunction
+Matrices and plots	Matrices en grafieken
+Matrices, plots and a command window. Reads and writes .m files.	Matrices, grafieken en een opdrachtvenster. Leest en schrijft .m-bestanden.
+Matrix	Matrix
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	Maximale stap (0 = geen)
+Maximize	Maximaliseren
+Mean	Gemiddelde
+Medium	Gemiddeld
+Method	Methode
+MinMax	MinMax
+Minimize	Minimaliseren
+Mod	Mod
+Mode	Modus
+Model	Model
+Modules	Modules
+Move the cell down	De cel omlaag verplaatsen
+Move the cell up	De cel omhoog verplaatsen
+Movement	Beweging
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	Naam
+New	Nieuw
+New diagram	Nieuw diagram
+New document	Nieuw document
+New notebook	Nieuw notitieboek
+New script	Nieuw script
+New versions of Ábaco.	Nieuwe versies van Ábaco.
+Newtonian constant of gravitation	Newtoniaanse gravitatieconstante
+No command matches.	Geen opdracht komt overeen.
+No errors	Geen fouten
+No figures yet. Try plot(1:10).	Nog geen figuren. Probeer plot(1:10).
+No setting matches	Geen instelling komt overeen
+No value	Geen waarde
+No variables yet.	Nog geen variabelen.
+Noise	Ruis
+Normal	Normaal
+Not run yet	Nog niet uitgevoerd
+Not saved yet	Nog niet opgeslagen
+Notebook	Notitieboek
+Nothing	Niets
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Nog niets vastgelegd. Een aanroep zoals formula('orbital.vis_viva.speed', mu, r, a) laat hier zijn vastlegging achter.
+Num	Num
+Numbers	Getallen
+Of formulas and their results	Van formules en hun resultaten
+Of scripts, the command window and notebook code	Van scripts, het opdrachtvenster en notebookcode
+Of the curves of every figure	Van de krommen van elke figuur
+Off output	Uit-uitgang
+Off switch	Uitschakelaar
+Off, Ábaco goes straight to your last document	Uit, Ábaco gaat direct naar je laatste document
+On output	Aan-uitgang
+On switch	Aanschakelaar
+Op	Op
+Open	Openen
+Open a diagram…	Een diagram openen…
+Open a file	Een bestand openen
+Open a notebook…	Een notitieboek openen…
+Open a script…	Een script openen…
+Open on Home	Openen op Start
+Open the example	Het voorbeeld openen
+Open the example diagram	Het voorbeelddiagram openen
+Open…	Openen…
+Ops	Ops
+Order	Volgorde
+Out widths	Uitvoerbreedtes
+Outline	Overzicht
+Outport	Outport
+Outputs	Uitgangen
+P	P
+Panels	Panelen
+Part of Nodalia · Engineering	Onderdeel van Nodalia · Engineering
+Period	Periode
+Phase	Fase
+Picture	Afbeelding
+Pictures of the recent files	Afbeeldingen van de recente bestanden
+Pid	Pid
+Plain	Effen
+Planck constant	Constante van Planck
+Play	Afspelen
+Plots	Grafieken
+Poles	Polen
+Ports	Poorten
+Power	Voeding
+Preferences	Voorkeuren
+Product	Product
+Program	Programma
+Pulse	Puls
+Quantizer	Kwantiseerder
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	Afsluiten
+Ramp	Ramp
+RateLimiter	RateLimiter
+Read what is open	Lees wat er open is
+Ready	Gereed
+Recent	Recent
+Recent documents	Recente documenten
+Recent files	Recente bestanden
+Recent files kept	Bewaarde recente bestanden
+Record	Opnemen
+Redo	Opnieuw uitvoeren
+Relational	Relationeel
+Relative tolerance	Relatieve tolerantie
+Relay	Relais
+Report a problem	Een probleem melden
+Reset	Resetten
+Restore	Herstellen
+Results	Resultaten
+Right panel	Rechterpaneel
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	Stijgend
+Room for long ones	Ruimte voor lange
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3), stijf, zoals ode23s
+Rounding	Afronding
+Routing	Routering
+Rows	Rijen
+Rule	Lijn
+Run	Uitvoeren
+Run cell	Cel uitvoeren
+Run the cell	De cel uitvoeren
+Run the script	Het script uitvoeren
+Run the simulation	De simulatie uitvoeren
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4 (vaste stap)
+Running…	Bezig…
+SVG	SVG
+SVG pictures	SVG-afbeeldingen
+Sample time	Voorbeeldtijd
+Saturate	Verzadigen
+Saturation	Verzadiging
+Save	Opslaan
+Save as…	Opslaan als…
+Save the diagram	Het diagram opslaan
+Save the diagram as…	Het diagram opslaan als…
+Save the document	Het document opslaan
+Save the figure	De figuur opslaan
+Save the figure as SVG…	De figuur opslaan als SVG…
+Save the notebook	Het notitieboek opslaan
+Save the notebook as…	Het notitieboek opslaan als…
+Save the picture	De afbeelding opslaan
+Save the picture as SVG…	De afbeelding opslaan als SVG…
+Save the script	Het script opslaan
+Save the script as…	Het script opslaan als…
+Save your changes?	Je wijzigingen opslaan?
+Saved {}	Opgeslagen {}
+Scales text and controls of the whole window	Schaalt tekst en besturing van het hele venster
+Scope	Bereik
+Script	Script
+Script and blocks	Script en blokken
+Script and command window	Script en opdrachtvenster
+Scripts	Scripts
+Scripts, the command window and the code of notebooks.	Scripts, het opdrachtvenster en de code van notebooks.
+Search blocks	Blokken zoeken
+Search commands	Opdrachten zoeken
+Search formulas	Formules zoeken
+Search settings	Instellingen zoeken
+Search units	Eenheden zoeken
+Section	Sectie
+Seed	Seed
+Select a block to edit its parameters.	Selecteer een blok om de parameters te bewerken.
+Select a formula to see its variables, sources and hypotheses.	Selecteer een formule om de variabelen, bronnen en veronderstellingen te zien.
+Select a variable to see what it holds.	Selecteer een variabele om te zien wat hij bevat.
+Selected	Geselecteerd
+Selector	Selector
+Settings	Instellingen
+Shape	Vorm
+Show a document	Een document tonen
+Show or hide the figures	De figuren tonen of verbergen
+Show or hide the outline	De contour tonen of verbergen
+Show or hide the side panel	Het zijpaneel tonen of verbergen
+Show or hide the workspace	De werkruimte tonen of verbergen
+Show the AI assistant	De AI-assistent tonen
+Show the loading banner	De laadbanner tonen
+Side panel	Zijpaneel
+Signed	Ondertekend
+Significant digits	Significante cijfers
+Significant digits in a new document	Significante cijfers in een nieuw document
+Signs	Tekens
+Simulate a model	Een model simuleren
+Simulated in {} · {} steps	Gesimuleerd in {} · {} stappen
+Simulation	Simulatie
+Simulation stopped	Simulatie gestopt
+Simulink	Simulink
+Simulink models	Simulink-modellen
+Sine	Sinus
+Sinks	Afvoer
+Slope	Helling
+Small	Klein
+Solve a damped oscillator exactly and plot it in a notebook	Los een gedempte oscillator exact op en plot die in een notebook
+Something went wrong inside Ábaco. Your document was kept.	Er ging iets mis binnen Ábaco. Je document is bewaard.
+Source code	Broncode
+Sources	Bronnen
+Spacing	Afstand
+Standard	Standaard
+Start	Start
+Start time	Starttijd
+Starting…	Opstarten…
+Startup	Opstarten
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Constante van Stefan-Boltzmann 2 pi^5 k^4 / (15 h^3 c^2)
+Step	Stap
+Step (0 = automatic)	Stap (0 = automatisch)
+Still	Stil
+Still turns off animations and the scroll bounce	Stil schakelt animaties en het scrollen met veerwerking uit
+Stop	Stoppen
+Stop the evaluation	Evaluatie stoppen
+Stop the run	Uitvoering stoppen
+Stop the simulation	Simulatie stoppen
+Stop time	Eindtijd
+Stopped	Gestopt
+Stopped by {} · {} · {} steps	Gestopt door {} · {} · {} stappen
+Stronger borders and text for low vision	Sterkere randen en tekst voor slechtzienden
+Subsection	Subsectie
+Subsystem	Subsysteem
+Sum	Sum
+SumElements	SumElements
+Surfaces and heat maps	Oppervlakken en warmtekaarten
+Switch	Wisselen
+Symbolic maths	Symbolische wiskunde
+Symbolic maths: algebra, calculus and interactive plots.	Symbolische wiskunde: algebra, calculus en interactieve grafieken.
+Syntax	Syntaxis
+System	Systeem
+Table	Tabel
+Tag	Label
+Target time	Doeltijd
+Tells keywords, functions, texts and comments apart	Onderscheidt trefwoorden, functies, teksten en opmerkingen
+Terminator	Terminator
+Text	Tekst
+Text cells	Tekstcellen
+Text size	Tekstgrootte
+The assistant is not available here.	De assistent is hier niet beschikbaar.
+The assistant that calculates, programs and simulates with you.	De assistent die met je rekent, programmeert en simuleert.
+The calculation engine stopped	De rekenmachine is gestopt
+The calculation engine stopped. Save your work and restart Ábaco.	De rekenmachine is gestopt. Sla je werk op en start Ábaco opnieuw.
+The canvas where blocks are placed and joined.	Het canvas waarop blokken worden geplaatst en verbonden.
+The colours, the size and the movement of the whole window.	De kleuren, de grootte en de beweging van het hele venster.
+The corner it takes when a figure has one	De hoek die het inneemt wanneer een figuur er een heeft
+The desktop's	Die van het bureaublad
+The file is not text.	Het bestand is geen tekst.
+The file is too large to open as a script.	Het bestand is te groot om als script te openen.
+The files Ábaco remembers.	De bestanden die Ábaco onthoudt.
+The language of menus, messages and errors.	De taal van menu's, berichten en fouten.
+The language of the interface	De taal van de interface
+The lines from an output to an input	De lijnen van een uitgang naar een ingang
+The notebook is full.	Het notitieboek is vol.
+The number must be finite.	Het getal moet eindig zijn.
+The room between one cell and the next	De ruimte tussen de ene cel en de volgende
+The script interpreter stopped	De scriptinterpreter is gestopt
+The script interpreter stopped. Save your work and restart Ábaco.	De scriptinterpreter is gestopt. Sla je werk op en start Ábaco opnieuw.
+The selected cell has no picture.	De geselecteerde cel heeft geen afbeelding.
+The simulation failed	De simulatie is mislukt
+The simulator stopped	De simulator is gestopt
+The simulator stopped. Save your work and restart Ábaco.	De simulator is gestopt. Sla je werk op en start Ábaco opnieuw.
+The size of the points of a series	De grootte van de punten van een reeks
+The symbolic kernel stopped	De symbolische kernel is gestopt
+The symbolic kernel stopped. Save your work and restart Ábaco.	De symbolische kernel is gestopt. Sla je werk op en start Ábaco opnieuw.
+The text {} is not a number.	De tekst {} is geen getal.
+Theme	Thema
+There is no figure to save. Try plot(1:10).	Er is geen figuur om op te slaan. Probeer plot(1:10).
+Those of the theme	Die van het thema
+Threshold	Drempel
+Tight	Strak
+Time	Tijd
+Times	Keer
+Title	Titel
+To a unit (optional)	Naar een eenheid (optioneel)
+To print	Om af te drukken
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	Te veel tabbladen zijn open. Sluit er eerst één.
+Top left	Linksboven
+Top right	Rechtsboven
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	Probeer een voorbeeld
+Type a command	Typ een opdracht
+Type a command and press Enter	Typ een opdracht en druk op Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	Typ een formule, bijvoorbeeld 9,81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	Typ een expressie en druk op Shift+Enter, bijvoorbeeld Integrate[Sin[x]^2, x]
+US gallon	Amerikaanse gallon
+Undo	Ongedaan maken
+UnitDelay	UnitDelay
+Units	Eenheden
+Units and constants	Eenheden en constanten
+Untitled	Naamloos
+Untitled diagram	Naamloos diagram
+Untitled notebook	Naamloos notitieboek
+Untitled script	Naamloos script
+Up	Omhoog
+Updates	Updates
+Upper	Boven
+Used in turn when the script gives no colour	Wordt om de beurt gebruikt wanneer het script geen kleur geeft
+Value	Waarde
+Values	Waarden
+Variables	Variabelen
+Variables or blocks	Variabelen of blokken
+Variables: {}	Variabelen: {}
+Variance	Variantie
+Version {}	Versie {}
+View	Weergave
+Waiting…	Wachten…
+Wave	Golf
+Website	Website
+What is behind the blocks. They snap to the grid either way	Wat er achter de blokken zit. Ze springen hoe dan ook op het raster vast.
+What is beside your work in each workspace.	Wat naast je werk staat in elke werkruimte.
+What Ábaco does while it opens.	Wat Ábaco doet terwijl het opent.
+Where the value of a formula goes	Waar de waarde van een formule komt
+Window	Venster
+Window buttons	Vensterknoppen
+With errors	Met fouten
+Wolfram Language	Wolfram Language
+Wolfram Language notebook	Wolfram Language-notitieboek
+Wolfram Language notebooks and packages	Wolfram Language-notitieboeken en -pakketten
+Work out a simply supported beam with units and check its deflection	Bereken een vrij opgelegde balk met eenheden en controleer de doorbuiging
+Workspace	Werkruimte
+Workspaces	Werkruimten
+Write a maths document	Een wiskundedocument schrijven
+Write a note. Start a line with # for a heading.	Schrijf een notitie. Begin een regel met # voor een kop.
+Write a notebook	Een notebook schrijven
+Write a script	Een script schrijven
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	Schrijf hier een script. F5 voert het uit, Ctrl+Enter voert de selectie uit.
+Write a script that fits a curve to noisy data and plots it	Een script schrijven dat een curve past op ruwe data en die plot
+Write here	Schrijf hier
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	Elasticiteitsmodulus van staal
+Your own agents over MCP	Je eigen agenten via MCP
+Zero based	Op basis van nul
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	Nullen
+a one metre pendulum	een slinger van één meter
+acceleration	versnelling
+amount of substance	hoeveelheid van de stof
+ampere	ampère
+and {} more. Name a unit above to see one.	en {} meer. Noem hierboven een eenheid om er één te zien.
+angstrom	angstrom
+angular momentum	impulsmoment
+arcminute	boogminuut
+arcsecond	boogseconde
+area	oppervlakte
+as long as the beam	zo lang als de balk
+bar	bar
+becquerel	becquerel
+bit	bit
+byte	byte
+calorie (thermochemical)	calorie (thermochemisch)
+candela	candela
+capacitance	capaciteit
+catalytic activity	katalytische activiteit
+conductance	geleidbaarheid
+coulomb	coulomb
+day	dag
+deflection at the free end	doorbuiging aan het vrije uiteinde
+degree	graad
+degree Celsius	graad Celsius
+degree Fahrenheit	graad Fahrenheit
+degree Rankine	graad Rankine
+diagram	diagram
+dimensionless	dimensieloos
+document	document
+dynamic viscosity	dynamische viscositeit
+dyne	dyne
+electric charge	elektrische lading
+electric current	elektrische stroom
+electron mass	elektronmassa
+electronvolt	elektronvolt
+elementary charge	elementaire lading
+energy	energie
+erg	erg
+farad	farad
+fine-structure constant	fijnstructuurconstante
+foot	voet
+force	kracht
+frequency	frequentie
+gram	gram
+gray	gray
+heat capacity	warmtecapaciteit
+hectare	hectare
+henry	henry
+hertz	hertz
+horsepower (mechanical)	pk (mechanisch)
+hour	uur
+illuminance	verlichtingssterkte
+inch	inch
+inductance	inductantie
+irradiance	bestralingssterkte
+joule	joule
+katal	katal
+kelvin	kelvin
+kilogram-force	kilogram-kracht
+kinematic viscosity	kinematische viscositeit
+knot	knoop
+length	lengte
+litre	liter
+load at the free end	belasting aan het vrije uiteinde
+loop currents	lusstromen
+loop voltages in volts	lusspanningen in volt
+lumen	lumen
+luminous intensity	lichtsterkte
+lux	lux
+magnetic flux	magnetische flux
+magnetic flux density	magnetische fluxdichtheid
+mass	massa
+mass density	massadichtheid
+metre	meter
+mile	mijl
+mile per hour	mijl per uur
+millimetre of mercury	millimeter kwik
+minute	minuut
+molar gas constant N_A k_B	molaire gasconstante N_A k_B
+mole	mol
+momentum	impuls
+nautical mile	nautische mijl
+neutron mass	neutronmassa
+newton	newton
+notebook	notitieboek
+ohm	ohm
+ounce	ons
+parts per million	delen per miljoen
+pascal	pascal
+peak bending stress	maximale buigspanning
+per cent	procent
+pound	pond
+pound-force	pond-kracht
+pound-force per square inch	pond-kracht per vierkante inch
+power	vermogen
+pressure	druk
+proton mass	protonmassa
+radian	radiaal
+reduced Planck constant h/(2 pi)	gereduceerde constante van Planck h/(2 pi)
+resistance	weerstand
+resistances in ohms	weerstanden in ohm
+revolution	omwenteling
+revolution per minute	omwentelingen per minuut
+script	script
+second	seconde
+second moment of area	tweede traagheidsmoment van het oppervlak
+section height	doorsnedehoogte
+section width	doorsnedebreedte
+siemens	siemens
+sievert	sievert
+specific energy	specifieke energie
+speed of light in vacuum	lichtsnelheid in vacuüm
+standard acceleration of gravity	standaardversnelling van de zwaartekracht
+standard atmosphere	standaardatmosfeer
+steradian	steradiaal
+surface tension	oppervlaktespanning
+temperature	temperatuur
+tesla	tesla
+thermal conductivity	thermische geleidbaarheid
+time	tijd
+tonne	ton
+torr	torr
+vacuum electric permittivity	elektrische permittiviteit van vacuüm
+vacuum magnetic permeability (CODATA 2018 value)	magnetische permeabiliteit van vacuüm (CODATA 2018-waarde)
+velocity	snelheid
+volt	volt
+voltage	spanning
+volume	volume
+watt	watt
+watt-hour	wattuur
+weber	weber
+yard	yard
+{} blocks	{} blokken
+{} cell	{} cel
+{} cells	{} cellen
+{} has changes that are not saved.	{} heeft niet-opgeslagen wijzigingen.
+{} in the list	{} in de lijst
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} is alleen gedefinieerd in een cel lager op de pagina. Voer die cel eerst uit en daarna deze cel opnieuw.
+{} lines to ports that no longer exist were removed.	{} regels naar poorten die niet meer bestaan, zijn verwijderd.
+{} on disk; they are made again when needed	{} op schijf; ze worden opnieuw gemaakt wanneer dat nodig is
+{} output {} → {} input {}	{} uitgang {} → {} ingang {}
+{} significant digits	{} significante cijfers
+{} with errors	{} met fouten
+{}, showing the first {} × {}	{}, de eerste {} × {} tonen
+Ábaco cannot open this kind of file: {}	Ábaco kan dit soort bestand niet openen: {}
+Ábaco documents	Ábaco-documenten
+Ábaco's banner while the window gets ready	Het spandoek van Ábaco terwijl het venster klaarmaakt

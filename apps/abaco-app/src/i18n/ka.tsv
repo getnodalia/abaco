@@ -1,0 +1,755 @@
+# A cantilever beam	# კონსოლის ძელი
+## A function	## ფუნქცია
+## Mesh currents	## ბადის დენები
+A	A
+A blank page	ცარიელი გვერდი
+A cell sees only the cells above it	უჯრა ხედავს მხოლოდ მასზე ზემოთ მდებარე უჯრებს
+A document keeps the number of digits it was saved with.	დოკუმენტი ინახავს იმ ციფრების რაოდენობას, რომლითაც შეინახა.
+A model ready to run	გასაშვებად მზადყოფნის მოდელი
+A new document starts with this many digits	ახალი დოკუმენტი იწყება ამდენი ციფრით
+A quantity, for example 5 km	სიდიდე, მაგალითად 5 კმ
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	ფოლადის ძელი ერთ ბოლოზე დამაგრებულია, მეორეზე დატვირთულია. ყველა რიცხვს თავისი ერთეული აქვს და ყველა უჯრა ხელახლა ითვლის, როცა მასზე დამოკიდებული რამე იცვლება. შეცვალეთ ქვემოთ ნებისმიერი მნიშვნელობა.
+AI assistant	AI ასისტენტი
+AI provider, model and API key	AI პროვაიდერი, მოდელი და API გასაღები
+About Ábaco	Ábaco-ს შესახებ
+Absolute tolerance	აბსოლუტური დაშვება
+Accuracy	სიზუსტე
+Add a Scope block and run the simulation to see the signals.	დაამატეთ Scope ბლოკი და გაუშვით სიმულაცია სიგნალების სანახავად.
+Add a code cell	კოდის უჯრის დამატება
+Add a maths cell	მათემატიკური უჯრის დამატება
+Add a text cell	ტექსტური უჯრის დამატება
+Add blocks from the library on the left, then drag from an output to an input.	მარცხნივ ბიბლიოთეკიდან დაამატეთ ბლოკები, შემდეგ გადაიტანეთ გამოსავლიდან შესასვლელზე.
+After	შემდეგ
+Airy	Airy
+Always draw the grid	ბადის ყოველთვის დახატვა
+Amplitude	ამპლიტუდა
+An empty canvas	ცარიელი ტილო
+An empty editor	ცარიელი რედაქტორი
+Angled	დახრილი
+Animated	ანიმირებული
+Appearance	გარეგნობა
+Assumes	ვარაუდობს
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	ავოგადროს მუდმივა
+Axes	ღერძები
+B	B
+Back	უკან
+Background	ფონი
+Beam, circuit, function	ძელი, წრედი, ფუნქცია
+Before	ადრე
+Below	ქვემოთ
+Beside	გვერდით
+Beside the document	დოკუმენტის გვერდით
+Beside the editor	რედაქტორის გვერდით
+Beside the script; the line of an error is marked	სკრიპტის გვერდით; შეცდომის ხაზი აღინიშნება
+Bias	მიმდინარეობა
+Bits	ბიტები
+Block diagrams	ბლოკ-სქემები
+Blocks	ბლოკები
+Blocks: {}	ბლოკები: {}
+Blue to red	ლურჯიდან წითლამდე
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (ფიქსირებული ნაბიჯი)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2), როგორც ode23
+Bold	მუქი
+Boltzmann constant	ბოლცმანის მუდმივა
+Bottom left	ქვედა მარცხენა
+Bottom right	ქვედა მარჯვენა
+British thermal unit (IT)	ბრიტანული თერმული ერთეული (IT)
+Build a block diagram	ბლოკური დიაგრამის შექმნა
+Build the diagram {}	დიაგრამის {} შექმნა
+C	C
+Calculation record	გამოთვლის ჩანაწერი
+Cancel	გაუქმება
+Cells	უჯრები
+Cells with units	უჯრები ერთეულებით
+Cells with units that recalculate as you write.	ერთეულებიანი უჯრები, რომლებიც ხელახლა ითვლიან წერისას.
+Cells: {}	უჯრები: {}
+Change the block diagram	ბლოკური დიაგრამის შეცვლა
+Change the maths document	მათემატიკური დოკუმენტის შეცვლა
+Change the notebook	რვეულის შეცვლა
+Change the script	სკრიპტის შეცვლა
+Check for updates when Ábaco starts	განახლებების შემოწმება Ábaco-ს გაშვებისას
+Check for updates…	განახლებების შემოწმება…
+Chirp	Chirp
+Clear	გასუფთავება
+Clear the command window	ბრძანებათა ფანჯრის გასუფთავება
+Clear the record	ჩანაწერის გასუფთავება
+Clear the variables	ცვლადების გასუფთავება
+Click one to show it or hide it	დააწკაპუნეთ ერთ-ერთზე მის გამოსაჩენად ან დასამალად
+Click to add the block to the diagram	დააწკაპუნეთ, რომ ბლოკი დაემატოს დიაგრამაში
+Click to insert in the selected cell	დააწკაპუნეთ, რომ არჩეულ უჯრაში ჩასვათ
+Clock	საათი
+Close	დახურვა
+Close all	ყველას დახურვა
+Close all figures	ყველა ფიგურის დახურვა
+Close, minimise and maximise	დახურვა, მინიმიზაცია და მაქსიმიზაცია
+Code	კოდი
+Colour-blind safe	ფერთა სიბრმავისთვის უსაფრთხო
+Colours	ფერები
+Cols	სვეტები
+Command window	ბრძანებათა ფანჯარა
+CompareConst	CompareConst
+Connections	კავშირები
+Constant	მუდმივა
+Constants	მუდმივები
+Contents	შინაარსი
+Continuous	უწყვეტი
+Contrast	კონტრასტი
+Convert	გარდაქმნა
+Copy	კოპირება
+Could not export the diagram.	ნახაზის ექსპორტი ვერ მოხერხდა.
+Could not export the diagram: {}	ნახაზის ექსპორტი ვერ მოხერხდა: {}
+Could not export {}: {}	{}-ის ექსპორტი ვერ მოხერხდა: {}
+Could not open the diagram: {}	ნახაზის გახსნა ვერ მოხერხდა: {}
+Could not open the file dialog.	ფაილის დიალოგის გახსნა ვერ მოხერხდა.
+Could not open the notebook: {}	რვეულის გახსნა ვერ მოხერხდა: {}
+Could not open the script: {}	სკრიპტის გახსნა ვერ მოხერხდა: {}
+Could not open {}: {}	{}-ის გახსნა ვერ მოხერხდა: {}
+Could not save the diagram.	ნახაზის შენახვა ვერ მოხერხდა.
+Could not save the diagram: {}	ნახაზის შენახვა ვერ მოხერხდა: {}
+Could not save the notebook.	რვეულის შენახვა ვერ მოხერხდა.
+Could not save the notebook: {}	რვეულის შენახვა ვერ მოხერხდა: {}
+Could not save the preferences.	პარამეტრების შენახვა ვერ მოხერხდა.
+Could not save the script.	სკრიპტის შენახვა ვერ მოხერხდა.
+Could not save {}: {}	{}-ის შენახვა ვერ მოხერხდა: {}
+Curved	მრუდი
+Curves	მრუდები
+D	D
+Dark	მუქი
+DeadZone	DeadZone
+Defines {}	განსაზღვრავს {}
+Delay	დაყოვნება
+Delete	წაშლა
+Delete the cell	უჯრის წაშლა
+Delete the line	ხაზის წაშლა
+Delete the saved pictures	შენახული სურათების წაშლა
+Delete the selection	მონიშნულის წაშლა
+Delete the variable	ცვლადის წაშლა
+Demux	Demux
+Den	მნიშვნელი
+Derivative	წარმოებული
+Design a PID controller for a motor and simulate its response	დააპროექტეთ PID კონტროლერი ძრავისთვის და დაუსიმულირეთ მისი რეაქცია
+Details	დეტალები
+Diagram	დიაგრამა
+Discrete	დისკრეტული
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	ეკრანი
+Document	დოკუმენტი
+Document settings	დოკუმენტის პარამეტრები
+Documents you open or save appear here.	აქ ჩანს თქვენს მიერ გახსნილი ან შენახული დოკუმენტები.
+Documents, notebooks, scripts and diagrams	დოკუმენტები, რვეულები, სკრიპტები და დიაგრამები
+Don't save	არ შეინახოთ
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4), როგორც ode45
+DotProduct	DotProduct
+Dots	წერტილები
+Down	ქვემოთ
+Draw a block diagram and simulate it. Reads and writes Simulink files.	დახაზეთ ბლოკ-დიაგრამა და გაუშვით სიმულაცია. კითხულობს და წერს Simulink ფაილებს.
+Drop a file to open it	გადმოაგდეთ ფაილი მის გასახსნელად
+Duplicate	დუბლირება
+Duplicate the cell	უჯრის დუბლირება
+Duty	დიუტი
+Edit	რედაქტირება
+Editor	რედაქტორი
+Empties the list; the files stay where they are	სიის გასუფთავება; ფაილები თავის ადგილას დარჩება
+Empty cell	ცარიელი უჯრა
+Empty text cell	ცარიელი ტექსტური უჯრა
+End	დასასრული
+Error on line {}	შეცდომა ხაზზე {}
+Euler (fixed step)	ეილერი (ფიქსირებული ნაბიჯი)
+Evaluate	გამოთვლა
+Evaluate and add a cell	გამოთვალეთ და დაამატეთ უჯრა
+Evaluate the notebook	რვეულის გამოთვლა
+Evaluated {} cell in {}	{} უჯრა გამოითვალა {}-ში
+Evaluated {} cells in {}	{} უჯრა გამოითვალა {}-ში
+Evaluating…	მიმდინარეობს გამოთვლა…
+Evaluation	გამოთვლა
+Even when the script does not ask for it with grid on	მაშინაც კი, როცა სკრიპტი არ ითხოვს, ბადის ჩართვით
+Example	მაგალითი
+Exponent	ექსპონენტი
+Export as a Simulink model	ექსპორტი Simulink მოდელად
+Export as a Simulink model…	ექსპორტი Simulink მოდელად…
+Exported {}	ექსპორტირებულია {}
+F0	F0
+F1	F1
+Falling	დაღმავალი
+Figure	ფიგურა
+Figures	ფიგურები
+Figures and settings	ფიგურები და პარამეტრები
+Figures: {}	ფიგურები: {}
+File	ფაილი
+Files	ფაილები
+Files you open or save appear here.	აქ ჩანს თქვენს მიერ გახსნილი ან შენახული ფაილები.
+Filter commands…	ბრძანებების გაფილტვრა…
+Fine	წვრილი
+Fit the diagram to the window	დიაგრამის ფანჯარაში მორგება
+For everyone	ყველასთვის
+Forget all definitions	ყველა განსაზღვრის დავიწყება
+Forget the recent files	ბოლო ფაილების დავიწყება
+Formula library	ფორმულების ბიბლიოთეკა
+Formulas	ფორმულები
+Frequency	სიხშირე
+From	-დან
+From the lowest value to the highest	ყველაზე დაბალი მნიშვნელობიდან ყველაზე მაღლამდე
+From your computer	თქვენი კომპიუტერიდან
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	ფუნქციებიც უჯრებია. ქანქარის პერიოდი მხოლოდ სიგრძეზეა დამოკიდებული.
+Gain	Gain
+Goto	Goto
+Greys	ნაცრისფერი
+Ground	მიწა
+Help	დახმარება
+Heun (fixed step)	Heun (ფიქსირებული ნაბიჯი)
+High contrast	მაღალი კონტრასტი
+Hold	Hold
+Home	მთავარი
+Home shows the start of each file; made in the background and kept on disk	მთავარი აჩვენებს თითოეული ფაილის დასაწყისს; იქმნება ფონურ რეჟიმში და ინახება დისკზე
+How formulas and their results are shown. The sample follows the settings.	როგორ ჩანს ფორმულები და მათი შედეგები. ნიმუში მიჰყვება პარამეტრებს.
+How many documents Home and File > Open recent list	რამდენი დოკუმენტია მთავარი და ფაილი > ბოლო გახსნილების სიაში
+How plots are drawn when a script does not say otherwise.	როგორ იხატება გრაფიკები, როცა სკრიპტი სხვაგვარად არ მიუთითებს.
+Icon: original work.	ხატულა: ორიგინალური ნამუშევარი.
+If there is room	თუ ადგილია
+Imported {}	{} შემოტანილია
+Imported {} with {} notes: {}	{} შემოტანილია {} შენიშვნით: {}
+In colour	ფერადად
+In[{}]	In[{}]
+Index	ინდექსი
+Indices	ინდექსები
+Inertia	ინერცია
+Initial	საწყისი
+Inport	Inport
+Inputs	შეყვანები
+Inputs: {} · outputs: {}	შესასვლელები: {} · გამოსასვლელები: {}
+Insert call	გამოძახების ჩასმა
+Inspector	ინსპექტორი
+IntegerCast	IntegerCast
+Integrator	ინტეგრატორი
+Interface	ინტერფეისი
+Interface size	ინტერფეისის ზომა
+Interval	ინტერვალი
+It was changed after the assistant worked on it, so it stays as it is.	ის შეიცვალა ასისტენტის მუშაობის შემდეგ, ამიტომ რჩება ისე, როგორიცაა.
+Its headings	მისი სათაურები
+Kd	Kd
+Keyboard shortcuts	კლავიატურის მალსახმობები
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	კირხჰოფის ძაბვის კანონი სამი კონტურის მქონე წრედისთვის წრფივი სისტემაა. `solve` აბრუნებს სამ კონტურის დენს.
+Kp	Kp
+Language	ენა
+Large	დიდი
+Last cell: {}	ბოლო უჯრა: {}
+Last evaluation	ბოლო გამოთვლა
+Last run: {}	ბოლო გაშვება: {}
+Left panel	მარცხენა პანელი
+Legend	ლეგენდა
+Length	სიგრძე
+Light	ნათელი
+Light, dark or the desktop's own	ნათელი, მუქი ან სისტემის საკუთარი
+Limit	ლიმიტი
+Line numbers	სტრიქონების ნომრები
+Line weight	ხაზის სისქე
+Line {}, column {}	სტრიქონი {}, სვეტი {}
+Lines	ხაზები
+Lines: {}	სტრიქონები: {}
+Logical	ლოგიკური
+Look at the screen	შეხედეთ ეკრანს
+Look up names	სახელების ძებნა
+Look up {}	{} ძებნა
+Looks for a new release in the background	ფონურ რეჟიმში ახალი ვერსიის ძიება
+Lookup1D	Lookup1D
+Lower	ქვედა
+M	M
+Main menu	მთავარი მენიუ
+ManualSwitch	ManualSwitch
+Markers	მარკერები
+Mass	მასა
+Math	მათემატიკა
+Maths	მათემატიკა
+Maths cells	მათემატიკური უჯრები
+Maths document	მათემატიკური დოკუმენტი
+Maths documents that compute as you write.	მათემატიკური დოკუმენტები, რომლებიც წერისას ითვლიან.
+Maths documents with units, matrices and functions that recompute as you write.	მათემატიკური დოკუმენტები ერთეულებით, მატრიცებითა და ფუნქციებით, რომლებიც წერისას ხელახლა ითვლიან.
+MatlabFunction	MatlabFunction
+Matrices and plots	მატრიცები და გრაფიკები
+Matrices, plots and a command window. Reads and writes .m files.	მატრიცები, გრაფიკები და ბრძანებათა ფანჯარა. კითხულობს და წერს .m ფაილებს.
+Matrix	მატრიცა
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	მაქს. ნაბიჯი (0 = არ არის)
+Maximize	გაფართოება
+Mean	საშუალო
+Medium	საშუალო
+Method	მეთოდი
+MinMax	MinMax
+Minimize	ჩაკეცვა
+Mod	Mod
+Mode	რეჟიმი
+Model	მოდელი
+Modules	მოდულები
+Move the cell down	უჯრის ქვემოთ გადატანა
+Move the cell up	უჯრის ზემოთ გადატანა
+Movement	მოძრაობა
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	სახელი
+New	ახალი
+New diagram	ახალი დიაგრამა
+New document	ახალი დოკუმენტი
+New notebook	ახალი რვეული
+New script	ახალი სკრიპტი
+New versions of Ábaco.	Ábaco-ს ახალი ვერსიები.
+Newtonian constant of gravitation	ნიუტონის გრავიტაციის მუდმივა
+No command matches.	შესაბამისი ბრძანება არ არის.
+No errors	შეცდომები არ არის
+No figures yet. Try plot(1:10).	ჯერ ფიგურები არ არის. სცადეთ plot(1:10).
+No setting matches	პარამეტრი არ ემთხვევა
+No value	მნიშვნელობის გარეშე
+No variables yet.	ცვლადები ჯერ არ არის.
+Noise	ხმაური
+Normal	ჩვეულებრივი
+Not run yet	ჯერ არ გაშვებულა
+Not saved yet	ჯერ არ არის შენახული
+Notebook	რვეული
+Nothing	არაფერი
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	ჯერ არაფერი არ ჩაწერილა. ისეთი გამოძახება, როგორიცაა formula('orbital.vis_viva.speed', mu, r, a), აქ ტოვებს თავის ჩანაწერს.
+Num	Num
+Numbers	რიცხვები
+Of formulas and their results	ფორმულებისა და მათი შედეგების
+Of scripts, the command window and notebook code	სკრიპტების, ბრძანებების ფანჯრისა და რვეულების კოდის
+Of the curves of every figure	ყველა ფიგურის მრუდების
+Off output	გამოსავალი გამორთულია
+Off switch	გამორთვის ჩამრთველი
+Off, Ábaco goes straight to your last document	გამორთულის შემთხვევაში Ábaco პირდაპირ ბოლო დოკუმენტს ხსნის
+On output	გამოსავალი ჩართულია
+On switch	ჩართვის ჩამრთველი
+Op	Op
+Open	ღია
+Open a diagram…	ნახაზის გახსნა…
+Open a file	ფაილის გახსნა
+Open a notebook…	რვეულის გახსნა…
+Open a script…	სკრიპტის გახსნა…
+Open on Home	მთავარზე გახსნა
+Open the example	მაგალითის გახსნა
+Open the example diagram	მაგალითის ნახაზის გახსნა
+Open…	გახსნა…
+Ops	Ops
+Order	რიგი
+Out widths	გამოსავლის სიგანეები
+Outline	სტრუქტურა
+Outport	Outport
+Outputs	გამოსავლები
+P	P
+Panels	პანელები
+Part of Nodalia · Engineering	Nodalia · Engineering-ის ნაწილი
+Period	პერიოდი
+Phase	ფაზა
+Picture	სურათი
+Pictures of the recent files	ბოლო ფაილების სურათები
+Pid	Pid
+Plain	უბრალო
+Planck constant	პლანკის მუდმივა
+Play	დაკვრა
+Plots	გრაფიკები
+Poles	პოლუსები
+Ports	პორტები
+Power	კვება
+Preferences	პარამეტრები
+Product	ნამრავლი
+Program	პროგრამა
+Pulse	პულსი
+Quantizer	კვანტიზატორი
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	გასვლა
+Ramp	Ramp
+RateLimiter	RateLimiter
+Read what is open	ღიის წაკითხვა
+Ready	მზადაა
+Recent	ბოლოდროინდელი
+Recent documents	ბოლო დოკუმენტები
+Recent files	ბოლო ფაილები
+Recent files kept	შენახული ბოლო ფაილები
+Record	ჩაწერა
+Redo	ხელახლა შესრულება
+Relational	რელაციური
+Relative tolerance	ფარდობითი დაშვება
+Relay	რელე
+Report a problem	პრობლემის შეტყობინება
+Reset	ჩამოყრა
+Restore	აღდგენა
+Results	შედეგები
+Right panel	მარჯვენა პანელი
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	ზრდადი
+Room for long ones	გრძელებისთვის ადგილი
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3), ხისტი, როგორც ode23s
+Rounding	დამრგვალება
+Routing	მარშრუტიზაცია
+Rows	სტრიქონები
+Rule	წესი
+Run	გაშვება
+Run cell	უჯრის გაშვება
+Run the cell	უჯრის გაშვება
+Run the script	სკრიპტის გაშვება
+Run the simulation	სიმულაციის გაშვება
+Runge–Kutta 4 (fixed step)	რუნგე–კუტა 4 (ფიქსირებული ნაბიჯი)
+Running…	მიმდინარეობს…
+SVG	SVG
+SVG pictures	SVG სურათები
+Sample time	ნიმუშის დრო
+Saturate	გაჯერება
+Saturation	გაჯერება
+Save	შენახვა
+Save as…	შენახვა როგორც…
+Save the diagram	დიაგრამის შენახვა
+Save the diagram as…	დიაგრამის შენახვა როგორც…
+Save the document	დოკუმენტის შენახვა
+Save the figure	ფიგურის შენახვა
+Save the figure as SVG…	ფიგურის შენახვა SVG-ად…
+Save the notebook	რვეულის შენახვა
+Save the notebook as…	რვეულის შენახვა როგორც…
+Save the picture	სურათის შენახვა
+Save the picture as SVG…	სურათის შენახვა SVG-ად…
+Save the script	სკრიპტის შენახვა
+Save the script as…	სკრიპტის შენახვა როგორც…
+Save your changes?	შევინახოთ ცვლილებები?
+Saved {}	{} შენახულია
+Scales text and controls of the whole window	მთელი ფანჯრის ტექსტისა და კონტროლების მასშტაბირება
+Scope	მოქმედების არე
+Script	სკრიპტი
+Script and blocks	სკრიპტი და ბლოკები
+Script and command window	სკრიპტი და ბრძანებათა ფანჯარა
+Scripts	სკრიპტები
+Scripts, the command window and the code of notebooks.	სკრიპტები, ბრძანებების ფანჯარა და რვეულების კოდი.
+Search blocks	ბლოკების ძიება
+Search commands	ბრძანებების ძიება
+Search formulas	ფორმულების ძიება
+Search settings	პარამეტრების ძიება
+Search units	ერთეულების ძიება
+Section	სექცია
+Seed	Seed
+Select a block to edit its parameters.	ბლოკის არჩევა მისი პარამეტრების რედაქტირებისთვის.
+Select a formula to see its variables, sources and hypotheses.	ფორმულის არჩევა, რომ ნახოთ მისი ცვლადები, წყაროები და ჰიპოთეზები.
+Select a variable to see what it holds.	ცვლადის არჩევა, რომ ნახოთ მისი შინაარსი.
+Selected	არჩეული
+Selector	Selector
+Settings	პარამეტრები
+Shape	ფიგურა
+Show a document	დოკუმენტის ჩვენება
+Show or hide the figures	ფიგურების ჩვენება ან დამალვა
+Show or hide the outline	კონტურის ჩვენება ან დამალვა
+Show or hide the side panel	გვერდითი პანელის ჩვენება ან დამალვა
+Show or hide the workspace	სამუშაო სივრცის ჩვენება ან დამალვა
+Show the AI assistant	AI ასისტენტის ჩვენება
+Show the loading banner	ჩატვირთვის ბანერის ჩვენება
+Side panel	გვერდითი პანელი
+Signed	ნიშნიანი
+Significant digits	მნიშვნელოვანი ციფრები
+Significant digits in a new document	მნიშვნელოვანი ციფრები ახალ დოკუმენტში
+Signs	ნიშნები
+Simulate a model	მოდელის სიმულაცია
+Simulated in {} · {} steps	სიმულირებულია {} · {} ნაბიჯი
+Simulation	სიმულაცია
+Simulation stopped	სიმულაცია შეჩერდა
+Simulink	Simulink
+Simulink models	Simulink მოდელები
+Sine	სინუსი
+Sinks	წყლები
+Slope	დახრილობა
+Small	პატარა
+Solve a damped oscillator exactly and plot it in a notebook	ჩაქრობადი ოსცილატორის ზუსტად ამოხსნა და გრაფიკის ხატვა რვეულში
+Something went wrong inside Ábaco. Your document was kept.	Ábaco-ში რაღაც არასწორად მოხდა. თქვენი დოკუმენტი შენარჩუნებულია.
+Source code	საწყისი კოდი
+Sources	წყაროები
+Spacing	ინტერვალი
+Standard	სტანდარტული
+Start	დასაწყისი
+Start time	დაწყების დრო
+Starting…	იწყება…
+Startup	დაწყება
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	შტეფან-ბოლცმანის მუდმივა 2 pi^5 k^4 / (15 h^3 c^2)
+Step	საფეხური
+Step (0 = automatic)	ნაბიჯი (0 = ავტომატური)
+Still	უძრავი
+Still turns off animations and the scroll bounce	უძრავი თიშავს ანიმაციებსა და გადახვევის ამოგდებას
+Stop	შეწყვეტა
+Stop the evaluation	შეფასების შეწყვეტა
+Stop the run	გაშვების შეწყვეტა
+Stop the simulation	სიმულაციის შეწყვეტა
+Stop time	დასრულების დრო
+Stopped	შეჩერდა
+Stopped by {} · {} · {} steps	შეჩერდა {} · {} · {} ნაბიჯით
+Stronger borders and text for low vision	უფრო ძლიერი საზღვრები და ტექსტი დაბალი ხედვისთვის
+Subsection	ქვეგანყოფილება
+Subsystem	ქვესისტემა
+Sum	ჯამი
+SumElements	SumElements
+Surfaces and heat maps	ზედაპირები და თერმული რუკები
+Switch	გადამრთველი
+Symbolic maths	სიმბოლური მათემატიკა
+Symbolic maths: algebra, calculus and interactive plots.	სიმბოლური მათემატიკა: ალგებრა, კალკულუსი და ინტერაქტიული გრაფიკები.
+Syntax	სინტაქსი
+System	სისტემა
+Table	ცხრილი
+Tag	ტეგი
+Target time	სამიზნე დრო
+Tells keywords, functions, texts and comments apart	არჩევს საკვანძო სიტყვებს, ფუნქციებს, ტექსტებსა და კომენტარებს
+Terminator	Terminator
+Text	ტექსტი
+Text cells	ტექსტური უჯრები
+Text size	ტექსტის ზომა
+The assistant is not available here.	ასისტენტი აქ მიუწვდომელია.
+The assistant that calculates, programs and simulates with you.	ასისტენტი, რომელიც თქვენთან ერთად ითვლის, პროგრამირებს და სიმულირებს.
+The calculation engine stopped	გამოთვლის ძრავა შეჩერდა
+The calculation engine stopped. Save your work and restart Ábaco.	გამოთვლის ძრავა შეჩერდა. შეინახეთ სამუშაო და გადატვირთეთ Ábaco.
+The canvas where blocks are placed and joined.	ტილო, სადაც ბლოკები თავსდება და ერთმანეთს უკავშირდება.
+The colours, the size and the movement of the whole window.	მთელი ფანჯრის ფერები, ზომა და მოძრაობა.
+The corner it takes when a figure has one	კუთხე, რომელსაც იკავებს, როცა ფიგურას კუთხე აქვს
+The desktop's	სამუშაო მაგიდისა
+The file is not text.	ფაილი ტექსტი არ არის.
+The file is too large to open as a script.	ფაილი ძალიან დიდია სკრიპტად გასახსნელად.
+The files Ábaco remembers.	ფაილები, რომლებსაც Ábaco იმახსოვრებს.
+The language of menus, messages and errors.	მენიუების, შეტყობინებებისა და შეცდომების ენა.
+The language of the interface	ინტერფეისის ენა
+The lines from an output to an input	ხაზები გამოსასვლელიდან შესასვლელამდე
+The notebook is full.	რვეული სავსეა.
+The number must be finite.	რიცხვი სასრული უნდა იყოს.
+The room between one cell and the next	სივრცე ერთი უჯრედიდან შემდეგამდე
+The script interpreter stopped	სკრიპტის ინტერპრეტატორი შეჩერდა
+The script interpreter stopped. Save your work and restart Ábaco.	სკრიპტის ინტერპრეტატორი შეჩერდა. შეინახეთ სამუშაო და გადატვირთეთ Ábaco.
+The selected cell has no picture.	არჩეულ უჯრას სურათი არ აქვს.
+The simulation failed	სიმულაცია ჩავარდა
+The simulator stopped	სიმულატორი შეჩერდა
+The simulator stopped. Save your work and restart Ábaco.	სიმულატორი შეჩერდა. შეინახეთ სამუშაო და გადატვირთეთ Ábaco.
+The size of the points of a series	მწკრივის წერტილების ზომა
+The symbolic kernel stopped	სიმბოლური ბირთვი შეჩერდა
+The symbolic kernel stopped. Save your work and restart Ábaco.	სიმბოლური ბირთვი შეჩერდა. შეინახეთ სამუშაო და გადატვირთეთ Ábaco.
+The text {} is not a number.	ტექსტი {} რიცხვი არ არის.
+Theme	თემა
+There is no figure to save. Try plot(1:10).	შესანახი ფიგურა არ არის. სცადეთ plot(1:10).
+Those of the theme	თემის
+Threshold	ზღურბლი
+Tight	მჭიდრო
+Time	დრო
+Times	ჯერ
+Title	სათაური
+To a unit (optional)	ერთეულამდე (არასავალდებულო)
+To print	დასაბეჭდად
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	ძალიან ბევრი ჩანართია გახსნილი. ჯერ დახურეთ ერთი.
+Top left	ზედა მარცხენა
+Top right	ზედა მარჯვენა
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	სცადეთ მაგალითი
+Type a command	ბრძანების აკრეფა
+Type a command and press Enter	ბრძანების აკრეფა და Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	ფორმულის აკრეფა, მაგალითად 9.81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	გამოსახულების აკრეფა და Shift+Enter, მაგალითად Integrate[Sin[x]^2, x]
+US gallon	აშშ გალონი
+Undo	დაბრუნება
+UnitDelay	UnitDelay
+Units	ერთეულები
+Units and constants	ერთეულები და მუდმივები
+Untitled	უსათაურო
+Untitled diagram	უსათაურო დიაგრამა
+Untitled notebook	უსათაურო რვეული
+Untitled script	უსათაურო სკრიპტი
+Up	ზემოთ
+Updates	განახლებები
+Upper	ზედა
+Used in turn when the script gives no colour	გამოიყენება მონაცვლეობით, როცა სკრიპტი ფერს არ მიუთითებს
+Value	მნიშვნელობა
+Values	მნიშვნელობები
+Variables	ცვლადები
+Variables or blocks	ცვლადები ან ბლოკები
+Variables: {}	ცვლადები: {}
+Variance	დისპერსია
+Version {}	ვერსია {}
+View	ხედი
+Waiting…	ველოდებით…
+Wave	ტალღა
+Website	ვებსაიტი
+What is behind the blocks. They snap to the grid either way	რა არის ბლოკების უკან. ისინი ყოველთვის ბადეზე მიმაგრდებიან
+What is beside your work in each workspace.	რა არის თქვენი სამუშაოს გვერდით ყოველ სამუშაო სივრცეში.
+What Ábaco does while it opens.	რას აკეთებს Ábaco გახსნისას.
+Where the value of a formula goes	სად მიდის ფორმულის მნიშვნელობა
+Window	ფანჯარა
+Window buttons	ფანჯრის ღილაკები
+With errors	შეცდომებით
+Wolfram Language	Wolfram Language
+Wolfram Language notebook	Wolfram Language რვეული
+Wolfram Language notebooks and packages	Wolfram Language რვეულები და პაკეტები
+Work out a simply supported beam with units and check its deflection	გამოთვალეთ მარტივად დაყრდნობილი ძელი ერთეულებით და შეამოწმეთ მისი ჩაღუნვა
+Workspace	სამუშაო სივრცე
+Workspaces	სამუშაო სივრცეები
+Write a maths document	მათემატიკური დოკუმენტის დაწერა
+Write a note. Start a line with # for a heading.	ჩაწერეთ შენიშვნა. სათაურისთვის ხაზი დაიწყეთ # სიმბოლოთი.
+Write a notebook	რვეულის დაწერა
+Write a script	სკრიპტის დაწერა
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	აქ ჩაწერეთ სკრიპტი. F5 უშვებს, Ctrl+Enter უშვებს მონიშნულს.
+Write a script that fits a curve to noisy data and plots it	დაწერეთ სკრიპტი, რომელიც მრუდს ხმაურიან მონაცემებს მიუსადაგებს და გრაფიკს დახატავს
+Write here	ჩაწერეთ აქ
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	ფოლადის იუნგის მოდული
+Your own agents over MCP	თქვენი საკუთარი აგენტები MCP-ით
+Zero based	ნულიდან დათვლა
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	ნულები
+a one metre pendulum	ერთმეტრიანი ქანქარა
+acceleration	აჩქარება
+amount of substance	ნივთიერების რაოდენობა
+ampere	ამპერი
+and {} more. Name a unit above to see one.	და კიდევ {}. დაასახელეთ ზემოთ ერთეული, რომ ერთი ნახოთ.
+angstrom	ანგსტრემი
+angular momentum	კუთხური იმპულსი
+arcminute	რკალის წუთი
+arcsecond	რკალის წამი
+area	ფართობი
+as long as the beam	ძელის სიგრძის ტოლი
+bar	ბარი
+becquerel	ბეკერელი
+bit	ბიტი
+byte	ბაიტი
+calorie (thermochemical)	კალორია (თერმოქიმიური)
+candela	კანდელა
+capacitance	ტევადობა
+catalytic activity	კატალიზური აქტივობა
+conductance	გამტარობა
+coulomb	კულონი
+day	დღე
+deflection at the free end	გადახრა თავისუფალ ბოლოზე
+degree	გრადუსი
+degree Celsius	ცელსიუსის გრადუსი
+degree Fahrenheit	ფარენჰეიტის გრადუსი
+degree Rankine	რანკინის გრადუსი
+diagram	დიაგრამა
+dimensionless	უგანზომილებო
+document	დოკუმენტი
+dynamic viscosity	დინამიკური სიბლანტე
+dyne	დინი
+electric charge	ელექტრული მუხტი
+electric current	ელექტრული დენი
+electron mass	ელექტრონის მასა
+electronvolt	ელექტრონვოლტი
+elementary charge	ელემენტარული მუხტი
+energy	ენერგია
+erg	ერგი
+farad	ფარადი
+fine-structure constant	წვრილი სტრუქტურის მუდმივა
+foot	ფუტი
+force	ძალა
+frequency	სიხშირე
+gram	გრამი
+gray	გრეი
+heat capacity	სითბოტევადობა
+hectare	ჰექტარი
+henry	ჰენრი
+hertz	ჰერცი
+horsepower (mechanical)	ცხენის ძალა (მექანიკური)
+hour	საათი
+illuminance	განათებულობა
+inch	დიუმი
+inductance	ინდუქტივობა
+irradiance	დასხივების სიმკვრივე
+joule	ჯოული
+katal	კატალი
+kelvin	კელვინი
+kilogram-force	კილოგრამ-ძალა
+kinematic viscosity	კინემატიკური სიბლანტე
+knot	კვანძი
+length	სიგრძე
+litre	ლიტრი
+load at the free end	დატვირთვა თავისუფალ ბოლოზე
+loop currents	კონტურის დენები
+loop voltages in volts	კონტურის ძაბვები ვოლტებში
+lumen	ლუმენი
+luminous intensity	ნათების ინტენსივობა
+lux	ლუქსი
+magnetic flux	მაგნიტური ნაკადი
+magnetic flux density	მაგნიტური ინდუქცია
+mass	მასა
+mass density	მასის სიმკვრივე
+metre	მეტრი
+mile	მილი
+mile per hour	მილი საათში
+millimetre of mercury	ვერცხლისწყლის მილიმეტრი
+minute	წუთი
+molar gas constant N_A k_B	მოლური აირის მუდმივა N_A k_B
+mole	მოლი
+momentum	იმპულსი
+nautical mile	საზღვაო მილი
+neutron mass	ნეიტრონის მასა
+newton	ნიუტონი
+notebook	რვეული
+ohm	ომი
+ounce	უნცია
+parts per million	ნაწილი მილიონში
+pascal	პასკალი
+peak bending stress	მაქსიმალური ღუნვის ძაბვა
+per cent	პროცენტი
+pound	ფუნტი
+pound-force	ფუნტ-ძალა
+pound-force per square inch	ფუნტ-ძალა კვადრატულ დიუმზე
+power	სიმძლავრე
+pressure	წნევა
+proton mass	პროტონის მასა
+radian	რადიანი
+reduced Planck constant h/(2 pi)	შემცირებული პლანკის მუდმივა h/(2 pi)
+resistance	წინაღობა
+resistances in ohms	წინაღობები ომებში
+revolution	ბრუნვა
+revolution per minute	ბრუნი წუთში
+script	სკრიპტი
+second	წამი
+second moment of area	ფართობის მეორე მომენტი
+section height	კვეთის სიმაღლე
+section width	კვეთის სიგანე
+siemens	სიმენსი
+sievert	ზივერტი
+specific energy	კუთრი ენერგია
+speed of light in vacuum	სინათლის სიჩქარე ვაკუუმში
+standard acceleration of gravity	სტანდარტული თავისუფალი ვარდნის აჩქარება
+standard atmosphere	სტანდარტული ატმოსფერო
+steradian	სტერადიანი
+surface tension	ზედაპირული დაჭიმულობა
+temperature	ტემპერატურა
+tesla	ტესლა
+thermal conductivity	თერმული გამტარობა
+time	დრო
+tonne	ტონა
+torr	ტორი
+vacuum electric permittivity	ვაკუუმის ელექტრული დიელექტრიკული მუდმივა
+vacuum magnetic permeability (CODATA 2018 value)	ვაკუუმის მაგნიტური გამტარიანობა (CODATA 2018 მნიშვნელობა)
+velocity	სიჩქარე
+volt	ვოლტი
+voltage	ძაბვა
+volume	მოცულობა
+watt	ვატი
+watt-hour	ვატ-საათი
+weber	ვებერი
+yard	იარდი
+{} blocks	{} ბლოკი
+{} cell	{} უჯრა
+{} cells	{} უჯრა
+{} has changes that are not saved.	{} აქვს შეუნახავი ცვლილებები.
+{} in the list	{} სიაში
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} განსაზღვრულია მხოლოდ უფრო ქვემოთ მდებარე უჯრაში. ჯერ გაუშვით ის უჯრა, შემდეგ ეს კვლავ.
+{} lines to ports that no longer exist were removed.	ხაზები არარსებულ პორტებამდე {} წაიშალა.
+{} on disk; they are made again when needed	{} დისკზე; საჭიროებისას ხელახლა იქმნება
+{} output {} → {} input {}	{} გამოსავალი {} → {} შესასვლელი {}
+{} significant digits	{} მნიშვნელოვანი ციფრი
+{} with errors	{} შეცდომით
+{}, showing the first {} × {}	{}, ნაჩვენებია პირველი {} × {}
+Ábaco cannot open this kind of file: {}	Ábaco ამ ტიპის ფაილს ვერ ხსნის: {}
+Ábaco documents	Ábaco დოკუმენტები
+Ábaco's banner while the window gets ready	Ábaco-ს ბანერი, სანამ ფანჯარა მზადდება

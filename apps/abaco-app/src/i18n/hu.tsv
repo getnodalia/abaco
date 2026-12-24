@@ -1,0 +1,755 @@
+# A cantilever beam	# Konzolos tartó
+## A function	## Egy függvény
+## Mesh currents	## Hurokáramok
+A	A
+A blank page	Üres oldal
+A cell sees only the cells above it	Egy cella csak a fölötte lévő cellákat látja
+A document keeps the number of digits it was saved with.	A dokumentum megtartja a mentéskor használt tizedesjegyek számát.
+A model ready to run	Futtatásra kész modell
+A new document starts with this many digits	Az új dokumentum ennyi jeggyel indul
+A quantity, for example 5 km	Mennyiség, például 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Az acélgerenda az egyik végén befogott, a másikon terhelt. Minden számnak van mértékegysége, és minden cella újraszámol, ha valami, amitől függ, megváltozik. Módosítson alább bármelyik értéket.
+AI assistant	MI-asszisztens
+AI provider, model and API key	MI-szolgáltató, modell és API-kulcs
+About Ábaco	Az Ábaco névjegye
+Absolute tolerance	Abszolút tűrés
+Accuracy	Pontosság
+Add a Scope block and run the simulation to see the signals.	Adjon hozzá egy Scope blokkot, és futtassa a szimulációt a jelek megtekintéséhez.
+Add a code cell	Kódcella hozzáadása
+Add a maths cell	Matematikai cella hozzáadása
+Add a text cell	Szövegcella hozzáadása
+Add blocks from the library on the left, then drag from an output to an input.	Adjon hozzá blokkokat a bal oldali könyvtárból, majd húzzon egy kimenetről egy bemenetre.
+After	Utána
+Airy	Airy
+Always draw the grid	Rács mindig rajzolása
+Amplitude	Amplitúdó
+An empty canvas	Üres vászon
+An empty editor	Üres szerkesztő
+Angled	Ferde
+Animated	Animált
+Appearance	Megjelenés
+Assumes	Feltételezi
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	Avogadro-állandó
+Axes	Tengelyek
+B	B
+Back	Vissza
+Background	Háttér
+Beam, circuit, function	Tartógerenda, áramkör, függvény
+Before	Előtte
+Below	Alul
+Beside	Mellette
+Beside the document	A dokumentum mellett
+Beside the editor	A szerkesztő mellett
+Beside the script; the line of an error is marked	A szkript mellett; a hibás sor meg van jelölve
+Bias	Előfeszítés
+Bits	Bitek
+Block diagrams	Blokkdiagramok
+Blocks	Blokkok
+Blocks: {}	Blokkok: {}
+Blue to red	Kéktől a pirosig
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (fix lépésköz)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2), mint az ode23
+Bold	Félkövér
+Boltzmann constant	Boltzmann-állandó
+Bottom left	Bal alsó
+Bottom right	Jobb alsó
+British thermal unit (IT)	Brit hőegység (IT)
+Build a block diagram	Blokkdiagram készítése
+Build the diagram {}	A(z) {} diagram elkészítése
+C	C
+Calculation record	Számítási napló
+Cancel	Mégse
+Cells	Cellák
+Cells with units	Mértékegységes cellák
+Cells with units that recalculate as you write.	Mértékegységes cellák, amelyek írás közben újraszámolnak.
+Cells: {}	Cellák: {}
+Change the block diagram	Blokkdiagram módosítása
+Change the maths document	A matematikai dokumentum módosítása
+Change the notebook	A jegyzetfüzet módosítása
+Change the script	A szkript módosítása
+Check for updates when Ábaco starts	Frissítések keresése az Ábaco indulásakor
+Check for updates…	Frissítések keresése…
+Chirp	Chirp
+Clear	Törlés
+Clear the command window	Parancsablak törlése
+Clear the record	Napló törlése
+Clear the variables	Változók törlése
+Click one to show it or hide it	Kattintson egyre a megjelenítéséhez vagy elrejtéséhez
+Click to add the block to the diagram	Kattintson a blokk diagramhoz adásához
+Click to insert in the selected cell	Kattintson a kiválasztott cellába szúráshoz
+Clock	Óra
+Close	Bezárás
+Close all	Összes bezárása
+Close all figures	Összes ábra bezárása
+Close, minimise and maximise	Bezárás, kicsinyítés és nagyítás
+Code	Kód
+Colour-blind safe	Színvakok számára is biztonságos
+Colours	Színek
+Cols	Oszlopok
+Command window	Parancsablak
+CompareConst	CompareConst
+Connections	Kapcsolatok
+Constant	Állandó
+Constants	Konstansok
+Contents	Tartalom
+Continuous	Folytonos
+Contrast	Kontraszt
+Convert	Átalakítás
+Copy	Másolás
+Could not export the diagram.	A kapcsolási rajzot nem lehet exportálni.
+Could not export the diagram: {}	A kapcsolási rajzot nem lehet exportálni: {}
+Could not export {}: {}	Nem lehet exportálni: {}: {}
+Could not open the diagram: {}	A kapcsolási rajzot nem lehet megnyitni: {}
+Could not open the file dialog.	A fájlválasztót nem lehet megnyitni.
+Could not open the notebook: {}	A jegyzetfüzetet nem lehet megnyitni: {}
+Could not open the script: {}	A szkriptet nem lehet megnyitni: {}
+Could not open {}: {}	Nem lehet megnyitni: {}: {}
+Could not save the diagram.	A kapcsolási rajzot nem lehet menteni.
+Could not save the diagram: {}	A kapcsolási rajzot nem lehet menteni: {}
+Could not save the notebook.	A jegyzetfüzetet nem lehet menteni.
+Could not save the notebook: {}	A jegyzetfüzetet nem lehet menteni: {}
+Could not save the preferences.	A beállításokat nem lehet menteni.
+Could not save the script.	A szkriptet nem lehet menteni.
+Could not save {}: {}	Nem lehet menteni: {}: {}
+Curved	Ívelt
+Curves	Görbék
+D	D
+Dark	Sötét
+DeadZone	DeadZone
+Defines {}	Meghatározza: {}
+Delay	Késleltetés
+Delete	Törlés
+Delete the cell	Cella törlése
+Delete the line	Sor törlése
+Delete the saved pictures	A mentett képek törlése
+Delete the selection	Kijelölés törlése
+Delete the variable	Változó törlése
+Demux	Demux
+Den	Nevező
+Derivative	Derivált
+Design a PID controller for a motor and simulate its response	Tervezzen PID-szabályzót egy motorhoz, és szimulálja a válaszát
+Details	Részletek
+Diagram	Diagram
+Discrete	Diszkrét
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	Megjelenítés
+Document	Dokumentum
+Document settings	Dokumentum beállításai
+Documents you open or save appear here.	Az Ön által megnyitott vagy mentett dokumentumok itt jelennek meg.
+Documents, notebooks, scripts and diagrams	Dokumentumok, jegyzetfüzetek, szkriptek és diagramok
+Don't save	Ne mentse
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4), mint az ode45
+DotProduct	DotProduct
+Dots	Pontok
+Down	Le
+Draw a block diagram and simulate it. Reads and writes Simulink files.	Rajzoljon blokkdiagramot, és szimulálja. Simulink-fájlokat olvas és ír.
+Drop a file to open it	Húzzon ide egy fájlt a megnyitáshoz
+Duplicate	Kettőzés
+Duplicate the cell	Cella duplikálása
+Duty	Kitöltési tényező
+Edit	Szerkesztés
+Editor	Szerkesztő
+Empties the list; the files stay where they are	Kiüríti a listát; a fájlok a helyükön maradnak
+Empty cell	Üres cella
+Empty text cell	Üres szövegcella
+End	Vége
+Error on line {}	Hiba a(z) {}. sorban
+Euler (fixed step)	Euler (fix lépésköz)
+Evaluate	Kiértékelés
+Evaluate and add a cell	Kiértékelés és cella hozzáadása
+Evaluate the notebook	Jegyzetfüzet kiértékelése
+Evaluated {} cell in {}	{} cella kiértékelve ennyi idő alatt: {}
+Evaluated {} cells in {}	{} cella kiértékelve ennyi idő alatt: {}
+Evaluating…	Kiértékelés…
+Evaluation	Kiértékelés
+Even when the script does not ask for it with grid on	Akkor is, ha a szkript nem kéri, rács bekapcsolva
+Example	Példa
+Exponent	Kitevő
+Export as a Simulink model	Exportálás Simulink-modellként
+Export as a Simulink model…	Exportálás Simulink-modellként…
+Exported {}	Exportálva: {}
+F0	F0
+F1	F1
+Falling	Csökkenő
+Figure	Ábra
+Figures	Számok
+Figures and settings	Ábrák és beállítások
+Figures: {}	Ábrák: {}
+File	Fájl
+Files	Fájlok
+Files you open or save appear here.	Az Ön által megnyitott vagy mentett fájlok itt jelennek meg.
+Filter commands…	Parancsok szűrése…
+Fine	Finom
+Fit the diagram to the window	A diagram illesztése az ablakhoz
+For everyone	Mindenkinek
+Forget all definitions	Összes definíció elfelejtése
+Forget the recent files	A legutóbbi fájlok elfelejtése
+Formula library	Képlettár
+Formulas	Képletek
+Frequency	Frekvencia
+From	Ettől
+From the lowest value to the highest	A legalacsonyabb értéktől a legmagasabbig
+From your computer	A számítógépéről
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	A függvények is cellák. Az inga periódusa csak a hosszától függ.
+Gain	Erősítés
+Goto	Goto
+Greys	Szürkék
+Ground	Föld
+Help	Súgó
+Heun (fixed step)	Heun (fix lépésköz)
+High contrast	Magas kontraszt
+Hold	Tartás
+Home	Kezdőlap
+Home shows the start of each file; made in the background and kept on disk	A Kezdőlap minden fájl elejét megmutatja; a háttérben készül el és a lemezen marad
+How formulas and their results are shown. The sample follows the settings.	Hogyan jelennek meg a képletek és az eredményeik. A minta követi a beállításokat.
+How many documents Home and File > Open recent list	Hány dokumentum szerepel a Kezdőlap és Fájl > Legutóbbi megnyitása listában
+How plots are drawn when a script does not say otherwise.	Hogyan rajzolódnak a grafikonok, ha a szkript másképp nem rendelkezik.
+Icon: original work.	Ikon: eredeti alkotás.
+If there is room	Ha van hely
+Imported {}	Importálva: {}
+Imported {} with {} notes: {}	Importálva: {} {} megjegyzéssel: {}
+In colour	Színesben
+In[{}]	In[{}]
+Index	Index
+Indices	Indexek
+Inertia	Tehetetlenség
+Initial	Kezdeti
+Inport	Inport
+Inputs	Bemenetek
+Inputs: {} · outputs: {}	Bemenetek: {} · kimenetek: {}
+Insert call	Hívás beszúrása
+Inspector	Vizsgáló
+IntegerCast	IntegerCast
+Integrator	Integrátor
+Interface	Felület
+Interface size	Felület mérete
+Interval	Intervallum
+It was changed after the assistant worked on it, so it stays as it is.	Az asszisztens munkája után módosították, ezért marad úgy, ahogy van.
+Its headings	Fejlécei
+Kd	Kd
+Keyboard shortcuts	Billentyűparancsok
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	A Kirchhoff-féle huroktörvény háromhurkos áramkörre lineáris egyenletrendszer. A `solve` a három hurokáramot adja vissza.
+Kp	Kp
+Language	Nyelv
+Large	Nagy
+Last cell: {}	Utolsó cella: {}
+Last evaluation	Utolsó kiértékelés
+Last run: {}	Utolsó futtatás: {}
+Left panel	Bal panel
+Legend	Jelmagyarázat
+Length	Hossz
+Light	Világos
+Light, dark or the desktop's own	Világos, sötét vagy az asztali környezet saját
+Limit	Határ
+Line numbers	Sorszámok
+Line weight	Vonalvastagság
+Line {}, column {}	{}. sor, {}. oszlop
+Lines	Vonalak
+Lines: {}	Sorok: {}
+Logical	Logikai
+Look at the screen	Nézze a képernyőt
+Look up names	Nevek keresése
+Look up {}	{} keresése
+Looks for a new release in the background	Új kiadást keres a háttérben
+Lookup1D	Lookup1D
+Lower	Alsó
+M	M
+Main menu	Főmenü
+ManualSwitch	ManualSwitch
+Markers	Jelölők
+Mass	Tömeg
+Math	Matematika
+Maths	Matematika
+Maths cells	Matematikai cellák
+Maths document	Matematikai dokumentum
+Maths documents that compute as you write.	Matematikai dokumentumok, amelyek írás közben számolnak.
+Maths documents with units, matrices and functions that recompute as you write.	Mértékegységes, mátrixos és függvényes matematikai dokumentumok, amelyek írás közben újraszámolnak.
+MatlabFunction	MatlabFunction
+Matrices and plots	Mátrixok és ábrák
+Matrices, plots and a command window. Reads and writes .m files.	Mátrixok, ábrák és parancsablak. .m fájlokat olvas és ír.
+Matrix	Mátrix
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	Legnagyobb lépés (0 = nincs)
+Maximize	Teljes méret
+Mean	Átlag
+Medium	Közepes
+Method	Módszer
+MinMax	MinMax
+Minimize	Kis méret
+Mod	Mod
+Mode	Mód
+Model	Modell
+Modules	Modulok
+Move the cell down	Cella lejjebb helyezése
+Move the cell up	Cella feljebb helyezése
+Movement	Mozgás
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	Név
+New	Új
+New diagram	Új diagram
+New document	Új dokumentum
+New notebook	Új jegyzetfüzet
+New script	Új szkript
+New versions of Ábaco.	Az Ábaco új verziói.
+Newtonian constant of gravitation	Newton-féle gravitációs állandó
+No command matches.	Nincs találat.
+No errors	Nincsenek hibák
+No figures yet. Try plot(1:10).	Még nincsenek ábrák. Próbálja a plot(1:10) parancsot.
+No setting matches	Nincs egyező beállítás
+No value	Nincs érték
+No variables yet.	Még nincsenek változók.
+Noise	Zaj
+Normal	Normál
+Not run yet	Még nem futott
+Not saved yet	Még nincs mentve
+Notebook	Jegyzetfüzet
+Nothing	Semmi
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Még nincs rögzített adat. Egy olyan hívás, mint a formula('orbital.vis_viva.speed', mu, r, a), itt hagyja a bejegyzését.
+Num	Számláló
+Numbers	Számok
+Of formulas and their results	A képletekről és az eredményeikről
+Of scripts, the command window and notebook code	A szkriptekről, a parancssorról és a jegyzetfüzetek kódjáról
+Of the curves of every figure	Minden ábra görbéiről
+Off output	Kikapcsolt kimenet
+Off switch	Kikapcsoló kapcsoló
+Off, Ábaco goes straight to your last document	Kikapcsolva az Ábaco egyenesen az utolsó dokumentumához lép
+On output	Bekapcsolt kimenet
+On switch	Bekapcsoló kapcsoló
+Op	Op
+Open	Megnyitás
+Open a diagram…	Diagram megnyitása…
+Open a file	Fájl megnyitása
+Open a notebook…	Jegyzetfüzet megnyitása…
+Open a script…	Szkript megnyitása…
+Open on Home	Megnyitás a Kezdőlapon
+Open the example	Példa megnyitása
+Open the example diagram	Példadiagram megnyitása
+Open…	Megnyitás…
+Ops	Műveletek
+Order	Sorrend
+Out widths	Kimeneti szélességek
+Outline	Vázlat
+Outport	Outport
+Outputs	Kimenetek
+P	P
+Panels	Panelek
+Part of Nodalia · Engineering	A Nodalia · Engineering része
+Period	Periódus
+Phase	Fázis
+Picture	Kép
+Pictures of the recent files	A legutóbbi fájlok képei
+Pid	Pid
+Plain	Egyszerű
+Planck constant	Planck-állandó
+Play	Lejátszás
+Plots	Ábrák
+Poles	Pólusok
+Ports	Portok
+Power	Teljesítmény
+Preferences	Beállítások
+Product	Szorzat
+Program	Program
+Pulse	Impulzus
+Quantizer	Quantizer
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	Kilépés
+Ramp	Rámpa
+RateLimiter	RateLimiter
+Read what is open	Olvassa el, mi van megnyitva
+Ready	Kész
+Recent	Legutóbbi
+Recent documents	Legutóbbi dokumentumok
+Recent files	Legutóbbi fájlok
+Recent files kept	Megtartott legutóbbi fájlok száma
+Record	Rögzítés
+Redo	Ismétlés
+Relational	Relációs
+Relative tolerance	Relatív tűrés
+Relay	Relé
+Report a problem	Hiba bejelentése
+Reset	Visszaállítás
+Restore	Visszaállítás
+Results	Eredmények
+Right panel	Jobb panel
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	Emelkedő
+Room for long ones	Hely a hosszúaknak
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3), merev, mint az ode23s
+Rounding	Kerekítés
+Routing	Vezetés
+Rows	Sorok
+Rule	Szabály
+Run	Futtatás
+Run cell	Cella futtatása
+Run the cell	Cella futtatása
+Run the script	Szkript futtatása
+Run the simulation	Szimuláció futtatása
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4 (fix lépésköz)
+Running…	Futtatás…
+SVG	SVG
+SVG pictures	SVG-képek
+Sample time	Mintavételi idő
+Saturate	Telítés
+Saturation	Telítettség
+Save	Mentés
+Save as…	Mentés másként…
+Save the diagram	Diagram mentése
+Save the diagram as…	Diagram mentése másként…
+Save the document	Dokumentum mentése
+Save the figure	Ábra mentése
+Save the figure as SVG…	Ábra mentése SVG-ként…
+Save the notebook	Jegyzetfüzet mentése
+Save the notebook as…	Jegyzetfüzet mentése másként…
+Save the picture	Kép mentése
+Save the picture as SVG…	Kép mentése SVG-ként…
+Save the script	Szkript mentése
+Save the script as…	Szkript mentése másként…
+Save your changes?	Menti a módosításokat?
+Saved {}	Mentve: {}
+Scales text and controls of the whole window	Az egész ablak szövegét és vezérlőit méretezi
+Scope	Hatókör
+Script	Szkript
+Script and blocks	Szkript és blokkok
+Script and command window	Szkript és parancsablak
+Scripts	Szkriptek
+Scripts, the command window and the code of notebooks.	Szkriptek, a parancssor és a jegyzetfüzetek kódja.
+Search blocks	Blokkok keresése
+Search commands	Parancsok keresése
+Search formulas	Képletek keresése
+Search settings	Beállítások keresése
+Search units	Mértékegységek keresése
+Section	Szakasz
+Seed	Mag
+Select a block to edit its parameters.	Válasszon ki egy blokkot a paramétereinek szerkesztéséhez.
+Select a formula to see its variables, sources and hypotheses.	Válasszon ki egy képletet a változóinak, forrásainak és feltevéseinek megtekintéséhez.
+Select a variable to see what it holds.	Válasszon ki egy változót, hogy lássa, mit tartalmaz.
+Selected	Kijelölve
+Selector	Kiválasztó
+Settings	Beállítások
+Shape	Alakzat
+Show a document	Dokumentum megjelenítése
+Show or hide the figures	Ábrák megjelenítése vagy elrejtése
+Show or hide the outline	Körvonal megjelenítése vagy elrejtése
+Show or hide the side panel	Az oldalsó panel megjelenítése vagy elrejtése
+Show or hide the workspace	Munkaterület megjelenítése vagy elrejtése
+Show the AI assistant	Az MI-asszisztens megjelenítése
+Show the loading banner	Betöltési csík megjelenítése
+Side panel	Oldalpanel
+Signed	Előjeles
+Significant digits	Értékes jegyek
+Significant digits in a new document	Értékes jegyek új dokumentumban
+Signs	Jelek
+Simulate a model	Modell szimulálása
+Simulated in {} · {} steps	Szimulálva ennyi idő alatt: {} · {} lépés
+Simulation	Szimuláció
+Simulation stopped	A szimuláció leállt
+Simulink	Simulink
+Simulink models	Simulink-modellek
+Sine	Szinusz
+Sinks	Nyelők
+Slope	Lejtő
+Small	Kicsi
+Solve a damped oscillator exactly and plot it in a notebook	Oldja meg pontosan a csillapított rezgést, és ábrázolja jegyzetfüzetben
+Something went wrong inside Ábaco. Your document was kept.	Valami hiba történt az Ábaco belsejében. A dokumentuma megmaradt.
+Source code	Forráskód
+Sources	Források
+Spacing	Térköz
+Standard	Szabványos
+Start	Indítás
+Start time	Kezdési idő
+Starting…	Indítás…
+Startup	Indítás
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Stefan–Boltzmann-állandó 2 pi^5 k^4 / (15 h^3 c^2)
+Step	Lépcső
+Step (0 = automatic)	Lépésköz (0 = automatikus)
+Still	Mozdulatlan
+Still turns off animations and the scroll bounce	A Mozdulatlan kikapcsolja az animációkat és a görgetés visszapattanását
+Stop	Leállítás
+Stop the evaluation	Kiértékelés leállítása
+Stop the run	Futtatás leállítása
+Stop the simulation	Szimuláció leállítása
+Stop time	Befejezési idő
+Stopped	Leállítva
+Stopped by {} · {} · {} steps	Leállítva: {} · {} · {} lépés után
+Stronger borders and text for low vision	Erősebb keretek és szöveg gyengénlátóknak
+Subsection	Alfejezet
+Subsystem	Alrendszer
+Sum	Összeg
+SumElements	SumElements
+Surfaces and heat maps	Felületek és hőtérképek
+Switch	Váltás
+Symbolic maths	Szimbolikus matematika
+Symbolic maths: algebra, calculus and interactive plots.	Szimbolikus matematika: algebra, analízis és interaktív ábrák.
+Syntax	Szintaxis
+System	Rendszer
+Table	Táblázat
+Tag	Címke
+Target time	Célidő
+Tells keywords, functions, texts and comments apart	Megkülönbözteti a kulcsszavakat, függvényeket, szövegeket és megjegyzéseket
+Terminator	Lezáró
+Text	Szöveg
+Text cells	Szövegcellák
+Text size	Szövegméret
+The assistant is not available here.	Az asszisztens itt nem érhető el.
+The assistant that calculates, programs and simulates with you.	Az asszisztens, amely Önnel számol, programoz és szimulál.
+The calculation engine stopped	A számítómotor leállt
+The calculation engine stopped. Save your work and restart Ábaco.	A számítómotor leállt. Mentse a munkáját, és indítsa újra az Ábacót.
+The canvas where blocks are placed and joined.	A vászon, ahová a blokkok kerülnek és ahol összekapcsolódnak.
+The colours, the size and the movement of the whole window.	Az egész ablak színei, mérete és mozgása.
+The corner it takes when a figure has one	A sarok, amelyet elfoglal, ha az ábrának van sarka
+The desktop's	Az asztalié
+The file is not text.	A fájl nem szöveg.
+The file is too large to open as a script.	A fájl túl nagy ahhoz, hogy szkriptként megnyíljon.
+The files Ábaco remembers.	Az Ábaco által megjegyzett fájlok.
+The language of menus, messages and errors.	A menük, üzenetek és hibák nyelve.
+The language of the interface	A felület nyelve
+The lines from an output to an input	A kimenettől a bemenetig tartó vonalak
+The notebook is full.	A jegyzetfüzet megtelt.
+The number must be finite.	A számnak végesnek kell lennie.
+The room between one cell and the next	A helyköz egyik cella és a következő között
+The script interpreter stopped	A szkriptértelmező leállt
+The script interpreter stopped. Save your work and restart Ábaco.	A szkriptértelmező leállt. Mentse a munkáját, és indítsa újra az Ábacót.
+The selected cell has no picture.	A kiválasztott cellának nincs képe.
+The simulation failed	A szimuláció sikertelen
+The simulator stopped	A szimulátor leállt
+The simulator stopped. Save your work and restart Ábaco.	A szimulátor leállt. Mentse a munkáját, és indítsa újra az Ábacót.
+The size of the points of a series	Egy sorozat pontjainak mérete
+The symbolic kernel stopped	A szimbolikus mag leállt
+The symbolic kernel stopped. Save your work and restart Ábaco.	A szimbolikus mag leállt. Mentse a munkáját, és indítsa újra az Ábacót.
+The text {} is not a number.	A(z) {} szöveg nem szám.
+Theme	Téma
+There is no figure to save. Try plot(1:10).	Nincs menthető ábra. Próbálja a plot(1:10) parancsot.
+Those of the theme	A témáé
+Threshold	Küszöb
+Tight	Szoros
+Time	Idő
+Times	Idők
+Title	Cím
+To a unit (optional)	Egy mértékegységre (nem kötelező)
+To print	Nyomtatáshoz
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	Túl sok fül van nyitva. Zárjon be egyet először.
+Top left	Bal felső
+Top right	Jobb felső
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	Próbáljon ki egy példát
+Type a command	Írjon be egy parancsot
+Type a command and press Enter	Írjon be egy parancsot, és nyomja meg az Entert
+Type a formula, for example 9.81 m/s^2 * 80 kg	Írjon be egy képletet, például 9.81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	Írjon be egy kifejezést, és nyomja meg a Shift+Entert, például Integrate[Sin[x]^2, x]
+US gallon	amerikai gallon
+Undo	Visszavonás
+UnitDelay	UnitDelay
+Units	Mértékegységek
+Units and constants	Mértékegységek és állandók
+Untitled	Névtelen
+Untitled diagram	Névtelen diagram
+Untitled notebook	Névtelen jegyzetfüzet
+Untitled script	Névtelen szkript
+Up	Felfelé
+Updates	Frissítések
+Upper	Felső
+Used in turn when the script gives no colour	Sorban használják, ha a szkript nem ad meg színt
+Value	Érték
+Values	Értékek
+Variables	Változók
+Variables or blocks	Változók vagy blokkok
+Variables: {}	Változók: {}
+Variance	Variancia
+Version {}	{} verzió
+View	Nézet
+Waiting…	Várakozás…
+Wave	Hullám
+Website	Weboldal
+What is behind the blocks. They snap to the grid either way	Mi van a blokkok mögött. Mindenképp a rácshoz igazodnak
+What is beside your work in each workspace.	Mi van a munkája mellett minden munkaterületen.
+What Ábaco does while it opens.	Mit csinál az Ábaco megnyitás közben.
+Where the value of a formula goes	Hová kerül a képlet értéke
+Window	Ablak
+Window buttons	Ablakgombok
+With errors	Hibákkal
+Wolfram Language	Wolfram Language
+Wolfram Language notebook	Wolfram Language jegyzetfüzet
+Wolfram Language notebooks and packages	Wolfram Language jegyzetfüzetek és csomagok
+Work out a simply supported beam with units and check its deflection	Számítson ki egy egyszerűen alátámasztott gerendát mértékegységekkel, és ellenőrizze a lehajlását
+Workspace	Munkaterület
+Workspaces	Munkaterületek
+Write a maths document	Matematikai dokumentum írása
+Write a note. Start a line with # for a heading.	Írjon jegyzetet. Sort # jellel kezdve címsort kap.
+Write a notebook	Jegyzetfüzet írása
+Write a script	Szkript írása
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	Írjon ide szkriptet. Az F5 futtatja, a Ctrl+Enter a kijelöltet.
+Write a script that fits a curve to noisy data and plots it	Írjon szkriptet, amely zajos adatokra görbét illeszt és ábrázolja
+Write here	Írjon ide
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	Acél Young-modulusa
+Your own agents over MCP	Saját ügynökei MCP-n keresztül
+Zero based	Nullától kezdve
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	Nullák
+a one metre pendulum	egy méter hosszú inga
+acceleration	gyorsulás
+amount of substance	anyagmennyiség
+ampere	amper
+and {} more. Name a unit above to see one.	és {} további. Egy fenti mértékegység megnevezésével egyet látni.
+angstrom	angström
+angular momentum	impulzusmomentum
+arcminute	szögperc
+arcsecond	szögmásodperc
+area	terület
+as long as the beam	a gerenda hosszával egyenlő
+bar	bar
+becquerel	becquerel
+bit	bit
+byte	bájt
+calorie (thermochemical)	kalória (termokémiai)
+candela	kandela
+capacitance	kapacitás
+catalytic activity	katalitikus aktivitás
+conductance	vezetőképesség
+coulomb	coulomb
+day	nap
+deflection at the free end	elhajlás a szabad végen
+degree	fok
+degree Celsius	Celsius-fok
+degree Fahrenheit	Fahrenheit-fok
+degree Rankine	Rankine-fok
+diagram	diagram
+dimensionless	dimenziótlan
+document	dokumentum
+dynamic viscosity	dinamikai viszkozitás
+dyne	dyn
+electric charge	elektromos töltés
+electric current	elektromos áram
+electron mass	elektrontömeg
+electronvolt	elektronvolt
+elementary charge	elemi töltés
+energy	energia
+erg	erg
+farad	farad
+fine-structure constant	finomszerkezeti állandó
+foot	láb
+force	erő
+frequency	frekvencia
+gram	gramm
+gray	gray
+heat capacity	hőkapacitás
+hectare	hektár
+henry	henry
+hertz	hertz
+horsepower (mechanical)	lóerő (mechanikai)
+hour	óra
+illuminance	megvilágítás
+inch	hüvelyk
+inductance	induktivitás
+irradiance	besugárzás
+joule	joule
+katal	katal
+kelvin	kelvin
+kilogram-force	kilogramm-erő
+kinematic viscosity	kinematikai viszkozitás
+knot	csomó
+length	hosszúság
+litre	liter
+load at the free end	terhelés a szabad végen
+loop currents	hurokáramok
+loop voltages in volts	hurokfeszültségek voltban
+lumen	lumen
+luminous intensity	fényerősség
+lux	lux
+magnetic flux	mágneses fluxus
+magnetic flux density	mágneses fluxussűrűség
+mass	tömeg
+mass density	tömegsűrűség
+metre	méter
+mile	mérföld
+mile per hour	mérföld óránként
+millimetre of mercury	higanymilliméter
+minute	perc
+molar gas constant N_A k_B	moláris gázállandó N_A k_B
+mole	mól
+momentum	lendület
+nautical mile	tengeri mérföld
+neutron mass	neutrontömeg
+newton	newton
+notebook	jegyzetfüzet
+ohm	ohm
+ounce	uncia
+parts per million	milliomod rész
+pascal	pascal
+peak bending stress	maximális hajlítófeszültség
+per cent	százalék
+pound	font
+pound-force	font-erő
+pound-force per square inch	font-erő négyzethüvelykenként
+power	teljesítmény
+pressure	nyomás
+proton mass	protontömeg
+radian	radián
+reduced Planck constant h/(2 pi)	redukált Planck-állandó h/(2 pi)
+resistance	ellenállás
+resistances in ohms	ellenállások ohmban
+revolution	fordulat
+revolution per minute	fordulat percenként
+script	szkript
+second	másodperc
+second moment of area	felületi másodrendű nyomaték
+section height	keresztmetszet magassága
+section width	keresztmetszet szélessége
+siemens	siemens
+sievert	sievert
+specific energy	fajlagos energia
+speed of light in vacuum	fénysebesség vákuumban
+standard acceleration of gravity	normál nehézségi gyorsulás
+standard atmosphere	normál légköri nyomás
+steradian	szteradián
+surface tension	felületi feszültség
+temperature	hőmérséklet
+tesla	tesla
+thermal conductivity	hővezetési tényező
+time	idő
+tonne	tonna
+torr	torr
+vacuum electric permittivity	vákuum elektromos permittivitása
+vacuum magnetic permeability (CODATA 2018 value)	vákuum mágneses permeabilitása (CODATA 2018 érték)
+velocity	sebesség
+volt	volt
+voltage	feszültség
+volume	térfogat
+watt	watt
+watt-hour	wattóra
+weber	weber
+yard	yard
+{} blocks	{} blokk
+{} cell	{} cella
+{} cells	{} cella
+{} has changes that are not saved.	A(z) {} mentetlen változtatásokat tartalmaz.
+{} in the list	{} a listában
+{} is only defined in a cell further down. Run that cell first, then this one again.	A(z) {} csak egy lentebbi cellában van meghatározva. Először futtassa azt a cellát, majd ezt újra.
+{} lines to ports that no longer exist were removed.	{} sor a már nem létező portokhoz eltávolításra került.
+{} on disk; they are made again when needed	{} a lemezen; szükség esetén újra készülnek
+{} output {} → {} input {}	{} kimenet {} → {} bemenet {}
+{} significant digits	{} értékes jegy
+{} with errors	{} hibával
+{}, showing the first {} × {}	{}, az első {} × {} látható
+Ábaco cannot open this kind of file: {}	Az Ábaco nem tudja megnyitni ezt a fájltípust: {}
+Ábaco documents	Ábaco-dokumentumok
+Ábaco's banner while the window gets ready	Az Ábaco üdvözlőcsíkja az ablak előkészítése közben

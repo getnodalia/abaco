@@ -1,0 +1,755 @@
+# A cantilever beam	# Balok kantilever
+## A function	## Sebuah fungsi
+## Mesh currents	## Arus mesh
+A	A
+A blank page	Halaman kosong
+A cell sees only the cells above it	Sel hanya melihat sel di atasnya
+A document keeps the number of digits it was saved with.	Dokumen menyimpan jumlah digit saat disimpan.
+A model ready to run	Model siap dijalankan
+A new document starts with this many digits	Dokumen baru dimulai dengan jumlah digit ini
+A quantity, for example 5 km	Besaran, misalnya 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Balok baja dijepit di satu ujung dan dibebani di ujung lain. Setiap angka membawa satuannya, dan setiap sel dihitung ulang saat sesuatu yang bergantung padanya berubah. Ubah nilai apa pun di bawah.
+AI assistant	Asisten AI
+AI provider, model and API key	Penyedia AI, model, dan kunci API
+About Ábaco	Tentang Ábaco
+Absolute tolerance	Toleransi absolut
+Accuracy	Akurasi
+Add a Scope block and run the simulation to see the signals.	Tambahkan blok Scope dan jalankan simulasi untuk melihat sinyal.
+Add a code cell	Tambahkan sel kode
+Add a maths cell	Tambahkan sel matematika
+Add a text cell	Tambahkan sel teks
+Add blocks from the library on the left, then drag from an output to an input.	Tambahkan blok dari pustaka di kiri, lalu seret dari keluaran ke masukan.
+After	Sesudah
+Airy	Airy
+Always draw the grid	Selalu gambar kisi
+Amplitude	Amplitudo
+An empty canvas	Kanvas kosong
+An empty editor	Editor kosong
+Angled	Miring
+Animated	Beranimasi
+Appearance	Tampilan
+Assumes	Mengasumsikan
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	Konstanta Avogadro
+Axes	Sumbu
+B	B
+Back	Kembali
+Background	Latar Belakang
+Beam, circuit, function	Balok, sirkuit, fungsi
+Before	Sebelum
+Below	Di bawah
+Beside	Di samping
+Beside the document	Di samping dokumen
+Beside the editor	Di samping editor
+Beside the script; the line of an error is marked	Di samping skrip; baris galat ditandai
+Bias	Bias
+Bits	Bit
+Block diagrams	Diagram blok
+Blocks	Blok
+Blocks: {}	Blok: {}
+Blue to red	Biru ke merah
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (langkah tetap)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2), seperti ode23
+Bold	Tebal
+Boltzmann constant	Konstanta Boltzmann
+Bottom left	Kiri bawah
+Bottom right	Kanan bawah
+British thermal unit (IT)	Satuan panas Inggris (IT)
+Build a block diagram	Buat diagram blok
+Build the diagram {}	Buat diagram {}
+C	C
+Calculation record	Catatan perhitungan
+Cancel	Batal
+Cells	Sel
+Cells with units	Sel dengan satuan
+Cells with units that recalculate as you write.	Sel dengan satuan yang dihitung ulang saat Anda menulis.
+Cells: {}	Sel: {}
+Change the block diagram	Ubah diagram blok
+Change the maths document	Ubah dokumen matematika
+Change the notebook	Ubah buku catatan
+Change the script	Ubah skrip
+Check for updates when Ábaco starts	Periksa pembaruan saat Ábaco dimulai
+Check for updates…	Periksa pembaruan…
+Chirp	Chirp
+Clear	Hapus
+Clear the command window	Bersihkan jendela perintah
+Clear the record	Kosongkan catatan
+Clear the variables	Hapus variabel
+Click one to show it or hide it	Klik salah satu untuk menampilkan atau menyembunyikannya
+Click to add the block to the diagram	Klik untuk menambahkan blok ke diagram
+Click to insert in the selected cell	Klik untuk menyisipkan di sel yang dipilih
+Clock	Jam
+Close	Tutup
+Close all	Tutup semua
+Close all figures	Tutup semua gambar
+Close, minimise and maximise	Tutup, perkecil, dan perbesar
+Code	Kode
+Colour-blind safe	Aman untuk buta warna
+Colours	Warna
+Cols	Kolom
+Command window	Jendela perintah
+CompareConst	CompareConst
+Connections	Koneksi
+Constant	Konstanta
+Constants	Konstanta
+Contents	Isi
+Continuous	Kontinu
+Contrast	Kontras
+Convert	Konversi
+Copy	Salin
+Could not export the diagram.	Diagram tidak dapat diekspor.
+Could not export the diagram: {}	Diagram tidak dapat diekspor: {}
+Could not export {}: {}	Tidak dapat mengekspor {}: {}
+Could not open the diagram: {}	Diagram tidak dapat dibuka: {}
+Could not open the file dialog.	Dialog berkas tidak dapat dibuka.
+Could not open the notebook: {}	Buku catatan tidak dapat dibuka: {}
+Could not open the script: {}	Skrip tidak dapat dibuka: {}
+Could not open {}: {}	Tidak dapat membuka {}: {}
+Could not save the diagram.	Diagram tidak dapat disimpan.
+Could not save the diagram: {}	Diagram tidak dapat disimpan: {}
+Could not save the notebook.	Buku catatan tidak dapat disimpan.
+Could not save the notebook: {}	Buku catatan tidak dapat disimpan: {}
+Could not save the preferences.	Preferensi tidak dapat disimpan.
+Could not save the script.	Skrip tidak dapat disimpan.
+Could not save {}: {}	Tidak dapat menyimpan {}: {}
+Curved	Lengkung
+Curves	Kurva
+D	D
+Dark	Gelap
+DeadZone	DeadZone
+Defines {}	Mendefinisikan {}
+Delay	Delay
+Delete	Hapus
+Delete the cell	Hapus sel
+Delete the line	Hapus baris
+Delete the saved pictures	Hapus gambar yang tersimpan
+Delete the selection	Hapus pilihan
+Delete the variable	Hapus variabel
+Demux	Demux
+Den	Penyebut
+Derivative	Turunan
+Design a PID controller for a motor and simulate its response	Rancang pengendali PID untuk motor dan simulasikan responsnya
+Details	Rincian
+Diagram	Diagram
+Discrete	Diskret
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	Tampilan
+Document	Dokumen
+Document settings	Pengaturan dokumen
+Documents you open or save appear here.	Dokumen yang Anda buka atau simpan muncul di sini.
+Documents, notebooks, scripts and diagrams	Dokumen, buku catatan, skrip, dan diagram
+Don't save	Jangan simpan
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4), seperti ode45
+DotProduct	DotProduct
+Dots	Titik
+Down	Bawah
+Draw a block diagram and simulate it. Reads and writes Simulink files.	Gambar diagram blok dan simulasikan. Membaca dan menulis berkas Simulink.
+Drop a file to open it	Seret berkas untuk membukanya
+Duplicate	Duplikat
+Duplicate the cell	Duplikat sel
+Duty	Duty
+Edit	Edit
+Editor	Editor
+Empties the list; the files stay where they are	Mengosongkan daftar; berkas tetap di tempatnya
+Empty cell	Sel kosong
+Empty text cell	Sel teks kosong
+End	Akhir
+Error on line {}	Kesalahan pada baris {}
+Euler (fixed step)	Euler (langkah tetap)
+Evaluate	Evaluasi
+Evaluate and add a cell	Evaluasi dan tambahkan sel
+Evaluate the notebook	Evaluasi buku catatan
+Evaluated {} cell in {}	{} sel dievaluasi dalam {}
+Evaluated {} cells in {}	{} sel dievaluasi dalam {}
+Evaluating…	Mengevaluasi…
+Evaluation	Evaluasi
+Even when the script does not ask for it with grid on	Meskipun skrip tidak memintanya, dengan kisi aktif
+Example	Contoh
+Exponent	Eksponen
+Export as a Simulink model	Ekspor sebagai model Simulink
+Export as a Simulink model…	Ekspor sebagai model Simulink…
+Exported {}	Diekspor {}
+F0	F0
+F1	F1
+Falling	Menurun
+Figure	Gambar
+Figures	Angka
+Figures and settings	Gambar dan pengaturan
+Figures: {}	Gambar: {}
+File	Berkas
+Files	File
+Files you open or save appear here.	Berkas yang Anda buka atau simpan muncul di sini.
+Filter commands…	Filter perintah…
+Fine	Halus
+Fit the diagram to the window	Sesuaikan diagram ke jendela
+For everyone	Untuk semua orang
+Forget all definitions	Lupakan semua definisi
+Forget the recent files	Lupakan berkas terbaru
+Formula library	Pustaka rumus
+Formulas	Rumus
+Frequency	Frekuensi
+From	Dari
+From the lowest value to the highest	Dari nilai terendah ke tertinggi
+From your computer	Dari komputer Anda
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	Fungsi juga merupakan sel. Periode bandul hanya bergantung pada panjangnya.
+Gain	Gain
+Goto	Goto
+Greys	Abu-abu
+Ground	Ground
+Help	Bantuan
+Heun (fixed step)	Heun (langkah tetap)
+High contrast	Kontras tinggi
+Hold	Hold
+Home	Beranda
+Home shows the start of each file; made in the background and kept on disk	Beranda menampilkan awal setiap berkas; dibuat di latar belakang dan disimpan di disk
+How formulas and their results are shown. The sample follows the settings.	Cara rumus dan hasilnya ditampilkan. Contoh mengikuti pengaturan.
+How many documents Home and File > Open recent list	Berapa banyak dokumen di daftar Beranda dan Berkas > Buka terbaru
+How plots are drawn when a script does not say otherwise.	Cara plot digambar ketika skrip tidak menyatakan lain.
+Icon: original work.	Ikon: karya asli.
+If there is room	Jika ada ruang
+Imported {}	{} diimpor
+Imported {} with {} notes: {}	{} diimpor dengan {} catatan: {}
+In colour	Berwarna
+In[{}]	In[{}]
+Index	Indeks
+Indices	Indeks
+Inertia	Inersia
+Initial	Awal
+Inport	Inport
+Inputs	Masukan
+Inputs: {} · outputs: {}	Masukan: {} · keluaran: {}
+Insert call	Sisipkan pemanggilan
+Inspector	Inspektur
+IntegerCast	IntegerCast
+Integrator	Integrator
+Interface	Antarmuka
+Interface size	Ukuran antarmuka
+Interval	Interval
+It was changed after the assistant worked on it, so it stays as it is.	Diubah setelah asisten bekerja padanya, jadi tetap seperti itu.
+Its headings	Judulnya
+Kd	Kd
+Keyboard shortcuts	Pintasan keyboard
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	Hukum tegangan Kirchhoff untuk sirkuit dengan tiga loop adalah sistem linear. `solve` mengembalikan ketiga arus loop.
+Kp	Kp
+Language	Bahasa
+Large	Besar
+Last cell: {}	Sel terakhir: {}
+Last evaluation	Evaluasi terakhir
+Last run: {}	Dijalankan terakhir: {}
+Left panel	Panel kiri
+Legend	Legenda
+Length	Panjang
+Light	Terang
+Light, dark or the desktop's own	Terang, gelap, atau milik desktop
+Limit	Batas
+Line numbers	Nomor baris
+Line weight	Ketebalan garis
+Line {}, column {}	Baris {}, kolom {}
+Lines	Garis
+Lines: {}	Baris: {}
+Logical	Logika
+Look at the screen	Lihat layar
+Look up names	Cari nama
+Look up {}	Cari {}
+Looks for a new release in the background	Mencari rilis baru di latar belakang
+Lookup1D	Lookup1D
+Lower	Bawah
+M	M
+Main menu	Menu utama
+ManualSwitch	ManualSwitch
+Markers	Penanda
+Mass	Massa
+Math	Matematika
+Maths	Matematika
+Maths cells	Sel matematika
+Maths document	Dokumen matematika
+Maths documents that compute as you write.	Dokumen matematika yang dihitung saat Anda menulis.
+Maths documents with units, matrices and functions that recompute as you write.	Dokumen matematika dengan satuan, matriks, dan fungsi yang dihitung ulang saat Anda menulis.
+MatlabFunction	MatlabFunction
+Matrices and plots	Matriks dan plot
+Matrices, plots and a command window. Reads and writes .m files.	Matriks, plot, dan jendela perintah. Membaca dan menulis berkas .m.
+Matrix	Matriks
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	Langkah maks (0 = tidak ada)
+Maximize	Maksimalkan
+Mean	Rata-rata
+Medium	Sedang
+Method	Metode
+MinMax	MinMax
+Minimize	Perkecil
+Mod	Mod
+Mode	Mode
+Model	Model
+Modules	Modul
+Move the cell down	Pindahkan sel ke bawah
+Move the cell up	Pindahkan sel ke atas
+Movement	Gerakan
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	Nama
+New	Baru
+New diagram	Diagram baru
+New document	Dokumen baru
+New notebook	Buku catatan baru
+New script	Skrip baru
+New versions of Ábaco.	Versi baru Ábaco.
+Newtonian constant of gravitation	Konstanta gravitasi Newton
+No command matches.	Tidak ada perintah yang cocok.
+No errors	Tidak ada kesalahan
+No figures yet. Try plot(1:10).	Belum ada gambar. Coba plot(1:10).
+No setting matches	Tidak ada pengaturan yang cocok
+No value	Tanpa nilai
+No variables yet.	Belum ada variabel.
+Noise	Noise
+Normal	Normal
+Not run yet	Belum dijalankan
+Not saved yet	Belum disimpan
+Notebook	Buku catatan
+Nothing	Tidak ada
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Belum ada yang tercatat. Pemanggilan seperti formula('orbital.vis_viva.speed', mu, r, a) meninggalkan catatannya di sini.
+Num	Num
+Numbers	Numbers
+Of formulas and their results	Dari rumus dan hasilnya
+Of scripts, the command window and notebook code	Dari skrip, jendela perintah, dan kode buku catatan
+Of the curves of every figure	Dari kurva setiap gambar
+Off output	Keluaran mati
+Off switch	Sakelar mati
+Off, Ábaco goes straight to your last document	Jika mati, Ábaco langsung membuka dokumen terakhir Anda
+On output	Keluaran aktif
+On switch	Sakelar aktif
+Op	Op
+Open	Buka
+Open a diagram…	Buka diagram…
+Open a file	Buka berkas
+Open a notebook…	Buka buku catatan…
+Open a script…	Buka skrip…
+Open on Home	Buka di Beranda
+Open the example	Buka contoh
+Open the example diagram	Buka diagram contoh
+Open…	Buka…
+Ops	Ops
+Order	Urutan
+Out widths	Lebar keluaran
+Outline	Garis luar
+Outport	Outport
+Outputs	Keluaran
+P	P
+Panels	Panel
+Part of Nodalia · Engineering	Bagian dari Nodalia · Engineering
+Period	Periode
+Phase	Fase
+Picture	Gambar
+Pictures of the recent files	Gambar berkas terbaru
+Pid	Pid
+Plain	Polos
+Planck constant	Konstanta Planck
+Play	Putar
+Plots	Plot
+Poles	Kutub
+Ports	Port
+Power	Daya
+Preferences	Preferensi
+Product	Produk
+Program	Program
+Pulse	Denyut
+Quantizer	Quantizer
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	Keluar
+Ramp	Ramp
+RateLimiter	RateLimiter
+Read what is open	Baca apa yang terbuka
+Ready	Siap
+Recent	Terbaru
+Recent documents	Dokumen terbaru
+Recent files	Berkas terbaru
+Recent files kept	Berkas terbaru yang disimpan
+Record	Rekam
+Redo	Ulangi
+Relational	Relasional
+Relative tolerance	Toleransi relatif
+Relay	Relay
+Report a problem	Laporkan masalah
+Reset	Atur Ulang
+Restore	Pulihkan
+Results	Hasil
+Right panel	Panel kanan
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	Naik
+Room for long ones	Ruang untuk yang panjang
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3), kaku, seperti ode23s
+Rounding	Pembulatan
+Routing	Perutean
+Rows	Baris
+Rule	Garis
+Run	Jalankan
+Run cell	Jalankan sel
+Run the cell	Jalankan sel
+Run the script	Jalankan skrip
+Run the simulation	Jalankan simulasi
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4 (langkah tetap)
+Running…	Berjalan…
+SVG	SVG
+SVG pictures	Gambar SVG
+Sample time	Waktu sampel
+Saturate	Saturate
+Saturation	Saturasi
+Save	Simpan
+Save as…	Simpan sebagai…
+Save the diagram	Simpan diagram
+Save the diagram as…	Simpan diagram sebagai…
+Save the document	Simpan dokumen
+Save the figure	Simpan gambar
+Save the figure as SVG…	Simpan gambar sebagai SVG…
+Save the notebook	Simpan buku catatan
+Save the notebook as…	Simpan buku catatan sebagai…
+Save the picture	Simpan gambar
+Save the picture as SVG…	Simpan gambar sebagai SVG…
+Save the script	Simpan skrip
+Save the script as…	Simpan skrip sebagai…
+Save your changes?	Simpan perubahan Anda?
+Saved {}	Tersimpan {}
+Scales text and controls of the whole window	Menskalakan teks dan kontrol seluruh jendela
+Scope	Cakupan
+Script	Skrip
+Script and blocks	Skrip dan blok
+Script and command window	Skrip dan jendela perintah
+Scripts	Skrip
+Scripts, the command window and the code of notebooks.	Skrip, jendela perintah, dan kode buku catatan.
+Search blocks	Cari blok
+Search commands	Cari perintah
+Search formulas	Cari rumus
+Search settings	Cari pengaturan
+Search units	Cari satuan
+Section	Bagian
+Seed	Seed
+Select a block to edit its parameters.	Pilih blok untuk mengedit parameternya.
+Select a formula to see its variables, sources and hypotheses.	Pilih rumus untuk melihat variabel, sumber, dan hipotesisnya.
+Select a variable to see what it holds.	Pilih variabel untuk melihat isinya.
+Selected	Dipilih
+Selector	Selector
+Settings	Pengaturan
+Shape	Bentuk
+Show a document	Tampilkan dokumen
+Show or hide the figures	Tampilkan atau sembunyikan gambar
+Show or hide the outline	Tampilkan atau sembunyikan kontur
+Show or hide the side panel	Tampilkan atau sembunyikan panel samping
+Show or hide the workspace	Tampilkan atau sembunyikan ruang kerja
+Show the AI assistant	Tampilkan asisten AI
+Show the loading banner	Tampilkan spanduk pemuatan
+Side panel	Panel samping
+Signed	Bertanda
+Significant digits	Digit signifikan
+Significant digits in a new document	Digit signifikan pada dokumen baru
+Signs	Tanda
+Simulate a model	Simulasikan model
+Simulated in {} · {} steps	Disimulasikan dalam {} · {} langkah
+Simulation	Simulasi
+Simulation stopped	Simulasi dihentikan
+Simulink	Simulink
+Simulink models	Model Simulink
+Sine	Sine
+Sinks	Sink
+Slope	Kemiringan
+Small	Kecil
+Solve a damped oscillator exactly and plot it in a notebook	Selesaikan osilator teredam secara eksak dan plot di buku catatan
+Something went wrong inside Ábaco. Your document was kept.	Terjadi kesalahan di dalam Ábaco. Dokumen Anda tetap tersimpan.
+Source code	Kode sumber
+Sources	Sumber
+Spacing	Jarak
+Standard	Standar
+Start	Mulai
+Start time	Waktu mulai
+Starting…	Memulai…
+Startup	Mulai
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Konstanta Stefan-Boltzmann 2 pi^5 k^4 / (15 h^3 c^2)
+Step	Langkah
+Step (0 = automatic)	Langkah (0 = otomatis)
+Still	Diam
+Still turns off animations and the scroll bounce	Diam mematikan animasi dan pantulan gulir
+Stop	Berhenti
+Stop the evaluation	Hentikan evaluasi
+Stop the run	Hentikan proses
+Stop the simulation	Hentikan simulasi
+Stop time	Waktu berhenti
+Stopped	Dihentikan
+Stopped by {} · {} · {} steps	Dihentikan oleh {} · {} · {} langkah
+Stronger borders and text for low vision	Batas dan teks lebih tebal untuk penglihatan rendah
+Subsection	Subbagian
+Subsystem	Subsistem
+Sum	Jumlah
+SumElements	SumElements
+Surfaces and heat maps	Permukaan dan peta panas
+Switch	Ganti
+Symbolic maths	Matematika simbolik
+Symbolic maths: algebra, calculus and interactive plots.	Matematika simbolik: aljabar, kalkulus, dan plot interaktif.
+Syntax	Sintaks
+System	Sistem
+Table	Tabel
+Tag	Tag
+Target time	Waktu target
+Tells keywords, functions, texts and comments apart	Membedakan kata kunci, fungsi, teks, dan komentar
+Terminator	Terminator
+Text	Teks
+Text cells	Sel teks
+Text size	Ukuran teks
+The assistant is not available here.	Asisten tidak tersedia di sini.
+The assistant that calculates, programs and simulates with you.	Asisten yang menghitung, memprogram, dan menyimulasikan bersama Anda.
+The calculation engine stopped	Mesin perhitungan berhenti
+The calculation engine stopped. Save your work and restart Ábaco.	Mesin perhitungan berhenti. Simpan pekerjaan Anda dan mulai ulang Ábaco.
+The canvas where blocks are placed and joined.	Kanvas tempat blok ditempatkan dan dihubungkan.
+The colours, the size and the movement of the whole window.	Warna, ukuran, dan gerakan seluruh jendela.
+The corner it takes when a figure has one	Sudut yang diambilnya ketika gambar memilikinya
+The desktop's	Milik desktop
+The file is not text.	Berkas ini bukan teks.
+The file is too large to open as a script.	Berkas terlalu besar untuk dibuka sebagai skrip.
+The files Ábaco remembers.	Berkas yang diingat Ábaco.
+The language of menus, messages and errors.	Bahasa menu, pesan, dan galat.
+The language of the interface	Bahasa antarmuka
+The lines from an output to an input	Garis dari keluaran ke masukan
+The notebook is full.	Buku catatan sudah penuh.
+The number must be finite.	Angka harus berhingga.
+The room between one cell and the next	Ruang antara satu sel dan sel berikutnya
+The script interpreter stopped	Interpreter skrip berhenti
+The script interpreter stopped. Save your work and restart Ábaco.	Interpreter skrip berhenti. Simpan pekerjaan Anda dan mulai ulang Ábaco.
+The selected cell has no picture.	Sel yang dipilih tidak memiliki gambar.
+The simulation failed	Simulasi gagal
+The simulator stopped	Simulator berhenti
+The simulator stopped. Save your work and restart Ábaco.	Simulator berhenti. Simpan pekerjaan Anda dan mulai ulang Ábaco.
+The size of the points of a series	Ukuran titik-titik pada sebuah seri
+The symbolic kernel stopped	Kernel simbolik berhenti
+The symbolic kernel stopped. Save your work and restart Ábaco.	Kernel simbolik berhenti. Simpan pekerjaan Anda dan mulai ulang Ábaco.
+The text {} is not a number.	Teks {} bukan angka.
+Theme	Tema
+There is no figure to save. Try plot(1:10).	Tidak ada gambar untuk disimpan. Coba plot(1:10).
+Those of the theme	Yang dari tema
+Threshold	Threshold
+Tight	Rapat
+Time	Waktu
+Times	Kali
+Title	Judul
+To a unit (optional)	Ke satuan (opsional)
+To print	Untuk dicetak
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	Terlalu banyak tab terbuka. Tutup satu terlebih dahulu.
+Top left	Kiri atas
+Top right	Kanan atas
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	Coba contoh
+Type a command	Ketik perintah
+Type a command and press Enter	Ketik perintah lalu tekan Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	Ketik rumus, misalnya 9,81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	Ketik ekspresi lalu tekan Shift+Enter, misalnya Integrate[Sin[x]^2, x]
+US gallon	Galon AS
+Undo	Urungkan
+UnitDelay	UnitDelay
+Units	Satuan
+Units and constants	Satuan dan konstanta
+Untitled	Tanpa judul
+Untitled diagram	Diagram tanpa judul
+Untitled notebook	Buku catatan tanpa judul
+Untitled script	Skrip tanpa judul
+Up	Naik
+Updates	Pembaruan
+Upper	Atas
+Used in turn when the script gives no colour	Digunakan bergiliran ketika skrip tidak memberi warna
+Value	Nilai
+Values	Nilai
+Variables	Variabel
+Variables or blocks	Variabel atau blok
+Variables: {}	Variabel: {}
+Variance	Varians
+Version {}	Versi {}
+View	Tampilan
+Waiting…	Menunggu…
+Wave	Gelombang
+Website	Situs web
+What is behind the blocks. They snap to the grid either way	Apa yang ada di belakang blok. Blok selalu menempel ke kisi
+What is beside your work in each workspace.	Apa yang ada di samping pekerjaan Anda di setiap ruang kerja.
+What Ábaco does while it opens.	Apa yang dilakukan Ábaco saat dibuka.
+Where the value of a formula goes	Ke mana nilai rumus pergi
+Window	Jendela
+Window buttons	Tombol jendela
+With errors	Dengan kesalahan
+Wolfram Language	Wolfram Language
+Wolfram Language notebook	Buku catatan Wolfram Language
+Wolfram Language notebooks and packages	Buku catatan dan paket Wolfram Language
+Work out a simply supported beam with units and check its deflection	Hitung balok dengan tumpuan sederhana menggunakan satuan dan periksa defleksinya
+Workspace	Ruang kerja
+Workspaces	Ruang kerja
+Write a maths document	Tulis dokumen matematika
+Write a note. Start a line with # for a heading.	Tulis catatan. Awali baris dengan # untuk judul.
+Write a notebook	Tulis buku catatan
+Write a script	Tulis skrip
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	Tulis skrip di sini. F5 menjalankannya, Ctrl+Enter menjalankan pilihan.
+Write a script that fits a curve to noisy data and plots it	Tulis skrip yang mencocokkan kurva dengan data berderau dan memplotnya
+Write here	Tulis di sini
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	Modulus Young baja
+Your own agents over MCP	Agen Anda sendiri melalui MCP
+Zero based	Berbasis nol
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	Nol
+a one metre pendulum	bandul satu meter
+acceleration	percepatan
+amount of substance	jumlah zat
+ampere	ampere
+and {} more. Name a unit above to see one.	dan {} lainnya. Sebutkan satuan di atas untuk melihatnya.
+angstrom	angstrom
+angular momentum	momentum sudut
+arcminute	menit busur
+arcsecond	detik busur
+area	luas
+as long as the beam	sepanjang balok
+bar	bar
+becquerel	becquerel
+bit	bit
+byte	byte
+calorie (thermochemical)	kalori (termokimia)
+candela	kandela
+capacitance	kapasitansi
+catalytic activity	aktivitas katalitik
+conductance	konduktansi
+coulomb	coulomb
+day	hari
+deflection at the free end	defleksi di ujung bebas
+degree	derajat
+degree Celsius	derajat Celsius
+degree Fahrenheit	derajat Fahrenheit
+degree Rankine	derajat Rankine
+diagram	diagram
+dimensionless	tanpa dimensi
+document	dokumen
+dynamic viscosity	viskositas dinamis
+dyne	dyne
+electric charge	muatan listrik
+electric current	arus listrik
+electron mass	massa elektron
+electronvolt	elektronvolt
+elementary charge	muatan elementer
+energy	energi
+erg	erg
+farad	farad
+fine-structure constant	konstanta struktur halus
+foot	kaki
+force	gaya
+frequency	frekuensi
+gram	gram
+gray	gray
+heat capacity	kapasitas kalor
+hectare	hektar
+henry	henry
+hertz	hertz
+horsepower (mechanical)	tenaga kuda (mekanik)
+hour	jam
+illuminance	iluminans
+inch	inci
+inductance	induktansi
+irradiance	iradiansi
+joule	joule
+katal	katal
+kelvin	kelvin
+kilogram-force	kilogram-gaya
+kinematic viscosity	viskositas kinematik
+knot	knot
+length	panjang
+litre	liter
+load at the free end	beban di ujung bebas
+loop currents	arus loop
+loop voltages in volts	tegangan loop dalam volt
+lumen	lumen
+luminous intensity	intensitas cahaya
+lux	lux
+magnetic flux	fluks magnetik
+magnetic flux density	kerapatan fluks magnetik
+mass	massa
+mass density	kerapatan massa
+metre	meter
+mile	mil
+mile per hour	mil per jam
+millimetre of mercury	milimeter raksa
+minute	menit
+molar gas constant N_A k_B	konstanta gas molar N_A k_B
+mole	mol
+momentum	momentum
+nautical mile	mil laut
+neutron mass	massa neutron
+newton	newton
+notebook	buku catatan
+ohm	ohm
+ounce	ons
+parts per million	bagian per juta
+pascal	pascal
+peak bending stress	tegangan lentur puncak
+per cent	persen
+pound	pon
+pound-force	pon-gaya
+pound-force per square inch	pon-gaya per inci persegi
+power	daya
+pressure	tekanan
+proton mass	massa proton
+radian	radian
+reduced Planck constant h/(2 pi)	konstanta Planck tereduksi h/(2 pi)
+resistance	resistansi
+resistances in ohms	resistansi dalam ohm
+revolution	putaran
+revolution per minute	putaran per menit
+script	skrip
+second	detik
+second moment of area	momen inersia luas kedua
+section height	tinggi penampang
+section width	lebar penampang
+siemens	siemens
+sievert	sievert
+specific energy	energi spesifik
+speed of light in vacuum	kecepatan cahaya dalam vakum
+standard acceleration of gravity	percepatan gravitasi standar
+standard atmosphere	atmosfer standar
+steradian	steradian
+surface tension	tegangan permukaan
+temperature	suhu
+tesla	tesla
+thermal conductivity	konduktivitas termal
+time	waktu
+tonne	ton metrik
+torr	torr
+vacuum electric permittivity	permitivitas listrik vakum
+vacuum magnetic permeability (CODATA 2018 value)	permeabilitas magnetik vakum (nilai CODATA 2018)
+velocity	kecepatan
+volt	volt
+voltage	tegangan
+volume	volume
+watt	watt
+watt-hour	watt-jam
+weber	weber
+yard	yard
+{} blocks	{} blok
+{} cell	{} sel
+{} cells	{} sel
+{} has changes that are not saved.	{} memiliki perubahan yang belum disimpan.
+{} in the list	{} dalam daftar
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} hanya didefinisikan di sel yang lebih bawah. Jalankan sel itu dahulu, lalu sel ini lagi.
+{} lines to ports that no longer exist were removed.	{} baris ke port yang sudah tidak ada telah dihapus.
+{} on disk; they are made again when needed	{} di disk; dibuat ulang jika diperlukan
+{} output {} → {} input {}	{} keluaran {} → {} masukan {}
+{} significant digits	{} digit signifikan
+{} with errors	{} dengan kesalahan
+{}, showing the first {} × {}	{}, menampilkan {} × {} pertama
+Ábaco cannot open this kind of file: {}	Ábaco tidak dapat membuka jenis berkas ini: {}
+Ábaco documents	Dokumen Ábaco
+Ábaco's banner while the window gets ready	Spanduk Ábaco saat jendela disiapkan

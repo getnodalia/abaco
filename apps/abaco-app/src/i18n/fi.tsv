@@ -1,0 +1,755 @@
+# A cantilever beam	# Ulokkeinen palkki
+## A function	## Funktio
+## Mesh currents	## Silmukkavirrat
+A	A
+A blank page	Tyhjä sivu
+A cell sees only the cells above it	Solu näkee vain sitä ylempänä olevat solut
+A document keeps the number of digits it was saved with.	Asiakirja säilyttää tallennuksessa käytetyn numeroiden määrän.
+A model ready to run	Malli valmis ajettavaksi
+A new document starts with this many digits	Uusi asiakirja alkaa tällä määrällä numeroita
+A quantity, for example 5 km	Suure, esimerkiksi 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Teräspalkki on kiinnitetty toisesta päästä ja kuormitettu toisesta päästä. Jokaisella luvulla on yksikkönsä, ja jokainen solu laskee itsensä uudelleen, kun jokin sen riippuvuuksista muuttuu. Muuta alla olevia arvoja.
+AI assistant	Tekoälyavustaja
+AI provider, model and API key	Tekoälypalveluntarjoaja, malli ja API-avain
+About Ábaco	Tietoja Ábacosta
+Absolute tolerance	Absoluuttinen toleranssi
+Accuracy	Tarkkuus
+Add a Scope block and run the simulation to see the signals.	Lisää Scope-lohko ja suorita simulointi nähdäksesi signaalit.
+Add a code cell	Lisää koodisolu
+Add a maths cell	Lisää laskentasolu
+Add a text cell	Lisää tekstisolu
+Add blocks from the library on the left, then drag from an output to an input.	Lisää lohkoja vasemmalla olevasta kirjastosta ja vedä sitten lähdöstä tuloon.
+After	Jälkeen
+Airy	Airy
+Always draw the grid	Piirrä ruudukko aina
+Amplitude	Amplitudi
+An empty canvas	Tyhjä piirtoalusta
+An empty editor	Tyhjä editori
+Angled	Vinossa
+Animated	Animoitu
+Appearance	Ulkoasu
+Assumes	Oletukset
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	Avogadron vakio
+Axes	Akselit
+B	B
+Back	Takaisin
+Background	Tausta
+Beam, circuit, function	Palkki, piiri, funktio
+Before	Ennen
+Below	Alla
+Beside	Vieressä
+Beside the document	Asiakirjan vieressä
+Beside the editor	Editorin vieressä
+Beside the script; the line of an error is marked	Skriptin vieressä; virheen rivi merkitään
+Bias	Esijännite
+Bits	Bitit
+Block diagrams	Lohkokaaviot
+Blocks	Lohkot
+Blocks: {}	Lohkot: {}
+Blue to red	Sinisestä punaiseen
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (kiinteä askel)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2), kuten ode23
+Bold	Lihavoitu
+Boltzmann constant	Boltzmannin vakio
+Bottom left	Vasen alakulma
+Bottom right	Oikea alakulma
+British thermal unit (IT)	Brittiläinen lämpöyksikkö (IT)
+Build a block diagram	Rakenna lohkokaavio
+Build the diagram {}	Rakenna kaavio {}
+C	C
+Calculation record	Laskennan pöytäkirja
+Cancel	Peruuta
+Cells	Solut
+Cells with units	Solut yksiköillä
+Cells with units that recalculate as you write.	Yksiköillisiä soluja, jotka laskevat uudelleen kirjoittaessasi.
+Cells: {}	Solut: {}
+Change the block diagram	Muokkaa lohkokaaviota
+Change the maths document	Muokkaa matematiikka-asiakirjaa
+Change the notebook	Muokkaa muistikirjaa
+Change the script	Muokkaa skriptiä
+Check for updates when Ábaco starts	Tarkista päivitykset Ábacon käynnistyessä
+Check for updates…	Tarkista päivitykset…
+Chirp	Chirp
+Clear	Tyhjennä
+Clear the command window	Tyhjennä komentoikkuna
+Clear the record	Tyhjennä pöytäkirja
+Clear the variables	Tyhjennä muuttujat
+Click one to show it or hide it	Napsauta yhtä näyttääksesi tai piilottaaksesi sen
+Click to add the block to the diagram	Napsauta lisätäksesi lohkon kaavioon
+Click to insert in the selected cell	Napsauta lisätäksesi valittuun soluun
+Clock	Kello
+Close	Sulje
+Close all	Sulje kaikki
+Close all figures	Sulje kaikki kuvaajat
+Close, minimise and maximise	Sulje, pienennä ja suurenna
+Code	Koodi
+Colour-blind safe	Väriasokkaille turvallinen
+Colours	Värit
+Cols	Sarakkeet
+Command window	Komentoikkuna
+CompareConst	CompareConst
+Connections	Yhteydet
+Constant	Vakio
+Constants	Vakiot
+Contents	Sisältö
+Continuous	Jatkuva
+Contrast	Kontrasti
+Convert	Muunna
+Copy	Kopioi
+Could not export the diagram.	Kaaviota ei voitu viedä.
+Could not export the diagram: {}	Kaaviota ei voitu viedä: {}
+Could not export {}: {}	{} ei voitu viedä: {}
+Could not open the diagram: {}	Kaaviota ei voitu avata: {}
+Could not open the file dialog.	Tiedostovalintaikkunaa ei voitu avata.
+Could not open the notebook: {}	Muistikirjaa ei voitu avata: {}
+Could not open the script: {}	Skriptiä ei voitu avata: {}
+Could not open {}: {}	{} ei voitu avata: {}
+Could not save the diagram.	Kaaviota ei voitu tallentaa.
+Could not save the diagram: {}	Kaaviota ei voitu tallentaa: {}
+Could not save the notebook.	Muistikirjaa ei voitu tallentaa.
+Could not save the notebook: {}	Muistikirjaa ei voitu tallentaa: {}
+Could not save the preferences.	Asetuksia ei voitu tallentaa.
+Could not save the script.	Skriptiä ei voitu tallentaa.
+Could not save {}: {}	{} ei voitu tallentaa: {}
+Curved	Kaareva
+Curves	Käyrät
+D	D
+Dark	Tumma
+DeadZone	DeadZone
+Defines {}	Määrittelee {}
+Delay	Viive
+Delete	Poista
+Delete the cell	Poista solu
+Delete the line	Poista rivi
+Delete the saved pictures	Poista tallennetut kuvat
+Delete the selection	Poista valinta
+Delete the variable	Poista muuttuja
+Demux	Demux
+Den	Nimittäjä
+Derivative	Derivaatta
+Design a PID controller for a motor and simulate its response	Suunnittele moottorille PID-säädin ja simuloi sen vaste
+Details	Tiedot
+Diagram	SmartArt-kuvio
+Discrete	Diskreetti
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	Näyttö
+Document	Asiakirja
+Document settings	Asiakirjan asetukset
+Documents you open or save appear here.	Avaamasi tai tallentamasi asiakirjat näkyvät täällä.
+Documents, notebooks, scripts and diagrams	Asiakirjat, muistikirjat, skriptit ja kaaviot
+Don't save	Älä tallenna
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4), kuten ode45
+DotProduct	DotProduct
+Dots	Pisteet
+Down	Alas
+Draw a block diagram and simulate it. Reads and writes Simulink files.	Piirrä lohkokaavio ja simuloi se. Lukee ja kirjoittaa Simulink-tiedostoja.
+Drop a file to open it	Pudota tiedosto avataksesi sen
+Duplicate	Kahdenna
+Duplicate the cell	Monista solu
+Duty	Jaksosuhde
+Edit	Muokkaa
+Editor	Editori
+Empties the list; the files stay where they are	Tyhjentää luettelon; tiedostot pysyvät paikoillaan
+Empty cell	Tyhjä solu
+Empty text cell	Tyhjä tekstisolu
+End	Loppu
+Error on line {}	Virhe rivillä {}
+Euler (fixed step)	Euler (kiinteä askel)
+Evaluate	Laske
+Evaluate and add a cell	Laske ja lisää solu
+Evaluate the notebook	Laske muistikirja
+Evaluated {} cell in {}	Laskettiin {} solu ajassa {}
+Evaluated {} cells in {}	Laskettiin {} solua ajassa {}
+Evaluating…	Lasketaan…
+Evaluation	Laskenta
+Even when the script does not ask for it with grid on	Vaikka skripti ei sitä pyydä, kun ruudukko on päällä
+Example	Esimerkki
+Exponent	Eksponentti
+Export as a Simulink model	Vie Simulink-mallina
+Export as a Simulink model…	Vie Simulink-mallina…
+Exported {}	Viety: {}
+F0	F0
+F1	F1
+Falling	Laskeva
+Figure	Kuvaaja
+Figures	Luvut
+Figures and settings	Kuvat ja asetukset
+Figures: {}	Kuvaajat: {}
+File	Tiedosto
+Files	Tiedostot
+Files you open or save appear here.	Avaamasi tai tallentamasi tiedostot näkyvät täällä.
+Filter commands…	Suodata komentoja…
+Fine	Tarkka
+Fit the diagram to the window	Sovita kaavio ikkunaan
+For everyone	Kaikille
+Forget all definitions	Unohda kaikki määritykset
+Forget the recent files	Unohda viimeisimmät tiedostot
+Formula library	Kaavakirjasto
+Formulas	Kaavat
+Frequency	Taajuus
+From	Alkaen
+From the lowest value to the highest	Pienimmästä arvosta suurimpaan
+From your computer	Tietokoneeltasi
+Func	Funktio
+Functions are cells too. The period of a pendulum depends only on its length.	Funktiot ovat myös soluja. Heilurin jakso riippuu vain sen pituudesta.
+Gain	Vahvistus
+Goto	Goto
+Greys	Harmaat
+Ground	Maa
+Help	Ohje
+Heun (fixed step)	Heun (kiinteä askel)
+High contrast	Korkea kontrasti
+Hold	Pito
+Home	Koti
+Home shows the start of each file; made in the background and kept on disk	Aloitus näyttää jokaisen tiedoston alun; luodaan taustalla ja tallennetaan levylle
+How formulas and their results are shown. The sample follows the settings.	Miten kaavat ja niiden tulokset näytetään. Esimerkki noudattaa asetuksia.
+How many documents Home and File > Open recent list	Montako asiakirjaa näkyy Koti ja Tiedosto > Viimeisimmät -luettelossa
+How plots are drawn when a script does not say otherwise.	Miten kuvaajat piirretään, kun skripti ei toisin sano.
+Icon: original work.	Kuvake: alkuperäinen työ.
+If there is room	Jos tilaa on
+Imported {}	Tuotu: {}
+Imported {} with {} notes: {}	Tuotu: {} ja {} muistiinpanoa: {}
+In colour	Värillisenä
+In[{}]	In[{}]
+Index	Hakemisto
+Indices	Indeksit
+Inertia	Hitausmomentti
+Initial	Alku
+Inport	Tuloportti
+Inputs	Syötteet
+Inputs: {} · outputs: {}	Tulot: {} · lähdöt: {}
+Insert call	Lisää kutsu
+Inspector	Tarkastelija
+IntegerCast	IntegerCast
+Integrator	Integraattori
+Interface	Käyttöliittymä
+Interface size	Käyttöliittymän koko
+Interval	Väli
+It was changed after the assistant worked on it, so it stays as it is.	Sitä muutettiin avustajan työskentelyn jälkeen, joten se pysyy ennallaan.
+Its headings	Sen otsikot
+Kd	Kd
+Keyboard shortcuts	Pikanäppäimet
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	Kirchhoffin jännitelaki kolmisilmukkaiselle piirille on lineaarinen yhtälöryhmä. `solve` palauttaa kolme silmukkavirtaa.
+Kp	Kp
+Language	Kieli
+Large	Suuri
+Last cell: {}	Viimeisin solu: {}
+Last evaluation	Viimeisin laskenta
+Last run: {}	Viimeksi suoritettu: {}
+Left panel	Vasen paneeli
+Legend	Selite
+Length	Pituus
+Light	Vaalea
+Light, dark or the desktop's own	Vaalea, tumma tai työpöydän oma
+Limit	Raja
+Line numbers	Rivinumerot
+Line weight	Viivan paksuus
+Line {}, column {}	Rivi {}, sarake {}
+Lines	Viivat
+Lines: {}	Rivit: {}
+Logical	Looginen
+Look at the screen	Katso ruutua
+Look up names	Hae nimiä
+Look up {}	Hae {}
+Looks for a new release in the background	Etsii taustalla uutta julkaisua
+Lookup1D	Lookup1D
+Lower	Alempi
+M	M
+Main menu	Päävalikko
+ManualSwitch	ManualSwitch
+Markers	Merkit
+Mass	Massa
+Math	Kaavat
+Maths	Matematiikka
+Maths cells	Laskentasolut
+Maths document	Laskenta-asiakirja
+Maths documents that compute as you write.	Laskenta-asiakirjat, jotka laskevat kirjoittaessasi.
+Maths documents with units, matrices and functions that recompute as you write.	Laskenta-asiakirjat yksiköillä, matriiseilla ja funktioilla, jotka laskevat uudelleen kirjoittaessasi.
+MatlabFunction	MatlabFunction
+Matrices and plots	Matriisit ja kuvaajat
+Matrices, plots and a command window. Reads and writes .m files.	Matriisit, kuvaajat ja komentoikkuna. Lukee ja kirjoittaa .m-tiedostoja.
+Matrix	Matriisi
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	Enimmäisaskel (0 = ei ole)
+Maximize	Suurenna
+Mean	Keskiarvo
+Medium	Keskikokoinen
+Method	Menetelmä
+MinMax	MinMax
+Minimize	Pienennä
+Mod	Mod
+Mode	Tila
+Model	Malli
+Modules	Moduulit
+Move the cell down	Siirrä solu alas
+Move the cell up	Siirrä solu ylös
+Movement	Liike
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	Nimi
+New	Uusi
+New diagram	Uusi kaavio
+New document	Uusi asiakirja
+New notebook	Uusi muistikirja
+New script	Uusi skripti
+New versions of Ábaco.	Ábacon uudet versiot.
+Newtonian constant of gravitation	Newtonin gravitaatiovakio
+No command matches.	Ei vastaavia komentoja.
+No errors	Ei virheitä
+No figures yet. Try plot(1:10).	Ei kuvaajia vielä. Kokeile plot(1:10).
+No setting matches	Yksikään asetus ei täsmää
+No value	Ei arvoa
+No variables yet.	Ei vielä muuttujia.
+Noise	Kohina
+Normal	Normaali
+Not run yet	Ei vielä suoritettu
+Not saved yet	Ei vielä tallennettu
+Notebook	Muistikirja
+Nothing	Ei mitään
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Ei vielä mitään kirjattuna. Kutsu kuten formula('orbital.vis_viva.speed', mu, r, a) jättää pöytäkirjansa tänne.
+Num	Osoittaja
+Numbers	Numerot
+Of formulas and their results	Kaavoista ja niiden tuloksista
+Of scripts, the command window and notebook code	Skripteistä, komentoikkunasta ja muistikirjojen koodista
+Of the curves of every figure	Kunkin kuvan käyristä
+Off output	Pois-lähtö
+Off switch	Pois-kytkin
+Off, Ábaco goes straight to your last document	Kun pois päältä, Ábaco avaa suoraan viimeisimmän asiakirjasi
+On output	Päällä-lähtö
+On switch	Päällä-kytkin
+Op	Op
+Open	Avaa
+Open a diagram…	Avaa kaavio…
+Open a file	Avaa tiedosto
+Open a notebook…	Avaa muistikirja…
+Open a script…	Avaa skripti…
+Open on Home	Avaa aloitussivulla
+Open the example	Avaa esimerkki
+Open the example diagram	Avaa esimerkkikaavio
+Open…	Avaa…
+Ops	Operaatiot
+Order	Järjestys
+Out widths	Lähtöjen leveydet
+Outline	Ääriviiva
+Outport	Lähtöportti
+Outputs	Lähdöt
+P	P
+Panels	Paneelit
+Part of Nodalia · Engineering	Osa Nodaliaa · Tekniikka
+Period	Jakso
+Phase	Vaihe
+Picture	Kuva
+Pictures of the recent files	Viimeisimpien tiedostojen kuvat
+Pid	Pid
+Plain	Yksinkertainen
+Planck constant	Planckin vakio
+Play	Toista
+Plots	Kuvaajat
+Poles	Navat
+Ports	Portit
+Power	Syöttö
+Preferences	Asetukset
+Product	Tuote
+Program	Ohjelma
+Pulse	Pulssi
+Quantizer	Kvantisoija
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	Lopeta
+Ramp	Rampi
+RateLimiter	RateLimiter
+Read what is open	Lue, mitä on auki
+Ready	Valmis
+Recent	Viimeisimmät
+Recent documents	Viimeisimmät asiakirjat
+Recent files	Viimeisimmät tiedostot
+Recent files kept	Säilytettävät viimeisimmät tiedostot
+Record	Tallenna
+Redo	Tee uudelleen
+Relational	Vertailu
+Relative tolerance	Suhteellinen toleranssi
+Relay	Rele
+Report a problem	Ilmoita ongelmasta
+Reset	Palauta
+Restore	Palauta
+Results	Tulokset
+Right panel	Oikea paneeli
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	Nouseva
+Room for long ones	Tilaa pitkille
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3), jäykkä, kuten ode23s
+Rounding	Pyöristys
+Routing	Reititys
+Rows	Rivit
+Rule	Viiva
+Run	Suorita
+Run cell	Suorita solu
+Run the cell	Suorita solu
+Run the script	Suorita skripti
+Run the simulation	Suorita simulointi
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4 (kiinteä askel)
+Running…	Suoritetaan…
+SVG	SVG
+SVG pictures	SVG-kuvat
+Sample time	Näytteenottoaika
+Saturate	Kyllästys
+Saturation	Kylläisyys
+Save	Tallenna
+Save as…	Tallenna nimellä…
+Save the diagram	Tallenna kaavio
+Save the diagram as…	Tallenna kaavio nimellä…
+Save the document	Tallenna asiakirja
+Save the figure	Tallenna kuvaaja
+Save the figure as SVG…	Tallenna kuvaaja SVG-muodossa…
+Save the notebook	Tallenna muistikirja
+Save the notebook as…	Tallenna muistikirja nimellä…
+Save the picture	Tallenna kuva
+Save the picture as SVG…	Tallenna kuva SVG-muodossa…
+Save the script	Tallenna skripti
+Save the script as…	Tallenna skripti nimellä…
+Save your changes?	Tallennetaanko muutokset?
+Saved {}	Tallennettu {}
+Scales text and controls of the whole window	Skaalaa koko ikkunan tekstit ja säätimet
+Scope	Laajuus
+Script	Komentosarja
+Script and blocks	Skripti ja lohkot
+Script and command window	Skripti ja komentoikkuna
+Scripts	Komentosarjat
+Scripts, the command window and the code of notebooks.	Skriptit, komentoikkuna ja muistikirjojen koodi.
+Search blocks	Hae lohkoja
+Search commands	Hae komentoja
+Search formulas	Hae kaavoja
+Search settings	Hae asetuksia
+Search units	Hae yksiköitä
+Section	Osa
+Seed	Siemen
+Select a block to edit its parameters.	Valitse lohko muokataksesi sen parametreja.
+Select a formula to see its variables, sources and hypotheses.	Valitse kaava nähdäksesi sen muuttujat, lähteet ja oletukset.
+Select a variable to see what it holds.	Valitse muuttuja nähdäksesi sen sisällön.
+Selected	Valittu
+Selector	Valitsin
+Settings	Asetukset
+Shape	Muoto
+Show a document	Näytä asiakirja
+Show or hide the figures	Näytä tai piilota kuvaajat
+Show or hide the outline	Näytä tai piilota ääriviiva
+Show or hide the side panel	Näytä tai piilota sivupaneeli
+Show or hide the workspace	Näytä tai piilota työtila
+Show the AI assistant	Näytä tekoälyavustaja
+Show the loading banner	Näytä latausbanneri
+Side panel	Sivupaneeli
+Signed	Etumerkillinen
+Significant digits	Merkitseviä numeroita
+Significant digits in a new document	Merkitseviä numeroita uudessa asiakirjassa
+Signs	Merkit
+Simulate a model	Simuloi malli
+Simulated in {} · {} steps	Simuloitu ajassa {} · {} askelta
+Simulation	Simulaatio
+Simulation stopped	Simulointi pysähtyi
+Simulink	Simulink
+Simulink models	Simulink-mallit
+Sine	Siniaalto
+Sinks	Nielut
+Slope	Kaltevuus
+Small	Pieni
+Solve a damped oscillator exactly and plot it in a notebook	Ratkaise vaimennettu värähtelijä tarkasti ja piirrä se muistikirjassa
+Something went wrong inside Ábaco. Your document was kept.	Ábacossa tapahtui virhe. Asiakirjasi säilytettiin.
+Source code	Lähdekoodi
+Sources	Lähteet
+Spacing	Välistys
+Standard	Vakio
+Start	Alku
+Start time	Alkuaika
+Starting…	Käynnistyy…
+Startup	Käynnistys
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Stefan–Boltzmannin vakio 2 pi^5 k^4 / (15 h^3 c^2)
+Step	Porras
+Step (0 = automatic)	Askel (0 = automaattinen)
+Still	Paikallaan
+Still turns off animations and the scroll bounce	Paikallaan kytkee animaatiot ja vierityksen takaisinpomautuksen pois
+Stop	Pysäytä
+Stop the evaluation	Pysäytä laskenta
+Stop the run	Pysäytä suoritus
+Stop the simulation	Pysäytä simulointi
+Stop time	Lopetusaika
+Stopped	Pysäytetty
+Stopped by {} · {} · {} steps	Pysäytetty kohdassa {} · {} · {} askelta
+Stronger borders and text for low vision	Vahvemmat reunat ja teksti heikkonäköisille
+Subsection	Alaosio
+Subsystem	Alajärjestelmä
+Sum	Summa
+SumElements	SumElements
+Surfaces and heat maps	Pinnat ja lämpökartat
+Switch	Vaihda
+Symbolic maths	Symbolinen matematiikka
+Symbolic maths: algebra, calculus and interactive plots.	Symbolinen matematiikka: algebra, analyysi ja interaktiiviset kuvaajat.
+Syntax	Syntaksi
+System	Järjestelmä
+Table	Taulukko
+Tag	Tunniste
+Target time	Kohdeaika
+Tells keywords, functions, texts and comments apart	Erottaa avainsanat, funktiot, tekstit ja kommentit toisistaan
+Terminator	Pääte
+Text	Teksti
+Text cells	Tekstisolut
+Text size	Tekstin koko
+The assistant is not available here.	Avustaja ei ole käytettävissä täällä.
+The assistant that calculates, programs and simulates with you.	Avustaja, joka laskee, ohjelmoi ja simuloi kanssasi.
+The calculation engine stopped	Laskentamoottori pysähtyi
+The calculation engine stopped. Save your work and restart Ábaco.	Laskentamoottori pysähtyi. Tallenna työsi ja käynnistä Ábaco uudelleen.
+The canvas where blocks are placed and joined.	Kangas, jolle lohkot sijoitetaan ja yhdistetään.
+The colours, the size and the movement of the whole window.	Koko ikkunan värit, koko ja liike.
+The corner it takes when a figure has one	Kulma, jonka se ottaa, kun kuviolla on sellainen
+The desktop's	Työpöydän
+The file is not text.	Tiedosto ei ole tekstiä.
+The file is too large to open as a script.	Tiedosto on liian suuri avattavaksi skriptinä.
+The files Ábaco remembers.	Tiedostot, jotka Ábaco muistaa.
+The language of menus, messages and errors.	Valikoiden, viestien ja virheiden kieli.
+The language of the interface	Käyttöliittymän kieli
+The lines from an output to an input	Viivat lähdöstä tuloon
+The notebook is full.	Muistikirja on täynnä.
+The number must be finite.	Luvun on oltava äärellinen.
+The room between one cell and the next	Tila solun ja seuraavan välillä
+The script interpreter stopped	Skriptitulkki pysähtyi
+The script interpreter stopped. Save your work and restart Ábaco.	Skriptitulkki pysähtyi. Tallenna työsi ja käynnistä Ábaco uudelleen.
+The selected cell has no picture.	Valitussa solussa ei ole kuvaa.
+The simulation failed	Simulointi epäonnistui
+The simulator stopped	Simulaattori pysähtyi
+The simulator stopped. Save your work and restart Ábaco.	Simulaattori pysähtyi. Tallenna työsi ja käynnistä Ábaco uudelleen.
+The size of the points of a series	Sarjan pisteiden koko
+The symbolic kernel stopped	Symbolinen ydin pysähtyi
+The symbolic kernel stopped. Save your work and restart Ábaco.	Symbolinen ydin pysähtyi. Tallenna työsi ja käynnistä Ábaco uudelleen.
+The text {} is not a number.	Teksti {} ei ole luku.
+Theme	Teema
+There is no figure to save. Try plot(1:10).	Ei kuvaajaa tallennettavaksi. Kokeile plot(1:10).
+Those of the theme	Teeman omat
+Threshold	Kynnys
+Tight	Tiukka
+Time	Aika
+Times	Kerrat
+Title	Otsikko
+To a unit (optional)	Yksikköön (valinnainen)
+To print	Tulostamiseen
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	Liian monta välilehteä auki. Sulje ensin yksi.
+Top left	Vasen yläkulma
+Top right	Oikea yläkulma
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	Kokeile esimerkkiä
+Type a command	Kirjoita komento
+Type a command and press Enter	Kirjoita komento ja paina Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	Kirjoita kaava, esimerkiksi 9.81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	Kirjoita lauseke ja paina Shift+Enter, esimerkiksi Integrate[Sin[x]^2, x]
+US gallon	Yhdysvaltain gallona
+Undo	Kumoa
+UnitDelay	UnitDelay
+Units	Yksiköt
+Units and constants	Yksiköt ja vakiot
+Untitled	Nimetön
+Untitled diagram	Nimetön kaavio
+Untitled notebook	Nimetön muistikirja
+Untitled script	Nimetön skripti
+Up	Ylös
+Updates	Päivitykset
+Upper	Ylempi
+Used in turn when the script gives no colour	Käytetään vuorotellen, kun skripti ei anna väriä
+Value	Arvo
+Values	Arvot
+Variables	Muuttujat
+Variables or blocks	Muuttujat tai lohkot
+Variables: {}	Muuttujat: {}
+Variance	Varianssi
+Version {}	Versio {}
+View	Näkymä
+Waiting…	Odotetaan…
+Wave	Aalto
+Website	Verkkosivusto
+What is behind the blocks. They snap to the grid either way	Mitä lohkojen takana on. Ne tarttuvat ruudukkoon joka tapauksessa
+What is beside your work in each workspace.	Mitä työtilasi vieressä on kussakin työtilassa.
+What Ábaco does while it opens.	Mitä Ábaco tekee avautuessaan.
+Where the value of a formula goes	Mihin kaavan arvo menee
+Window	Ikkuna
+Window buttons	Ikkunan painikkeet
+With errors	Virheiden kanssa
+Wolfram Language	Wolfram Language
+Wolfram Language notebook	Wolfram Language -muistikirja
+Wolfram Language notebooks and packages	Wolfram Language -muistikirjat ja paketit
+Work out a simply supported beam with units and check its deflection	Laske yksinkertaisesti tuettu palkki yksiköillä ja tarkista sen taipuma
+Workspace	Työtila
+Workspaces	Työtilat
+Write a maths document	Kirjoita matematiikka-asiakirja
+Write a note. Start a line with # for a heading.	Kirjoita muistiinpano. Aloita rivi merkillä # otsikon muodostamiseksi.
+Write a notebook	Kirjoita muistikirja
+Write a script	Kirjoita skripti
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	Kirjoita skripti tähän. F5 suorittaa sen, Ctrl+Enter suorittaa valinnan.
+Write a script that fits a curve to noisy data and plots it	Kirjoita skripti, joka sovittaa käyrän kohinaiseen dataan ja piirtää sen
+Write here	Kirjoita tähän
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	Teräksen kimmomoduuli
+Your own agents over MCP	Omat agenttisi MCP:n kautta
+Zero based	Nollasta alkava
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	Nollat
+a one metre pendulum	yhden metrin heiluri
+acceleration	kiihtyvyys
+amount of substance	ainemäärä
+ampere	ampeeri
+and {} more. Name a unit above to see one.	ja {} lisää. Nimeä yksikkö yllä nähdäksesi yhden.
+angstrom	ångström
+angular momentum	liikemäärämomentti
+arcminute	kaarminuutti
+arcsecond	kaarisekunti
+area	pinta-ala
+as long as the beam	yhtä pitkä kuin palkki
+bar	baari
+becquerel	becquerel
+bit	bitti
+byte	tavu
+calorie (thermochemical)	kalori (termokemiallinen)
+candela	kandela
+capacitance	kapasitanssi
+catalytic activity	katalyyttinen aktiivisuus
+conductance	johtavuus
+coulomb	coulomb
+day	vuorokausi
+deflection at the free end	taipuma vapaassa päässä
+degree	aste
+degree Celsius	celsiusaste
+degree Fahrenheit	fahrenheitaste
+degree Rankine	rankineaste
+diagram	kaavio
+dimensionless	mitaton
+document	asiakirja
+dynamic viscosity	dynaaminen viskositeetti
+dyne	dyne
+electric charge	sähkövaraus
+electric current	sähkövirta
+electron mass	elektronin massa
+electronvolt	elektronivantti
+elementary charge	alkeisvaraus
+energy	energia
+erg	erg
+farad	faradi
+fine-structure constant	hienorakennevakio
+foot	jalka
+force	voima
+frequency	taajuus
+gram	gramma
+gray	gray
+heat capacity	lämpökapasiteetti
+hectare	hehtaari
+henry	henry
+hertz	hertz
+horsepower (mechanical)	hevosvoima (mekaaninen)
+hour	tunti
+illuminance	valaistusvoimakkuus
+inch	tuuma
+inductance	induktanssi
+irradiance	säteilytiheys
+joule	joule
+katal	katal
+kelvin	kelvin
+kilogram-force	kilogrammavoima
+kinematic viscosity	kinemaattinen viskositeetti
+knot	solmu
+length	pituus
+litre	litra
+load at the free end	kuorma vapaassa päässä
+loop currents	silmukkavirrat
+loop voltages in volts	silmukkajännitteet voltteina
+lumen	lumen
+luminous intensity	valovoimakkuus
+lux	luksi
+magnetic flux	magneettivuo
+magnetic flux density	magneettivuon tiheys
+mass	massa
+mass density	massatiheys
+metre	metri
+mile	maili
+mile per hour	maili tunnissa
+millimetre of mercury	elohopeamillimetri
+minute	minuutti
+molar gas constant N_A k_B	moolinen kaasuvakio N_A k_B
+mole	mooli
+momentum	liikemäärä
+nautical mile	meripeninkulma
+neutron mass	neutronin massa
+newton	newton
+notebook	muistikirja
+ohm	ohmi
+ounce	unssi
+parts per million	miljoonasosaa
+pascal	pascal
+peak bending stress	taivutuksen huippujännitys
+per cent	prosentti
+pound	naula
+pound-force	naulavoima
+pound-force per square inch	naulavoima neliötuumalle
+power	teho
+pressure	paine
+proton mass	protonin massa
+radian	radiaani
+reduced Planck constant h/(2 pi)	redusoitu Planckin vakio h/(2 pi)
+resistance	resistanssi
+resistances in ohms	resistanssit ohmeina
+revolution	kierros
+revolution per minute	kierrosta minuutissa
+script	skripti
+second	sekunti
+second moment of area	pinta-alan toinen momentti
+section height	poikkileikkauksen korkeus
+section width	poikkileikkauksen leveys
+siemens	siemens
+sievert	sievert
+specific energy	ominaisenergia
+speed of light in vacuum	valonnopeus tyhjiössä
+standard acceleration of gravity	normaali putoamiskiihtyvyys
+standard atmosphere	normaali ilmakehä
+steradian	steradiaani
+surface tension	pintajännitys
+temperature	lämpötila
+tesla	tesla
+thermal conductivity	lämmönjohtavuus
+time	aika
+tonne	tonni
+torr	torr
+vacuum electric permittivity	tyhjiön permittiivisyys
+vacuum magnetic permeability (CODATA 2018 value)	tyhjiön permeabiliteetti (CODATA 2018 -arvo)
+velocity	nopeus
+volt	voltti
+voltage	jännite
+volume	tilavuus
+watt	watti
+watt-hour	wattitunti
+weber	weber
+yard	jaardi
+{} blocks	{} lohkoa
+{} cell	{} solu
+{} cells	{} solua
+{} has changes that are not saved.	{}:ssä on tallentamattomia muutoksia.
+{} in the list	{} luettelossa
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} on määritelty vain alempana olevassa solussa. Suorita ensin se solu ja sitten tämä uudelleen.
+{} lines to ports that no longer exist were removed.	{} riviä portteihin, joita ei enää ole, poistettiin.
+{} on disk; they are made again when needed	{} levyllä; ne luodaan uudelleen tarvittaessa
+{} output {} → {} input {}	{} lähtö {} → {} tulo {}
+{} significant digits	{} merkitsevää numeroa
+{} with errors	{} virheellistä
+{}, showing the first {} × {}	{}, näytetään ensimmäiset {} × {}
+Ábaco cannot open this kind of file: {}	Ábaco ei voi avata tämäntyyppistä tiedostoa: {}
+Ábaco documents	Ábaco-asiakirjat
+Ábaco's banner while the window gets ready	Ábacon banneri ikkunan valmistelun ajan

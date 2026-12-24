@@ -1,0 +1,755 @@
+# A cantilever beam	# Konzolna greda
+## A function	## Funkcija
+## Mesh currents	## Struje mreže
+A	A
+A blank page	Prazna stranica
+A cell sees only the cells above it	Ćelija vidi samo ćelije iznad sebe
+A document keeps the number of digits it was saved with.	Dokument zadržava broj cifara s kojim je sačuvan.
+A model ready to run	Model spreman za pokretanje
+A new document starts with this many digits	Novi dokument počinje s ovim brojem cifara
+A quantity, for example 5 km	Veličina, na primjer 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Čelična greda je učvršćena na jednom kraju i opterećena na drugom. Svaki broj nosi svoju jedinicu, a svaka ćelija ponovo računa kada se promijeni nešto od čega zavisi. Promijenite bilo koju vrijednost ispod.
+AI assistant	AI asistent
+AI provider, model and API key	AI pružatelj, model i API ključ
+About Ábaco	O programu Ábaco
+Absolute tolerance	Apsolutna tolerancija
+Accuracy	Tačnost
+Add a Scope block and run the simulation to see the signals.	Dodajte blok Scope i pokrenite simulaciju da vidite signale.
+Add a code cell	Dodaj ćeliju koda
+Add a maths cell	Dodaj ćeliju matematike
+Add a text cell	Dodaj tekstualnu ćeliju
+Add blocks from the library on the left, then drag from an output to an input.	Dodajte blokove iz biblioteke lijevo, pa prevucite od izlaza do ulaza.
+After	Poslije
+Airy	Airy
+Always draw the grid	Uvijek crtaj mrežu
+Amplitude	Amplituda
+An empty canvas	Prazno platno
+An empty editor	Prazan uređivač
+Angled	Pod uglom
+Animated	Animirano
+Appearance	Izgled
+Assumes	Pretpostavlja
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	Avogadrova konstanta
+Axes	Ose
+B	B
+Back	Nazad
+Background	Pozadina
+Beam, circuit, function	Greda, kolo, funkcija
+Before	Prije
+Below	Ispod
+Beside	Pored
+Beside the document	Pored dokumenta
+Beside the editor	Pored uređivača
+Beside the script; the line of an error is marked	Pored skripte; obilježava se red greške
+Bias	Pristranost
+Bits	Biti
+Block diagrams	Blok-dijagrami
+Blocks	Blokovi
+Blocks: {}	Blokovi: {}
+Blue to red	Od plave do crvene
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (fiksni korak)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2), kao ode23
+Bold	Podebljano
+Boltzmann constant	Bolcmanova konstanta
+Bottom left	Dolje lijevo
+Bottom right	Dolje desno
+British thermal unit (IT)	Britanska termalna jedinica (IT)
+Build a block diagram	Izradi blok dijagram
+Build the diagram {}	Izradi dijagram {}
+C	C
+Calculation record	Zapis proračuna
+Cancel	Otkaži
+Cells	Ćelije
+Cells with units	Ćelije s jedinicama
+Cells with units that recalculate as you write.	Ćelije s jedinicama koje se ponovo računaju dok pišete.
+Cells: {}	Ćelije: {}
+Change the block diagram	Promijeni blok dijagram
+Change the maths document	Promijeni matematički dokument
+Change the notebook	Promijeni bilježnicu
+Change the script	Promijeni skriptu
+Check for updates when Ábaco starts	Provjeri ažuriranja pri pokretanju Ábaca
+Check for updates…	Provjeri ažuriranja…
+Chirp	Chirp
+Clear	Obriši
+Clear the command window	Očisti prozor za komande
+Clear the record	Obriši zapis
+Clear the variables	Obriši varijable
+Click one to show it or hide it	Kliknite na jedan da ga prikažete ili sakrijete
+Click to add the block to the diagram	Kliknite da dodate blok u dijagram
+Click to insert in the selected cell	Kliknite da umetnete u izabranu ćeliju
+Clock	Sat
+Close	Zatvori
+Close all	Zatvori sve
+Close all figures	Zatvori sve slike
+Close, minimise and maximise	Zatvori, minimiziraj i maksimiziraj
+Code	Kod
+Colour-blind safe	Sigurno za osobe s daltonizmom
+Colours	Boje
+Cols	Kolone
+Command window	Prozor za komande
+CompareConst	CompareConst
+Connections	Veze
+Constant	Konstanta
+Constants	Konstante
+Contents	Sadržaj
+Continuous	Kontinualno
+Contrast	Kontrast
+Convert	Pretvori
+Copy	Kopiraj
+Could not export the diagram.	Dijagram nije mogao biti izvezen.
+Could not export the diagram: {}	Dijagram nije mogao biti izvezen: {}
+Could not export {}: {}	Nije moguće izvesti {}: {}
+Could not open the diagram: {}	Dijagram nije mogao biti otvoren: {}
+Could not open the file dialog.	Nije moguće otvoriti dijalog za datoteke.
+Could not open the notebook: {}	Bilježnica nije mogla biti otvorena: {}
+Could not open the script: {}	Skripta nije mogla biti otvorena: {}
+Could not open {}: {}	Nije moguće otvoriti {}: {}
+Could not save the diagram.	Dijagram nije mogao biti sačuvan.
+Could not save the diagram: {}	Dijagram nije mogao biti sačuvan: {}
+Could not save the notebook.	Bilježnica nije mogla biti sačuvana.
+Could not save the notebook: {}	Bilježnica nije mogla biti sačuvana: {}
+Could not save the preferences.	Postavke nisu mogle biti sačuvane.
+Could not save the script.	Skripta nije mogla biti sačuvana.
+Could not save {}: {}	Nije moguće sačuvati {}: {}
+Curved	Zakrivljeno
+Curves	Krive
+D	D
+Dark	Tamna
+DeadZone	DeadZone
+Defines {}	Definiše {}
+Delay	Odjek
+Delete	Obriši
+Delete the cell	Obriši ćeliju
+Delete the line	Obriši red
+Delete the saved pictures	Izbriši sačuvane slike
+Delete the selection	Obriši izbor
+Delete the variable	Obriši varijablu
+Demux	Demux
+Den	Nazivnik
+Derivative	Izvod
+Design a PID controller for a motor and simulate its response	Projektuj PID regulator za motor i simuliraj njegov odziv
+Details	Detalji
+Diagram	Dijagram
+Discrete	Diskretno
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	Prikaz
+Document	Dokument
+Document settings	Postavke dokumenta
+Documents you open or save appear here.	Dokumenti koje otvorite ili sačuvate pojavljuju se ovdje.
+Documents, notebooks, scripts and diagrams	Dokumenti, bilježnice, skripte i dijagrami
+Don't save	Ne čuvaj
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4), kao ode45
+DotProduct	DotProduct
+Dots	Tačke
+Down	Dolje
+Draw a block diagram and simulate it. Reads and writes Simulink files.	Nacrtajte blok-dijagram i simulirajte ga. Čita i piše Simulink datoteke.
+Drop a file to open it	Ispustite datoteku da je otvorite
+Duplicate	Dupliciraj
+Duplicate the cell	Dupliraj ćeliju
+Duty	Radni ciklus
+Edit	Uredi
+Editor	Uređivač
+Empties the list; the files stay where they are	Prazni listu; datoteke ostaju tamo gdje jesu
+Empty cell	Prazna ćelija
+Empty text cell	Prazna tekstualna ćelija
+End	Kraj
+Error on line {}	Greška u redu {}
+Euler (fixed step)	Ojler (fiksni korak)
+Evaluate	Izračunaj
+Evaluate and add a cell	Izračunaj i dodaj ćeliju
+Evaluate the notebook	Izračunaj bilježnicu
+Evaluated {} cell in {}	Izračunata {} ćelija u {}
+Evaluated {} cells in {}	Izračunate {} ćelije u {}
+Evaluating…	Računanje…
+Evaluation	Proračun
+Even when the script does not ask for it with grid on	Čak i kada skripta to ne traži, uz uključenu mrežu
+Example	Primjer
+Exponent	Eksponent
+Export as a Simulink model	Izvezi kao Simulink model
+Export as a Simulink model…	Izvezi kao Simulink model…
+Exported {}	Izvezeno: {}
+F0	F0
+F1	F1
+Falling	Opadajuća
+Figure	Slika
+Figures	Brojke
+Figures and settings	Slike i postavke
+Figures: {}	Slike: {}
+File	Datoteka
+Files	Datoteke
+Files you open or save appear here.	Datoteke koje otvorite ili sačuvate pojavljuju se ovdje.
+Filter commands…	Filtriraj komande…
+Fine	Fina
+Fit the diagram to the window	Uklopi dijagram u prozor
+For everyone	Za svakoga
+Forget all definitions	Zaboravi sve definicije
+Forget the recent files	Zaboravi nedavne datoteke
+Formula library	Biblioteka formula
+Formulas	Formule
+Frequency	Frekvencija
+From	Od
+From the lowest value to the highest	Od najniže vrijednosti do najviše
+From your computer	S vašeg računara
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	Funkcije su takođe ćelije. Period klatna zavisi samo od njegove dužine.
+Gain	Pojačanje
+Goto	Goto
+Greys	Sive
+Ground	Uzemljenje
+Help	Pomoć
+Heun (fixed step)	Heun (fiksni korak)
+High contrast	Visok kontrast
+Hold	Zadrži
+Home	Početna
+Home shows the start of each file; made in the background and kept on disk	Početna prikazuje početak svake datoteke; pravi se u pozadini i čuva na disku
+How formulas and their results are shown. The sample follows the settings.	Kako se prikazuju formule i njihovi rezultati. Primjer prati postavke.
+How many documents Home and File > Open recent list	Koliko dokumenata ima lista Početna i Datoteka > Nedavno otvoreno
+How plots are drawn when a script does not say otherwise.	Kako se crtaju grafikoni kada skripta drugačije ne navede.
+Icon: original work.	Ikona: originalan rad.
+If there is room	Ako ima mjesta
+Imported {}	Uvezeno: {}
+Imported {} with {} notes: {}	Uvezeno: {} s {} bilješki: {}
+In colour	U boji
+In[{}]	In[{}]
+Index	Indeks
+Indices	Indeksi
+Inertia	Inercija
+Initial	Početna
+Inport	Inport
+Inputs	Ulazi
+Inputs: {} · outputs: {}	Ulazi: {} · izlazi: {}
+Insert call	Umetni poziv
+Inspector	Inspektor
+IntegerCast	IntegerCast
+Integrator	Integrator
+Interface	Interfejs
+Interface size	Veličina sučelja
+Interval	Interval
+It was changed after the assistant worked on it, so it stays as it is.	Promijenjeno je nakon što je asistent radio na njemu, pa ostaje kako jeste.
+Its headings	Njegova zaglavlja
+Kd	Kd
+Keyboard shortcuts	Prečice na tastaturi
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	Kirhofov zakon napona za kolo s tri petlje je linearni sistem. `solve` vraća tri struje petlje.
+Kp	Kp
+Language	Jezik
+Large	Veliko
+Last cell: {}	Posljednja ćelija: {}
+Last evaluation	Posljednje računanje
+Last run: {}	Posljednje pokretanje: {}
+Left panel	Lijevi panel
+Legend	Legenda
+Length	Dužina
+Light	Svijetla
+Light, dark or the desktop's own	Svijetlo, tamno ili kako je na radnoj površini
+Limit	Ograničenje
+Line numbers	Brojevi redova
+Line weight	Debljina linije
+Line {}, column {}	Red {}, kolona {}
+Lines	Linije
+Lines: {}	Redovi: {}
+Logical	Logički
+Look at the screen	Pogledajte ekran
+Look up names	Traži nazive
+Look up {}	Traži {}
+Looks for a new release in the background	Traži novo izdanje u pozadini
+Lookup1D	Lookup1D
+Lower	Donja
+M	M
+Main menu	Glavni meni
+ManualSwitch	ManualSwitch
+Markers	Markeri
+Mass	Masa
+Math	Matematika
+Maths	Matematika
+Maths cells	Ćelije matematike
+Maths document	Matematički dokument
+Maths documents that compute as you write.	Matematički dokumenti koji se računaju dok pišete.
+Maths documents with units, matrices and functions that recompute as you write.	Matematički dokumenti s jedinicama, matricama i funkcijama koji se ponovo računaju dok pišete.
+MatlabFunction	MatlabFunction
+Matrices and plots	Matrice i grafikoni
+Matrices, plots and a command window. Reads and writes .m files.	Matrice, grafikoni i prozor za komande. Čita i piše .m datoteke.
+Matrix	Matrica
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	Najveći korak (0 = nema)
+Maximize	Maksimiziraj
+Mean	Srednja vrijednost
+Medium	Srednje
+Method	Metod
+MinMax	MinMax
+Minimize	Minimiziraj
+Mod	Mod
+Mode	Način
+Model	Model
+Modules	Moduli
+Move the cell down	Pomjeri ćeliju dolje
+Move the cell up	Pomjeri ćeliju gore
+Movement	Kretanje
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	Ime
+New	Novo
+New diagram	Novi dijagram
+New document	Novi dokument
+New notebook	Nova bilježnica
+New script	Nova skripta
+New versions of Ábaco.	Nove verzije Ábaca.
+Newtonian constant of gravitation	Njutnova gravitaciona konstanta
+No command matches.	Nijedna komanda ne odgovara.
+No errors	Nema grešaka
+No figures yet. Try plot(1:10).	Još nema slika. Probajte plot(1:10).
+No setting matches	Nijedna postavka ne odgovara
+No value	Bez vrijednosti
+No variables yet.	Još nema varijabli.
+Noise	Šum
+Normal	Normalno
+Not run yet	Još nije pokrenuto
+Not saved yet	Još nije sačuvano
+Notebook	Bilježnica
+Nothing	Ništa
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Ništa još nije zabilježeno. Poziv poput formula('orbital.vis_viva.speed', mu, r, a) ostavlja svoj zapis ovdje.
+Num	Brojilac
+Numbers	Brojevi
+Of formulas and their results	Formula i njihovih rezultata
+Of scripts, the command window and notebook code	Skripti, prozora za naredbe i koda bilježnica
+Of the curves of every figure	Krivih svake slike
+Off output	Izlaz za isključeno
+Off switch	Prekidač za isključivanje
+Off, Ábaco goes straight to your last document	Ako je isključeno, Ábaco odmah otvara vaš posljednji dokument
+On output	Izlaz za uključeno
+On switch	Prekidač za uključivanje
+Op	Op
+Open	Otvori
+Open a diagram…	Otvori dijagram…
+Open a file	Otvori datoteku
+Open a notebook…	Otvori bilježnicu…
+Open a script…	Otvori skriptu…
+Open on Home	Otvori na početnoj
+Open the example	Otvori primjer
+Open the example diagram	Otvori primjer dijagrama
+Open…	Otvori…
+Ops	Operacije
+Order	Redoslijed
+Out widths	Širine izlaza
+Outline	Obris
+Outport	Outport
+Outputs	Izlazi
+P	P
+Panels	Paneli
+Part of Nodalia · Engineering	Dio Nodalia · Inženjering
+Period	Period
+Phase	Faza
+Picture	Slika
+Pictures of the recent files	Slike nedavnih datoteka
+Pid	Pid
+Plain	Obično
+Planck constant	Plankova konstanta
+Play	Reprodukuj
+Plots	Grafikoni
+Poles	Polovi
+Ports	Portovi
+Power	Snaga
+Preferences	Postavke
+Product	Proizvod
+Program	Program
+Pulse	Puls
+Quantizer	Quantizer
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	Izlaz
+Ramp	Rampa
+RateLimiter	RateLimiter
+Read what is open	Pročitaj šta je otvoreno
+Ready	Spremno
+Recent	Nedavno
+Recent documents	Nedavni dokumenti
+Recent files	Nedavne datoteke
+Recent files kept	Broj zadržanih nedavnih datoteka
+Record	Snimi
+Redo	Ponovi
+Relational	Relacioni
+Relative tolerance	Relativna tolerancija
+Relay	Relej
+Report a problem	Prijavi problem
+Reset	Resetuj
+Restore	Vrati
+Results	Rezultati
+Right panel	Desni panel
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	Rastuća
+Room for long ones	Prostor za duge
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3), kruti, kao ode23s
+Rounding	Zaokruživanje
+Routing	Provođenje
+Rows	Redovi
+Rule	Linija
+Run	Pokreni
+Run cell	Pokreni ćeliju
+Run the cell	Pokreni ćeliju
+Run the script	Pokreni skriptu
+Run the simulation	Pokreni simulaciju
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4 (fiksni korak)
+Running…	Izvršava se…
+SVG	SVG
+SVG pictures	SVG slike
+Sample time	Vrijeme uzorkovanja
+Saturate	Zasićenje
+Saturation	Zasićenje
+Save	Sačuvaj
+Save as…	Sačuvaj kao…
+Save the diagram	Sačuvaj dijagram
+Save the diagram as…	Sačuvaj dijagram kao…
+Save the document	Sačuvaj dokument
+Save the figure	Sačuvaj sliku
+Save the figure as SVG…	Sačuvaj sliku kao SVG…
+Save the notebook	Sačuvaj bilježnicu
+Save the notebook as…	Sačuvaj bilježnicu kao…
+Save the picture	Sačuvaj sliku
+Save the picture as SVG…	Sačuvaj sliku kao SVG…
+Save the script	Sačuvaj skriptu
+Save the script as…	Sačuvaj skriptu kao…
+Save your changes?	Sačuvati promjene?
+Saved {}	Sačuvano {}
+Scales text and controls of the whole window	Skalira tekst i kontrole cijelog prozora
+Scope	Doseg
+Script	Skripta
+Script and blocks	Skripta i blokovi
+Script and command window	Skripta i prozor za komande
+Scripts	Skripte
+Scripts, the command window and the code of notebooks.	Skripte, prozor za naredbe i kod bilježnica.
+Search blocks	Pretraži blokove
+Search commands	Pretraži naredbe
+Search formulas	Pretraži formule
+Search settings	Pretraži postavke
+Search units	Pretraži jedinice
+Section	Odjeljak
+Seed	Početna vrijednost generatora
+Select a block to edit its parameters.	Izaberite blok da uredite njegove parametre.
+Select a formula to see its variables, sources and hypotheses.	Izaberite formulu da vidite njene varijable, izvore i pretpostavke.
+Select a variable to see what it holds.	Izaberite varijablu da vidite šta sadrži.
+Selected	Izabrano
+Selector	Selektor
+Settings	Postavke
+Shape	Oblik
+Show a document	Prikaži dokument
+Show or hide the figures	Prikaži ili sakrij slike
+Show or hide the outline	Prikaži ili sakrij obris
+Show or hide the side panel	Prikaži ili sakrij bočni panel
+Show or hide the workspace	Prikaži ili sakrij radni prostor
+Show the AI assistant	Prikaži AI asistenta
+Show the loading banner	Prikaži baner pri učitavanju
+Side panel	Bočni panel
+Signed	S predznakom
+Significant digits	Značajne cifre
+Significant digits in a new document	Značajne cifre u novom dokumentu
+Signs	Znakovi
+Simulate a model	Simuliraj model
+Simulated in {} · {} steps	Simulirano u {} · {} koraka
+Simulation	Simulacija
+Simulation stopped	Simulacija je zaustavljena
+Simulink	Simulink
+Simulink models	Simulink modeli
+Sine	Sinus
+Sinks	Ponori
+Slope	Nagib
+Small	Malo
+Solve a damped oscillator exactly and plot it in a notebook	Tačno riješi prigušeni oscilator i nacrtaj ga u bilježnici
+Something went wrong inside Ábaco. Your document was kept.	Nešto je pošlo po zlu unutar Ábaco. Vaš dokument je sačuvan.
+Source code	Izvorni kod
+Sources	Izvori
+Spacing	Razmak
+Standard	Standardno
+Start	Početak
+Start time	Početno vrijeme
+Starting…	Pokretanje…
+Startup	Pokretanje
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Štefan-Bolcmanova konstanta 2 pi^5 k^4 / (15 h^3 c^2)
+Step	Korak
+Step (0 = automatic)	Korak (0 = automatski)
+Still	Mirno
+Still turns off animations and the scroll bounce	Mirno isključuje animacije i odskakanje pri pomicanju
+Stop	Zaustavi
+Stop the evaluation	Zaustavi proračun
+Stop the run	Zaustavi izvršavanje
+Stop the simulation	Zaustavi simulaciju
+Stop time	Vrijeme zaustavljanja
+Stopped	Zaustavljeno
+Stopped by {} · {} · {} steps	Zaustavio {} · {} · {} koraka
+Stronger borders and text for low vision	Jači okviri i tekst za slabovidne
+Subsection	Pododjeljak
+Subsystem	Podsistem
+Sum	Zbir
+SumElements	SumElements
+Surfaces and heat maps	Površi i toplotne mape
+Switch	Prekidač
+Symbolic maths	Simbolička matematika
+Symbolic maths: algebra, calculus and interactive plots.	Simbolička matematika: algebra, računica i interaktivni grafikoni.
+Syntax	Sintaksa
+System	Sistem
+Table	Tabela
+Tag	Oznaka
+Target time	Ciljno vrijeme
+Tells keywords, functions, texts and comments apart	Razlikuje ključne riječi, funkcije, tekstove i komentare
+Terminator	Terminator
+Text	Tekst
+Text cells	Tekstualne ćelije
+Text size	Veličina teksta
+The assistant is not available here.	Asistent ovdje nije dostupan.
+The assistant that calculates, programs and simulates with you.	Asistent koji računa, programira i simulira s vama.
+The calculation engine stopped	Računski motor je stao
+The calculation engine stopped. Save your work and restart Ábaco.	Računski motor je stao. Sačuvajte rad i ponovo pokrenite Ábaco.
+The canvas where blocks are placed and joined.	Platno na kojem se blokovi postavljaju i povezuju.
+The colours, the size and the movement of the whole window.	Boje, veličina i kretanje cijelog prozora.
+The corner it takes when a figure has one	Ugao koji zauzima kada ga slika ima
+The desktop's	Radne površine
+The file is not text.	Datoteka nije tekst.
+The file is too large to open as a script.	Datoteka je prevelika da se otvori kao skripta.
+The files Ábaco remembers.	Datoteke koje Ábaco pamti.
+The language of menus, messages and errors.	Jezik menija, poruka i grešaka.
+The language of the interface	Jezik sučelja
+The lines from an output to an input	Linije od izlaza do ulaza
+The notebook is full.	Bilježnica je puna.
+The number must be finite.	Broj mora biti konačan.
+The room between one cell and the next	Razmak između jedne ćelije i sljedeće
+The script interpreter stopped	Interpreter skripte je stao
+The script interpreter stopped. Save your work and restart Ábaco.	Interpreter skripte je stao. Sačuvajte rad i ponovo pokrenite Ábaco.
+The selected cell has no picture.	Izabrana ćelija nema sliku.
+The simulation failed	Simulacija nije uspjela
+The simulator stopped	Simulator je stao
+The simulator stopped. Save your work and restart Ábaco.	Simulator je stao. Sačuvajte rad i ponovo pokrenite Ábaco.
+The size of the points of a series	Veličina tačaka niza
+The symbolic kernel stopped	Simbolički kernel je stao
+The symbolic kernel stopped. Save your work and restart Ábaco.	Simbolički kernel je stao. Sačuvajte rad i ponovo pokrenite Ábaco.
+The text {} is not a number.	Tekst {} nije broj.
+Theme	Tema
+There is no figure to save. Try plot(1:10).	Nema slike za čuvanje. Probajte plot(1:10).
+Those of the theme	Oni iz teme
+Threshold	Prag
+Tight	Zbijeno
+Time	Vrijeme
+Times	Vremena
+Title	Naslov
+To a unit (optional)	U jedinicu (opciono)
+To print	Za štampanje
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	Otvoreno je previše kartica. Prvo zatvorite jednu.
+Top left	Gore lijevo
+Top right	Gore desno
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	Isprobaj primjer
+Type a command	Upišite komandu
+Type a command and press Enter	Upišite komandu i pritisnite Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	Upišite formulu, na primjer 9.81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	Upišite izraz i pritisnite Shift+Enter, na primjer Integrate[Sin[x]^2, x]
+US gallon	američki galon
+Undo	Poništi
+UnitDelay	UnitDelay
+Units	Jedinice
+Units and constants	Jedinice i konstante
+Untitled	Bez naziva
+Untitled diagram	Dijagram bez naziva
+Untitled notebook	Bilježnica bez naziva
+Untitled script	Skripta bez naziva
+Up	Gore
+Updates	Ažuriranja
+Upper	Gornja
+Used in turn when the script gives no colour	Koriste se redom kada skripta ne da boju
+Value	Vrijednost
+Values	Vrijednosti
+Variables	Varijable
+Variables or blocks	Varijable ili blokovi
+Variables: {}	Varijable: {}
+Variance	Varijansa
+Version {}	Verzija {}
+View	Prikaz
+Waiting…	Čeka se…
+Wave	Talas
+Website	Web stranica
+What is behind the blocks. They snap to the grid either way	Šta je iza blokova. Oni se u svakom slučaju privlače mreži
+What is beside your work in each workspace.	Šta je pored vašeg rada u svakom radnom prostoru.
+What Ábaco does while it opens.	Šta Ábaco radi dok se otvara.
+Where the value of a formula goes	Gdje ide vrijednost formule
+Window	Prozor
+Window buttons	Dugmad prozora
+With errors	Sa greškama
+Wolfram Language	Wolfram Language
+Wolfram Language notebook	Wolfram Language bilježnica
+Wolfram Language notebooks and packages	Wolfram Language bilježnice i paketi
+Work out a simply supported beam with units and check its deflection	Izračunaj jednostavno oslonjenu gredu s jedinicama i provjeri njen progib
+Workspace	Radni prostor
+Workspaces	Radni prostori
+Write a maths document	Napiši matematički dokument
+Write a note. Start a line with # for a heading.	Napišite bilješku. Počnite red sa # za naslov.
+Write a notebook	Napiši bilježnicu
+Write a script	Napiši skriptu
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	Napišite skriptu ovdje. F5 je pokreće, Ctrl+Enter pokreće izbor.
+Write a script that fits a curve to noisy data and plots it	Napiši skriptu koja prilagođava krivu podacima sa šumom i crta je
+Write here	Pišite ovdje
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	Youngov modul elastičnosti čelika
+Your own agents over MCP	Vaši vlastiti agenti preko MCP-a
+Zero based	Od nule
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	Nule
+a one metre pendulum	klatno dužine jedan metar
+acceleration	ubrzanje
+amount of substance	količina supstance
+ampere	amper
+and {} more. Name a unit above to see one.	i još {}. Imenujte jedinicu iznad da vidite jednu.
+angstrom	angstrem
+angular momentum	ugaoni moment
+arcminute	lučna minuta
+arcsecond	lučna sekunda
+area	površina
+as long as the beam	dugačka kao greda
+bar	bar
+becquerel	bekerel
+bit	bit
+byte	bajt
+calorie (thermochemical)	kalorija (termohemijska)
+candela	kandela
+capacitance	kapacitivnost
+catalytic activity	katalitička aktivnost
+conductance	provodnost
+coulomb	kulon
+day	dan
+deflection at the free end	otklon na slobodnom kraju
+degree	stepen
+degree Celsius	stepen Celzijusa
+degree Fahrenheit	stepen Farenhajta
+degree Rankine	stepen Rankina
+diagram	dijagram
+dimensionless	bez dimenzija
+document	dokument
+dynamic viscosity	dinamička viskoznost
+dyne	din
+electric charge	električni naboj
+electric current	električna struja
+electron mass	masa elektrona
+electronvolt	elektronvolt
+elementary charge	elementarni naboj
+energy	energija
+erg	erg
+farad	farad
+fine-structure constant	konstanta fine strukture
+foot	stopa
+force	sila
+frequency	frekvencija
+gram	gram
+gray	grej
+heat capacity	toplotni kapacitet
+hectare	hektar
+henry	henri
+hertz	herc
+horsepower (mechanical)	konjska snaga (mehanička)
+hour	sat
+illuminance	osvijetljenost
+inch	inč
+inductance	induktivnost
+irradiance	ozračenost
+joule	džul
+katal	katal
+kelvin	kelvin
+kilogram-force	kilogram-sila
+kinematic viscosity	kinematička viskoznost
+knot	čvor
+length	dužina
+litre	litar
+load at the free end	opterećenje na slobodnom kraju
+loop currents	struje petlji
+loop voltages in volts	naponi petlji u voltima
+lumen	lumen
+luminous intensity	jačina svjetlosti
+lux	luks
+magnetic flux	magnetni fluks
+magnetic flux density	gustina magnetnog fluksa
+mass	masa
+mass density	gustina mase
+metre	metar
+mile	milja
+mile per hour	milja na sat
+millimetre of mercury	milimetar živinog stuba
+minute	minut
+molar gas constant N_A k_B	molarna gasna konstanta N_A k_B
+mole	mol
+momentum	impuls
+nautical mile	nautička milja
+neutron mass	masa neutrona
+newton	njutn
+notebook	bilježnica
+ohm	om
+ounce	unca
+parts per million	dijelova na milion
+pascal	paskal
+peak bending stress	najveće napon savijanja
+per cent	posto
+pound	funta
+pound-force	funta-sila
+pound-force per square inch	funta-sila po kvadratnom inču
+power	snaga
+pressure	pritisak
+proton mass	masa protona
+radian	radijan
+reduced Planck constant h/(2 pi)	reducirana Planckova konstanta h/(2 pi)
+resistance	otpor
+resistances in ohms	otpori u omima
+revolution	obrtaj
+revolution per minute	obrtaja u minuti
+script	skripta
+second	sekunda
+second moment of area	drugi moment površine
+section height	visina presjeka
+section width	širina presjeka
+siemens	simens
+sievert	sivert
+specific energy	specifična energija
+speed of light in vacuum	brzina svjetlosti u vakuumu
+standard acceleration of gravity	standardno ubrzanje gravitacije
+standard atmosphere	standardna atmosfera
+steradian	steradijan
+surface tension	površinski napon
+temperature	temperatura
+tesla	tesla
+thermal conductivity	toplotna provodljivost
+time	vrijeme
+tonne	tona
+torr	tor
+vacuum electric permittivity	dielektrična permitivnost vakuuma
+vacuum magnetic permeability (CODATA 2018 value)	magnetna permeabilnost vakuuma (vrijednost CODATA 2018)
+velocity	brzina
+volt	volt
+voltage	napon
+volume	zapremina
+watt	vat
+watt-hour	vat-sat
+weber	veber
+yard	jard
+{} blocks	{} blokova
+{} cell	{} ćelija
+{} cells	{} ćelije
+{} has changes that are not saved.	{} ima nesačuvane promjene.
+{} in the list	{} na listi
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} je definisano samo u ćeliji niže. Prvo pokrenite tu ćeliju, pa ovu ponovo.
+{} lines to ports that no longer exist were removed.	Uklonjeno je {} redova ka portovima koji više ne postoje.
+{} on disk; they are made again when needed	{} na disku; ponovo se prave kada zatrebaju
+{} output {} → {} input {}	{} izlaz {} → {} ulaz {}
+{} significant digits	{} značajnih cifara
+{} with errors	{} sa greškama
+{}, showing the first {} × {}	{}, prikazuje prvih {} × {}
+Ábaco cannot open this kind of file: {}	Ábaco ne može otvoriti ovu vrstu datoteke: {}
+Ábaco documents	Ábaco dokumenti
+Ábaco's banner while the window gets ready	Baner Ábaca dok se prozor priprema

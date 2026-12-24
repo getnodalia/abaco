@@ -1,0 +1,755 @@
+# A cantilever beam	# Konzolový nosník
+## A function	## Funkce
+## Mesh currents	## Proudy smyček
+A	A
+A blank page	Prázdná stránka
+A cell sees only the cells above it	Buňka vidí jen buňky nad sebou
+A document keeps the number of digits it was saved with.	Dokument si ponechá počet číslic, se kterým byl uložen.
+A model ready to run	Model připravený ke spuštění
+A new document starts with this many digits	Nový dokument začíná s tímto počtem číslic
+A quantity, for example 5 km	Veličina, například 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Ocelový nosník je na jednom konci upevněný a na druhém zatížený. Každé číslo nese svou jednotku a každá buňka se přepočítá, když se změní něco, na čem závisí. Změňte kteroukoli hodnotu níže.
+AI assistant	Asistent AI
+AI provider, model and API key	Poskytovatel AI, model a klíč API
+About Ábaco	O aplikaci Ábaco
+Absolute tolerance	Absolutní tolerance
+Accuracy	Přesnost
+Add a Scope block and run the simulation to see the signals.	Přidejte blok Scope a spusťte simulaci, abyste viděli signály.
+Add a code cell	Přidat buňku s kódem
+Add a maths cell	Přidat buňku s matematikou
+Add a text cell	Přidat textovou buňku
+Add blocks from the library on the left, then drag from an output to an input.	Přidejte bloky z knihovny vlevo a poté táhněte z výstupu na vstup.
+After	Po
+Airy	Airy
+Always draw the grid	Mřížku kreslit vždy
+Amplitude	Amplituda
+An empty canvas	Prázdné plátno
+An empty editor	Prázdný editor
+Angled	Šikmo
+Animated	Animované
+Appearance	Vzhled
+Assumes	Předpokládá
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	Avogadrova konstanta
+Axes	Osy
+B	B
+Back	Zpět
+Background	Pozadí
+Beam, circuit, function	Nosník, obvod, funkce
+Before	Před
+Below	Pod
+Beside	Vedle
+Beside the document	Vedle dokumentu
+Beside the editor	Vedle editoru
+Beside the script; the line of an error is marked	Vedle skriptu; řádek chyby je označen
+Bias	Předpětí
+Bits	Bity
+Block diagrams	Blokové diagramy
+Blocks	Bloky
+Blocks: {}	Bloky: {}
+Blue to red	Od modré po červenou
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (pevný krok)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2), jako ode23
+Bold	Tučné
+Boltzmann constant	Boltzmannova konstanta
+Bottom left	Vlevo dole
+Bottom right	Vpravo dole
+British thermal unit (IT)	Britská tepelná jednotka (IT)
+Build a block diagram	Vytvořit blokový diagram
+Build the diagram {}	Vytvořit diagram {}
+C	C
+Calculation record	Záznam výpočtu
+Cancel	Zrušit
+Cells	Buňky
+Cells with units	Buňky s jednotkami
+Cells with units that recalculate as you write.	Buňky s jednotkami, které se přepočítávají při psaní.
+Cells: {}	Buňky: {}
+Change the block diagram	Změnit blokový diagram
+Change the maths document	Změnit matematický dokument
+Change the notebook	Změnit sešit
+Change the script	Změnit skript
+Check for updates when Ábaco starts	Při spuštění Ábaca kontrolovat aktualizace
+Check for updates…	Hledat aktualizace…
+Chirp	Chirp
+Clear	Vymazat
+Clear the command window	Vymazat příkazové okno
+Clear the record	Vymazat záznam
+Clear the variables	Vymazat proměnné
+Click one to show it or hide it	Kliknutím na některý jej zobrazíte nebo skryjete
+Click to add the block to the diagram	Kliknutím přidáte blok do diagramu
+Click to insert in the selected cell	Kliknutím vložíte do vybrané buňky
+Clock	Hodiny
+Close	Zavřít
+Close all	Zavřít vše
+Close all figures	Zavřít všechny obrázky
+Close, minimise and maximise	Zavřít, minimalizovat a maximalizovat
+Code	Kód
+Colour-blind safe	Bezpečné pro barvoslepé
+Colours	Barvy
+Cols	Sloupce
+Command window	Příkazové okno
+CompareConst	CompareConst
+Connections	Spoje
+Constant	Konstanta
+Constants	Konstanty
+Contents	Obsah
+Continuous	Spojitý
+Contrast	Kontrast
+Convert	Převést
+Copy	Kopírovat
+Could not export the diagram.	Diagram nelze exportovat.
+Could not export the diagram: {}	Diagram nelze exportovat: {}
+Could not export {}: {}	Nelze exportovat {}: {}
+Could not open the diagram: {}	Diagram nelze otevřít: {}
+Could not open the file dialog.	Nelze otevřít dialog výběru souboru.
+Could not open the notebook: {}	Sešit nelze otevřít: {}
+Could not open the script: {}	Skript nelze otevřít: {}
+Could not open {}: {}	Nelze otevřít {}: {}
+Could not save the diagram.	Diagram nelze uložit.
+Could not save the diagram: {}	Diagram nelze uložit: {}
+Could not save the notebook.	Sešit nelze uložit.
+Could not save the notebook: {}	Sešit nelze uložit: {}
+Could not save the preferences.	Předvolby nelze uložit.
+Could not save the script.	Skript nelze uložit.
+Could not save {}: {}	Nelze uložit {}: {}
+Curved	Zakřivené
+Curves	Křivky
+D	D
+Dark	Tmavý
+DeadZone	DeadZone
+Defines {}	Definuje {}
+Delay	Zpoždění
+Delete	Smazat
+Delete the cell	Smazat buňku
+Delete the line	Smazat řádek
+Delete the saved pictures	Smazat uložené obrázky
+Delete the selection	Smazat výběr
+Delete the variable	Smazat proměnnou
+Demux	Demux
+Den	Jmenovatel
+Derivative	Derivace
+Design a PID controller for a motor and simulate its response	Navrhněte PID regulátor pro motor a nasimulujte jeho odezvu
+Details	Podrobnosti
+Diagram	Diagram
+Discrete	Diskrétní
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	Zobrazení
+Document	Dokument
+Document settings	Nastavení dokumentu
+Documents you open or save appear here.	Zde se zobrazí dokumenty, které otevřete nebo uložíte.
+Documents, notebooks, scripts and diagrams	Dokumenty, sešity, skripty a diagramy
+Don't save	Neukládat
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4), jako ode45
+DotProduct	DotProduct
+Dots	Tečky
+Down	Dolů
+Draw a block diagram and simulate it. Reads and writes Simulink files.	Nakreslete blokový diagram a simulujte jej. Čte a zapisuje soubory Simulink.
+Drop a file to open it	Soubor otevřete přetažením
+Duplicate	Duplikovat
+Duplicate the cell	Duplikovat buňku
+Duty	Střída
+Edit	Upravit
+Editor	Editor
+Empties the list; the files stay where they are	Vyprázdní seznam; soubory zůstanou tam, kde jsou
+Empty cell	Prázdná buňka
+Empty text cell	Prázdná textová buňka
+End	Konec
+Error on line {}	Chyba na řádku {}
+Euler (fixed step)	Euler (pevný krok)
+Evaluate	Vyhodnotit
+Evaluate and add a cell	Vyhodnotit a přidat buňku
+Evaluate the notebook	Vyhodnotit sešit
+Evaluated {} cell in {}	Vyhodnocena buňka {} v {}
+Evaluated {} cells in {}	Vyhodnoceno buněk: {} v {}
+Evaluating…	Vyhodnocuje se…
+Evaluation	Vyhodnocení
+Even when the script does not ask for it with grid on	I když o to skript nežádá, při zapnuté mřížce
+Example	Příklad
+Exponent	Exponent
+Export as a Simulink model	Exportovat jako model Simulink
+Export as a Simulink model…	Exportovat jako model Simulink…
+Exported {}	Exportováno: {}
+F0	F0
+F1	F1
+Falling	Klesající
+Figure	Obrázek
+Figures	Obrázky
+Figures and settings	Obrázky a nastavení
+Figures: {}	Obrázky: {}
+File	Soubor
+Files	Soubory
+Files you open or save appear here.	Zde se zobrazí soubory, které otevřete nebo uložíte.
+Filter commands…	Filtrovat příkazy…
+Fine	Jemné
+Fit the diagram to the window	Přizpůsobit diagram oknu
+For everyone	Pro každého
+Forget all definitions	Zapomenout všechny definice
+Forget the recent files	Zapomenout nedávné soubory
+Formula library	Knihovna vzorců
+Formulas	Vzorce
+Frequency	Frekvence
+From	Od
+From the lowest value to the highest	Od nejnižší hodnoty k nejvyšší
+From your computer	Z vašeho počítače
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	Funkce jsou také buňky. Perioda kyvadla závisí jen na jeho délce.
+Gain	Zesílení
+Goto	Goto
+Greys	Šedé
+Ground	Zem
+Help	Nápověda
+Heun (fixed step)	Heun (pevný krok)
+High contrast	Vysoký kontrast
+Hold	Podržet
+Home	Domů
+Home shows the start of each file; made in the background and kept on disk	Domů zobrazuje začátek každého souboru; vytváří se na pozadí a ukládá na disk
+How formulas and their results are shown. The sample follows the settings.	Jak se zobrazují vzorce a jejich výsledky. Ukázka se řídí nastavením.
+How many documents Home and File > Open recent list	Kolik dokumentů je v seznamu Domů a Soubor > Otevřít nedávné
+How plots are drawn when a script does not say otherwise.	Jak se kreslí grafy, když to skript neurčuje jinak.
+Icon: original work.	Ikona: původní dílo.
+If there is room	Je-li místo
+Imported {}	Importováno: {}
+Imported {} with {} notes: {}	Importováno: {} s {} poznámkami: {}
+In colour	Barevně
+In[{}]	In[{}]
+Index	Index
+Indices	Indexy
+Inertia	Setrvačnost
+Initial	Počáteční
+Inport	Inport
+Inputs	Vstupy
+Inputs: {} · outputs: {}	Vstupy: {} · výstupy: {}
+Insert call	Vložit volání
+Inspector	Inspektor
+IntegerCast	IntegerCast
+Integrator	Integrátor
+Interface	Rozhraní
+Interface size	Velikost rozhraní
+Interval	Interval
+It was changed after the assistant worked on it, so it stays as it is.	Bylo změněno poté, co na něm asistent pracoval, a proto zůstává beze změny.
+Its headings	Jeho nadpisy
+Kd	Kd
+Keyboard shortcuts	Klávesové zkratky
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	Kirchhoffův zákon napětí pro obvod se třemi smyčkami je lineární soustava. `solve` vrátí tři proudy smyček.
+Kp	Kp
+Language	Jazyk
+Large	Velký
+Last cell: {}	Poslední buňka: {}
+Last evaluation	Poslední vyhodnocení
+Last run: {}	Poslední spuštění: {}
+Left panel	Levý panel
+Legend	Legenda
+Length	Délka
+Light	Světlý
+Light, dark or the desktop's own	Světlé, tmavé nebo podle plochy systému
+Limit	Limit
+Line numbers	Čísla řádků
+Line weight	Tloušťka čáry
+Line {}, column {}	Řádek {}, sloupec {}
+Lines	Čáry
+Lines: {}	Řádků: {}
+Logical	Logický
+Look at the screen	Podívejte se na obrazovku
+Look up names	Vyhledávat názvy
+Look up {}	Vyhledat {}
+Looks for a new release in the background	Na pozadí hledá novou verzi
+Lookup1D	Lookup1D
+Lower	Dolní
+M	M
+Main menu	Hlavní nabídka
+ManualSwitch	ManualSwitch
+Markers	Značky
+Mass	Hmotnost
+Math	Matematika
+Maths	Matematika
+Maths cells	Buňky matematiky
+Maths document	Matematický dokument
+Maths documents that compute as you write.	Matematické dokumenty, které se počítají při psaní.
+Maths documents with units, matrices and functions that recompute as you write.	Matematické dokumenty s jednotkami, maticemi a funkcemi, které se přepočítávají při psaní.
+MatlabFunction	MatlabFunction
+Matrices and plots	Matice a grafy
+Matrices, plots and a command window. Reads and writes .m files.	Matice, grafy a příkazové okno. Čte a zapisuje soubory .m.
+Matrix	Matice
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	Největší krok (0 = bez omezení)
+Maximize	Maximalizovat
+Mean	Průměr
+Medium	Střední
+Method	Metoda
+MinMax	MinMax
+Minimize	Minimalizovat
+Mod	Modulo
+Mode	Režim
+Model	Model
+Modules	Moduly
+Move the cell down	Posunout buňku dolů
+Move the cell up	Posunout buňku nahoru
+Movement	Pohyb
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	Název
+New	Nový
+New diagram	Nový diagram
+New document	Nový dokument
+New notebook	Nový sešit
+New script	Nový skript
+New versions of Ábaco.	Nové verze Ábaca.
+Newtonian constant of gravitation	Newtonova gravitační konstanta
+No command matches.	Žádný příkaz neodpovídá.
+No errors	Žádné chyby
+No figures yet. Try plot(1:10).	Zatím žádné obrázky. Zkuste plot(1:10).
+No setting matches	Žádné nastavení neodpovídá
+No value	Bez hodnoty
+No variables yet.	Zatím žádné proměnné.
+Noise	Šum
+Normal	Normální
+Not run yet	Zatím nespuštěno
+Not saved yet	Ještě neuloženo
+Notebook	Sešit
+Nothing	Nic
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Zatím nic zaznamenáno. Volání jako formula('orbital.vis_viva.speed', mu, r, a) tu zanechá svůj záznam.
+Num	Čitatel
+Numbers	Čísla
+Of formulas and their results	Vzorců a jejich výsledků
+Of scripts, the command window and notebook code	Skriptů, příkazového okna a kódu sešitů
+Of the curves of every figure	Křivek každého obrázku
+Off output	Výstup pro vypnuto
+Off switch	Vypínač
+Off, Ábaco goes straight to your last document	Je-li vypnuto, Ábaco přejde rovnou na váš poslední dokument
+On output	Výstup pro zapnuto
+On switch	Spínač
+Op	Op
+Open	Otevřít
+Open a diagram…	Otevřít diagram…
+Open a file	Otevřít soubor
+Open a notebook…	Otevřít sešit…
+Open a script…	Otevřít skript…
+Open on Home	Otevřít na Domů
+Open the example	Otevřít příklad
+Open the example diagram	Otevřít příkladový diagram
+Open…	Otevřít…
+Ops	Operace
+Order	Pořadí
+Out widths	Šířky výstupů
+Outline	Osnova
+Outport	Outport
+Outputs	Výstupy
+P	P
+Panels	Panely
+Part of Nodalia · Engineering	Součást Nodalia · Inženýrství
+Period	Perioda
+Phase	Fáze
+Picture	Obrázek
+Pictures of the recent files	Náhledy nedávných souborů
+Pid	Pid
+Plain	Prostý
+Planck constant	Planckova konstanta
+Play	Přehrát
+Plots	Grafy
+Poles	Póly
+Ports	Porty
+Power	Výkon
+Preferences	Předvolby
+Product	Součin
+Program	Program
+Pulse	Puls
+Quantizer	Quantizer
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	Ukončit
+Ramp	Rampa
+RateLimiter	RateLimiter
+Read what is open	Přečíst, co je otevřeno
+Ready	Připraveno
+Recent	Nedávné
+Recent documents	Nedávné dokumenty
+Recent files	Nedávné soubory
+Recent files kept	Počet uchovaných nedávných souborů
+Record	Nahrát
+Redo	Znovu
+Relational	Relační
+Relative tolerance	Relativní tolerance
+Relay	Relé
+Report a problem	Nahlásit problém
+Reset	Obnovit
+Restore	Obnovit
+Results	Výsledky
+Right panel	Pravý panel
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	Stoupající
+Room for long ones	Místo pro dlouhé
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3), tuhý, jako ode23s
+Rounding	Zaokrouhlování
+Routing	Vedení
+Rows	Řádky
+Rule	Pravidlo
+Run	Spustit
+Run cell	Spustit buňku
+Run the cell	Spustit buňku
+Run the script	Spustit skript
+Run the simulation	Spustit simulaci
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4 (pevný krok)
+Running…	Probíhá…
+SVG	SVG
+SVG pictures	Obrázky SVG
+Sample time	Čas vzorkování
+Saturate	Saturace
+Saturation	Sytost
+Save	Uložit
+Save as…	Uložit jako…
+Save the diagram	Uložit diagram
+Save the diagram as…	Uložit diagram jako…
+Save the document	Uložit dokument
+Save the figure	Uložit obrázek
+Save the figure as SVG…	Uložit obrázek jako SVG…
+Save the notebook	Uložit sešit
+Save the notebook as…	Uložit sešit jako…
+Save the picture	Uložit obrázek
+Save the picture as SVG…	Uložit obrázek jako SVG…
+Save the script	Uložit skript
+Save the script as…	Uložit skript jako…
+Save your changes?	Uložit změny?
+Saved {}	Uloženo: {}
+Scales text and controls of the whole window	Měří text a ovládací prvky celého okna
+Scope	Scope
+Script	Skript
+Script and blocks	Skript a bloky
+Script and command window	Skript a příkazové okno
+Scripts	Skripty
+Scripts, the command window and the code of notebooks.	Skripty, příkazové okno a kód sešitů.
+Search blocks	Hledat bloky
+Search commands	Hledat příkazy
+Search formulas	Hledat vzorce
+Search settings	Hledat nastavení
+Search units	Hledat jednotky
+Section	Oddíl
+Seed	Počáteční hodnota generátoru
+Select a block to edit its parameters.	Vyberte blok a upravte jeho parametry.
+Select a formula to see its variables, sources and hypotheses.	Vyberte vzorec a zobrazte jeho proměnné, zdroje a předpoklady.
+Select a variable to see what it holds.	Vyberte proměnnou a zobrazte, co obsahuje.
+Selected	Vybráno
+Selector	Selektor
+Settings	Nastavení
+Shape	Tvar
+Show a document	Zobrazit dokument
+Show or hide the figures	Zobrazit nebo skrýt obrázky
+Show or hide the outline	Zobrazit nebo skrýt obrys
+Show or hide the side panel	Zobrazit nebo skrýt boční panel
+Show or hide the workspace	Zobrazit nebo skrýt pracovní prostor
+Show the AI assistant	Zobrazit AI asistenta
+Show the loading banner	Zobrazit úvodní banner
+Side panel	Boční panel
+Signed	Se znaménkem
+Significant digits	Platné číslice
+Significant digits in a new document	Platné číslice v novém dokumentu
+Signs	Znaky
+Simulate a model	Simulovat model
+Simulated in {} · {} steps	Simulováno v {} · {} kroků
+Simulation	Simulace
+Simulation stopped	Simulace zastavena
+Simulink	Simulink
+Simulink models	Modely Simulink
+Sine	Sinus
+Sinks	Spotřebiče
+Slope	Sklon
+Small	Malý
+Solve a damped oscillator exactly and plot it in a notebook	Přesně vyřešte tlumený oscilátor a vykreslete jej v sešitu
+Something went wrong inside Ábaco. Your document was kept.	Uvnitř Ábaco se něco pokazilo. Váš dokument byl zachován.
+Source code	Zdrojový kód
+Sources	Zdroje
+Spacing	Mezery
+Standard	Standardní
+Start	Začátek
+Start time	Čas začátku
+Starting…	Spouštění…
+Startup	Spuštění
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Stefan-Boltzmannova konstanta 2 pi^5 k^4 / (15 h^3 c^2)
+Step	Schod
+Step (0 = automatic)	Krok (0 = automaticky)
+Still	Nehybné
+Still turns off animations and the scroll bounce	Nehybné vypíná animace a odskok při posouvání
+Stop	Zastavit
+Stop the evaluation	Zastavit výpočet
+Stop the run	Zastavit běh
+Stop the simulation	Zastavit simulaci
+Stop time	Čas konce
+Stopped	Zastaveno
+Stopped by {} · {} · {} steps	Zastaveno po {} · {} · {} krocích
+Stronger borders and text for low vision	Silnější okraje a text pro slabozraké
+Subsection	Podkapitola
+Subsystem	Podsystém
+Sum	Součet
+SumElements	SumElements
+Surfaces and heat maps	Plochy a teplotní mapy
+Switch	Přepnout
+Symbolic maths	Symbolická matematika
+Symbolic maths: algebra, calculus and interactive plots.	Symbolická matematika: algebra, diferenciální a integrální počet a interaktivní grafy.
+Syntax	Syntaxe
+System	Systém
+Table	Tabulka
+Tag	Značka
+Target time	Cílový čas
+Tells keywords, functions, texts and comments apart	Rozlišuje klíčová slova, funkce, texty a komentáře
+Terminator	Zakončení
+Text	Text
+Text cells	Textové buňky
+Text size	Velikost textu
+The assistant is not available here.	Asistent zde není dostupný.
+The assistant that calculates, programs and simulates with you.	Asistent, který s vámi počítá, programuje a simuluje.
+The calculation engine stopped	Výpočetní jádro se zastavilo
+The calculation engine stopped. Save your work and restart Ábaco.	Výpočetní jádro se zastavilo. Uložte práci a restartujte Ábaco.
+The canvas where blocks are placed and joined.	Plátno, na které se umisťují a spojují bloky.
+The colours, the size and the movement of the whole window.	Barvy, velikost a pohyb celého okna.
+The corner it takes when a figure has one	Roh, který zaujímá, má-li jej obrazec
+The desktop's	Z plochy
+The file is not text.	Soubor není text.
+The file is too large to open as a script.	Soubor je příliš velký na otevření jako skript.
+The files Ábaco remembers.	Soubory, které si Ábaco pamatuje.
+The language of menus, messages and errors.	Jazyk nabídek, zpráv a chyb.
+The language of the interface	Jazyk rozhraní
+The lines from an output to an input	Čáry od výstupu ke vstupu
+The notebook is full.	Sešit je plný.
+The number must be finite.	Číslo musí být konečné.
+The room between one cell and the next	Prostor mezi jednou buňkou a další
+The script interpreter stopped	Interpret skriptu se zastavil
+The script interpreter stopped. Save your work and restart Ábaco.	Interpret skriptu se zastavil. Uložte práci a restartujte Ábaco.
+The selected cell has no picture.	Vybraná buňka nemá obrázek.
+The simulation failed	Simulace selhala
+The simulator stopped	Simulátor se zastavil
+The simulator stopped. Save your work and restart Ábaco.	Simulátor se zastavil. Uložte práci a restartujte Ábaco.
+The size of the points of a series	Velikost bodů řady
+The symbolic kernel stopped	Symbolické jádro se zastavilo
+The symbolic kernel stopped. Save your work and restart Ábaco.	Symbolické jádro se zastavilo. Uložte práci a restartujte Ábaco.
+The text {} is not a number.	Text {} není číslo.
+Theme	Motiv
+There is no figure to save. Try plot(1:10).	Není co uložit jako obrázek. Zkuste plot(1:10).
+Those of the theme	Ty z motivu
+Threshold	Práh
+Tight	Těsné
+Time	Čas
+Times	Časy
+Title	Nadpis
+To a unit (optional)	Na jednotku (volitelné)
+To print	K tisku
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	Otevřeno příliš mnoho karet. Nejdřív jednu zavřete.
+Top left	Vlevo nahoře
+Top right	Vpravo nahoře
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	Vyzkoušet příklad
+Type a command	Napište příkaz
+Type a command and press Enter	Napište příkaz a stiskněte Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	Napište vzorec, například 9.81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	Napište výraz a stiskněte Shift+Enter, například Integrate[Sin[x]^2, x]
+US gallon	americký galon
+Undo	Zpět
+UnitDelay	UnitDelay
+Units	Jednotky
+Units and constants	Jednotky a konstanty
+Untitled	Bez názvu
+Untitled diagram	Diagram bez názvu
+Untitled notebook	Sešit bez názvu
+Untitled script	Skript bez názvu
+Up	Nahoru
+Updates	Aktualizace
+Upper	Horní
+Used in turn when the script gives no colour	Používají se postupně, když skript nezadá barvu
+Value	Hodnota
+Values	Hodnoty
+Variables	Proměnné
+Variables or blocks	Proměnné nebo bloky
+Variables: {}	Proměnné: {}
+Variance	Rozptyl
+Version {}	Verze {}
+View	Zobrazení
+Waiting…	Čeká se…
+Wave	Vlna
+Website	Webová stránka
+What is behind the blocks. They snap to the grid either way	Co je za bloky. V každém případě se přichytávají k mřížce
+What is beside your work in each workspace.	Co je vedle vaší práce v každém pracovním prostoru.
+What Ábaco does while it opens.	Co Ábaco dělá při spouštění.
+Where the value of a formula goes	Kam jde hodnota vzorce
+Window	Okno
+Window buttons	Tlačítka okna
+With errors	S chybami
+Wolfram Language	Wolfram Language
+Wolfram Language notebook	Sešit Wolfram Language
+Wolfram Language notebooks and packages	Sešity a balíčky Wolfram Language
+Work out a simply supported beam with units and check its deflection	Spočítejte prostě podepřený nosník s jednotkami a ověřte jeho průhyb
+Workspace	Pracovní prostor
+Workspaces	Pracovní prostory
+Write a maths document	Napsat matematický dokument
+Write a note. Start a line with # for a heading.	Napište poznámku. Řádek začněte # pro nadpis.
+Write a notebook	Napsat sešit
+Write a script	Napsat skript
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	Napište sem skript. F5 jej spustí, Ctrl+Enter spustí výběr.
+Write a script that fits a curve to noisy data and plots it	Napište skript, který proloží křivku zašuměnými daty a vykreslí ji
+Write here	Pište sem
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	Youngův modul oceli
+Your own agents over MCP	Vaši vlastní agenti přes MCP
+Zero based	Od nuly
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	Nuly
+a one metre pendulum	jednometrové kyvadlo
+acceleration	zrychlení
+amount of substance	látkové množství
+ampere	ampér
+and {} more. Name a unit above to see one.	a dalších {}. Pojmenujte jednotku výše a zobrazí se jedna.
+angstrom	angstrom
+angular momentum	moment hybnosti
+arcminute	úhlová minuta
+arcsecond	úhlová vteřina
+area	plocha
+as long as the beam	stejně dlouhé jako nosník
+bar	bar
+becquerel	becquerel
+bit	bit
+byte	bajt
+calorie (thermochemical)	kalorie (termochemická)
+candela	kandela
+capacitance	kapacita
+catalytic activity	katalytická aktivita
+conductance	vodivost
+coulomb	coulomb
+day	den
+deflection at the free end	průhyb na volném konci
+degree	stupeň
+degree Celsius	stupeň Celsia
+degree Fahrenheit	stupeň Fahrenheita
+degree Rankine	stupeň Rankina
+diagram	diagram
+dimensionless	bezrozměrný
+document	dokument
+dynamic viscosity	dynamická viskozita
+dyne	dyn
+electric charge	elektrický náboj
+electric current	elektrický proud
+electron mass	hmotnost elektronu
+electronvolt	elektronvolt
+elementary charge	elementární náboj
+energy	energie
+erg	erg
+farad	farad
+fine-structure constant	konstanta jemné struktury
+foot	stopa
+force	síla
+frequency	frekvence
+gram	gram
+gray	gray
+heat capacity	tepelná kapacita
+hectare	hektar
+henry	henry
+hertz	hertz
+horsepower (mechanical)	koňská síla (mechanická)
+hour	hodina
+illuminance	osvětlenost
+inch	palec
+inductance	indukčnost
+irradiance	ozáření
+joule	joule
+katal	katal
+kelvin	kelvin
+kilogram-force	kilogram-síla
+kinematic viscosity	kinematická viskozita
+knot	uzel
+length	délka
+litre	litr
+load at the free end	zatížení na volném konci
+loop currents	proudy smyček
+loop voltages in volts	napětí smyček ve voltech
+lumen	lumen
+luminous intensity	svítivost
+lux	lux
+magnetic flux	magnetický tok
+magnetic flux density	magnetická indukce
+mass	hmotnost
+mass density	hustota
+metre	metr
+mile	míle
+mile per hour	míle za hodinu
+millimetre of mercury	milimetr rtuťového sloupce
+minute	minuta
+molar gas constant N_A k_B	molární plynová konstanta N_A k_B
+mole	mol
+momentum	hybnost
+nautical mile	námořní míle
+neutron mass	hmotnost neutronu
+newton	newton
+notebook	sešit
+ohm	ohm
+ounce	unce
+parts per million	dílů na milion
+pascal	pascal
+peak bending stress	maximální ohybové napětí
+per cent	procento
+pound	libra
+pound-force	libra-síla
+pound-force per square inch	libra-síla na čtvereční palec
+power	výkon
+pressure	tlak
+proton mass	hmotnost protonu
+radian	radián
+reduced Planck constant h/(2 pi)	redukovaná Planckova konstanta h/(2 pi)
+resistance	odpor
+resistances in ohms	odpory v ohmech
+revolution	otáčka
+revolution per minute	otáček za minutu
+script	skript
+second	sekunda
+second moment of area	kvadratický moment plochy
+section height	výška průřezu
+section width	šířka průřezu
+siemens	siemens
+sievert	sievert
+specific energy	měrná energie
+speed of light in vacuum	rychlost světla ve vakuu
+standard acceleration of gravity	normální tíhové zrychlení
+standard atmosphere	normální atmosféra
+steradian	steradián
+surface tension	povrchové napětí
+temperature	teplota
+tesla	tesla
+thermal conductivity	tepelná vodivost
+time	čas
+tonne	tuna
+torr	torr
+vacuum electric permittivity	permitivita vakua
+vacuum magnetic permeability (CODATA 2018 value)	permeabilita vakua (hodnota CODATA 2018)
+velocity	rychlost
+volt	volt
+voltage	napětí
+volume	objem
+watt	watt
+watt-hour	watthodina
+weber	weber
+yard	yard
+{} blocks	{} bloků
+{} cell	{} buňka
+{} cells	{} buněk
+{} has changes that are not saved.	{} má neuložené změny.
+{} in the list	{} v seznamu
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} je definováno jen v buňce níže. Nejdřív spusťte tu buňku, pak znovu tuto.
+{} lines to ports that no longer exist were removed.	Odstraněno {} řádků do portů, které už neexistují.
+{} on disk; they are made again when needed	{} na disku; při potřebě se vytvoří znovu
+{} output {} → {} input {}	{} výstup {} → {} vstup {}
+{} significant digits	{} platných číslic
+{} with errors	{} s chybami
+{}, showing the first {} × {}	{}, zobrazuje prvních {} × {}
+Ábaco cannot open this kind of file: {}	Ábaco nemůže otevřít tento druh souboru: {}
+Ábaco documents	Dokumenty Ábaco
+Ábaco's banner while the window gets ready	Banner Ábaca, dokud se okno připravuje
