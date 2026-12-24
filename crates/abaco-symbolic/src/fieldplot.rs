@@ -307,7 +307,7 @@ impl Grid {
                         ));
                     }
                 }
-                for pair in cross.chunks_exact(2) {
+                for pair in cross.as_chunks::<2>().0 {
                     out.push(Expr::list(pair.iter().map(|p| pt(*p)).collect()));
                 }
             }
