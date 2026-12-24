@@ -1,0 +1,755 @@
+# A cantilever beam	# Trave a sbalzo
+## A function	## Una funzione
+## Mesh currents	## Correnti di maglia
+A	A
+A blank page	Una pagina vuota
+A cell sees only the cells above it	Una cella vede solo le celle sopra di sé
+A document keeps the number of digits it was saved with.	Un documento conserva il numero di cifre con cui è stato salvato.
+A model ready to run	Un modello pronto per l'esecuzione
+A new document starts with this many digits	Un nuovo documento inizia con questo numero di cifre
+A quantity, for example 5 km	Una grandezza, per esempio 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Una trave in acciaio è vincolata a un'estremità e caricata all'altra. Ogni numero porta la sua unità, e ogni cella si ricalcola quando cambia qualcosa da cui dipende. Modifica un valore qui sotto.
+AI assistant	Assistente IA
+AI provider, model and API key	Fornitore di IA, modello e chiave API
+About Ábaco	Informazioni su Ábaco
+Absolute tolerance	Tolleranza assoluta
+Accuracy	Precisione
+Add a Scope block and run the simulation to see the signals.	Aggiungi un blocco Scope ed esegui la simulazione per vedere i segnali.
+Add a code cell	Aggiungi una cella di codice
+Add a maths cell	Aggiungi una cella di matematica
+Add a text cell	Aggiungi una cella di testo
+Add blocks from the library on the left, then drag from an output to an input.	Aggiungi blocchi dalla libreria a sinistra, poi trascina da un'uscita a un ingresso.
+After	Dopo
+Airy	Airy
+Always draw the grid	Disegna sempre la griglia
+Amplitude	Ampiezza
+An empty canvas	Una tela vuota
+An empty editor	Un editor vuoto
+Angled	Angolato
+Animated	Animato
+Appearance	Aspetto
+Assumes	Presuppone
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	Costante di Avogadro
+Axes	Assi
+B	B
+Back	Indietro
+Background	Sfondo
+Beam, circuit, function	Trave, circuito, funzione
+Before	Prima
+Below	Sotto
+Beside	Accanto
+Beside the document	Accanto al documento
+Beside the editor	Accanto all'editor
+Beside the script; the line of an error is marked	Accanto allo script; la riga di un errore è evidenziata
+Bias	Polarizzazione
+Bits	Bit
+Block diagrams	Diagrammi a blocchi
+Blocks	Blocchi
+Blocks: {}	Blocchi: {}
+Blue to red	Dal blu al rosso
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (passo fisso)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2), come ode23
+Bold	Grassetto
+Boltzmann constant	Costante di Boltzmann
+Bottom left	In basso a sinistra
+Bottom right	In basso a destra
+British thermal unit (IT)	Unità termica britannica (IT)
+Build a block diagram	Crea un diagramma a blocchi
+Build the diagram {}	Crea il diagramma {}
+C	C
+Calculation record	Registro di calcolo
+Cancel	Annulla
+Cells	Celle
+Cells with units	Celle con unità
+Cells with units that recalculate as you write.	Celle con unità che si ricalcolano mentre scrivi.
+Cells: {}	Celle: {}
+Change the block diagram	Modifica il diagramma a blocchi
+Change the maths document	Modifica il documento matematico
+Change the notebook	Modifica il notebook
+Change the script	Modifica lo script
+Check for updates when Ábaco starts	Controlla gli aggiornamenti all'avvio di Ábaco
+Check for updates…	Cerca aggiornamenti…
+Chirp	Chirp
+Clear	Cancella
+Clear the command window	Cancella la finestra dei comandi
+Clear the record	Cancella il registro
+Clear the variables	Cancella le variabili
+Click one to show it or hide it	Fai clic su uno per mostrarlo o nasconderlo
+Click to add the block to the diagram	Fai clic per aggiungere il blocco allo schema
+Click to insert in the selected cell	Fai clic per inserire nella cella selezionata
+Clock	Orologio
+Close	Chiudi
+Close all	Chiudi tutto
+Close all figures	Chiudi tutte le figure
+Close, minimise and maximise	Chiudi, riduci a icona e ingrandisci
+Code	Codice
+Colour-blind safe	Adatto ai daltonici
+Colours	Colori
+Cols	Colonne
+Command window	Finestra dei comandi
+CompareConst	CompareConst
+Connections	Connessioni
+Constant	Costante
+Constants	Costanti
+Contents	Contenuto
+Continuous	Continuo
+Contrast	Contrasto
+Convert	Converti
+Copy	Copia
+Could not export the diagram.	Impossibile esportare lo schema.
+Could not export the diagram: {}	Impossibile esportare lo schema: {}
+Could not export {}: {}	Impossibile esportare {}: {}
+Could not open the diagram: {}	Impossibile aprire lo schema: {}
+Could not open the file dialog.	Impossibile aprire la finestra di selezione file.
+Could not open the notebook: {}	Impossibile aprire il taccuino: {}
+Could not open the script: {}	Impossibile aprire lo script: {}
+Could not open {}: {}	Impossibile aprire {}: {}
+Could not save the diagram.	Impossibile salvare lo schema.
+Could not save the diagram: {}	Impossibile salvare lo schema: {}
+Could not save the notebook.	Impossibile salvare il taccuino.
+Could not save the notebook: {}	Impossibile salvare il taccuino: {}
+Could not save the preferences.	Impossibile salvare le preferenze.
+Could not save the script.	Impossibile salvare lo script.
+Could not save {}: {}	Impossibile salvare {}: {}
+Curved	Curvo
+Curves	Curve
+D	D
+Dark	Scuro
+DeadZone	DeadZone
+Defines {}	Definisce {}
+Delay	Ritardo
+Delete	Elimina
+Delete the cell	Elimina la cella
+Delete the line	Elimina la riga
+Delete the saved pictures	Elimina le immagini salvate
+Delete the selection	Elimina la selezione
+Delete the variable	Elimina la variabile
+Demux	Demux
+Den	Denominatore
+Derivative	Derivata
+Design a PID controller for a motor and simulate its response	Progetta un controllore PID per un motore e simula la sua risposta
+Details	Dettagli
+Diagram	Diagramma
+Discrete	Discreto
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	Visualizzazione
+Document	Documento
+Document settings	Impostazioni del documento
+Documents you open or save appear here.	I documenti che apri o salvi compaiono qui.
+Documents, notebooks, scripts and diagrams	Documenti, taccuini, script e diagrammi
+Don't save	Non salvare
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4), come ode45
+DotProduct	DotProduct
+Dots	Punti
+Down	Giù
+Draw a block diagram and simulate it. Reads and writes Simulink files.	Disegna un diagramma a blocchi e simulalo. Legge e scrive file Simulink.
+Drop a file to open it	Trascina un file per aprirlo
+Duplicate	Duplica
+Duplicate the cell	Duplica la cella
+Duty	Duty
+Edit	Modifica
+Editor	Editor
+Empties the list; the files stay where they are	Svuota l'elenco; i file restano dove sono
+Empty cell	Cella vuota
+Empty text cell	Cella di testo vuota
+End	Fine
+Error on line {}	Errore alla riga {}
+Euler (fixed step)	Eulero (passo fisso)
+Evaluate	Calcola
+Evaluate and add a cell	Valuta e aggiungi una cella
+Evaluate the notebook	Valuta il taccuino
+Evaluated {} cell in {}	Valutata {} cella in {}
+Evaluated {} cells in {}	Valutate {} celle in {}
+Evaluating…	Valutazione in corso…
+Evaluation	Valutazione
+Even when the script does not ask for it with grid on	Anche quando lo script non lo richiede, con la griglia attiva
+Example	Esempio
+Exponent	Esponente
+Export as a Simulink model	Esporta come modello Simulink
+Export as a Simulink model…	Esporta come modello Simulink…
+Exported {}	Esportato {}
+F0	F0
+F1	F1
+Falling	In discesa
+Figure	Figura
+Figures	Figure
+Figures and settings	Figure e impostazioni
+Figures: {}	Figure: {}
+File	File
+Files	File
+Files you open or save appear here.	I file che apri o salvi compaiono qui.
+Filter commands…	Filtra comandi…
+Fine	Fine
+Fit the diagram to the window	Adatta lo schema alla finestra
+For everyone	Per tutti
+Forget all definitions	Dimentica tutte le definizioni
+Forget the recent files	Dimentica i file recenti
+Formula library	Libreria di formule
+Formulas	Formule
+Frequency	Frequenza
+From	Da
+From the lowest value to the highest	Dal valore più basso al più alto
+From your computer	Dal tuo computer
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	Anche le funzioni sono celle. Il periodo di un pendolo dipende solo dalla sua lunghezza.
+Gain	Gain
+Goto	Goto
+Greys	Grigi
+Ground	Massa
+Help	Guida
+Heun (fixed step)	Heun (passo fisso)
+High contrast	Contrasto elevato
+Hold	Hold
+Home	Home
+Home shows the start of each file; made in the background and kept on disk	Inizio mostra l'inizio di ogni file; vengono creati in background e conservati su disco
+How formulas and their results are shown. The sample follows the settings.	Come vengono mostrate le formule e i loro risultati. L'esempio segue le impostazioni.
+How many documents Home and File > Open recent list	Quanti documenti compaiono nell'elenco Home e File > Apri recenti
+How plots are drawn when a script does not say otherwise.	Come vengono tracciati i grafici quando uno script non indica altro.
+Icon: original work.	Icona: opera originale.
+If there is room	Se c'è spazio
+Imported {}	Importato {}
+Imported {} with {} notes: {}	Importato {} con {} note: {}
+In colour	A colori
+In[{}]	In[{}]
+Index	Indice
+Indices	Indici
+Inertia	Inerzia
+Initial	Iniziale
+Inport	Inport
+Inputs	Ingressi
+Inputs: {} · outputs: {}	Ingressi: {} · uscite: {}
+Insert call	Inserisci chiamata
+Inspector	Ispettore
+IntegerCast	IntegerCast
+Integrator	Integratore
+Interface	Interfaccia
+Interface size	Dimensione dell'interfaccia
+Interval	Intervallo
+It was changed after the assistant worked on it, so it stays as it is.	È stato modificato dopo che l'assistente ci ha lavorato, quindi resta com'è.
+Its headings	Le sue intestazioni
+Kd	Kd
+Keyboard shortcuts	Scorciatoie da tastiera
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	La legge della tensione di Kirchhoff per un circuito con tre maglie è un sistema lineare. `solve` restituisce le tre correnti di maglia.
+Kp	Kp
+Language	Lingua
+Large	Grande
+Last cell: {}	Ultima cella: {}
+Last evaluation	Ultima valutazione
+Last run: {}	Ultima esecuzione: {}
+Left panel	Pannello sinistro
+Legend	Legenda
+Length	Lunghezza
+Light	Chiaro
+Light, dark or the desktop's own	Chiaro, scuro o quello del desktop
+Limit	Limite
+Line numbers	Numeri di riga
+Line weight	Spessore della linea
+Line {}, column {}	Riga {}, colonna {}
+Lines	Linee
+Lines: {}	Righe: {}
+Logical	Logico
+Look at the screen	Guarda lo schermo
+Look up names	Cerca nomi
+Look up {}	Cerca {}
+Looks for a new release in the background	Cerca in background una nuova versione
+Lookup1D	Lookup1D
+Lower	Inferiore
+M	M
+Main menu	Menu principale
+ManualSwitch	ManualSwitch
+Markers	Marcatori
+Mass	Massa
+Math	Matematica
+Maths	Matematica
+Maths cells	Celle di matematica
+Maths document	Documento di matematica
+Maths documents that compute as you write.	Documenti di matematica che calcolano mentre scrivi.
+Maths documents with units, matrices and functions that recompute as you write.	Documenti di matematica con unità, matrici e funzioni che si ricalcolano mentre scrivi.
+MatlabFunction	MatlabFunction
+Matrices and plots	Matrici e grafici
+Matrices, plots and a command window. Reads and writes .m files.	Matrici, grafici e una finestra dei comandi. Legge e scrive file .m.
+Matrix	Matrice
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	Passo massimo (0 = nessuno)
+Maximize	Massimizza
+Mean	Media
+Medium	Media
+Method	Metodo
+MinMax	MinMax
+Minimize	Riduci a icona
+Mod	Mod
+Mode	Modalità
+Model	Modello
+Modules	Moduli
+Move the cell down	Sposta la cella in basso
+Move the cell up	Sposta la cella in alto
+Movement	Movimento
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	Nome
+New	Nuovo
+New diagram	Nuovo diagramma
+New document	Nuovo documento
+New notebook	Nuovo taccuino
+New script	Nuovo script
+New versions of Ábaco.	Nuove versioni di Ábaco.
+Newtonian constant of gravitation	Costante di gravitazione newtoniana
+No command matches.	Nessun comando corrisponde.
+No errors	Nessun errore
+No figures yet. Try plot(1:10).	Ancora nessuna figura. Prova plot(1:10).
+No setting matches	Nessuna impostazione corrisponde
+No value	Nessun valore
+No variables yet.	Ancora nessuna variabile.
+Noise	Rumore
+Normal	Normale
+Not run yet	Non ancora eseguito
+Not saved yet	Non ancora salvato
+Notebook	Taccuino
+Nothing	Niente
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Ancora nulla registrato. Una chiamata come formula('orbital.vis_viva.speed', mu, r, a) lascia qui la sua registrazione.
+Num	Num
+Numbers	Numeri
+Of formulas and their results	Delle formule e dei loro risultati
+Of scripts, the command window and notebook code	Degli script, della finestra dei comandi e del codice dei notebook
+Of the curves of every figure	Delle curve di ogni figura
+Off output	Uscita spenta
+Off switch	Interruttore spento
+Off, Ábaco goes straight to your last document	Se disattivato, Ábaco va direttamente al tuo ultimo documento
+On output	Uscita accesa
+On switch	Interruttore acceso
+Op	Op
+Open	Apri
+Open a diagram…	Apri un diagramma…
+Open a file	Apri un file
+Open a notebook…	Apri un taccuino…
+Open a script…	Apri uno script…
+Open on Home	Apri in Inizio
+Open the example	Apri l'esempio
+Open the example diagram	Apri il diagramma di esempio
+Open…	Apri…
+Ops	Ops
+Order	Ordine
+Out widths	Larghezze di uscita
+Outline	Contorno
+Outport	Outport
+Outputs	Uscite
+P	P
+Panels	Pannelli
+Part of Nodalia · Engineering	Parte di Nodalia · Engineering
+Period	Periodo
+Phase	Fase
+Picture	Immagine
+Pictures of the recent files	Immagini dei file recenti
+Pid	Pid
+Plain	Semplice
+Planck constant	Costante di Planck
+Play	Riproduci
+Plots	Grafici
+Poles	Poli
+Ports	Porte
+Power	Alimentazione
+Preferences	Preferenze
+Product	Prodotto
+Program	Programma
+Pulse	Impulso
+Quantizer	Quantizzatore
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	Esci
+Ramp	Rampa
+RateLimiter	RateLimiter
+Read what is open	Leggi ciò che è aperto
+Ready	Pronto
+Recent	Recenti
+Recent documents	Documenti recenti
+Recent files	File recenti
+Recent files kept	File recenti conservati
+Record	Registra
+Redo	Ripeti
+Relational	Relazionale
+Relative tolerance	Tolleranza relativa
+Relay	Relè
+Report a problem	Segnala un problema
+Reset	Reimposta
+Restore	Ripristina
+Results	Risultati
+Right panel	Pannello destro
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	In salita
+Room for long ones	Spazio per i lunghi
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3), rigido, come ode23s
+Rounding	Arrotondamento
+Routing	Instradamento
+Rows	Righe
+Rule	Regola
+Run	Esegui
+Run cell	Esegui cella
+Run the cell	Esegui la cella
+Run the script	Esegui lo script
+Run the simulation	Esegui la simulazione
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4 (passo fisso)
+Running…	In esecuzione…
+SVG	SVG
+SVG pictures	Immagini SVG
+Sample time	Tempo di campionamento
+Saturate	Satura
+Saturation	Saturazione
+Save	Salva
+Save as…	Salva con nome…
+Save the diagram	Salva il diagramma
+Save the diagram as…	Salva il diagramma con nome…
+Save the document	Salva il documento
+Save the figure	Salva la figura
+Save the figure as SVG…	Salva la figura come SVG…
+Save the notebook	Salva il taccuino
+Save the notebook as…	Salva il taccuino con nome…
+Save the picture	Salva l'immagine
+Save the picture as SVG…	Salva l'immagine come SVG…
+Save the script	Salva lo script
+Save the script as…	Salva lo script con nome…
+Save your changes?	Salvare le modifiche?
+Saved {}	Salvato {}
+Scales text and controls of the whole window	Scala testo e controlli di tutta la finestra
+Scope	Scope
+Script	Script
+Script and blocks	Script e blocchi
+Script and command window	Script e finestra dei comandi
+Scripts	Script
+Scripts, the command window and the code of notebooks.	Script, finestra dei comandi e codice dei notebook.
+Search blocks	Cerca blocchi
+Search commands	Cerca comandi
+Search formulas	Cerca formule
+Search settings	Cerca impostazioni
+Search units	Cerca unità
+Section	Sezione
+Seed	Seed
+Select a block to edit its parameters.	Seleziona un blocco per modificarne i parametri.
+Select a formula to see its variables, sources and hypotheses.	Seleziona una formula per vedere variabili, fonti e ipotesi.
+Select a variable to see what it holds.	Seleziona una variabile per vedere cosa contiene.
+Selected	Selezionato
+Selector	Selector
+Settings	Impostazioni
+Shape	Forma
+Show a document	Mostra un documento
+Show or hide the figures	Mostra o nascondi le figure
+Show or hide the outline	Mostra o nascondi il contorno
+Show or hide the side panel	Mostra o nascondi il pannello laterale
+Show or hide the workspace	Mostra o nascondi lo spazio di lavoro
+Show the AI assistant	Mostra l'assistente IA
+Show the loading banner	Mostra il banner di caricamento
+Side panel	Pannello laterale
+Signed	Con segno
+Significant digits	Cifre significative
+Significant digits in a new document	Cifre significative in un nuovo documento
+Signs	Segni
+Simulate a model	Simula un modello
+Simulated in {} · {} steps	Simulato in {} · {} passi
+Simulation	Simulazione
+Simulation stopped	Simulazione interrotta
+Simulink	Simulink
+Simulink models	Modelli Simulink
+Sine	Sinusoide
+Sinks	Pozzi
+Slope	Pendenza
+Small	Piccola
+Solve a damped oscillator exactly and plot it in a notebook	Risolvi esattamente un oscillatore smorzato e tracciane il grafico in un notebook
+Something went wrong inside Ábaco. Your document was kept.	Qualcosa è andato storto dentro Ábaco. Il documento è stato conservato.
+Source code	Codice sorgente
+Sources	Sorgenti
+Spacing	Spaziatura
+Standard	Standard
+Start	Inizio
+Start time	Tempo di inizio
+Starting…	Avvio in corso…
+Startup	Avvio
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Costante di Stefan-Boltzmann 2 pi^5 k^4 / (15 h^3 c^2)
+Step	Gradino
+Step (0 = automatic)	Passo (0 = automatico)
+Still	Fermo
+Still turns off animations and the scroll bounce	Fermo disattiva le animazioni e il rimbalzo dello scorrimento
+Stop	Ferma
+Stop the evaluation	Interrompi la valutazione
+Stop the run	Interrompi l'esecuzione
+Stop the simulation	Interrompi la simulazione
+Stop time	Tempo di fine
+Stopped	Interrotto
+Stopped by {} · {} · {} steps	Interrotto da {} · {} · {} passi
+Stronger borders and text for low vision	Bordi e testo più marcati per la vista ridotta
+Subsection	Sottosezione
+Subsystem	Sottosistema
+Sum	Sum
+SumElements	SumElements
+Surfaces and heat maps	Superfici e mappe di calore
+Switch	Cambia
+Symbolic maths	Matematica simbolica
+Symbolic maths: algebra, calculus and interactive plots.	Matematica simbolica: algebra, calcolo e grafici interattivi.
+Syntax	Sintassi
+System	Sistema
+Table	Tabella
+Tag	Tag
+Target time	Tempo obiettivo
+Tells keywords, functions, texts and comments apart	Distingue parole chiave, funzioni, testi e commenti
+Terminator	Terminator
+Text	Testo
+Text cells	Celle di testo
+Text size	Dimensione del testo
+The assistant is not available here.	L'assistente non è disponibile qui.
+The assistant that calculates, programs and simulates with you.	L'assistente che calcola, programma e simula con te.
+The calculation engine stopped	Il motore di calcolo si è arrestato
+The calculation engine stopped. Save your work and restart Ábaco.	Il motore di calcolo si è arrestato. Salva il lavoro e riavvia Ábaco.
+The canvas where blocks are placed and joined.	La tela dove i blocchi vengono posizionati e collegati.
+The colours, the size and the movement of the whole window.	I colori, la dimensione e il movimento dell'intera finestra.
+The corner it takes when a figure has one	L'angolo che assume quando una figura ne ha uno
+The desktop's	Quello del desktop
+The file is not text.	Il file non è testo.
+The file is too large to open as a script.	Il file è troppo grande per essere aperto come script.
+The files Ábaco remembers.	I file che Ábaco ricorda.
+The language of menus, messages and errors.	La lingua di menu, messaggi ed errori.
+The language of the interface	La lingua dell'interfaccia
+The lines from an output to an input	Le linee da un'uscita a un ingresso
+The notebook is full.	Il taccuino è pieno.
+The number must be finite.	Il numero deve essere finito.
+The room between one cell and the next	Lo spazio tra una cella e la successiva
+The script interpreter stopped	L'interprete dello script si è arrestato
+The script interpreter stopped. Save your work and restart Ábaco.	L'interprete dello script si è arrestato. Salva il lavoro e riavvia Ábaco.
+The selected cell has no picture.	La cella selezionata non ha un'immagine.
+The simulation failed	La simulazione non è riuscita
+The simulator stopped	Il simulatore si è arrestato
+The simulator stopped. Save your work and restart Ábaco.	Il simulatore si è arrestato. Salva il lavoro e riavvia Ábaco.
+The size of the points of a series	La dimensione dei punti di una serie
+The symbolic kernel stopped	Il kernel simbolico si è arrestato
+The symbolic kernel stopped. Save your work and restart Ábaco.	Il kernel simbolico si è arrestato. Salva il lavoro e riavvia Ábaco.
+The text {} is not a number.	Il testo {} non è un numero.
+Theme	Tema
+There is no figure to save. Try plot(1:10).	Non c'è alcuna figura da salvare. Prova plot(1:10).
+Those of the theme	Quelli del tema
+Threshold	Soglia
+Tight	Ravvicinato
+Time	Tempo
+Times	Volte
+Title	Titolo
+To a unit (optional)	A un'unità (facoltativo)
+To print	Per la stampa
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	Troppe schede aperte. Chiudine prima una.
+Top left	In alto a sinistra
+Top right	In alto a destra
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	Prova un esempio
+Type a command	Digita un comando
+Type a command and press Enter	Digita un comando e premi Invio
+Type a formula, for example 9.81 m/s^2 * 80 kg	Digita una formula, per esempio 9,81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	Digita un'espressione e premi Maiusc+Invio, per esempio Integrate[Sin[x]^2, x]
+US gallon	Gallone USA
+Undo	Annulla
+UnitDelay	UnitDelay
+Units	Unità
+Units and constants	Unità e costanti
+Untitled	Senza titolo
+Untitled diagram	Diagramma senza titolo
+Untitled notebook	Taccuino senza titolo
+Untitled script	Script senza titolo
+Up	Su
+Updates	Aggiornamenti
+Upper	Superiore
+Used in turn when the script gives no colour	Usati a turno quando lo script non fornisce un colore
+Value	Valore
+Values	Valori
+Variables	Variabili
+Variables or blocks	Variabili o blocchi
+Variables: {}	Variabili: {}
+Variance	Varianza
+Version {}	Versione {}
+View	Vista
+Waiting…	In attesa…
+Wave	Onda
+Website	Sito web
+What is behind the blocks. They snap to the grid either way	Cosa c'è dietro i blocchi. In ogni caso si agganciano alla griglia
+What is beside your work in each workspace.	Cosa c'è accanto al tuo lavoro in ogni area di lavoro.
+What Ábaco does while it opens.	Cosa fa Ábaco durante l'apertura.
+Where the value of a formula goes	Dove va il valore di una formula
+Window	Finestra
+Window buttons	Pulsanti della finestra
+With errors	Con errori
+Wolfram Language	Wolfram Language
+Wolfram Language notebook	Taccuino Wolfram Language
+Wolfram Language notebooks and packages	Taccuini e pacchetti Wolfram Language
+Work out a simply supported beam with units and check its deflection	Calcola una trave appoggiata con unità di misura e verifica la sua freccia
+Workspace	Spazio di lavoro
+Workspaces	Spazi di lavoro
+Write a maths document	Scrivi un documento matematico
+Write a note. Start a line with # for a heading.	Scrivi una nota. Inizia una riga con # per un titolo.
+Write a notebook	Scrivi un notebook
+Write a script	Scrivi uno script
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	Scrivi qui uno script. F5 lo esegue, Ctrl+Invio esegue la selezione.
+Write a script that fits a curve to noisy data and plots it	Scrivi uno script che adatta una curva a dati rumorosi e ne traccia il grafico
+Write here	Scrivi qui
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	Modulo di Young dell'acciaio
+Your own agents over MCP	I tuoi agenti tramite MCP
+Zero based	Indicizzazione da zero
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	Zeri
+a one metre pendulum	un pendolo di un metro
+acceleration	accelerazione
+amount of substance	quantità di sostanza
+ampere	ampere
+and {} more. Name a unit above to see one.	e altri {}. Indica un'unità qui sopra per vederne una.
+angstrom	angstrom
+angular momentum	momento angolare
+arcminute	primo d'arco
+arcsecond	secondo d'arco
+area	area
+as long as the beam	lungo quanto la trave
+bar	bar
+becquerel	becquerel
+bit	bit
+byte	byte
+calorie (thermochemical)	caloria (termochimica)
+candela	candela
+capacitance	capacità
+catalytic activity	attività catalitica
+conductance	conduttanza
+coulomb	coulomb
+day	giorno
+deflection at the free end	deflessione all'estremità libera
+degree	grado
+degree Celsius	grado Celsius
+degree Fahrenheit	grado Fahrenheit
+degree Rankine	grado Rankine
+diagram	diagramma
+dimensionless	adimensionale
+document	documento
+dynamic viscosity	viscosità dinamica
+dyne	dyne
+electric charge	carica elettrica
+electric current	corrente elettrica
+electron mass	massa dell'elettrone
+electronvolt	elettronvolt
+elementary charge	carica elementare
+energy	energia
+erg	erg
+farad	farad
+fine-structure constant	costante di struttura fine
+foot	piede
+force	forza
+frequency	frequenza
+gram	grammo
+gray	gray
+heat capacity	capacità termica
+hectare	ettaro
+henry	henry
+hertz	hertz
+horsepower (mechanical)	cavallo vapore (meccanico)
+hour	ora
+illuminance	illuminamento
+inch	pollice
+inductance	induttanza
+irradiance	irradianza
+joule	joule
+katal	katal
+kelvin	kelvin
+kilogram-force	chilogrammo-forza
+kinematic viscosity	viscosità cinematica
+knot	nodo
+length	lunghezza
+litre	litro
+load at the free end	carico all'estremità libera
+loop currents	correnti di maglia
+loop voltages in volts	tensioni di maglia in volt
+lumen	lumen
+luminous intensity	intensità luminosa
+lux	lux
+magnetic flux	flusso magnetico
+magnetic flux density	densità di flusso magnetico
+mass	massa
+mass density	densità di massa
+metre	metro
+mile	miglio
+mile per hour	miglio all'ora
+millimetre of mercury	millimetro di mercurio
+minute	minuto
+molar gas constant N_A k_B	costante molare dei gas N_A k_B
+mole	mole
+momentum	quantità di moto
+nautical mile	miglio nautico
+neutron mass	massa del neutrone
+newton	newton
+notebook	taccuino
+ohm	ohm
+ounce	oncia
+parts per million	parti per milione
+pascal	pascal
+peak bending stress	sforzo di flessione massimo
+per cent	per cento
+pound	libbra
+pound-force	libbra-forza
+pound-force per square inch	libbra-forza per pollice quadrato
+power	potenza
+pressure	pressione
+proton mass	massa del protone
+radian	radiante
+reduced Planck constant h/(2 pi)	costante di Planck ridotta h/(2 pi)
+resistance	resistenza
+resistances in ohms	resistenze in ohm
+revolution	giro
+revolution per minute	giri al minuto
+script	script
+second	secondo
+second moment of area	momento d'inerzia di area
+section height	altezza della sezione
+section width	larghezza della sezione
+siemens	siemens
+sievert	sievert
+specific energy	energia specifica
+speed of light in vacuum	velocità della luce nel vuoto
+standard acceleration of gravity	accelerazione standard di gravità
+standard atmosphere	atmosfera standard
+steradian	steradiante
+surface tension	tensione superficiale
+temperature	temperatura
+tesla	tesla
+thermal conductivity	conducibilità termica
+time	tempo
+tonne	tonnellata
+torr	torr
+vacuum electric permittivity	permittività elettrica del vuoto
+vacuum magnetic permeability (CODATA 2018 value)	permeabilità magnetica del vuoto (valore CODATA 2018)
+velocity	velocità
+volt	volt
+voltage	tensione
+volume	volume
+watt	watt
+watt-hour	wattora
+weber	weber
+yard	iarda
+{} blocks	{} blocchi
+{} cell	{} cella
+{} cells	{} celle
+{} has changes that are not saved.	{} ha modifiche non salvate.
+{} in the list	{} nell'elenco
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} è definito solo in una cella più in basso. Esegui prima quella cella, poi questa di nuovo.
+{} lines to ports that no longer exist were removed.	Sono state rimosse {} righe verso porte che non esistono più.
+{} on disk; they are made again when needed	{} su disco; vengono ricreati quando servono
+{} output {} → {} input {}	{} uscita {} → {} ingresso {}
+{} significant digits	{} cifre significative
+{} with errors	{} con errori
+{}, showing the first {} × {}	{}, mostra le prime {} × {}
+Ábaco cannot open this kind of file: {}	Ábaco non può aprire questo tipo di file: {}
+Ábaco documents	Documenti Ábaco
+Ábaco's banner while the window gets ready	Banner di Ábaco mentre la finestra si prepara

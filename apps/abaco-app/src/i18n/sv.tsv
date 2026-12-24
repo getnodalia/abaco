@@ -1,0 +1,755 @@
+# A cantilever beam	# En konsolbalk
+## A function	## En funktion
+## Mesh currents	## Maskströmmar
+A	A
+A blank page	En tom sida
+A cell sees only the cells above it	En cell ser bara cellerna ovanför sig
+A document keeps the number of digits it was saved with.	Ett dokument behåller antalet siffror det sparades med.
+A model ready to run	En modell redo att köras
+A new document starts with this many digits	Ett nytt dokument börjar med så här många siffror
+A quantity, for example 5 km	En storhet, till exempel 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	En stålbalk är fast i ena änden och belastad i den andra. Varje tal bär sin enhet, och varje cell räknas om när något den beror på ändras. Ändra valfritt värde nedan.
+AI assistant	AI-assistent
+AI provider, model and API key	AI-leverantör, modell och API-nyckel
+About Ábaco	Om Ábaco
+Absolute tolerance	Absolut tolerans
+Accuracy	Noggrannhet
+Add a Scope block and run the simulation to see the signals.	Lägg till ett Scope-block och kör simuleringen för att se signalerna.
+Add a code cell	Lägg till en kodcell
+Add a maths cell	Lägg till en matematikcell
+Add a text cell	Lägg till en textcell
+Add blocks from the library on the left, then drag from an output to an input.	Lägg till block från biblioteket till vänster och dra sedan från en utgång till en ingång.
+After	Efter
+Airy	Airy
+Always draw the grid	Rita alltid rutnätet
+Amplitude	Amplitud
+An empty canvas	En tom duk
+An empty editor	En tom redigerare
+Angled	Vinklad
+Animated	Animerad
+Appearance	Utseende
+Assumes	Antar
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	Avogadros konstant
+Axes	Axlar
+B	B
+Back	Tillbaka
+Background	Bakgrund
+Beam, circuit, function	Balk, krets, funktion
+Before	Före
+Below	Nedanför
+Beside	Bredvid
+Beside the document	Bredvid dokumentet
+Beside the editor	Bredvid redigeraren
+Beside the script; the line of an error is marked	Bredvid skriptet; raden med ett fel markeras
+Bias	Förspänning
+Bits	Bitar
+Block diagrams	Blockdiagram
+Blocks	Block
+Blocks: {}	Block: {}
+Blue to red	Från blått till rött
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (fast steg)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2), som ode23
+Bold	Fet
+Boltzmann constant	Boltzmanns konstant
+Bottom left	Nere till vänster
+Bottom right	Nere till höger
+British thermal unit (IT)	Brittisk värmeenhet (IT)
+Build a block diagram	Bygg ett blockschema
+Build the diagram {}	Bygg schemat {}
+C	C
+Calculation record	Beräkningsprotokoll
+Cancel	Avbryt
+Cells	Celler
+Cells with units	Celler med enheter
+Cells with units that recalculate as you write.	Celler med enheter som räknas om medan du skriver.
+Cells: {}	Celler: {}
+Change the block diagram	Ändra blockschemat
+Change the maths document	Ändra matematikdokumentet
+Change the notebook	Ändra anteckningsboken
+Change the script	Ändra skriptet
+Check for updates when Ábaco starts	Sök efter uppdateringar när Ábaco startar
+Check for updates…	Sök efter uppdateringar…
+Chirp	Chirp
+Clear	Rensa
+Clear the command window	Rensa kommandofönstret
+Clear the record	Rensa protokollet
+Clear the variables	Rensa variablerna
+Click one to show it or hide it	Klicka på en för att visa eller dölja den
+Click to add the block to the diagram	Klicka för att lägga till blocket i diagrammet
+Click to insert in the selected cell	Klicka för att infoga i den valda cellen
+Clock	Klocka
+Close	Stäng
+Close all	Stäng alla
+Close all figures	Stäng alla figurer
+Close, minimise and maximise	Stäng, minimera och maximera
+Code	Kod
+Colour-blind safe	Färgblindsäker
+Colours	Färger
+Cols	Kolumner
+Command window	Kommandofönster
+CompareConst	CompareConst
+Connections	Anslutningar
+Constant	Konstant
+Constants	Konstanter
+Contents	Innehåll
+Continuous	Kontinuerlig
+Contrast	Kontrast
+Convert	Konvertera
+Copy	Kopiera
+Could not export the diagram.	Det gick inte att exportera diagrammet.
+Could not export the diagram: {}	Det gick inte att exportera diagrammet: {}
+Could not export {}: {}	Det gick inte att exportera {}: {}
+Could not open the diagram: {}	Det gick inte att öppna diagrammet: {}
+Could not open the file dialog.	Det gick inte att öppna fildialogen.
+Could not open the notebook: {}	Det gick inte att öppna anteckningsboken: {}
+Could not open the script: {}	Det gick inte att öppna skriptet: {}
+Could not open {}: {}	Det gick inte att öppna {}: {}
+Could not save the diagram.	Det gick inte att spara diagrammet.
+Could not save the diagram: {}	Det gick inte att spara diagrammet: {}
+Could not save the notebook.	Det gick inte att spara anteckningsboken.
+Could not save the notebook: {}	Det gick inte att spara anteckningsboken: {}
+Could not save the preferences.	Det gick inte att spara inställningarna.
+Could not save the script.	Det gick inte att spara skriptet.
+Could not save {}: {}	Det gick inte att spara {}: {}
+Curved	Böjd
+Curves	Kurvor
+D	D
+Dark	Mörk
+DeadZone	Död zon
+Defines {}	Definierar {}
+Delay	Fördröjning
+Delete	Ta bort
+Delete the cell	Ta bort cellen
+Delete the line	Ta bort raden
+Delete the saved pictures	Ta bort de sparade bilderna
+Delete the selection	Ta bort markeringen
+Delete the variable	Ta bort variabeln
+Demux	Demux
+Den	Den
+Derivative	Derivata
+Design a PID controller for a motor and simulate its response	Konstruera en PID-regulator för en motor och simulera dess svar
+Details	Detaljer
+Diagram	Diagram
+Discrete	Diskret
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	Visning
+Document	Dokument
+Document settings	Dokumentinställningar
+Documents you open or save appear here.	Dokument du öppnar eller sparar visas här.
+Documents, notebooks, scripts and diagrams	Dokument, anteckningsböcker, skript och diagram
+Don't save	Spara inte
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4), som ode45
+DotProduct	DotProduct
+Dots	Punkter
+Down	Nedåt
+Draw a block diagram and simulate it. Reads and writes Simulink files.	Rita ett blockdiagram och simulera det. Läser och skriver Simulink-filer.
+Drop a file to open it	Släpp en fil för att öppna den
+Duplicate	Duplicera
+Duplicate the cell	Duplicera cellen
+Duty	Arbetscykel
+Edit	Redigera
+Editor	Redigerare
+Empties the list; the files stay where they are	Tömmer listan; filerna finns kvar där de är
+Empty cell	Tom cell
+Empty text cell	Tom textcell
+End	Slut
+Error on line {}	Fel på rad {}
+Euler (fixed step)	Euler (fast steg)
+Evaluate	Beräkna
+Evaluate and add a cell	Beräkna och lägg till en cell
+Evaluate the notebook	Beräkna anteckningsboken
+Evaluated {} cell in {}	Beräknade {} cell på {}
+Evaluated {} cells in {}	Beräknade {} celler på {}
+Evaluating…	Beräknar…
+Evaluation	Beräkning
+Even when the script does not ask for it with grid on	Även när skriptet inte begär det med rutnätet på
+Example	Exempel
+Exponent	Exponent
+Export as a Simulink model	Exportera som Simulink-modell
+Export as a Simulink model…	Exportera som Simulink-modell…
+Exported {}	Exporterade {}
+F0	F0
+F1	F1
+Falling	Fallande
+Figure	Figur
+Figures	Figurer
+Figures and settings	Figurer och inställningar
+Figures: {}	Figurer: {}
+File	Arkiv
+Files	Filer
+Files you open or save appear here.	Filer du öppnar eller sparar visas här.
+Filter commands…	Filtrera kommandon…
+Fine	Fin
+Fit the diagram to the window	Anpassa diagrammet till fönstret
+For everyone	För alla
+Forget all definitions	Glöm alla definitioner
+Forget the recent files	Glöm de senaste filerna
+Formula library	Formelbibliotek
+Formulas	Formler
+Frequency	Frekvens
+From	Från
+From the lowest value to the highest	Från lägsta till högsta värde
+From your computer	Från din dator
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	Även funktioner är celler. En pendels period beror bara på dess längd.
+Gain	Förstärkning
+Goto	Goto
+Greys	Gråskala
+Ground	Jord
+Help	Hjälp
+Heun (fixed step)	Heun (fast steg)
+High contrast	Hög kontrast
+Hold	Håll
+Home	Start
+Home shows the start of each file; made in the background and kept on disk	Start visar början av varje fil; skapas i bakgrunden och sparas på disk
+How formulas and their results are shown. The sample follows the settings.	Hur formler och deras resultat visas. Exemplet följer inställningarna.
+How many documents Home and File > Open recent list	Hur många dokument listan Start och Arkiv > Senast öppnade visar
+How plots are drawn when a script does not say otherwise.	Hur grafer ritas när ett skript inte anger något annat.
+Icon: original work.	Ikon: originalverk.
+If there is room	Om det finns plats
+Imported {}	Importerade {}
+Imported {} with {} notes: {}	Importerade {} med {} anteckningar: {}
+In colour	I färg
+In[{}]	In[{}]
+Index	Index
+Indices	Index
+Inertia	Tröghet
+Initial	Inledande
+Inport	Inport
+Inputs	Indata
+Inputs: {} · outputs: {}	Ingångar: {} · utgångar: {}
+Insert call	Infoga anrop
+Inspector	Inspektör
+IntegerCast	IntegerCast
+Integrator	Integrator
+Interface	Gränssnitt
+Interface size	Gränssnittsstorlek
+Interval	Intervall
+It was changed after the assistant worked on it, so it stays as it is.	Det ändrades efter att assistenten arbetat med det, så det ligger kvar som det är.
+Its headings	Dess rubriker
+Kd	Kd
+Keyboard shortcuts	Kortkommandon
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	Kirchhoffs spänningslag för en krets med tre slingor är ett linjärt system. `solve` returnerar de tre slingströmmarna.
+Kp	Kp
+Language	Språk
+Large	Stor
+Last cell: {}	Sista cell: {}
+Last evaluation	Senaste beräkningen
+Last run: {}	Senaste körning: {}
+Left panel	Vänster panel
+Legend	Förklaring
+Length	Längd
+Light	Ljus
+Light, dark or the desktop's own	Ljust, mörkt eller skrivbordets eget
+Limit	Gräns
+Line numbers	Radnummer
+Line weight	Linjetjocklek
+Line {}, column {}	Rad {}, kolumn {}
+Lines	Linjer
+Lines: {}	Rader: {}
+Logical	Logiska
+Look at the screen	Titta på skärmen
+Look up names	Slå upp namn
+Look up {}	Slå upp {}
+Looks for a new release in the background	Letar efter en ny version i bakgrunden
+Lookup1D	Lookup1D
+Lower	Nedre
+M	M
+Main menu	Huvudmeny
+ManualSwitch	ManualSwitch
+Markers	Markörer
+Mass	Massa
+Math	Matematik
+Maths	Matematik
+Maths cells	Matematikceller
+Maths document	Matematikdokument
+Maths documents that compute as you write.	Matematikdokument som räknar medan du skriver.
+Maths documents with units, matrices and functions that recompute as you write.	Matematikdokument med enheter, matriser och funktioner som räknas om medan du skriver.
+MatlabFunction	MatlabFunction
+Matrices and plots	Matriser och diagram
+Matrices, plots and a command window. Reads and writes .m files.	Matriser, diagram och ett kommandofönster. Läser och skriver .m-filer.
+Matrix	Matris
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	Största steg (0 = inget)
+Maximize	Maximera
+Mean	Medelvärde
+Medium	Medel
+Method	Metod
+MinMax	MinMax
+Minimize	Minimera
+Mod	Mod
+Mode	Läge
+Model	Modell
+Modules	Moduler
+Move the cell down	Flytta cellen nedåt
+Move the cell up	Flytta cellen uppåt
+Movement	Rörelse
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	Namn
+New	Ny
+New diagram	Nytt diagram
+New document	Nytt dokument
+New notebook	Ny anteckningsbok
+New script	Nytt skript
+New versions of Ábaco.	Nya versioner av Ábaco.
+Newtonian constant of gravitation	Newtons gravitationskonstant
+No command matches.	Inget kommando matchar.
+No errors	Inga fel
+No figures yet. Try plot(1:10).	Inga figurer ännu. Prova plot(1:10).
+No setting matches	Ingen inställning matchar
+No value	Inget värde
+No variables yet.	Inga variabler ännu.
+Noise	Brus
+Normal	Normal
+Not run yet	Inte körd ännu
+Not saved yet	Inte sparat än
+Notebook	Anteckningsbok
+Nothing	Inget
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Inget sparat ännu. Ett anrop som formula('orbital.vis_viva.speed', mu, r, a) lämnar sin post här.
+Num	Num
+Numbers	Siffror
+Of formulas and their results	Av formler och deras resultat
+Of scripts, the command window and notebook code	Av skript, kommandofönstret och kod i anteckningsböcker
+Of the curves of every figure	Av kurvorna i varje figur
+Off output	Utgång av
+Off switch	Strömbrytare av
+Off, Ábaco goes straight to your last document	Av: Ábaco går direkt till ditt senaste dokument
+On output	Utgång på
+On switch	Strömbrytare på
+Op	Op
+Open	Öppna
+Open a diagram…	Öppna ett diagram…
+Open a file	Öppna en fil
+Open a notebook…	Öppna en anteckningsbok…
+Open a script…	Öppna ett skript…
+Open on Home	Öppna på Start
+Open the example	Öppna exemplet
+Open the example diagram	Öppna exempeldiagrammet
+Open…	Öppna…
+Ops	Ops
+Order	Ordning
+Out widths	Utgångsbredder
+Outline	Disposition
+Outport	Outport
+Outputs	Utgångar
+P	P
+Panels	Paneler
+Part of Nodalia · Engineering	Del av Nodalia · Ingenjörsarbete
+Period	Period
+Phase	Fas
+Picture	Bild
+Pictures of the recent files	Bilder av de senaste filerna
+Pid	Pid
+Plain	Enkel
+Planck constant	Plancks konstant
+Play	Spela upp
+Plots	Diagram
+Poles	Poler
+Ports	Portar
+Power	Effekt
+Preferences	Inställningar
+Product	Produkt
+Program	Program
+Pulse	Puls
+Quantizer	Quantizer
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	Avsluta
+Ramp	Ramp
+RateLimiter	RateLimiter
+Read what is open	Läs vad som är öppet
+Ready	Klar
+Recent	Senaste
+Recent documents	Senaste dokument
+Recent files	Senaste filer
+Recent files kept	Antal sparade senaste filer
+Record	Spela in
+Redo	Gör om
+Relational	Relationell
+Relative tolerance	Relativ tolerans
+Relay	Relä
+Report a problem	Rapportera ett problem
+Reset	Återställ
+Restore	Återställ
+Results	Resultat
+Right panel	Höger panel
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	Stigande
+Room for long ones	Plats för långa
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3), stel, som ode23s
+Rounding	Avrundning
+Routing	Dragning
+Rows	Rader
+Rule	Regel
+Run	Kör
+Run cell	Kör cellen
+Run the cell	Kör cellen
+Run the script	Kör skriptet
+Run the simulation	Kör simuleringen
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4 (fast steg)
+Running…	Körs…
+SVG	SVG
+SVG pictures	SVG-bilder
+Sample time	Samplingstid
+Saturate	Mättnad
+Saturation	Mättnad
+Save	Spara
+Save as…	Spara som…
+Save the diagram	Spara diagrammet
+Save the diagram as…	Spara diagrammet som…
+Save the document	Spara dokumentet
+Save the figure	Spara figuren
+Save the figure as SVG…	Spara figuren som SVG…
+Save the notebook	Spara anteckningsboken
+Save the notebook as…	Spara anteckningsboken som…
+Save the picture	Spara bilden
+Save the picture as SVG…	Spara bilden som SVG…
+Save the script	Spara skriptet
+Save the script as…	Spara skriptet som…
+Save your changes?	Spara dina ändringar?
+Saved {}	Sparade {}
+Scales text and controls of the whole window	Skalar text och kontroller i hela fönstret
+Scope	Omfång
+Script	Skript
+Script and blocks	Skript och block
+Script and command window	Skript och kommandofönster
+Scripts	Skript
+Scripts, the command window and the code of notebooks.	Skript, kommandofönstret och koden i anteckningsböcker.
+Search blocks	Sök block
+Search commands	Sök kommandon
+Search formulas	Sök formler
+Search settings	Sök inställningar
+Search units	Sök enheter
+Section	Avsnitt
+Seed	Frö
+Select a block to edit its parameters.	Välj ett block för att redigera dess parametrar.
+Select a formula to see its variables, sources and hypotheses.	Välj en formel för att se dess variabler, källor och antaganden.
+Select a variable to see what it holds.	Välj en variabel för att se vad den innehåller.
+Selected	Markerade
+Selector	Selector
+Settings	Inställningar
+Shape	Form
+Show a document	Visa ett dokument
+Show or hide the figures	Visa eller dölj figurerna
+Show or hide the outline	Visa eller dölj konturen
+Show or hide the side panel	Visa eller dölj sidopanelen
+Show or hide the workspace	Visa eller dölj arbetsytan
+Show the AI assistant	Visa AI-assistenten
+Show the loading banner	Visa laddningsbannern
+Side panel	Sidopanel
+Signed	Med tecken
+Significant digits	Signifikanta siffror
+Significant digits in a new document	Signifikanta siffror i ett nytt dokument
+Signs	Tecken
+Simulate a model	Simulera en modell
+Simulated in {} · {} steps	Simulerad på {} · {} steg
+Simulation	Simulering
+Simulation stopped	Simuleringen stoppades
+Simulink	Simulink
+Simulink models	Simulink-modeller
+Sine	Sinus
+Sinks	Sänkor
+Slope	Lutning
+Small	Liten
+Solve a damped oscillator exactly and plot it in a notebook	Lös en dämpad oscillator exakt och rita den i en anteckningsbok
+Something went wrong inside Ábaco. Your document was kept.	Något gick fel i Ábaco. Ditt dokument har sparats.
+Source code	Källkod
+Sources	Källor
+Spacing	Avstånd
+Standard	Standard
+Start	Start
+Start time	Starttid
+Starting…	Startar…
+Startup	Start
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Stefan–Boltzmanns konstant 2 pi^5 k^4 / (15 h^3 c^2)
+Step	Steg
+Step (0 = automatic)	Steg (0 = automatiskt)
+Still	Stilla
+Still turns off animations and the scroll bounce	Stilla stänger av animeringar och studsen vid rullning
+Stop	Stoppa
+Stop the evaluation	Stoppa beräkningen
+Stop the run	Stoppa körningen
+Stop the simulation	Stoppa simuleringen
+Stop time	Sluttid
+Stopped	Stoppad
+Stopped by {} · {} · {} steps	Stoppad av {} · {} · {} steg
+Stronger borders and text for low vision	Starkare kanter och text för synsvaga
+Subsection	Underavsnitt
+Subsystem	Delsystem
+Sum	Summa
+SumElements	SumElements
+Surfaces and heat maps	Ytor och värmekartor
+Switch	Växla
+Symbolic maths	Symbolisk matematik
+Symbolic maths: algebra, calculus and interactive plots.	Symbolisk matematik: algebra, analys och interaktiva diagram.
+Syntax	Syntax
+System	System
+Table	Tabell
+Tag	Märke
+Target time	Måltid
+Tells keywords, functions, texts and comments apart	Skiljer nyckelord, funktioner, texter och kommentarer åt
+Terminator	Terminator
+Text	Text
+Text cells	Textceller
+Text size	Textstorlek
+The assistant is not available here.	Assistenten är inte tillgänglig här.
+The assistant that calculates, programs and simulates with you.	Assistenten som räknar, programmerar och simulerar tillsammans med dig.
+The calculation engine stopped	Beräkningsmotorn stannade
+The calculation engine stopped. Save your work and restart Ábaco.	Beräkningsmotorn stannade. Spara ditt arbete och starta om Ábaco.
+The canvas where blocks are placed and joined.	Duken där block placeras och kopplas samman.
+The colours, the size and the movement of the whole window.	Färgerna, storleken och rörelsen i hela fönstret.
+The corner it takes when a figure has one	Hörnet den tar när en figur har ett
+The desktop's	Skrivbordets
+The file is not text.	Filen är inte text.
+The file is too large to open as a script.	Filen är för stor för att öppnas som ett skript.
+The files Ábaco remembers.	De filer som Ábaco minns.
+The language of menus, messages and errors.	Språket i menyer, meddelanden och fel.
+The language of the interface	Gränssnittets språk
+The lines from an output to an input	Linjerna från en utgång till en ingång
+The notebook is full.	Anteckningsboken är full.
+The number must be finite.	Talet måste vara ändligt.
+The room between one cell and the next	Utrymmet mellan en cell och nästa
+The script interpreter stopped	Skripttolken stannade
+The script interpreter stopped. Save your work and restart Ábaco.	Skripttolken stannade. Spara ditt arbete och starta om Ábaco.
+The selected cell has no picture.	Den valda cellen har ingen bild.
+The simulation failed	Simuleringen misslyckades
+The simulator stopped	Simulatorn stannade
+The simulator stopped. Save your work and restart Ábaco.	Simulatorn stannade. Spara ditt arbete och starta om Ábaco.
+The size of the points of a series	Storleken på punkterna i en serie
+The symbolic kernel stopped	Den symboliska kärnan stannade
+The symbolic kernel stopped. Save your work and restart Ábaco.	Den symboliska kärnan stannade. Spara ditt arbete och starta om Ábaco.
+The text {} is not a number.	Texten {} är inte ett tal.
+Theme	Tema
+There is no figure to save. Try plot(1:10).	Det finns ingen figur att spara. Prova plot(1:10).
+Those of the theme	Temats
+Threshold	Tröskel
+Tight	Tät
+Time	Tid
+Times	Gånger
+Title	Titel
+To a unit (optional)	Till en enhet (valfritt)
+To print	För utskrift
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	För många flikar är öppna. Stäng en först.
+Top left	Uppe till vänster
+Top right	Uppe till höger
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	Prova ett exempel
+Type a command	Skriv ett kommando
+Type a command and press Enter	Skriv ett kommando och tryck på Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	Skriv en formel, till exempel 9.81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	Skriv ett uttryck och tryck på Shift+Enter, till exempel Integrate[Sin[x]^2, x]
+US gallon	Amerikansk gallon
+Undo	Ångra
+UnitDelay	UnitDelay
+Units	Enheter
+Units and constants	Enheter och konstanter
+Untitled	Namnlös
+Untitled diagram	Namnlöst diagram
+Untitled notebook	Namnlös anteckningsbok
+Untitled script	Namnlöst skript
+Up	Upp
+Updates	Uppdateringar
+Upper	Övre
+Used in turn when the script gives no colour	Används i tur och ordning när skriptet inte anger någon färg
+Value	Värde
+Values	Värden
+Variables	Variabler
+Variables or blocks	Variabler eller block
+Variables: {}	Variabler: {}
+Variance	Varians
+Version {}	Version {}
+View	Vy
+Waiting…	Väntar…
+Wave	Våg
+Website	Webbplats
+What is behind the blocks. They snap to the grid either way	Vad som finns bakom blocken. De fäster mot rutnätet ändå.
+What is beside your work in each workspace.	Vad som finns bredvid ditt arbete i varje arbetsyta.
+What Ábaco does while it opens.	Vad Ábaco gör medan det öppnas.
+Where the value of a formula goes	Var värdet av en formel hamnar
+Window	Fönster
+Window buttons	Fönsterknappar
+With errors	Med fel
+Wolfram Language	Wolfram-språket
+Wolfram Language notebook	Wolfram-språkets anteckningsbok
+Wolfram Language notebooks and packages	Wolfram-språkets anteckningsböcker och paket
+Work out a simply supported beam with units and check its deflection	Beräkna en fritt upplagd balk med enheter och kontrollera dess nedböjning
+Workspace	Arbetsyta
+Workspaces	Arbetsytor
+Write a maths document	Skriv ett matematikdokument
+Write a note. Start a line with # for a heading.	Skriv en anteckning. Börja en rad med # för en rubrik.
+Write a notebook	Skriv en anteckningsbok
+Write a script	Skriv ett skript
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	Skriv ett skript här. F5 kör det, Ctrl+Enter kör markeringen.
+Write a script that fits a curve to noisy data and plots it	Skriv ett skript som anpassar en kurva till brusig data och ritar den
+Write here	Skriv här
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	Stålets elasticitetsmodul
+Your own agents over MCP	Egna agenter via MCP
+Zero based	Nollbaserad
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	Nollor
+a one metre pendulum	en en meter lång pendel
+acceleration	acceleration
+amount of substance	substansmängd
+ampere	ampere
+and {} more. Name a unit above to see one.	och {} till. Ange en enhet ovan för att se en.
+angstrom	ångström
+angular momentum	rörelsemängdsmoment
+arcminute	bågminut
+arcsecond	bågsekund
+area	area
+as long as the beam	lika lång som balken
+bar	bar
+becquerel	becquerel
+bit	bit
+byte	byte
+calorie (thermochemical)	kalori (termokemisk)
+candela	candela
+capacitance	kapacitans
+catalytic activity	katalytisk aktivitet
+conductance	konduktans
+coulomb	coulomb
+day	dygn
+deflection at the free end	nedböjning vid den fria änden
+degree	grad
+degree Celsius	grad Celsius
+degree Fahrenheit	grad Fahrenheit
+degree Rankine	grad Rankine
+diagram	diagram
+dimensionless	dimensionslös
+document	dokument
+dynamic viscosity	dynamisk viskositet
+dyne	dyn
+electric charge	elektrisk laddning
+electric current	elektrisk ström
+electron mass	elektronmassa
+electronvolt	elektronvolt
+elementary charge	elementarladdning
+energy	energi
+erg	erg
+farad	farad
+fine-structure constant	finstrukturkonstanten
+foot	fot
+force	kraft
+frequency	frekvens
+gram	gram
+gray	gray
+heat capacity	värmekapacitet
+hectare	hektar
+henry	henry
+hertz	hertz
+horsepower (mechanical)	hästkraft (mekanisk)
+hour	timme
+illuminance	belysningsstyrka
+inch	tum
+inductance	induktans
+irradiance	irradians
+joule	joule
+katal	katal
+kelvin	kelvin
+kilogram-force	kilogram-kraft
+kinematic viscosity	kinematisk viskositet
+knot	knop
+length	längd
+litre	liter
+load at the free end	last vid den fria änden
+loop currents	slingströmmar
+loop voltages in volts	slingspänningar i volt
+lumen	lumen
+luminous intensity	ljusstyrka
+lux	lux
+magnetic flux	magnetiskt flöde
+magnetic flux density	magnetisk flödestäthet
+mass	massa
+mass density	massdensitet
+metre	meter
+mile	mil
+mile per hour	mil per timme
+millimetre of mercury	millimeter kvicksilver
+minute	minut
+molar gas constant N_A k_B	molär gaskonstant N_A k_B
+mole	mol
+momentum	rörelsemängd
+nautical mile	nautisk mil
+neutron mass	neutronmassa
+newton	newton
+notebook	anteckningsbok
+ohm	ohm
+ounce	uns
+parts per million	miljondelar
+pascal	pascal
+peak bending stress	maximal böjspänning
+per cent	procent
+pound	pund
+pound-force	pund-kraft
+pound-force per square inch	pund-kraft per kvadrattum
+power	effekt
+pressure	tryck
+proton mass	protonmassa
+radian	radian
+reduced Planck constant h/(2 pi)	reducerad Plancks konstant h/(2 pi)
+resistance	resistans
+resistances in ohms	resistanser i ohm
+revolution	varv
+revolution per minute	varv per minut
+script	skript
+second	sekund
+second moment of area	areans andra moment
+section height	sektionens höjd
+section width	sektionens bredd
+siemens	siemens
+sievert	sievert
+specific energy	specifik energi
+speed of light in vacuum	ljusets hastighet i vakuum
+standard acceleration of gravity	normal tyngdacceleration
+standard atmosphere	standardatmosfär
+steradian	steradian
+surface tension	ytspänning
+temperature	temperatur
+tesla	tesla
+thermal conductivity	värmeledningsförmåga
+time	tid
+tonne	ton
+torr	torr
+vacuum electric permittivity	vakuums elektriska permittivitet
+vacuum magnetic permeability (CODATA 2018 value)	vakuums magnetiska permeabilitet (CODATA 2018-värdet)
+velocity	hastighet
+volt	volt
+voltage	spänning
+volume	volym
+watt	watt
+watt-hour	wattimme
+weber	weber
+yard	yard
+{} blocks	{} block
+{} cell	{} cell
+{} cells	{} celler
+{} has changes that are not saved.	{} har osparade ändringar.
+{} in the list	{} i listan
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} definieras bara i en cell längre ned. Kör den cellen först och sedan den här igen.
+{} lines to ports that no longer exist were removed.	{} rader till portar som inte längre finns togs bort.
+{} on disk; they are made again when needed	{} på disk; de skapas på nytt vid behov
+{} output {} → {} input {}	{} utgång {} → {} ingång {}
+{} significant digits	{} signifikanta siffror
+{} with errors	{} med fel
+{}, showing the first {} × {}	{}, visar de första {} × {}
+Ábaco cannot open this kind of file: {}	Ábaco kan inte öppna den här filtypen: {}
+Ábaco documents	Ábaco-dokument
+Ábaco's banner while the window gets ready	Ábacos banner medan fönstret förbereds

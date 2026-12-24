@@ -5,7 +5,7 @@
 //! the rate-limited GitHub API), verifies the download against the digest GitHub publishes, and
 //! replaces an AppImage or `Abaco.app` in place. Other installs get the release page instead.
 
-use abaco_app::i18n::{self, Lang};
+use abaco_app::i18n;
 use abaco_app::UPDATE_APP;
 use nodalia_update::egui::{Action, Style, Updater};
 
@@ -44,10 +44,7 @@ impl Updates {
         } else if at_start {
             self.updater.check_at_start(ctx);
         }
-        let language = match i18n::current() {
-            Lang::Es => nodalia_update::Language::Spanish,
-            Lang::En => nodalia_update::Language::English,
-        };
+        let language = nodalia_update::Language::from_code(i18n::current().code());
         let poll = self.updater.poll();
         let shown = self.updater.show(ctx, language, safe_to_close);
         for action in [poll, shown] {

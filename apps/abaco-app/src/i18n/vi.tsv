@@ -1,0 +1,755 @@
+# A cantilever beam	# Dầm công-xôn
+## A function	## Một hàm
+## Mesh currents	## Dòng điện vòng
+A	A
+A blank page	Một trang trống
+A cell sees only the cells above it	Một ô chỉ thấy các ô ở phía trên nó
+A document keeps the number of digits it was saved with.	Tài liệu giữ số chữ số đã dùng khi lưu.
+A model ready to run	Một mô hình sẵn sàng chạy
+A new document starts with this many digits	Tài liệu mới bắt đầu với số chữ số này
+A quantity, for example 5 km	Một đại lượng, ví dụ 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Dầm thép được ngàm ở một đầu và chịu tải ở đầu kia. Mỗi số mang đơn vị của nó, và mỗi ô được tính lại khi thứ nó phụ thuộc vào thay đổi. Hãy thay đổi bất kỳ giá trị nào bên dưới.
+AI assistant	Trợ lý AI
+AI provider, model and API key	Nhà cung cấp AI, mô hình và khóa API
+About Ábaco	Giới thiệu Ábaco
+Absolute tolerance	Dung sai tuyệt đối
+Accuracy	Độ chính xác
+Add a Scope block and run the simulation to see the signals.	Thêm khối Scope và chạy mô phỏng để xem các tín hiệu.
+Add a code cell	Thêm ô mã
+Add a maths cell	Thêm ô toán học
+Add a text cell	Thêm ô văn bản
+Add blocks from the library on the left, then drag from an output to an input.	Thêm khối từ thư viện bên trái, rồi kéo từ một đầu ra đến một đầu vào.
+After	Sau
+Airy	Airy
+Always draw the grid	Luôn vẽ lưới
+Amplitude	Biên độ
+An empty canvas	Một vùng vẽ trống
+An empty editor	Một trình soạn thảo trống
+Angled	Nghiêng
+Animated	Có hoạt ảnh
+Appearance	Giao diện
+Assumes	Giả định
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	Hằng số Avogadro
+Axes	Trục
+B	B
+Back	Quay lại
+Background	Nền
+Beam, circuit, function	Dầm, mạch, hàm
+Before	Trước
+Below	Bên dưới
+Beside	Bên cạnh
+Beside the document	Bên cạnh tài liệu
+Beside the editor	Bên cạnh trình soạn thảo
+Beside the script; the line of an error is marked	Bên cạnh tập lệnh; dòng có lỗi được đánh dấu
+Bias	Phân cực
+Bits	Bit
+Block diagrams	Sơ đồ khối
+Blocks	Khối
+Blocks: {}	Khối: {}
+Blue to red	Từ xanh đến đỏ
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (bước cố định)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2), như ode23
+Bold	Đậm
+Boltzmann constant	Hằng số Boltzmann
+Bottom left	Dưới bên trái
+Bottom right	Dưới bên phải
+British thermal unit (IT)	Đơn vị nhiệt Anh (IT)
+Build a block diagram	Dựng sơ đồ khối
+Build the diagram {}	Dựng sơ đồ {}
+C	C
+Calculation record	Bản ghi tính toán
+Cancel	Hủy
+Cells	Ô
+Cells with units	Ô có đơn vị
+Cells with units that recalculate as you write.	Ô có đơn vị tự tính lại khi bạn gõ.
+Cells: {}	Ô: {}
+Change the block diagram	Thay đổi sơ đồ khối
+Change the maths document	Thay đổi tài liệu toán học
+Change the notebook	Thay đổi sổ tay
+Change the script	Thay đổi tập lệnh
+Check for updates when Ábaco starts	Kiểm tra cập nhật khi Ábaco khởi động
+Check for updates…	Kiểm tra cập nhật…
+Chirp	Chirp
+Clear	Xóa
+Clear the command window	Xóa cửa sổ lệnh
+Clear the record	Xóa bản ghi
+Clear the variables	Xóa biến
+Click one to show it or hide it	Nhấp vào một mục để hiện hoặc ẩn nó
+Click to add the block to the diagram	Nhấp để thêm khối vào sơ đồ
+Click to insert in the selected cell	Nhấp để chèn vào ô đã chọn
+Clock	Đồng hồ
+Close	Đóng
+Close all	Đóng tất cả
+Close all figures	Đóng tất cả hình
+Close, minimise and maximise	Đóng, thu nhỏ và phóng to
+Code	Mã
+Colour-blind safe	An toàn cho người mù màu
+Colours	Màu sắc
+Cols	Cột
+Command window	Cửa sổ lệnh
+CompareConst	CompareConst
+Connections	Kết nối
+Constant	Hằng
+Constants	Các hằng số
+Contents	Mục lục
+Continuous	Liên tục
+Contrast	Độ tương phản
+Convert	Chuyển đổi
+Copy	Sao chép
+Could not export the diagram.	Không thể xuất sơ đồ.
+Could not export the diagram: {}	Không thể xuất sơ đồ: {}
+Could not export {}: {}	Không thể xuất {}: {}
+Could not open the diagram: {}	Không thể mở sơ đồ: {}
+Could not open the file dialog.	Không thể mở hộp thoại chọn tệp.
+Could not open the notebook: {}	Không thể mở sổ tay: {}
+Could not open the script: {}	Không thể mở tập lệnh: {}
+Could not open {}: {}	Không thể mở {}: {}
+Could not save the diagram.	Không thể lưu sơ đồ.
+Could not save the diagram: {}	Không thể lưu sơ đồ: {}
+Could not save the notebook.	Không thể lưu sổ tay.
+Could not save the notebook: {}	Không thể lưu sổ tay: {}
+Could not save the preferences.	Không thể lưu tùy chọn.
+Could not save the script.	Không thể lưu tập lệnh.
+Could not save {}: {}	Không thể lưu {}: {}
+Curved	Cong
+Curves	Đường cong
+D	D
+Dark	Tối
+DeadZone	Vùng chết
+Defines {}	Định nghĩa {}
+Delay	Trễ
+Delete	Xóa
+Delete the cell	Xóa ô
+Delete the line	Xóa dòng
+Delete the saved pictures	Xóa các hình ảnh đã lưu
+Delete the selection	Xóa vùng chọn
+Delete the variable	Xóa biến
+Demux	Demux
+Den	Den
+Derivative	Đạo hàm
+Design a PID controller for a motor and simulate its response	Thiết kế bộ điều khiển PID cho động cơ và mô phỏng đáp ứng của nó
+Details	Chi tiết
+Diagram	Sơ đồ
+Discrete	Rời rạc
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	Hiển thị
+Document	Tài liệu
+Document settings	Cài đặt tài liệu
+Documents you open or save appear here.	Các tài liệu bạn mở hoặc lưu sẽ hiện ở đây.
+Documents, notebooks, scripts and diagrams	Tài liệu, sổ tay, tập lệnh và sơ đồ
+Don't save	Không lưu
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4), như ode45
+DotProduct	DotProduct
+Dots	Chấm
+Down	Xuống
+Draw a block diagram and simulate it. Reads and writes Simulink files.	Vẽ sơ đồ khối và mô phỏng. Đọc và ghi tệp Simulink.
+Drop a file to open it	Thả một tệp vào đây để mở
+Duplicate	Nhân bản
+Duplicate the cell	Nhân đôi ô
+Duty	Hệ số làm việc
+Edit	Sửa
+Editor	Trình soạn thảo
+Empties the list; the files stay where they are	Xóa danh sách; các tệp vẫn ở nguyên chỗ
+Empty cell	Ô trống
+Empty text cell	Ô văn bản trống
+End	Kết thúc
+Error on line {}	Lỗi ở dòng {}
+Euler (fixed step)	Euler (bước cố định)
+Evaluate	Tính giá trị
+Evaluate and add a cell	Tính toán và thêm một ô
+Evaluate the notebook	Tính toán sổ tay
+Evaluated {} cell in {}	Đã tính {} ô trong {}
+Evaluated {} cells in {}	Đã tính {} ô trong {}
+Evaluating…	Đang tính…
+Evaluation	Tính toán
+Even when the script does not ask for it with grid on	Ngay cả khi tập lệnh không yêu cầu điều đó khi bật lưới
+Example	Ví dụ
+Exponent	Số mũ
+Export as a Simulink model	Xuất dưới dạng mô hình Simulink
+Export as a Simulink model…	Xuất dưới dạng mô hình Simulink…
+Exported {}	Đã xuất {}
+F0	F0
+F1	F1
+Falling	Đi xuống
+Figure	Hình
+Figures	Hình số
+Figures and settings	Hình vẽ và cài đặt
+Figures: {}	Hình: {}
+File	Tệp
+Files	Tệp
+Files you open or save appear here.	Các tệp bạn mở hoặc lưu sẽ hiện ở đây.
+Filter commands…	Lọc lệnh…
+Fine	Mịn
+Fit the diagram to the window	Vừa sơ đồ vào cửa sổ
+For everyone	Cho mọi người
+Forget all definitions	Quên mọi định nghĩa
+Forget the recent files	Quên các tệp gần đây
+Formula library	Thư viện công thức
+Formulas	Công thức
+Frequency	Tần số
+From	Từ
+From the lowest value to the highest	Từ giá trị thấp nhất đến cao nhất
+From your computer	Từ máy tính của bạn
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	Các hàm cũng là ô. Chu kỳ con lắc chỉ phụ thuộc vào chiều dài của nó.
+Gain	Độ lợi
+Goto	Goto
+Greys	Thang xám
+Ground	Đất
+Help	Trợ giúp
+Heun (fixed step)	Heun (bước cố định)
+High contrast	Độ tương phản cao
+Hold	Giữ
+Home	Trang chủ
+Home shows the start of each file; made in the background and kept on disk	Màn hình chính hiển thị phần đầu của từng tệp; được tạo ở chế độ nền và lưu trên đĩa
+How formulas and their results are shown. The sample follows the settings.	Cách hiển thị công thức và kết quả của chúng. Ví dụ theo cài đặt.
+How many documents Home and File > Open recent list	Có bao nhiêu tài liệu trong danh sách Trang chủ và Tệp > Mở gần đây
+How plots are drawn when a script does not say otherwise.	Cách vẽ biểu đồ khi tập lệnh không chỉ định khác.
+Icon: original work.	Biểu tượng: tác phẩm gốc.
+If there is room	Nếu còn chỗ
+Imported {}	Đã nhập {}
+Imported {} with {} notes: {}	Đã nhập {} với {} ghi chú: {}
+In colour	Có màu
+In[{}]	In[{}]
+Index	Chỉ mục
+Indices	Các chỉ số
+Inertia	Quán tính
+Initial	Ban đầu
+Inport	Inport
+Inputs	Đầu vào
+Inputs: {} · outputs: {}	Đầu vào: {} · đầu ra: {}
+Insert call	Chèn lệnh gọi
+Inspector	Bộ kiểm tra
+IntegerCast	IntegerCast
+Integrator	Integrator
+Interface	Giao diện
+Interface size	Kích thước giao diện
+Interval	Khoảng
+It was changed after the assistant worked on it, so it stays as it is.	Nó đã được thay đổi sau khi trợ lý làm việc với nó nên giữ nguyên như hiện tại.
+Its headings	Các tiêu đề của nó
+Kd	Kd
+Keyboard shortcuts	Phím tắt
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	Định luật điện áp Kirchhoff cho mạch ba vòng là một hệ tuyến tính. `solve` trả về ba dòng điện vòng.
+Kp	Kp
+Language	Ngôn ngữ
+Large	Lớn
+Last cell: {}	Ô cuối: {}
+Last evaluation	Lần tính toán gần nhất
+Last run: {}	Lần chạy gần nhất: {}
+Left panel	Bảng bên trái
+Legend	Chú giải
+Length	Chiều dài
+Light	Sáng
+Light, dark or the desktop's own	Sáng, tối hoặc theo màn hình
+Limit	Giới hạn
+Line numbers	Số dòng
+Line weight	Độ dày nét
+Line {}, column {}	Dòng {}, cột {}
+Lines	Đường thẳng
+Lines: {}	Dòng: {}
+Logical	Logic
+Look at the screen	Nhìn màn hình
+Look up names	Tra tên
+Look up {}	Tra {}
+Looks for a new release in the background	Tìm phiên bản mới ở nền
+Lookup1D	Lookup1D
+Lower	Dưới
+M	M
+Main menu	Menu chính
+ManualSwitch	ManualSwitch
+Markers	Điểm đánh dấu
+Mass	Khối lượng
+Math	Toán học
+Maths	Toán học
+Maths cells	Ô toán học
+Maths document	Tài liệu toán học
+Maths documents that compute as you write.	Tài liệu toán học tự tính khi bạn gõ.
+Maths documents with units, matrices and functions that recompute as you write.	Tài liệu toán học có đơn vị, ma trận và hàm, tự tính lại khi bạn gõ.
+MatlabFunction	MatlabFunction
+Matrices and plots	Ma trận và đồ thị
+Matrices, plots and a command window. Reads and writes .m files.	Ma trận, đồ thị và cửa sổ lệnh. Đọc và ghi tệp .m.
+Matrix	Ma trận
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	Bước lớn nhất (0 = không)
+Maximize	Phóng to
+Mean	Trung bình
+Medium	Vừa
+Method	Phương pháp
+MinMax	MinMax
+Minimize	Thu nhỏ
+Mod	Mod
+Mode	Chế độ
+Model	Mô hình
+Modules	Mô-đun
+Move the cell down	Di chuyển ô xuống
+Move the cell up	Di chuyển ô lên
+Movement	Chuyển động
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	Tên
+New	Mới
+New diagram	Sơ đồ mới
+New document	Tài liệu mới
+New notebook	Sổ tay mới
+New script	Tập lệnh mới
+New versions of Ábaco.	Phiên bản mới của Ábaco.
+Newtonian constant of gravitation	Hằng số hấp dẫn Newton
+No command matches.	Không có lệnh nào khớp.
+No errors	Không có lỗi
+No figures yet. Try plot(1:10).	Chưa có hình nào. Thử plot(1:10).
+No setting matches	Không có cài đặt nào khớp
+No value	Không có giá trị
+No variables yet.	Chưa có biến nào.
+Noise	Nhiễu
+Normal	Bình thường
+Not run yet	Chưa chạy
+Not saved yet	Chưa lưu
+Notebook	Sổ tay
+Nothing	Không có gì
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Chưa ghi gì. Một lệnh gọi như formula('orbital.vis_viva.speed', mu, r, a) sẽ để lại bản ghi ở đây.
+Num	Num
+Numbers	Số
+Of formulas and their results	Của công thức và kết quả của chúng
+Of scripts, the command window and notebook code	Của tập lệnh, cửa sổ lệnh và mã sổ tay
+Of the curves of every figure	Của các đường cong của mọi hình vẽ
+Off output	Đầu ra tắt
+Off switch	Công tắc tắt
+Off, Ábaco goes straight to your last document	Khi tắt, Ábaco mở thẳng tài liệu gần nhất của bạn
+On output	Đầu ra bật
+On switch	Công tắc bật
+Op	Op
+Open	Mở
+Open a diagram…	Mở sơ đồ…
+Open a file	Mở tệp
+Open a notebook…	Mở sổ tay…
+Open a script…	Mở tập lệnh…
+Open on Home	Mở ở Màn hình chính
+Open the example	Mở ví dụ
+Open the example diagram	Mở sơ đồ ví dụ
+Open…	Mở…
+Ops	Ops
+Order	Thứ tự
+Out widths	Độ rộng đầu ra
+Outline	Đường viền
+Outport	Outport
+Outputs	Đầu ra
+P	P
+Panels	Bảng
+Part of Nodalia · Engineering	Một phần của Nodalia · Kỹ thuật
+Period	Chu kỳ
+Phase	Pha
+Picture	Ảnh
+Pictures of the recent files	Ảnh của các tệp gần đây
+Pid	Pid
+Plain	Đơn giản
+Planck constant	Hằng số Planck
+Play	Phát
+Plots	Đồ thị
+Poles	Các cực
+Ports	Cổng
+Power	Nguồn
+Preferences	Tùy chọn
+Product	Tích
+Program	Chương trình
+Pulse	Xung
+Quantizer	Quantizer
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	Thoát
+Ramp	Dốc
+RateLimiter	RateLimiter
+Read what is open	Đọc những gì đang mở
+Ready	Sẵn sàng
+Recent	Gần đây
+Recent documents	Tài liệu gần đây
+Recent files	Tệp gần đây
+Recent files kept	Số tệp gần đây được giữ
+Record	Ghi
+Redo	Làm lại
+Relational	Quan hệ
+Relative tolerance	Dung sai tương đối
+Relay	Rơle
+Report a problem	Báo cáo sự cố
+Reset	Đặt lại
+Restore	Khôi phục
+Results	Kết quả
+Right panel	Bảng bên phải
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	Tăng
+Room for long ones	Chỗ cho các tên dài
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3), cứng, như ode23s
+Rounding	Làm tròn
+Routing	Đi dây
+Rows	Hàng
+Rule	Đường kẻ
+Run	Chạy
+Run cell	Chạy ô
+Run the cell	Chạy ô
+Run the script	Chạy tập lệnh
+Run the simulation	Chạy mô phỏng
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4 (bước cố định)
+Running…	Đang chạy…
+SVG	SVG
+SVG pictures	Ảnh SVG
+Sample time	Thời gian lấy mẫu
+Saturate	Bão hòa
+Saturation	Độ bão hòa
+Save	Lưu
+Save as…	Lưu thành…
+Save the diagram	Lưu sơ đồ
+Save the diagram as…	Lưu sơ đồ thành…
+Save the document	Lưu tài liệu
+Save the figure	Lưu hình
+Save the figure as SVG…	Lưu hình thành SVG…
+Save the notebook	Lưu sổ tay
+Save the notebook as…	Lưu sổ tay thành…
+Save the picture	Lưu ảnh
+Save the picture as SVG…	Lưu ảnh thành SVG…
+Save the script	Lưu tập lệnh
+Save the script as…	Lưu tập lệnh thành…
+Save your changes?	Lưu thay đổi?
+Saved {}	Đã lưu {}
+Scales text and controls of the whole window	Thu phóng chữ và các điều khiển của toàn bộ cửa sổ
+Scope	Phạm vi
+Script	Tập lệnh
+Script and blocks	Tập lệnh và khối
+Script and command window	Tập lệnh và cửa sổ lệnh
+Scripts	Tập lệnh
+Scripts, the command window and the code of notebooks.	Tập lệnh, cửa sổ lệnh và mã của sổ tay.
+Search blocks	Tìm khối
+Search commands	Tìm kiếm lệnh
+Search formulas	Tìm công thức
+Search settings	Tìm cài đặt
+Search units	Tìm đơn vị
+Section	Phần
+Seed	Hạt giống
+Select a block to edit its parameters.	Chọn một khối để sửa tham số của nó.
+Select a formula to see its variables, sources and hypotheses.	Chọn một công thức để xem biến, nguồn và giả thiết của nó.
+Select a variable to see what it holds.	Chọn một biến để xem nó chứa gì.
+Selected	Đã chọn
+Selector	Selector
+Settings	Cài đặt
+Shape	Hình dạng
+Show a document	Hiển thị một tài liệu
+Show or hide the figures	Hiện hoặc ẩn các hình
+Show or hide the outline	Hiện hoặc ẩn đường viền
+Show or hide the side panel	Hiện hoặc ẩn thanh bên
+Show or hide the workspace	Hiện hoặc ẩn không gian làm việc
+Show the AI assistant	Hiển thị trợ lý AI
+Show the loading banner	Hiển thị biểu ngữ tải
+Side panel	Bảng bên
+Signed	Có dấu
+Significant digits	Chữ số có nghĩa
+Significant digits in a new document	Chữ số có nghĩa trong tài liệu mới
+Signs	Dấu
+Simulate a model	Mô phỏng một mô hình
+Simulated in {} · {} steps	Đã mô phỏng trong {} · {} bước
+Simulation	Mô phỏng
+Simulation stopped	Đã dừng mô phỏng
+Simulink	Simulink
+Simulink models	Mô hình Simulink
+Sine	Sin
+Sinks	Đầu thu
+Slope	Dốc
+Small	Nhỏ
+Solve a damped oscillator exactly and plot it in a notebook	Giải chính xác một dao động tắt dần và vẽ đồ thị của nó trong sổ tay
+Something went wrong inside Ábaco. Your document was kept.	Có lỗi xảy ra bên trong Ábaco. Tài liệu của bạn đã được giữ lại.
+Source code	Mã nguồn
+Sources	Nguồn
+Spacing	Khoảng cách
+Standard	Chuẩn
+Start	Bắt đầu
+Start time	Thời gian bắt đầu
+Starting…	Đang khởi động…
+Startup	Khởi động
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Hằng số Stefan–Boltzmann 2 pi^5 k^4 / (15 h^3 c^2)
+Step	Bậc
+Step (0 = automatic)	Bước (0 = tự động)
+Still	Tĩnh
+Still turns off animations and the scroll bounce	Tĩnh tắt hoạt ảnh và hiệu ứng nảy khi cuộn
+Stop	Dừng
+Stop the evaluation	Dừng tính toán
+Stop the run	Dừng chạy
+Stop the simulation	Dừng mô phỏng
+Stop time	Thời gian kết thúc
+Stopped	Đã dừng
+Stopped by {} · {} · {} steps	Dừng bởi {} · {} · {} bước
+Stronger borders and text for low vision	Viền và chữ đậm hơn cho người thị lực kém
+Subsection	Tiểu mục
+Subsystem	Hệ thống con
+Sum	Tổng
+SumElements	SumElements
+Surfaces and heat maps	Bề mặt và bản đồ nhiệt
+Switch	Chuyển
+Symbolic maths	Toán ký hiệu
+Symbolic maths: algebra, calculus and interactive plots.	Toán ký hiệu: đại số, giải tích và đồ thị tương tác.
+Syntax	Cú pháp
+System	Hệ thống
+Table	Bảng
+Tag	Thẻ
+Target time	Thời gian mục tiêu
+Tells keywords, functions, texts and comments apart	Phân biệt từ khóa, hàm, văn bản và chú thích
+Terminator	Terminator
+Text	Văn bản
+Text cells	Ô văn bản
+Text size	Cỡ chữ
+The assistant is not available here.	Trợ lý không khả dụng ở đây.
+The assistant that calculates, programs and simulates with you.	Trợ lý tính toán, lập trình và mô phỏng cùng bạn.
+The calculation engine stopped	Bộ tính toán đã dừng
+The calculation engine stopped. Save your work and restart Ábaco.	Bộ tính toán đã dừng. Hãy lưu công việc và khởi động lại Ábaco.
+The canvas where blocks are placed and joined.	Vùng vẽ nơi các khối được đặt và nối với nhau.
+The colours, the size and the movement of the whole window.	Màu sắc, kích thước và chuyển động của toàn bộ cửa sổ.
+The corner it takes when a figure has one	Góc mà nó lấy khi một hình có góc
+The desktop's	Của màn hình nền
+The file is not text.	Tệp không phải văn bản.
+The file is too large to open as a script.	Tệp quá lớn để mở như một tập lệnh.
+The files Ábaco remembers.	Các tệp mà Ábaco ghi nhớ.
+The language of menus, messages and errors.	Ngôn ngữ của menu, thông báo và lỗi.
+The language of the interface	Ngôn ngữ của giao diện
+The lines from an output to an input	Các đường từ một đầu ra đến một đầu vào
+The notebook is full.	Sổ tay đã đầy.
+The number must be finite.	Số phải hữu hạn.
+The room between one cell and the next	Khoảng cách giữa ô này và ô tiếp theo
+The script interpreter stopped	Trình thông dịch tập lệnh đã dừng
+The script interpreter stopped. Save your work and restart Ábaco.	Trình thông dịch tập lệnh đã dừng. Hãy lưu công việc và khởi động lại Ábaco.
+The selected cell has no picture.	Ô đã chọn không có hình.
+The simulation failed	Mô phỏng thất bại
+The simulator stopped	Trình mô phỏng đã dừng
+The simulator stopped. Save your work and restart Ábaco.	Trình mô phỏng đã dừng. Hãy lưu công việc và khởi động lại Ábaco.
+The size of the points of a series	Kích thước các chấm của một chuỗi
+The symbolic kernel stopped	Nhân ký hiệu đã dừng
+The symbolic kernel stopped. Save your work and restart Ábaco.	Nhân ký hiệu đã dừng. Hãy lưu công việc và khởi động lại Ábaco.
+The text {} is not a number.	{} không phải là một số.
+Theme	Giao diện
+There is no figure to save. Try plot(1:10).	Không có hình nào để lưu. Thử plot(1:10).
+Those of the theme	Của chủ đề
+Threshold	Ngưỡng
+Tight	Khít
+Time	Thời gian
+Times	Lần
+Title	Tiêu đề
+To a unit (optional)	Sang một đơn vị (tùy chọn)
+To print	Để in
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	Đã mở quá nhiều thẻ. Hãy đóng bớt một thẻ trước.
+Top left	Trên bên trái
+Top right	Trên bên phải
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	Thử một ví dụ
+Type a command	Nhập một lệnh
+Type a command and press Enter	Nhập một lệnh rồi nhấn Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	Nhập một công thức, ví dụ 9.81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	Nhập một biểu thức rồi nhấn Shift+Enter, ví dụ Integrate[Sin[x]^2, x]
+US gallon	Gallon Mỹ
+Undo	Hoàn tác
+UnitDelay	UnitDelay
+Units	Đơn vị
+Units and constants	Đơn vị và hằng số
+Untitled	Chưa đặt tên
+Untitled diagram	Sơ đồ chưa đặt tên
+Untitled notebook	Sổ tay chưa đặt tên
+Untitled script	Tập lệnh chưa đặt tên
+Up	Lên
+Updates	Cập nhật
+Upper	Trên
+Used in turn when the script gives no colour	Được dùng lần lượt khi tập lệnh không đưa ra màu
+Value	Giá trị
+Values	Các giá trị
+Variables	Biến
+Variables or blocks	Biến hoặc khối
+Variables: {}	Biến: {}
+Variance	Phương sai
+Version {}	Phiên bản {}
+View	Xem
+Waiting…	Đang chờ…
+Wave	Sóng
+Website	Trang web
+What is behind the blocks. They snap to the grid either way	Những gì ở phía sau các khối. Chúng vẫn bắt vào lưới.
+What is beside your work in each workspace.	Những gì nằm cạnh công việc của bạn trong mỗi không gian làm việc.
+What Ábaco does while it opens.	Ábaco làm gì khi đang mở.
+Where the value of a formula goes	Giá trị của công thức được đặt ở đâu
+Window	Cửa sổ
+Window buttons	Các nút cửa sổ
+With errors	Có lỗi
+Wolfram Language	Ngôn ngữ Wolfram
+Wolfram Language notebook	Sổ tay ngôn ngữ Wolfram
+Wolfram Language notebooks and packages	Sổ tay và gói ngôn ngữ Wolfram
+Work out a simply supported beam with units and check its deflection	Tính toán một dầm đơn giản có đơn vị và kiểm tra độ võng của nó
+Workspace	Không gian làm việc
+Workspaces	Không gian làm việc
+Write a maths document	Viết một tài liệu toán học
+Write a note. Start a line with # for a heading.	Viết một ghi chú. Bắt đầu một dòng bằng # để làm tiêu đề.
+Write a notebook	Viết một sổ tay
+Write a script	Viết một tập lệnh
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	Viết tập lệnh ở đây. F5 chạy nó, Ctrl+Enter chạy phần đã chọn.
+Write a script that fits a curve to noisy data and plots it	Viết một tập lệnh khớp một đường cong với dữ liệu nhiễu và vẽ nó
+Write here	Viết ở đây
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	Mô đun Young của thép
+Your own agents over MCP	Các tác tử của riêng bạn qua MCP
+Zero based	Bắt đầu từ 0
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	Các không điểm
+a one metre pendulum	một con lắc dài một mét
+acceleration	gia tốc
+amount of substance	lượng chất
+ampere	ampe
+and {} more. Name a unit above to see one.	và {} nữa. Hãy nêu một đơn vị ở trên để xem một đơn vị.
+angstrom	angstrom
+angular momentum	mômen động lượng
+arcminute	phút góc
+arcsecond	giây góc
+area	diện tích
+as long as the beam	dài bằng dầm
+bar	bar
+becquerel	becquerel
+bit	bit
+byte	byte
+calorie (thermochemical)	calo (nhiệt hóa học)
+candela	candela
+capacitance	điện dung
+catalytic activity	hoạt độ xúc tác
+conductance	điện dẫn
+coulomb	coulomb
+day	ngày
+deflection at the free end	độ võng tại đầu tự do
+degree	độ
+degree Celsius	độ C
+degree Fahrenheit	độ F
+degree Rankine	độ Rankine
+diagram	sơ đồ
+dimensionless	không thứ nguyên
+document	tài liệu
+dynamic viscosity	độ nhớt động lực
+dyne	dyn
+electric charge	điện tích
+electric current	dòng điện
+electron mass	khối lượng electron
+electronvolt	electronvolt
+elementary charge	điện tích nguyên tố
+energy	năng lượng
+erg	erg
+farad	fara
+fine-structure constant	hằng số cấu trúc tinh tế
+foot	foot
+force	lực
+frequency	tần số
+gram	gam
+gray	gray
+heat capacity	nhiệt dung
+hectare	hecta
+henry	henry
+hertz	hertz
+horsepower (mechanical)	mã lực (cơ học)
+hour	giờ
+illuminance	độ rọi
+inch	inch
+inductance	điện cảm
+irradiance	độ bức xạ
+joule	joule
+katal	katal
+kelvin	kelvin
+kilogram-force	kilôgam-lực
+kinematic viscosity	độ nhớt động học
+knot	hải lý/giờ
+length	chiều dài
+litre	lít
+load at the free end	tải tại đầu tự do
+loop currents	dòng điện vòng
+loop voltages in volts	điện áp vòng tính bằng vôn
+lumen	lumen
+luminous intensity	cường độ sáng
+lux	lux
+magnetic flux	từ thông
+magnetic flux density	mật độ từ thông
+mass	khối lượng
+mass density	khối lượng riêng
+metre	mét
+mile	dặm
+mile per hour	dặm mỗi giờ
+millimetre of mercury	milimét thủy ngân
+minute	phút
+molar gas constant N_A k_B	hằng số khí mol N_A k_B
+mole	mol
+momentum	động lượng
+nautical mile	hải lý
+neutron mass	khối lượng neutron
+newton	newton
+notebook	sổ tay
+ohm	ôm
+ounce	ao-xơ
+parts per million	phần triệu
+pascal	pascal
+peak bending stress	ứng suất uốn lớn nhất
+per cent	phần trăm
+pound	pao
+pound-force	pao-lực
+pound-force per square inch	pao-lực trên inch vuông
+power	công suất
+pressure	áp suất
+proton mass	khối lượng proton
+radian	radian
+reduced Planck constant h/(2 pi)	hằng số Planck rút gọn h/(2 pi)
+resistance	điện trở
+resistances in ohms	điện trở tính bằng ôm
+revolution	vòng quay
+revolution per minute	vòng quay mỗi phút
+script	tập lệnh
+second	giây
+second moment of area	mômen quán tính diện tích
+section height	chiều cao tiết diện
+section width	chiều rộng tiết diện
+siemens	siemens
+sievert	sievert
+specific energy	năng lượng riêng
+speed of light in vacuum	tốc độ ánh sáng trong chân không
+standard acceleration of gravity	gia tốc trọng trường tiêu chuẩn
+standard atmosphere	khí quyển tiêu chuẩn
+steradian	steradian
+surface tension	sức căng bề mặt
+temperature	nhiệt độ
+tesla	tesla
+thermal conductivity	độ dẫn nhiệt
+time	thời gian
+tonne	tấn
+torr	torr
+vacuum electric permittivity	độ thấm điện của chân không
+vacuum magnetic permeability (CODATA 2018 value)	độ từ thẩm của chân không (giá trị CODATA 2018)
+velocity	vận tốc
+volt	vôn
+voltage	điện áp
+volume	thể tích
+watt	watt
+watt-hour	watt-giờ
+weber	weber
+yard	yard
+{} blocks	{} khối
+{} cell	{} ô
+{} cells	{} ô
+{} has changes that are not saved.	{} có thay đổi chưa lưu.
+{} in the list	{} trong danh sách
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} chỉ được định nghĩa trong một ô ở phía dưới. Hãy chạy ô đó trước, rồi chạy lại ô này.
+{} lines to ports that no longer exist were removed.	Đã xóa {} dòng nối tới các cổng không còn tồn tại.
+{} on disk; they are made again when needed	{} trên đĩa; chúng được tạo lại khi cần
+{} output {} → {} input {}	{} đầu ra {} → {} đầu vào {}
+{} significant digits	{} chữ số có nghĩa
+{} with errors	{} có lỗi
+{}, showing the first {} × {}	{}, hiển thị {} × {} đầu tiên
+Ábaco cannot open this kind of file: {}	Ábaco không thể mở loại tệp này: {}
+Ábaco documents	Tài liệu Ábaco
+Ábaco's banner while the window gets ready	Biểu ngữ của Ábaco trong khi cửa sổ được chuẩn bị

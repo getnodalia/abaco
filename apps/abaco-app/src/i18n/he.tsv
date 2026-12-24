@@ -1,0 +1,755 @@
+# A cantilever beam	# קורה קונזולית
+## A function	## פונקציה
+## Mesh currents	## זרמי לולאה
+A	A
+A blank page	דף ריק
+A cell sees only the cells above it	תא רואה רק את התאים שמעליו
+A document keeps the number of digits it was saved with.	מסמך שומר את מספר הספרות שבו נשמר.
+A model ready to run	מודל מוכן להרצה
+A new document starts with this many digits	מסמך חדש מתחיל עם מספר הספרות הזה
+A quantity, for example 5 km	גודל, למשל 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	קורת פלדה מקובעת בקצה אחד ונתונה לעומס בקצה השני. לכל מספר יחידה, וכל תא מחושב מחדש כאשר משתנה משהו שהוא תלוי בו. שנו כל ערך למטה.
+AI assistant	עוזר בינה מלאכותית
+AI provider, model and API key	ספק בינה מלאכותית, מודל ומפתח API
+About Ábaco	אודות Ábaco
+Absolute tolerance	סבילות מוחלטת
+Accuracy	דיוק
+Add a Scope block and run the simulation to see the signals.	הוסיפו בלוק Scope והריצו את הסימולציה כדי לראות את האותות.
+Add a code cell	הוספת תא קוד
+Add a maths cell	הוספת תא מתמטיקה
+Add a text cell	הוספת תא טקסט
+Add blocks from the library on the left, then drag from an output to an input.	הוסיפו בלוקים מהספרייה משמאל, ואז גררו מיציאה לכניסה.
+After	אחרי
+Airy	Airy
+Always draw the grid	תמיד לצייר את הרשת
+Amplitude	משרעת
+An empty canvas	קנבס ריק
+An empty editor	עורך ריק
+Angled	בזווית
+Animated	מונפש
+Appearance	מראה
+Assumes	מניח
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	קבוע אבוגדרו
+Axes	צירים
+B	B
+Back	חזרה
+Background	רקע
+Beam, circuit, function	קורה, מעגל, פונקציה
+Before	לפני
+Below	למטה
+Beside	בצד
+Beside the document	בצד המסמך
+Beside the editor	בצד העורך
+Beside the script; the line of an error is marked	בצד הסקריפט; שורת השגיאה מסומנת
+Bias	הטיה
+Bits	ביטים
+Block diagrams	דיאגרמות בלוקים
+Blocks	בלוקים
+Blocks: {}	בלוקים: {}
+Blue to red	מכחול לאדום
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (צעד קבוע)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2), כמו ode23
+Bold	מודגש
+Boltzmann constant	קבוע בולצמן
+Bottom left	שמאל למטה
+Bottom right	ימין למטה
+British thermal unit (IT)	יחידת חום בריטית (IT)
+Build a block diagram	בניית דיאגרמת בלוקים
+Build the diagram {}	בניית הדיאגרמה {}
+C	C
+Calculation record	רישום חישוב
+Cancel	ביטול
+Cells	תאים
+Cells with units	תאים עם יחידות
+Cells with units that recalculate as you write.	תאים עם יחידות שמחושבים מחדש בזמן הכתיבה.
+Cells: {}	תאים: {}
+Change the block diagram	שינוי דיאגרמת הבלוקים
+Change the maths document	שינוי מסמך המתמטיקה
+Change the notebook	שינוי המחברת
+Change the script	שינוי הסקריפט
+Check for updates when Ábaco starts	בדיקת עדכונים בעת הפעלת Ábaco
+Check for updates…	בדוק עדכונים…
+Chirp	Chirp
+Clear	נקה
+Clear the command window	ניקוי חלון הפקודות
+Clear the record	ניקוי הרישום
+Clear the variables	ניקוי המשתנים
+Click one to show it or hide it	לחיצה על אחד מהם מציגה או מסתירה אותו
+Click to add the block to the diagram	לחצו כדי להוסיף את הבלוק לתרשים
+Click to insert in the selected cell	לחצו כדי להוסיף בתא שנבחר
+Clock	שעון
+Close	סגור
+Close all	סגירת הכול
+Close all figures	סגירת כל התרשימים
+Close, minimise and maximise	סגירה, מזעור והגדלה
+Code	קוד
+Colour-blind safe	בטוח לעיוורי צבעים
+Colours	צבעים
+Cols	עמודות
+Command window	חלון פקודות
+CompareConst	CompareConst
+Connections	חיבורים
+Constant	קבוע
+Constants	קבועים
+Contents	תוכן עניינים
+Continuous	רציף
+Contrast	ניגודיות
+Convert	המרה
+Copy	העתק
+Could not export the diagram.	לא ניתן לייצא את התרשים.
+Could not export the diagram: {}	לא ניתן לייצא את התרשים: {}
+Could not export {}: {}	לא ניתן לייצא את {}: {}
+Could not open the diagram: {}	לא ניתן לפתוח את התרשים: {}
+Could not open the file dialog.	לא ניתן לפתוח את תיבת הקבצים.
+Could not open the notebook: {}	לא ניתן לפתוח את המחברת: {}
+Could not open the script: {}	לא ניתן לפתוח את הסקריפט: {}
+Could not open {}: {}	לא ניתן לפתוח את {}: {}
+Could not save the diagram.	לא ניתן לשמור את התרשים.
+Could not save the diagram: {}	לא ניתן לשמור את התרשים: {}
+Could not save the notebook.	לא ניתן לשמור את המחברת.
+Could not save the notebook: {}	לא ניתן לשמור את המחברת: {}
+Could not save the preferences.	לא ניתן לשמור את ההעדפות.
+Could not save the script.	לא ניתן לשמור את הסקריפט.
+Could not save {}: {}	לא ניתן לשמור את {}: {}
+Curved	מעוקל
+Curves	עקומות
+D	D
+Dark	כהה
+DeadZone	DeadZone
+Defines {}	מגדיר את {}
+Delay	השהיה
+Delete	מחק
+Delete the cell	מחיקת התא
+Delete the line	מחיקת השורה
+Delete the saved pictures	מחיקת התמונות השמורות
+Delete the selection	מחיקת הבחירה
+Delete the variable	מחיקת המשתנה
+Demux	Demux
+Den	מכנה
+Derivative	נגזרת
+Design a PID controller for a motor and simulate its response	תכננו בקר PID למנוע ודמו את התגובה שלו
+Details	פרטים
+Diagram	דיאגרמה
+Discrete	בדיד
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	תצוגה
+Document	מסמך
+Document settings	הגדרות מסמך
+Documents you open or save appear here.	מסמכים שתפתחו או תשמרו יופיעו כאן.
+Documents, notebooks, scripts and diagrams	מסמכים, מחברות, סקריפטים ותרשימים
+Don't save	אל תשמור
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4), כמו ode45
+DotProduct	DotProduct
+Dots	נקודות
+Down	למטה
+Draw a block diagram and simulate it. Reads and writes Simulink files.	שרטטו דיאגרמת בלוקים והריצו עליה סימולציה. קורא וכותב קובצי Simulink.
+Drop a file to open it	גררו קובץ כדי לפתוח אותו
+Duplicate	שכפל
+Duplicate the cell	שכפול התא
+Duty	מחזור עבודה
+Edit	ערוך
+Editor	עורך
+Empties the list; the files stay where they are	מרוקן את הרשימה; הקבצים נשארים במקומם
+Empty cell	תא ריק
+Empty text cell	תא טקסט ריק
+End	סוף
+Error on line {}	שגיאה בשורה {}
+Euler (fixed step)	אוילר (צעד קבוע)
+Evaluate	חשב ערך
+Evaluate and add a cell	חישוב והוספת תא
+Evaluate the notebook	חישוב המחברת
+Evaluated {} cell in {}	חושב תא {} ב-{}
+Evaluated {} cells in {}	חושבו {} תאים ב-{}
+Evaluating…	מחשב…
+Evaluation	חישוב
+Even when the script does not ask for it with grid on	גם כאשר הסקריפט אינו מבקש זאת, כשהרשת מופעלת
+Example	דוגמה
+Exponent	מעריך
+Export as a Simulink model	ייצוא כמודל Simulink
+Export as a Simulink model…	ייצוא כמודל Simulink…
+Exported {}	יוצא {}
+F0	F0
+F1	F1
+Falling	יורד
+Figure	איור
+Figures	דמויות
+Figures and settings	דמויות והגדרות
+Figures: {}	איורים: {}
+File	קובץ
+Files	קבצים
+Files you open or save appear here.	קבצים שתפתחו או תשמרו יופיעו כאן.
+Filter commands…	סינון פקודות…
+Fine	עדין
+Fit the diagram to the window	התאמת התרשים לחלון
+For everyone	לכולם
+Forget all definitions	שכחת כל ההגדרות
+Forget the recent files	שכחת הקבצים האחרונים
+Formula library	ספריית נוסחאות
+Formulas	נוסחאות
+Frequency	תדר
+From	מ-
+From the lowest value to the highest	מהערך הנמוך ביותר לגבוה ביותר
+From your computer	מהמחשב שלכם
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	גם פונקציות הן תאים. זמן המחזור של מטוטלת תלוי רק באורכה.
+Gain	הגבר
+Goto	Goto
+Greys	גוונים של אפור
+Ground	הארקה
+Help	עזרה
+Heun (fixed step)	Heun (צעד קבוע)
+High contrast	ניגודיות גבוהה
+Hold	החזקה
+Home	בית
+Home shows the start of each file; made in the background and kept on disk	מסך הבית מציג את תחילתו של כל קובץ; הוא נוצר ברקע ונשמר בדיסק
+How formulas and their results are shown. The sample follows the settings.	איך מוצגות נוסחאות ותוצאותיהן. הדוגמה פועלת לפי ההגדרות.
+How many documents Home and File > Open recent list	כמה מסמכים מופיעים ברשימה של בית וקובץ > פתיחה אחרונה
+How plots are drawn when a script does not say otherwise.	איך מציירים גרפים כשסקריפט אינו קובע אחרת.
+Icon: original work.	סמל: יצירה מקורית.
+If there is room	אם יש מקום
+Imported {}	יובא {}
+Imported {} with {} notes: {}	יובא {} עם {} הערות: {}
+In colour	בצבע
+In[{}]	In[{}]
+Index	אינדקס
+Indices	אינדקסים
+Inertia	אינרציה
+Initial	התחלתי
+Inport	Inport
+Inputs	קלטים
+Inputs: {} · outputs: {}	כניסות: {} · יציאות: {}
+Insert call	הוספת קריאה
+Inspector	מפקח
+IntegerCast	IntegerCast
+Integrator	אינטגרטור
+Interface	ממשק
+Interface size	גודל ממשק
+Interval	מרווח
+It was changed after the assistant worked on it, so it stays as it is.	הוא השתנה אחרי שהעוזר עבד עליו, ולכן הוא נשאר כפי שהוא.
+Its headings	הכותרות שלו
+Kd	Kd
+Keyboard shortcuts	קיצורי מקלדת
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	חוק המתחים של קירכהוף למעגל עם שלוש לולאות הוא מערכת לינארית. `solve` מחזיר את שלושת זרמי הלולאה.
+Kp	Kp
+Language	שפה
+Large	גדול
+Last cell: {}	התא האחרון: {}
+Last evaluation	החישוב האחרון
+Last run: {}	הריצה האחרונה: {}
+Left panel	החלונית השמאלית
+Legend	מקרא
+Length	אורך
+Light	בהיר
+Light, dark or the desktop's own	בהיר, כהה או כמו שולחן העבודה
+Limit	הגבלה
+Line numbers	מספרי שורות
+Line weight	עובי קו
+Line {}, column {}	שורה {}, עמודה {}
+Lines	קווים
+Lines: {}	שורות: {}
+Logical	לוגי
+Look at the screen	הביטו במסך
+Look up names	חיפוש שמות
+Look up {}	חיפוש {}
+Looks for a new release in the background	מחפש גרסה חדשה ברקע
+Lookup1D	Lookup1D
+Lower	תחתונה
+M	M
+Main menu	תפריט ראשי
+ManualSwitch	ManualSwitch
+Markers	סמנים
+Mass	מסה
+Math	מתמטיקה
+Maths	מתמטיקה
+Maths cells	תאי מתמטיקה
+Maths document	מסמך מתמטי
+Maths documents that compute as you write.	מסמכים מתמטיים שמחשבים בזמן הכתיבה.
+Maths documents with units, matrices and functions that recompute as you write.	מסמכים מתמטיים עם יחידות, מטריצות ופונקציות שמחושבים מחדש בזמן הכתיבה.
+MatlabFunction	MatlabFunction
+Matrices and plots	מטריצות וגרפים
+Matrices, plots and a command window. Reads and writes .m files.	מטריצות, גרפים וחלון פקודות. קורא וכותב קובצי .m.
+Matrix	מטריצה
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	צעד מרבי (0 = ללא)
+Maximize	הגדל
+Mean	ממוצע
+Medium	בינוני
+Method	שיטה
+MinMax	MinMax
+Minimize	מזער
+Mod	Mod
+Mode	מצב
+Model	מודל
+Modules	מודולים
+Move the cell down	הזזת התא למטה
+Move the cell up	הזזת התא למעלה
+Movement	תנועה
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	שם
+New	חדש
+New diagram	תרשים חדש
+New document	מסמך חדש
+New notebook	מחברת חדשה
+New script	סקריפט חדש
+New versions of Ábaco.	גרסאות חדשות של Ábaco.
+Newtonian constant of gravitation	קבוע הכבידה של ניוטון
+No command matches.	אין פקודה תואמת.
+No errors	אין שגיאות
+No figures yet. Try plot(1:10).	עדיין אין איורים. נסו plot(1:10).
+No setting matches	אין הגדרה תואמת
+No value	ללא ערך
+No variables yet.	עדיין אין משתנים.
+Noise	רעש
+Normal	רגיל
+Not run yet	עדיין לא הורץ
+Not saved yet	טרם נשמר
+Notebook	מחברת
+Nothing	כלום
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	עדיין לא נרשם דבר. קריאה כמו formula('orbital.vis_viva.speed', mu, r, a) משאירה כאן את הרישום שלה.
+Num	מונה
+Numbers	מספרים
+Of formulas and their results	של נוסחאות ותוצאותיהן
+Of scripts, the command window and notebook code	של סקריפטים, חלון הפקודות וקוד המחברות
+Of the curves of every figure	של העקומות של כל דמות
+Off output	פלט כיבוי
+Off switch	מתג כיבוי
+Off, Ábaco goes straight to your last document	כבוי, Ábaco עובר ישירות למסמך האחרון שלך
+On output	פלט הפעלה
+On switch	מתג הפעלה
+Op	Op
+Open	פתח
+Open a diagram…	פתיחת תרשים…
+Open a file	פתיחת קובץ
+Open a notebook…	פתיחת מחברת…
+Open a script…	פתיחת סקריפט…
+Open on Home	פתיחה במסך הבית
+Open the example	פתיחת הדוגמה
+Open the example diagram	פתיחת תרשים הדוגמה
+Open…	פתח…
+Ops	פעולות
+Order	סדר
+Out widths	רוחבי יציאה
+Outline	מתאר
+Outport	Outport
+Outputs	יציאות
+P	P
+Panels	לוחות
+Part of Nodalia · Engineering	חלק מ-Nodalia · הנדסה
+Period	מחזור
+Phase	פאזה
+Picture	תמונה
+Pictures of the recent files	תמונות של הקבצים האחרונים
+Pid	Pid
+Plain	פשוט
+Planck constant	קבוע פלנק
+Play	נגן
+Plots	גרפים
+Poles	קטבים
+Ports	יציאות
+Power	הספק
+Preferences	העדפות
+Product	מכפלה
+Program	תוכנית
+Pulse	דופק
+Quantizer	Quantizer
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	צא
+Ramp	מדרגה
+RateLimiter	RateLimiter
+Read what is open	קריאת מה שפתוח
+Ready	מוכן
+Recent	אחרונים
+Recent documents	מסמכים אחרונים
+Recent files	קבצים אחרונים
+Recent files kept	מספר הקבצים האחרונים שנשמרים
+Record	הקלטה
+Redo	בצע שוב
+Relational	יחסי
+Relative tolerance	סבילות יחסית
+Relay	ממסר
+Report a problem	דיווח על בעיה
+Reset	איפוס
+Restore	שחזר
+Results	תוצאות
+Right panel	החלונית הימנית
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	עולה
+Room for long ones	מקום לארוכים
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3), נוקשה, כמו ode23s
+Rounding	עיגול
+Routing	ניתוב
+Rows	שורות
+Rule	קו
+Run	הפעל
+Run cell	הרצת התא
+Run the cell	הרצת התא
+Run the script	הרצת הסקריפט
+Run the simulation	הרצת הסימולציה
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4 (צעד קבוע)
+Running…	מתבצע…
+SVG	SVG
+SVG pictures	תמונות SVG
+Sample time	זמן דגימה
+Saturate	רוויה
+Saturation	רוויה
+Save	שמור
+Save as…	שמירה בשם…
+Save the diagram	שמירת התרשים
+Save the diagram as…	שמירת התרשים בשם…
+Save the document	שמירת המסמך
+Save the figure	שמירת האיור
+Save the figure as SVG…	שמירת האיור כ-SVG…
+Save the notebook	שמירת המחברת
+Save the notebook as…	שמירת המחברת בשם…
+Save the picture	שמירת התמונה
+Save the picture as SVG…	שמירת התמונה כ-SVG…
+Save the script	שמירת הסקריפט
+Save the script as…	שמירת הסקריפט בשם…
+Save your changes?	לשמור את השינויים?
+Saved {}	נשמר {}
+Scales text and controls of the whole window	משנה את הגודל של הטקסט ושל הפקדים בכל החלון
+Scope	היקף
+Script	סקריפט
+Script and blocks	סקריפט ובלוקים
+Script and command window	סקריפט וחלון פקודות
+Scripts	סקריפטים
+Scripts, the command window and the code of notebooks.	סקריפטים, חלון הפקודות וקוד המחברות.
+Search blocks	חיפוש בלוקים
+Search commands	חפש פקודות
+Search formulas	חיפוש נוסחאות
+Search settings	חיפוש הגדרות
+Search units	חיפוש יחידות
+Section	קטע
+Seed	ערך התחלתי
+Select a block to edit its parameters.	בחרו בלוק כדי לערוך את הפרמטרים שלו.
+Select a formula to see its variables, sources and hypotheses.	בחרו נוסחה כדי לראות את המשתנים, המקורות וההנחות שלה.
+Select a variable to see what it holds.	בחרו משתנה כדי לראות מה הוא מכיל.
+Selected	נבחר
+Selector	בורר
+Settings	הגדרות
+Shape	צורה
+Show a document	הצגת מסמך
+Show or hide the figures	הצגה או הסתרה של האיורים
+Show or hide the outline	הצגה או הסתרה של קו המתאר
+Show or hide the side panel	הצג או הסתר את הפאנל הצדדי
+Show or hide the workspace	הצגה או הסתרה של סביבת העבודה
+Show the AI assistant	הצגת עוזר הבינה המלאכותית
+Show the loading banner	הצגת באנר הטעינה
+Side panel	חלונית צדדית
+Signed	עם סימן
+Significant digits	ספרות מובהקות
+Significant digits in a new document	ספרות מובהקות במסמך חדש
+Signs	סימנים
+Simulate a model	סימולציה של מודל
+Simulated in {} · {} steps	סומלץ ב-{} · {} צעדים
+Simulation	סימולציה
+Simulation stopped	הסימולציה נעצרה
+Simulink	Simulink
+Simulink models	מודלים של Simulink
+Sine	סינוס
+Sinks	צרכנים
+Slope	שיפוע
+Small	קטן
+Solve a damped oscillator exactly and plot it in a notebook	פתרון מדויק של מתנד מרוסן והצגתו בגרף במחברת
+Something went wrong inside Ábaco. Your document was kept.	משהו השתבש בתוך Ábaco. המסמך שלכם נשמר.
+Source code	קוד מקור
+Sources	מקורות
+Spacing	ריווח
+Standard	סטנדרטי
+Start	התחלה
+Start time	זמן התחלה
+Starting…	מתחיל…
+Startup	הפעלה
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	קבוע שטפן-בולצמן 2 pi^5 k^4 / (15 h^3 c^2)
+Step	צעד
+Step (0 = automatic)	צעד (0 = אוטומטי)
+Still	עומד
+Still turns off animations and the scroll bounce	עומד מכבה אנימציות וקפיצת גלילה
+Stop	עצור
+Stop the evaluation	עצירת החישוב
+Stop the run	עצירת ההרצה
+Stop the simulation	עצירת הסימולציה
+Stop time	זמן סיום
+Stopped	נעצר
+Stopped by {} · {} · {} steps	נעצר אחרי {} · {} · {} צעדים
+Stronger borders and text for low vision	קווים וטקסט חזקים יותר לליקויי ראייה
+Subsection	תת-סעיף
+Subsystem	תת-מערכת
+Sum	סכום
+SumElements	SumElements
+Surfaces and heat maps	משטחים ומפות חום
+Switch	החלפה
+Symbolic maths	מתמטיקה סמלית
+Symbolic maths: algebra, calculus and interactive plots.	מתמטיקה סמלית: אלגברה, חשבון אינפיניטסימלי וגרפים אינטראקטיביים.
+Syntax	תחביר
+System	מערכת
+Table	טבלה
+Tag	תג
+Target time	זמן יעד
+Tells keywords, functions, texts and comments apart	מבדיל בין מילות מפתח, פונקציות, טקסטים והערות
+Terminator	מסיים
+Text	טקסט
+Text cells	תאי טקסט
+Text size	גודל טקסט
+The assistant is not available here.	העוזר אינו זמין כאן.
+The assistant that calculates, programs and simulates with you.	העוזר שמחשב, מתכנת ומדמה איתך.
+The calculation engine stopped	מנוע החישוב נעצר
+The calculation engine stopped. Save your work and restart Ábaco.	מנוע החישוב נעצר. שמרו את העבודה והפעילו מחדש את Ábaco.
+The canvas where blocks are placed and joined.	הקנבס שבו מניחים את הבלוקים ומחברים ביניהם.
+The colours, the size and the movement of the whole window.	הצבעים, הגודל והתנועה של החלון כולו.
+The corner it takes when a figure has one	הפינה שהוא תופס כשלדמות יש פינה
+The desktop's	של שולחן העבודה
+The file is not text.	הקובץ אינו טקסט.
+The file is too large to open as a script.	הקובץ גדול מדי כדי להיפתח כסקריפט.
+The files Ábaco remembers.	הקבצים ש-Ábaco זוכר.
+The language of menus, messages and errors.	שפת התפריטים, ההודעות והשגיאות.
+The language of the interface	שפת הממשק
+The lines from an output to an input	הקווים מפלט לכניסה
+The notebook is full.	המחברת מלאה.
+The number must be finite.	המספר חייב להיות סופי.
+The room between one cell and the next	המרווח בין תא לתא הבא
+The script interpreter stopped	מפרש הסקריפטים נעצר
+The script interpreter stopped. Save your work and restart Ábaco.	מפרש הסקריפטים נעצר. שמרו את העבודה והפעילו מחדש את Ábaco.
+The selected cell has no picture.	לתא שנבחר אין תמונה.
+The simulation failed	הסימולציה נכשלה
+The simulator stopped	הסימולטור נעצר
+The simulator stopped. Save your work and restart Ábaco.	הסימולטור נעצר. שמרו את העבודה והפעילו מחדש את Ábaco.
+The size of the points of a series	גודל הנקודות של סדרה
+The symbolic kernel stopped	הליבה הסמלית נעצרה
+The symbolic kernel stopped. Save your work and restart Ábaco.	הליבה הסמלית נעצרה. שמרו את העבודה והפעילו מחדש את Ábaco.
+The text {} is not a number.	הטקסט {} אינו מספר.
+Theme	ערכת נושא
+There is no figure to save. Try plot(1:10).	אין איור לשמירה. נסו plot(1:10).
+Those of the theme	אלה של הערכה
+Threshold	סף
+Tight	צמוד
+Time	זמן
+Times	זמנים
+Title	כותרת
+To a unit (optional)	ליחידה (אופציונלי)
+To print	להדפסה
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	פתוחות יותר מדי כרטיסיות. סגרו קודם אחת.
+Top left	שמאל עליון
+Top right	ימין עליון
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	נסו דוגמה
+Type a command	הקלידו פקודה
+Type a command and press Enter	הקלידו פקודה ולחצו Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	הקלידו נוסחה, למשל 9.81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	הקלידו ביטוי ולחצו Shift+Enter, למשל Integrate[Sin[x]^2, x]
+US gallon	גלון אמריקאי
+Undo	בטל
+UnitDelay	UnitDelay
+Units	יחידות
+Units and constants	יחידות וקבועים
+Untitled	ללא כותרת
+Untitled diagram	תרשים ללא כותרת
+Untitled notebook	מחברת ללא כותרת
+Untitled script	סקריפט ללא כותרת
+Up	למעלה
+Updates	עדכונים
+Upper	עליונה
+Used in turn when the script gives no colour	משמשים לסירוגין כשהסקריפט אינו נותן צבע
+Value	ערך
+Values	ערכים
+Variables	משתנים
+Variables or blocks	משתנים או בלוקים
+Variables: {}	משתנים: {}
+Variance	שונות
+Version {}	גרסה {}
+View	תצוגה
+Waiting…	ממתין…
+Wave	גל
+Website	אתר
+What is behind the blocks. They snap to the grid either way	מה נמצא מאחורי הבלוקים. הם מתיישרים לרשת בכל מקרה
+What is beside your work in each workspace.	מה נמצא לצד העבודה שלך בכל סביבת עבודה.
+What Ábaco does while it opens.	מה Ábaco עושה בזמן שהוא נפתח.
+Where the value of a formula goes	לאן הערך של הנוסחה הולך
+Window	חלון
+Window buttons	כפתורי חלון
+With errors	עם שגיאות
+Wolfram Language	Wolfram Language
+Wolfram Language notebook	מחברת Wolfram Language
+Wolfram Language notebooks and packages	מחברות וחבילות של Wolfram Language
+Work out a simply supported beam with units and check its deflection	חשבו קורה עם תמיכה פשוטה ביחידות ובדקו את הסטייה שלה
+Workspace	סביבת עבודה
+Workspaces	סביבות עבודה
+Write a maths document	כתיבת מסמך מתמטיקה
+Write a note. Start a line with # for a heading.	כתבו הערה. התחילו שורה ב-# לכותרת.
+Write a notebook	כתיבת מחברת
+Write a script	כתיבת סקריפט
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	כתבו כאן סקריפט. F5 מריץ אותו, Ctrl+Enter מריץ את הבחירה.
+Write a script that fits a curve to noisy data and plots it	כתבו סקריפט שמתאים עקומה לנתונים רועשים ומציג אותה בגרף
+Write here	כתבו כאן
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	מודול יאנג של פלדה
+Your own agents over MCP	הסוכנים שלכם דרך MCP
+Zero based	מבוסס אפס
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	אפסים
+a one metre pendulum	מטוטלת באורך מטר אחד
+acceleration	תאוצה
+amount of substance	כמות חומר
+ampere	אמפר
+and {} more. Name a unit above to see one.	ועוד {}. שמו יחידה למעלה כדי לראות אחת.
+angstrom	אנגסטרם
+angular momentum	תנע זוויתי
+arcminute	דקת קשת
+arcsecond	שנית קשת
+area	שטח
+as long as the beam	באורך הקורה
+bar	בר
+becquerel	בקרל
+bit	ביט
+byte	בייט
+calorie (thermochemical)	קלוריה (תרמוכימית)
+candela	קנדלה
+capacitance	קיבול
+catalytic activity	פעילות קטליטית
+conductance	מוליכות
+coulomb	קולון
+day	יום
+deflection at the free end	סטייה בקצה החופשי
+degree	מעלה
+degree Celsius	מעלה צלזיוס
+degree Fahrenheit	מעלה פרנהייט
+degree Rankine	מעלה רנקין
+diagram	תרשים
+dimensionless	חסר מימדים
+document	מסמך
+dynamic viscosity	צמיגות דינמית
+dyne	דיין
+electric charge	מטען חשמלי
+electric current	זרם חשמלי
+electron mass	מסת האלקטרון
+electronvolt	אלקטרון-וולט
+elementary charge	מטען יסודי
+energy	אנרגיה
+erg	ארג
+farad	פאראד
+fine-structure constant	קבוע המבנה העדין
+foot	רגל
+force	כוח
+frequency	תדר
+gram	גרם
+gray	גריי
+heat capacity	קיבול חום
+hectare	הקטר
+henry	הנרי
+hertz	הרץ
+horsepower (mechanical)	כוח סוס (מכני)
+hour	שעה
+illuminance	עוצמת תאורה
+inch	אינץ'
+inductance	השראות
+irradiance	עוצמת הקרנה
+joule	ג'אול
+katal	קטל
+kelvin	קלווין
+kilogram-force	קילוגרם-כוח
+kinematic viscosity	צמיגות קינמטית
+knot	קשר ימי
+length	אורך
+litre	ליטר
+load at the free end	עומס בקצה החופשי
+loop currents	זרמי לולאה
+loop voltages in volts	מתחי לולאה בוולט
+lumen	לומן
+luminous intensity	עוצמה מוארת
+lux	לוקס
+magnetic flux	שטף מגנטי
+magnetic flux density	צפיפות שטף מגנטי
+mass	מסה
+mass density	צפיפות מסה
+metre	מטר
+mile	מייל
+mile per hour	מייל לשעה
+millimetre of mercury	מילימטר כספית
+minute	דקה
+molar gas constant N_A k_B	קבוע הגזים המולרי N_A k_B
+mole	מול
+momentum	תנע
+nautical mile	מייל ימי
+neutron mass	מסת הנויטרון
+newton	ניוטון
+notebook	מחברת
+ohm	אוהם
+ounce	אונקיה
+parts per million	חלקים למיליון
+pascal	פסקל
+peak bending stress	מאמץ כיפוף מרבי
+per cent	אחוז
+pound	פאונד
+pound-force	פאונד-כוח
+pound-force per square inch	פאונד-כוח לאינץ' רבוע
+power	הספק
+pressure	לחץ
+proton mass	מסת הפרוטון
+radian	רדיאן
+reduced Planck constant h/(2 pi)	קבוע פלנק מצומצם h/(2 pi)
+resistance	התנגדות
+resistances in ohms	התנגדויות באוהם
+revolution	סיבוב
+revolution per minute	סיבובים בדקה
+script	סקריפט
+second	שנייה
+second moment of area	מומנט שני של שטח
+section height	גובה חתך
+section width	רוחב חתך
+siemens	סימנס
+sievert	זיוורט
+specific energy	אנרגיה סגולית
+speed of light in vacuum	מהירות האור בריק
+standard acceleration of gravity	תאוצת הכובד הסטנדרטית
+standard atmosphere	אטמוספרה תקנית
+steradian	סטרדיאן
+surface tension	מתח פנים
+temperature	טמפרטורה
+tesla	טסלה
+thermal conductivity	מוליכות תרמית
+time	זמן
+tonne	טונה
+torr	טור
+vacuum electric permittivity	מקדם החשמליות של הריק
+vacuum magnetic permeability (CODATA 2018 value)	מקדם המגנטיות של הריק (ערך CODATA 2018)
+velocity	מהירות
+volt	וולט
+voltage	מתח
+volume	נפח
+watt	וואט
+watt-hour	וואט-שעה
+weber	ובר
+yard	יארד
+{} blocks	{} בלוקים
+{} cell	{} תא
+{} cells	{} תאים
+{} has changes that are not saved.	ל-{} יש שינויים שלא נשמרו.
+{} in the list	{} ברשימה
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} מוגדר רק בתא מתחת. הריצו קודם את התא הזה, ואז את זה שוב.
+{} lines to ports that no longer exist were removed.	{} שורות אל פורטים שאינם קיימים יותר הוסרו.
+{} on disk; they are made again when needed	{} בדיסק; הם נוצרים מחדש לפי הצורך
+{} output {} → {} input {}	יציאה {} של {} ← כניסה {} של {}
+{} significant digits	{} ספרות מובהקות
+{} with errors	{} עם שגיאות
+{}, showing the first {} × {}	{}, מציג את ה-{} × {} הראשונים
+Ábaco cannot open this kind of file: {}	Ábaco אינו יכול לפתוח סוג קובץ זה: {}
+Ábaco documents	מסמכי Ábaco
+Ábaco's banner while the window gets ready	הבאנר של Ábaco בזמן שהחלון מתכונן

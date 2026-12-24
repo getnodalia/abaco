@@ -1,0 +1,755 @@
+# A cantilever beam	# عارضة كابولية
+## A function	## دالة
+## Mesh currents	## تيارات الحلقات
+A	A
+A blank page	صفحة فارغة
+A cell sees only the cells above it	الخلية ترى الخلايا التي فوقها فقط
+A document keeps the number of digits it was saved with.	يحتفظ المستند بعدد الأرقام التي حُفظ بها.
+A model ready to run	نموذج جاهز للتشغيل
+A new document starts with this many digits	يبدأ المستند الجديد بهذا العدد من الأرقام
+A quantity, for example 5 km	كمية، مثل 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	عارضة فولاذية مثبتة من طرف ومحمّلة من الطرف الآخر. يحمل كل رقم وحدته، وتُعاد حسابات كل خلية عند تغيّر ما تعتمد عليه. غيّر أي قيمة أدناه.
+AI assistant	المساعد الذكي
+AI provider, model and API key	مزوّد الذكاء الاصطناعي والنموذج ومفتاح API
+About Ábaco	حول Ábaco
+Absolute tolerance	التفاوت المطلق
+Accuracy	الدقة
+Add a Scope block and run the simulation to see the signals.	أضف كتلة Scope وشغّل المحاكاة لرؤية الإشارات.
+Add a code cell	أضف خلية برمجية
+Add a maths cell	أضف خلية رياضيات
+Add a text cell	أضف خلية نص
+Add blocks from the library on the left, then drag from an output to an input.	أضف كتلًا من المكتبة على اليسار، ثم اسحب من خرج إلى مدخل.
+After	بعد
+Airy	Airy
+Always draw the grid	ارسم الشبكة دائماً
+Amplitude	السعة
+An empty canvas	لوحة فارغة
+An empty editor	محرر فارغ
+Angled	بزاوية
+Animated	متحرك
+Appearance	المظهر
+Assumes	الافتراضات
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	ثابت أفوجادرو
+Axes	المحاور
+B	B
+Back	رجوع
+Background	الخلفية
+Beam, circuit, function	عارضة، دارة، دالة
+Before	قبل
+Below	أسفل
+Beside	بجانب
+Beside the document	بجانب المستند
+Beside the editor	بجانب المحرر
+Beside the script; the line of an error is marked	بجانب النص البرمجي؛ يُعلَّم سطر الخطأ
+Bias	الانحياز
+Bits	البتات
+Block diagrams	مخططات الكتل
+Blocks	الكتل
+Blocks: {}	الكتل: {}
+Blue to red	من الأزرق إلى الأحمر
+Bogacki–Shampine (fixed step)	Bogacki–Shampine (خطوة ثابتة)
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2)، مثل ode23
+Bold	غامق
+Boltzmann constant	ثابت بولتزمان
+Bottom left	أسفل اليسار
+Bottom right	أسفل اليمين
+British thermal unit (IT)	وحدة حرارية بريطانية (IT)
+Build a block diagram	إنشاء مخطط كتل
+Build the diagram {}	إنشاء المخطط {}
+C	C
+Calculation record	سجل الحساب
+Cancel	إلغاء
+Cells	الخلايا
+Cells with units	خلايا بوحدات
+Cells with units that recalculate as you write.	خلايا بوحدات تُعاد حسابها أثناء الكتابة.
+Cells: {}	الخلايا: {}
+Change the block diagram	تغيير مخطط الكتل
+Change the maths document	تغيير مستند الرياضيات
+Change the notebook	تغيير الدفتر
+Change the script	تغيير النص البرمجي
+Check for updates when Ábaco starts	التحقق من التحديثات عند بدء Ábaco
+Check for updates…	التحقق من التحديثات…
+Chirp	Chirp
+Clear	مسح
+Clear the command window	امسح نافذة الأوامر
+Clear the record	امسح السجل
+Clear the variables	امسح المتغيرات
+Click one to show it or hide it	انقر على أحدها لإظهاره أو إخفائه
+Click to add the block to the diagram	انقر لإضافة الكتلة إلى المخطط
+Click to insert in the selected cell	انقر للإدراج في الخلية المحددة
+Clock	ساعة
+Close	إغلاق
+Close all	أغلق الكل
+Close all figures	أغلق كل الأشكال
+Close, minimise and maximise	إغلاق وتصغير وتكبير
+Code	الكود
+Colour-blind safe	آمن لعمى الألوان
+Colours	الألوان
+Cols	الأعمدة
+Command window	نافذة الأوامر
+CompareConst	CompareConst
+Connections	الوصلات
+Constant	ثابت
+Constants	ثوابت
+Contents	المحتويات
+Continuous	مستمر
+Contrast	التباين
+Convert	تحويل
+Copy	نسخ
+Could not export the diagram.	تعذّر تصدير المخطط.
+Could not export the diagram: {}	تعذّر تصدير المخطط: {}
+Could not export {}: {}	تعذّر تصدير {}: {}
+Could not open the diagram: {}	تعذّر فتح المخطط: {}
+Could not open the file dialog.	تعذّر فتح نافذة اختيار الملف.
+Could not open the notebook: {}	تعذّر فتح الدفتر: {}
+Could not open the script: {}	تعذّر فتح النص البرمجي: {}
+Could not open {}: {}	تعذّر فتح {}: {}
+Could not save the diagram.	تعذّر حفظ المخطط.
+Could not save the diagram: {}	تعذّر حفظ المخطط: {}
+Could not save the notebook.	تعذّر حفظ الدفتر.
+Could not save the notebook: {}	تعذّر حفظ الدفتر: {}
+Could not save the preferences.	تعذّر حفظ التفضيلات.
+Could not save the script.	تعذّر حفظ النص البرمجي.
+Could not save {}: {}	تعذّر حفظ {}: {}
+Curved	منحنٍ
+Curves	المنحنيات
+D	D
+Dark	داكن
+DeadZone	DeadZone
+Defines {}	يعرّف {}
+Delay	تأخير
+Delete	حذف
+Delete the cell	احذف الخلية
+Delete the line	احذف السطر
+Delete the saved pictures	حذف الصور المحفوظة
+Delete the selection	احذف التحديد
+Delete the variable	احذف المتغير
+Demux	Demux
+Den	المقام
+Derivative	المشتقة
+Design a PID controller for a motor and simulate its response	صمّم متحكم PID لمحرك وحاكِ استجابته
+Details	التفاصيل
+Diagram	رسم تخطيطي
+Discrete	منفصل
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	العرض
+Document	مستند
+Document settings	إعدادات المستند
+Documents you open or save appear here.	تظهر هنا المستندات التي تفتحها أو تحفظها.
+Documents, notebooks, scripts and diagrams	المستندات والدفاتر والنصوص البرمجية والمخططات
+Don't save	لا تحفظ
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4)، مثل ode45
+DotProduct	DotProduct
+Dots	نقاط
+Down	أسفل
+Draw a block diagram and simulate it. Reads and writes Simulink files.	ارسم مخطط كتل وحاكِه. يقرأ ملفات Simulink ويكتبها.
+Drop a file to open it	أفلت ملفًا لفتحه
+Duplicate	تكرار
+Duplicate the cell	كرّر الخلية
+Duty	نسبة التشغيل
+Edit	تعديل
+Editor	المحرر
+Empties the list; the files stay where they are	يفرغ القائمة؛ وتبقى الملفات في أماكنها
+Empty cell	خلية فارغة
+Empty text cell	خلية نص فارغة
+End	النهاية
+Error on line {}	خطأ في السطر {}
+Euler (fixed step)	أويلر (خطوة ثابتة)
+Evaluate	تقييم
+Evaluate and add a cell	احسب وأضف خلية
+Evaluate the notebook	احسب الدفتر
+Evaluated {} cell in {}	حُسبت خلية {} في {}
+Evaluated {} cells in {}	حُسبت {} خلايا في {}
+Evaluating…	جارٍ الحساب…
+Evaluation	الحساب
+Even when the script does not ask for it with grid on	حتى عندما لا يطلبه النص البرمجي، مع تشغيل الشبكة
+Example	مثال
+Exponent	الأس
+Export as a Simulink model	تصدير كنموذج Simulink
+Export as a Simulink model…	تصدير كنموذج Simulink…
+Exported {}	تم تصدير {}
+F0	F0
+F1	F1
+Falling	هابط
+Figure	الشكل
+Figures	الأشكال
+Figures and settings	الأشكال والإعدادات
+Figures: {}	الأشكال: {}
+File	ملف
+Files	الملفات
+Files you open or save appear here.	تظهر هنا الملفات التي تفتحها أو تحفظها.
+Filter commands…	صفِّ الأوامر…
+Fine	دقيق
+Fit the diagram to the window	ملاءمة المخطط للنافذة
+For everyone	للجميع
+Forget all definitions	انسَ كل التعريفات
+Forget the recent files	امسح قائمة الملفات الأخيرة
+Formula library	مكتبة الصيغ
+Formulas	الصيغ
+Frequency	التردد
+From	من
+From the lowest value to the highest	من أدنى قيمة إلى أعلاها
+From your computer	من جهازك
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	الدوال خلايا أيضًا. يعتمد زمن دورة البندول على طوله وحده.
+Gain	الكسب
+Goto	Goto
+Greys	الرماديات
+Ground	الأرض
+Help	مساعدة
+Heun (fixed step)	Heun (خطوة ثابتة)
+High contrast	تباين عالٍ
+Hold	التثبيت
+Home	الرئيسية
+Home shows the start of each file; made in the background and kept on disk	تعرض الرئيسية بداية كل ملف؛ تُنشأ في الخلفية وتُحفظ على القرص
+How formulas and their results are shown. The sample follows the settings.	كيفية عرض الصيغ ونتائجها. تتبع العينة الإعدادات.
+How many documents Home and File > Open recent list	عدد المستندات في قائمة الصفحة الرئيسية وملف > فتح الأخيرة
+How plots are drawn when a script does not say otherwise.	كيفية رسم المخططات عندما لا يحدد النص البرمجي غير ذلك.
+Icon: original work.	الأيقونة: عمل أصلي.
+If there is room	إن توفرت المساحة
+Imported {}	تم استيراد {}
+Imported {} with {} notes: {}	تم استيراد {} مع {} ملاحظات: {}
+In colour	بالألوان
+In[{}]	In[{}]
+Index	الفهرس
+Indices	الفهارس
+Inertia	القصور الذاتي
+Initial	البداية
+Inport	Inport
+Inputs	المدخلات
+Inputs: {} · outputs: {}	المدخلات: {} · المخرجات: {}
+Insert call	أدرج الاستدعاء
+Inspector	المفتش
+IntegerCast	IntegerCast
+Integrator	المكامل
+Interface	الواجهة
+Interface size	حجم الواجهة
+Interval	الفاصل
+It was changed after the assistant worked on it, so it stays as it is.	تغيّر بعد أن عمل عليه المساعد، لذا تبقى كما هي.
+Its headings	عناوينه
+Kd	Kd
+Keyboard shortcuts	اختصارات لوحة المفاتيح
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	قانون كيرشوف للجهد في دارة ذات ثلاث حلقات هو نظام خطي. تُعيد `solve` تيارات الحلقات الثلاثة.
+Kp	Kp
+Language	اللغة
+Large	كبير
+Last cell: {}	آخر خلية: {}
+Last evaluation	آخر حساب
+Last run: {}	آخر تشغيل: {}
+Left panel	اللوحة اليسرى
+Legend	وسيلة الإيضاح
+Length	الطول
+Light	فاتح
+Light, dark or the desktop's own	فاتح أو داكن أو مظهر سطح المكتب
+Limit	الحد
+Line numbers	أرقام الأسطر
+Line weight	سُمك الخط
+Line {}, column {}	السطر {}، العمود {}
+Lines	خطوط
+Lines: {}	الأسطر: {}
+Logical	منطقية
+Look at the screen	انظر إلى الشاشة
+Look up names	البحث عن الأسماء
+Look up {}	البحث عن {}
+Looks for a new release in the background	يبحث عن إصدار جديد في الخلفية
+Lookup1D	Lookup1D
+Lower	أدنى
+M	M
+Main menu	القائمة الرئيسية
+ManualSwitch	ManualSwitch
+Markers	العلامات
+Mass	الكتلة
+Math	الرياضيات
+Maths	الرياضيات
+Maths cells	خلايا الرياضيات
+Maths document	مستند رياضي
+Maths documents that compute as you write.	مستندات رياضية تُحسب أثناء الكتابة.
+Maths documents with units, matrices and functions that recompute as you write.	مستندات رياضية بوحدات ومصفوفات ودوال تُعاد حسابها أثناء الكتابة.
+MatlabFunction	MatlabFunction
+Matrices and plots	المصفوفات والرسوم
+Matrices, plots and a command window. Reads and writes .m files.	مصفوفات ورسوم ونافذة أوامر. يقرأ ملفات .m ويكتبها.
+Matrix	مصفوفة
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	أقصى خطوة (0 = بلا حد)
+Maximize	تكبير
+Mean	المتوسط
+Medium	متوسط
+Method	الطريقة
+MinMax	MinMax
+Minimize	تصغير
+Mod	باقي القسمة
+Mode	الوضع
+Model	النموذج
+Modules	الوحدات
+Move the cell down	انقل الخلية لأسفل
+Move the cell up	انقل الخلية لأعلى
+Movement	الحركة
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	الاسم
+New	جديد
+New diagram	مخطط جديد
+New document	مستند جديد
+New notebook	دفتر جديد
+New script	نص برمجي جديد
+New versions of Ábaco.	الإصدارات الجديدة من Ábaco.
+Newtonian constant of gravitation	ثابت الجذب العام لنيوتن
+No command matches.	لا يوجد أمر مطابق.
+No errors	لا توجد أخطاء
+No figures yet. Try plot(1:10).	لا توجد أشكال بعد. جرّب plot(1:10).
+No setting matches	لا يوجد إعداد مطابق
+No value	لا توجد قيمة
+No variables yet.	لا توجد متغيرات بعد.
+Noise	ضوضاء
+Normal	عادي
+Not run yet	لم يُشغَّل بعد
+Not saved yet	لم يُحفظ بعد
+Notebook	الدفتر
+Nothing	لا شيء
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	لم يُسجَّل شيء بعد. يترك استدعاء مثل formula('orbital.vis_viva.speed', mu, r, a) سجله هنا.
+Num	البسط
+Numbers	الأرقام
+Of formulas and their results	من الصيغ ونتائجها
+Of scripts, the command window and notebook code	من النصوص البرمجية ونافذة الأوامر وكود الدفاتر
+Of the curves of every figure	من منحنيات كل شكل
+Off output	مخرج الإيقاف
+Off switch	مفتاح الإيقاف
+Off, Ábaco goes straight to your last document	عند الإيقاف، ينتقل Ábaco مباشرة إلى آخر مستند لك
+On output	مخرج التشغيل
+On switch	مفتاح التشغيل
+Op	Op
+Open	فتح
+Open a diagram…	افتح مخططًا…
+Open a file	افتح ملفًا
+Open a notebook…	افتح دفترًا…
+Open a script…	افتح نصًا برمجيًا…
+Open on Home	الفتح في الرئيسية
+Open the example	افتح المثال
+Open the example diagram	افتح مخطط المثال
+Open…	فتح…
+Ops	العمليات
+Order	الترتيب
+Out widths	عروض المخرجات
+Outline	مخطط
+Outport	Outport
+Outputs	المخرجات
+P	P
+Panels	اللوحات
+Part of Nodalia · Engineering	جزء من Nodalia · الهندسة
+Period	الدورة
+Phase	الطور
+Picture	صورة
+Pictures of the recent files	صور الملفات الأخيرة
+Pid	Pid
+Plain	عادي
+Planck constant	ثابت بلانك
+Play	تشغيل
+Plots	الرسوم
+Poles	الأقطاب
+Ports	المنافذ
+Power	القدرة
+Preferences	التفضيلات
+Product	المنتج
+Program	البرنامج
+Pulse	نبض
+Quantizer	Quantizer
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	إنهاء
+Ramp	المنحدر
+RateLimiter	RateLimiter
+Read what is open	قراءة ما هو مفتوح
+Ready	جاهز
+Recent	الأخيرة
+Recent documents	المستندات الأخيرة
+Recent files	الملفات الأخيرة
+Recent files kept	عدد الملفات الأخيرة المحفوظة
+Record	تسجيل
+Redo	إعادة
+Relational	علاقي
+Relative tolerance	التفاوت النسبي
+Relay	المرحّل
+Report a problem	أبلِغ عن مشكلة
+Reset	إعادة تعيين
+Restore	استعادة
+Results	النتائج
+Right panel	اللوحة اليمنى
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	صاعد
+Room for long ones	مساحة للعناصر الطويلة
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3)، جامد، مثل ode23s
+Rounding	التقريب
+Routing	التوجيه
+Rows	الصفوف
+Rule	القاعدة
+Run	تشغيل
+Run cell	شغّل الخلية
+Run the cell	شغّل الخلية
+Run the script	شغّل النص البرمجي
+Run the simulation	شغّل المحاكاة
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4 (خطوة ثابتة)
+Running…	جارٍ التشغيل…
+SVG	SVG
+SVG pictures	صور SVG
+Sample time	زمن العينة
+Saturate	إشباع
+Saturation	التشبع
+Save	حفظ
+Save as…	حفظ باسم…
+Save the diagram	احفظ المخطط
+Save the diagram as…	احفظ المخطط باسم…
+Save the document	احفظ المستند
+Save the figure	احفظ الشكل
+Save the figure as SVG…	احفظ الشكل بصيغة SVG…
+Save the notebook	احفظ الدفتر
+Save the notebook as…	احفظ الدفتر باسم…
+Save the picture	احفظ الصورة
+Save the picture as SVG…	احفظ الصورة بصيغة SVG…
+Save the script	احفظ النص البرمجي
+Save the script as…	احفظ النص البرمجي باسم…
+Save your changes?	هل تريد حفظ تغييراتك؟
+Saved {}	تم الحفظ {}
+Scales text and controls of the whole window	يُكبّر النص وعناصر التحكم في النافذة كلها أو يصغّرها
+Scope	النطاق
+Script	السكربت
+Script and blocks	النص البرمجي والكتل
+Script and command window	النص البرمجي ونافذة الأوامر
+Scripts	البرامج النصية
+Scripts, the command window and the code of notebooks.	النصوص البرمجية ونافذة الأوامر وكود الدفاتر.
+Search blocks	ابحث في الكتل
+Search commands	البحث في الأوامر
+Search formulas	ابحث في الصيغ
+Search settings	ابحث في الإعدادات
+Search units	ابحث في الوحدات
+Section	قسم
+Seed	البذرة
+Select a block to edit its parameters.	اختر كتلة لتحرير معاملاتها.
+Select a formula to see its variables, sources and hypotheses.	اختر صيغة لعرض متغيراتها ومصادرها وفرضياتها.
+Select a variable to see what it holds.	اختر متغيرًا لعرض ما يحتويه.
+Selected	المحدد
+Selector	المحدِّد
+Settings	الإعدادات
+Shape	الشكل
+Show a document	عرض مستند
+Show or hide the figures	أظهر الأشكال أو أخفِها
+Show or hide the outline	أظهر المخطط العام أو أخفِه
+Show or hide the side panel	إظهار أو إخفاء الشريط الجانبي
+Show or hide the workspace	أظهر مساحة العمل أو أخفِها
+Show the AI assistant	إظهار مساعد الذكاء الاصطناعي
+Show the loading banner	إظهار شريط التحميل
+Side panel	اللوحة الجانبية
+Signed	موقّع
+Significant digits	الأرقام المعنوية
+Significant digits in a new document	الأرقام المعنوية في مستند جديد
+Signs	الإشارات
+Simulate a model	حاكِ نموذجًا
+Simulated in {} · {} steps	حُوكيت في {} · {} خطوات
+Simulation	المحاكاة
+Simulation stopped	توقفت المحاكاة
+Simulink	Simulink
+Simulink models	نماذج Simulink
+Sine	الجيب
+Sinks	المصارف
+Slope	منحدر
+Small	صغير
+Solve a damped oscillator exactly and plot it in a notebook	حُلَّ المتذبذب المخمَد بدقة وارسمه في دفتر
+Something went wrong inside Ábaco. Your document was kept.	حدث خطأ داخل Ábaco. تم الاحتفاظ بمستندك.
+Source code	الشفرة المصدرية
+Sources	المصادر
+Spacing	التباعد
+Standard	قياسي
+Start	البداية
+Start time	زمن البداية
+Starting…	جارٍ البدء…
+Startup	البدء
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	ثابت ستيفان-بولتزمان 2π^5 k^4 / (15 h^3 c^2)
+Step	خطوة
+Step (0 = automatic)	الخطوة (0 = تلقائي)
+Still	ثابت
+Still turns off animations and the scroll bounce	"ثابت" يوقف الرسوم المتحركة وارتداد التمرير
+Stop	إيقاف
+Stop the evaluation	أوقف الحساب
+Stop the run	أوقف التشغيل
+Stop the simulation	أوقف المحاكاة
+Stop time	زمن الإيقاف
+Stopped	متوقف
+Stopped by {} · {} · {} steps	أوقفه {} · {} · {} خطوات
+Stronger borders and text for low vision	حدود ونص أقوى لضعاف البصر
+Subsection	القسم الفرعي
+Subsystem	النظام الفرعي
+Sum	المجموع
+SumElements	SumElements
+Surfaces and heat maps	الأسطح والخرائط الحرارية
+Switch	تبديل
+Symbolic maths	الرياضيات الرمزية
+Symbolic maths: algebra, calculus and interactive plots.	الرياضيات الرمزية: الجبر والتفاضل والتكامل والرسوم التفاعلية.
+Syntax	بناء الجملة
+System	النظام
+Table	جدول
+Tag	الوسم
+Target time	الزمن المستهدف
+Tells keywords, functions, texts and comments apart	يميّز الكلمات المفتاحية والدوال والنصوص والتعليقات
+Terminator	الطرف المنهي
+Text	نص
+Text cells	خلايا النص
+Text size	حجم النص
+The assistant is not available here.	المساعد غير متاح هنا.
+The assistant that calculates, programs and simulates with you.	المساعد الذي يحسب ويبرمج ويحاكي معك.
+The calculation engine stopped	توقف محرك الحساب
+The calculation engine stopped. Save your work and restart Ábaco.	توقف محرك الحساب. احفظ عملك وأعد تشغيل Ábaco.
+The canvas where blocks are placed and joined.	اللوحة التي توضع عليها الكتل وتُوصَل ببعضها.
+The colours, the size and the movement of the whole window.	ألوان النافذة كلها وحجمها وحركتها.
+The corner it takes when a figure has one	الزاوية التي يأخذها عندما يكون للشكل واحدة
+The desktop's	الخاص بسطح المكتب
+The file is not text.	الملف ليس نصًا.
+The file is too large to open as a script.	الملف كبير جدًا لفتحه كنص برمجي.
+The files Ábaco remembers.	الملفات التي يتذكرها Ábaco.
+The language of menus, messages and errors.	لغة القوائم والرسائل والأخطاء.
+The language of the interface	لغة الواجهة
+The lines from an output to an input	الخطوط من مخرج إلى مدخل
+The notebook is full.	الدفتر ممتلئ.
+The number must be finite.	يجب أن يكون الرقم محدودًا.
+The room between one cell and the next	المسافة بين خلية وأخرى
+The script interpreter stopped	توقف مفسّر النص البرمجي
+The script interpreter stopped. Save your work and restart Ábaco.	توقف مفسّر النص البرمجي. احفظ عملك وأعد تشغيل Ábaco.
+The selected cell has no picture.	الخلية المحددة لا تحتوي على صورة.
+The simulation failed	فشلت المحاكاة
+The simulator stopped	توقف المحاكي
+The simulator stopped. Save your work and restart Ábaco.	توقف المحاكي. احفظ عملك وأعد تشغيل Ábaco.
+The size of the points of a series	حجم نقاط السلسلة
+The symbolic kernel stopped	توقفت النواة الرمزية
+The symbolic kernel stopped. Save your work and restart Ábaco.	توقفت النواة الرمزية. احفظ عملك وأعد تشغيل Ábaco.
+The text {} is not a number.	النص {} ليس رقمًا.
+Theme	السمة
+There is no figure to save. Try plot(1:10).	لا يوجد شكل لحفظه. جرّب plot(1:10).
+Those of the theme	تلك الخاصة بالسمة
+Threshold	عتبة
+Tight	متقارب
+Time	الوقت
+Times	الأزمنة
+Title	العنوان
+To a unit (optional)	إلى وحدة (اختياري)
+To print	للطباعة
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	توجد علامات تبويب كثيرة مفتوحة. أغلق واحدة أولًا.
+Top left	أعلى اليسار
+Top right	أعلى اليمين
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	جرّب مثالاً
+Type a command	اكتب أمرًا
+Type a command and press Enter	اكتب أمرًا واضغط Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	اكتب صيغة، مثل 9.81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	اكتب تعبيرًا واضغط Shift+Enter، مثل Integrate[Sin[x]^2, x]
+US gallon	galón أمريكي
+Undo	تراجع
+UnitDelay	UnitDelay
+Units	الوحدات
+Units and constants	الوحدات والثوابت
+Untitled	بلا عنوان
+Untitled diagram	مخطط بلا عنوان
+Untitled notebook	دفتر بلا عنوان
+Untitled script	نص برمجي بلا عنوان
+Up	لأعلى
+Updates	التحديثات
+Upper	أعلى
+Used in turn when the script gives no colour	تُستخدم بالتناوب عندما لا يحدد النص البرمجي لوناً
+Value	القيمة
+Values	القيم
+Variables	المتغيرات
+Variables or blocks	المتغيرات أو الكتل
+Variables: {}	المتغيرات: {}
+Variance	التباين
+Version {}	الإصدار {}
+View	العرض
+Waiting…	جارٍ الانتظار…
+Wave	موجة
+Website	الموقع
+What is behind the blocks. They snap to the grid either way	ما يوجد خلف الكتل. تلتصق بالشبكة في كل الأحوال
+What is beside your work in each workspace.	ما يوجد بجانب عملك في كل مساحة عمل.
+What Ábaco does while it opens.	ما يفعله Ábaco أثناء فتحه.
+Where the value of a formula goes	أين تذهب قيمة الصيغة
+Window	النافذة
+Window buttons	أزرار النافذة
+With errors	مع أخطاء
+Wolfram Language	لغة Wolfram
+Wolfram Language notebook	دفتر لغة Wolfram
+Wolfram Language notebooks and packages	دفاتر وحزم لغة Wolfram
+Work out a simply supported beam with units and check its deflection	احسب عارضة مرتكزة ببساطة بالوحدات وتحقق من انحرافها
+Workspace	مساحة عمل
+Workspaces	مساحات العمل
+Write a maths document	اكتب مستند رياضيات
+Write a note. Start a line with # for a heading.	اكتب ملاحظة. ابدأ السطر بـ # لعنوان.
+Write a notebook	اكتب دفتراً
+Write a script	اكتب نصاً برمجياً
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	اكتب نصًا برمجيًا هنا. يشغّله F5، ويشغّل Ctrl+Enter التحديد.
+Write a script that fits a curve to noisy data and plots it	اكتب نصاً برمجياً يطابق منحنى مع بيانات مشوشة ويرسمه
+Write here	اكتب هنا
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	معامل يونغ للفولاذ
+Your own agents over MCP	وكلاؤك الخاصون عبر MCP
+Zero based	يبدأ من الصفر
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	الأصفار
+a one metre pendulum	بندول بطول متر واحد
+acceleration	التسارع
+amount of substance	كمية المادة
+ampere	أمبير
+and {} more. Name a unit above to see one.	و{} أخرى. سمِّ وحدة أعلاه لعرض واحدة.
+angstrom	أنغستروم
+angular momentum	الزخم الزاوي
+arcminute	دقيقة قوسية
+arcsecond	ثانية قوسية
+area	المساحة
+as long as the beam	بطول العارضة
+bar	بار
+becquerel	بيكيريل
+bit	بت
+byte	بايت
+calorie (thermochemical)	سعر حراري (ثرموكيميائي)
+candela	كانديلا
+capacitance	السعة الكهربائية
+catalytic activity	النشاط الحفزي
+conductance	الناقلية
+coulomb	كولوم
+day	يوم
+deflection at the free end	الانحراف عند الطرف الحر
+degree	درجة
+degree Celsius	درجة مئوية
+degree Fahrenheit	درجة فهرنهايت
+degree Rankine	درجة رانكين
+diagram	مخطط
+dimensionless	عديم البعد
+document	مستند
+dynamic viscosity	اللزوجة الديناميكية
+dyne	داين
+electric charge	الشحنة الكهربائية
+electric current	التيار الكهربائي
+electron mass	كتلة الإلكترون
+electronvolt	إلكترون فولت
+elementary charge	الشحنة الأولية
+energy	الطاقة
+erg	إرغ
+farad	فاراد
+fine-structure constant	ثابت البنية الدقيقة
+foot	قدم
+force	القوة
+frequency	التردد
+gram	غرام
+gray	غراي
+heat capacity	السعة الحرارية
+hectare	هكتار
+henry	هنري
+hertz	هرتز
+horsepower (mechanical)	حصان ميكانيكي
+hour	ساعة
+illuminance	الاستضاءة
+inch	بوصة
+inductance	الحث الكهربائي
+irradiance	الإشعاعية الواردة
+joule	جول
+katal	كتال
+kelvin	كلفن
+kilogram-force	كيلوغرام قوة
+kinematic viscosity	اللزوجة الحركية
+knot	عقدة
+length	الطول
+litre	لتر
+load at the free end	الحمل عند الطرف الحر
+loop currents	تيارات الحلقات
+loop voltages in volts	جهود الحلقات بالفولت
+lumen	لومن
+luminous intensity	الشدة الضوئية
+lux	لوكس
+magnetic flux	التدفق المغناطيسي
+magnetic flux density	كثافة التدفق المغناطيسي
+mass	الكتلة
+mass density	الكثافة الكتلية
+metre	متر
+mile	ميل
+mile per hour	ميل في الساعة
+millimetre of mercury	ملليمتر زئبق
+minute	دقيقة
+molar gas constant N_A k_B	ثابت الغاز المولي N_A k_B
+mole	مول
+momentum	الزخم
+nautical mile	ميل بحري
+neutron mass	كتلة النيوترون
+newton	نيوتن
+notebook	دفتر
+ohm	أوم
+ounce	أونصة
+parts per million	أجزاء في المليون
+pascal	باسكال
+peak bending stress	أقصى إجهاد انحناء
+per cent	بالمئة
+pound	رطل
+pound-force	رطل قوة
+pound-force per square inch	رطل قوة لكل بوصة مربعة
+power	القدرة
+pressure	الضغط
+proton mass	كتلة البروتون
+radian	راديان
+reduced Planck constant h/(2 pi)	ثابت بلانك المختزل h/(2π)
+resistance	المقاومة
+resistances in ohms	المقاومات بالأوم
+revolution	دورة
+revolution per minute	دورة في الدقيقة
+script	نص برمجي
+second	ثانية
+second moment of area	عزم القصور الذاتي للمساحة
+section height	ارتفاع المقطع
+section width	عرض المقطع
+siemens	سيمنس
+sievert	سيفرت
+specific energy	الطاقة النوعية
+speed of light in vacuum	سرعة الضوء في الفراغ
+standard acceleration of gravity	التسارع القياسي للجاذبية
+standard atmosphere	الضغط الجوي القياسي
+steradian	ستيراديان
+surface tension	التوتر السطحي
+temperature	درجة الحرارة
+tesla	تسلا
+thermal conductivity	الموصلية الحرارية
+time	الزمن
+tonne	طن متري
+torr	تور
+vacuum electric permittivity	السماحية الكهربائية للفراغ
+vacuum magnetic permeability (CODATA 2018 value)	النفاذية المغناطيسية للفراغ (قيمة CODATA 2018)
+velocity	السرعة
+volt	فولت
+voltage	الجهد
+volume	الحجم
+watt	واط
+watt-hour	واط ساعة
+weber	ويبر
+yard	ياردة
+{} blocks	{} كتلة
+{} cell	{} خلية
+{} cells	{} خلية
+{} has changes that are not saved.	لدى {} تغييرات غير محفوظة.
+{} in the list	{} في القائمة
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} مُعرَّف فقط في خلية أسفل. شغّل تلك الخلية أولًا، ثم هذه مرة أخرى.
+{} lines to ports that no longer exist were removed.	أُزيلت {} أسطر إلى منافذ لم تعد موجودة.
+{} on disk; they are made again when needed	{} على القرص؛ تُنشأ من جديد عند الحاجة
+{} output {} → {} input {}	مخرج {} في {} ← مدخل {} في {}
+{} significant digits	{} أرقام معنوية
+{} with errors	{} مع أخطاء
+{}, showing the first {} × {}	{}، يعرض أول {} × {}
+Ábaco cannot open this kind of file: {}	لا يستطيع Ábaco فتح هذا النوع من الملفات: {}
+Ábaco documents	مستندات Ábaco
+Ábaco's banner while the window gets ready	شعار Ábaco أثناء تجهيز النافذة
