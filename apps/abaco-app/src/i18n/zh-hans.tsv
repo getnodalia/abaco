@@ -1,0 +1,755 @@
+# A cantilever beam	# 悬臂梁
+## A function	## 函数
+## Mesh currents	## 网孔电流
+A	A
+A blank page	空白页
+A cell sees only the cells above it	单元格只能看到它上方的单元格
+A document keeps the number of digits it was saved with.	文档会保留保存时的有效数字位数。
+A model ready to run	可直接运行的模型
+A new document starts with this many digits	新文档以这么多位有效数字开始
+A quantity, for example 5 km	一个量，例如 5 km
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	一根钢梁一端固定，另一端承受载荷。每个数字都带有单位，任何依赖项变化时每个单元格都会重新计算。可修改下方任意数值。
+AI assistant	AI 助手
+AI provider, model and API key	AI 提供商、模型和 API 密钥
+About Ábaco	关于 Ábaco
+Absolute tolerance	绝对公差
+Accuracy	精度
+Add a Scope block and run the simulation to see the signals.	添加一个 Scope 模块并运行仿真，即可查看信号。
+Add a code cell	添加代码单元格
+Add a maths cell	添加数学单元格
+Add a text cell	添加文本单元格
+Add blocks from the library on the left, then drag from an output to an input.	从左侧的库中添加模块，然后从输出端拖动到输入端。
+After	之后
+Airy	Airy
+Always draw the grid	始终绘制网格
+Amplitude	幅值
+An empty canvas	空白画布
+An empty editor	空白编辑器
+Angled	倾斜
+Animated	动画
+Appearance	外观
+Assumes	假定
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	阿伏伽德罗常数
+Axes	坐标轴
+B	B
+Back	返回
+Background	背景
+Beam, circuit, function	梁、电路、函数
+Before	之前
+Below	下方
+Beside	旁边
+Beside the document	文档旁边
+Beside the editor	编辑器旁边
+Beside the script; the line of an error is marked	脚本旁边；出错的行会被标记
+Bias	偏置
+Bits	位
+Block diagrams	框图
+Blocks	模块
+Blocks: {}	模块：{}
+Blue to red	从蓝到红
+Bogacki–Shampine (fixed step)	Bogacki–Shampine（固定步长）
+Bogacki–Shampine 3(2), like ode23	Bogacki–Shampine 3(2)，类似 ode23
+Bold	加粗
+Boltzmann constant	玻尔兹曼常数
+Bottom left	左下
+Bottom right	右下
+British thermal unit (IT)	英制热单位（IT）
+Build a block diagram	构建框图
+Build the diagram {}	构建图表 {}
+C	C
+Calculation record	计算记录
+Cancel	取消
+Cells	单元格
+Cells with units	带单位的单元格
+Cells with units that recalculate as you write.	输入时会重新计算的带单位单元格。
+Cells: {}	单元格：{}
+Change the block diagram	修改框图
+Change the maths document	修改数学文档
+Change the notebook	修改笔记本
+Change the script	修改脚本
+Check for updates when Ábaco starts	Ábaco 启动时检查更新
+Check for updates…	检查更新…
+Chirp	Chirp
+Clear	清除
+Clear the command window	清空命令窗口
+Clear the record	清空记录
+Clear the variables	清除变量
+Click one to show it or hide it	点击某一项以显示或隐藏它
+Click to add the block to the diagram	单击将模块添加到图中
+Click to insert in the selected cell	单击以插入到所选单元格
+Clock	时钟
+Close	关闭
+Close all	全部关闭
+Close all figures	关闭所有图形
+Close, minimise and maximise	关闭、最小化和最大化
+Code	代码
+Colour-blind safe	色盲友好
+Colours	颜色
+Cols	列
+Command window	命令窗口
+CompareConst	CompareConst
+Connections	连接
+Constant	常量
+Constants	常量
+Contents	目录
+Continuous	连续
+Contrast	对比度
+Convert	转换
+Copy	复制
+Could not export the diagram.	无法导出图。
+Could not export the diagram: {}	无法导出图：{}
+Could not export {}: {}	无法导出 {}：{}
+Could not open the diagram: {}	无法打开图：{}
+Could not open the file dialog.	无法打开文件对话框。
+Could not open the notebook: {}	无法打开笔记本：{}
+Could not open the script: {}	无法打开脚本：{}
+Could not open {}: {}	无法打开 {}：{}
+Could not save the diagram.	无法保存图。
+Could not save the diagram: {}	无法保存图：{}
+Could not save the notebook.	无法保存笔记本。
+Could not save the notebook: {}	无法保存笔记本：{}
+Could not save the preferences.	无法保存偏好设置。
+Could not save the script.	无法保存脚本。
+Could not save {}: {}	无法保存 {}：{}
+Curved	曲线
+Curves	曲线
+D	D
+Dark	深色
+DeadZone	死区
+Defines {}	定义 {}
+Delay	延迟
+Delete	删除
+Delete the cell	删除单元格
+Delete the line	删除行
+Delete the saved pictures	删除已保存的图片
+Delete the selection	删除所选内容
+Delete the variable	删除变量
+Demux	Demux
+Den	Den
+Derivative	微分
+Design a PID controller for a motor and simulate its response	为电机设计 PID 控制器并仿真其响应
+Details	详情
+Diagram	图示
+Discrete	离散
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	显示
+Document	文档
+Document settings	文档设置
+Documents you open or save appear here.	您打开或保存的文档会显示在这里。
+Documents, notebooks, scripts and diagrams	文档、笔记本、脚本和图
+Don't save	不保存
+Dormand–Prince 5(4), like ode45	Dormand–Prince 5(4)，类似 ode45
+DotProduct	DotProduct
+Dots	点
+Down	向下
+Draw a block diagram and simulate it. Reads and writes Simulink files.	绘制框图并进行仿真。可读写 Simulink 文件。
+Drop a file to open it	拖入文件即可打开
+Duplicate	复制
+Duplicate the cell	复制单元格
+Duty	占空比
+Edit	编辑
+Editor	编辑器
+Empties the list; the files stay where they are	清空列表；文件保留在原处
+Empty cell	空单元格
+Empty text cell	空文本单元格
+End	结束
+Error on line {}	第 {} 行出错
+Euler (fixed step)	Euler（固定步长）
+Evaluate	求值
+Evaluate and add a cell	计算并添加单元格
+Evaluate the notebook	计算笔记本
+Evaluated {} cell in {}	已计算 {} 个单元格，耗时 {}
+Evaluated {} cells in {}	已计算 {} 个单元格，耗时 {}
+Evaluating…	正在计算…
+Evaluation	求值
+Even when the script does not ask for it with grid on	即使脚本未要求，网格也保持开启
+Example	示例
+Exponent	指数
+Export as a Simulink model	导出为 Simulink 模型
+Export as a Simulink model…	导出为 Simulink 模型…
+Exported {}	已导出 {}
+F0	F0
+F1	F1
+Falling	下降沿
+Figure	图形
+Figures	图形
+Figures and settings	图形和设置
+Figures: {}	图形：{}
+File	文件
+Files	文件
+Files you open or save appear here.	您打开或保存的文件会显示在这里。
+Filter commands…	筛选命令…
+Fine	细
+Fit the diagram to the window	将图缩放以适应窗口
+For everyone	面向所有人
+Forget all definitions	忘记所有定义
+Forget the recent files	清除最近文件
+Formula library	公式库
+Formulas	公式
+Frequency	频率
+From	从
+From the lowest value to the highest	从最低值到最高值
+From your computer	来自您的计算机
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	函数也是单元格。单摆的周期只取决于其长度。
+Gain	增益
+Goto	Goto
+Greys	灰度
+Ground	地
+Help	帮助
+Heun (fixed step)	Heun（固定步长）
+High contrast	高对比度
+Hold	保持
+Home	首页
+Home shows the start of each file; made in the background and kept on disk	首页显示每个文件的开头；在后台生成并保存在磁盘上
+How formulas and their results are shown. The sample follows the settings.	公式及其结果的显示方式。示例会随设置变化。
+How many documents Home and File > Open recent list	“首页”和“文件 > 最近打开”列表中的文档数
+How plots are drawn when a script does not say otherwise.	脚本未另行指定时，图表的绘制方式。
+Icon: original work.	图标：原创作品。
+If there is room	如果有空间
+Imported {}	已导入 {}
+Imported {} with {} notes: {}	已导入 {}，含 {} 条备注：{}
+In colour	彩色
+In[{}]	In[{}]
+Index	索引
+Indices	索引
+Inertia	惯量
+Initial	初始
+Inport	Inport
+Inputs	输入
+Inputs: {} · outputs: {}	输入：{} · 输出：{}
+Insert call	插入调用
+Inspector	检查器
+IntegerCast	IntegerCast
+Integrator	Integrator
+Interface	界面
+Interface size	界面大小
+Interval	区间
+It was changed after the assistant worked on it, so it stays as it is.	助手处理之后又被修改，因此保持原样。
+Its headings	它的标题
+Kd	Kd
+Keyboard shortcuts	键盘快捷键
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	三回路电路的基尔霍夫电压定律是一个线性方程组。`solve` 返回三个回路电流。
+Kp	Kp
+Language	语言
+Large	大
+Last cell: {}	最后一个单元格：{}
+Last evaluation	上次求值
+Last run: {}	上次运行：{}
+Left panel	左侧面板
+Legend	图例
+Length	长度
+Light	浅色
+Light, dark or the desktop's own	浅色、深色或跟随桌面
+Limit	限值
+Line numbers	行号
+Line weight	线宽
+Line {}, column {}	第 {} 行，第 {} 列
+Lines	线条
+Lines: {}	行数：{}
+Logical	逻辑
+Look at the screen	看看屏幕
+Look up names	查找名称
+Look up {}	查找 {}
+Looks for a new release in the background	在后台检查新版本
+Lookup1D	Lookup1D
+Lower	下
+M	M
+Main menu	主菜单
+ManualSwitch	ManualSwitch
+Markers	标记
+Mass	质量
+Math	数学
+Maths	数学
+Maths cells	数学单元格
+Maths document	数学文档
+Maths documents that compute as you write.	输入时即时计算的数学文档。
+Maths documents with units, matrices and functions that recompute as you write.	带单位、矩阵和函数，输入时即时重新计算的数学文档。
+MatlabFunction	MatlabFunction
+Matrices and plots	矩阵与图
+Matrices, plots and a command window. Reads and writes .m files.	矩阵、图和命令窗口。可读写 .m 文件。
+Matrix	矩阵
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	最大步长（0 = 无）
+Maximize	最大化
+Mean	均值
+Medium	中
+Method	方法
+MinMax	MinMax
+Minimize	最小化
+Mod	Mod
+Mode	模式
+Model	模型
+Modules	模块
+Move the cell down	下移单元格
+Move the cell up	上移单元格
+Movement	移动
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	名称
+New	新建
+New diagram	新建图
+New document	新建文档
+New notebook	新建笔记本
+New script	新建脚本
+New versions of Ábaco.	Ábaco 的新版本。
+Newtonian constant of gravitation	牛顿引力常数
+No command matches.	没有匹配的命令。
+No errors	没有错误
+No figures yet. Try plot(1:10).	还没有图形。试试 plot(1:10)。
+No setting matches	没有匹配的设置
+No value	无值
+No variables yet.	还没有变量。
+Noise	噪声
+Normal	普通
+Not run yet	尚未运行
+Not saved yet	尚未保存
+Notebook	笔记本
+Nothing	无
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	尚无记录。像 formula('orbital.vis_viva.speed', mu, r, a) 这样的调用会在此留下记录。
+Num	Num
+Numbers	数字
+Of formulas and their results	公式及其结果的
+Of scripts, the command window and notebook code	脚本、命令窗口和笔记本代码的
+Of the curves of every figure	每个图形曲线的
+Off output	输出关
+Off switch	开关关
+Off, Ábaco goes straight to your last document	关闭时，Ábaco 直接打开你上次的文档
+On output	输出开
+On switch	开关开
+Op	Op
+Open	打开
+Open a diagram…	打开图…
+Open a file	打开文件
+Open a notebook…	打开笔记本…
+Open a script…	打开脚本…
+Open on Home	在首页打开
+Open the example	打开示例
+Open the example diagram	打开示例图
+Open…	打开…
+Ops	Ops
+Order	顺序
+Out widths	输出宽度
+Outline	轮廓
+Outport	Outport
+Outputs	输出
+P	P
+Panels	面板
+Part of Nodalia · Engineering	Nodalia · 工程 的组成部分
+Period	周期
+Phase	相位
+Picture	图片
+Pictures of the recent files	最近文件的图片
+Pid	Pid
+Plain	朴素
+Planck constant	普朗克常数
+Play	播放
+Plots	图表
+Poles	极点
+Ports	端口
+Power	电源
+Preferences	偏好设置
+Product	乘积
+Program	程序
+Pulse	脉冲
+Quantizer	Quantizer
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	退出
+Ramp	斜坡
+RateLimiter	RateLimiter
+Read what is open	读取已打开的内容
+Ready	就绪
+Recent	最近
+Recent documents	最近的文档
+Recent files	最近的文件
+Recent files kept	保留的最近文件数
+Record	录制
+Redo	恢复
+Relational	关系
+Relative tolerance	相对公差
+Relay	继电器
+Report a problem	报告问题
+Reset	重置
+Restore	恢复
+Results	结果
+Right panel	右侧面板
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	上升沿
+Room for long ones	为长名称留出空间
+Rosenbrock 2(3), stiff, like ode23s	Rosenbrock 2(3)，刚性，类似 ode23s
+Rounding	舍入
+Routing	布线
+Rows	行
+Rule	规则
+Run	运行
+Run cell	运行单元格
+Run the cell	运行单元格
+Run the script	运行脚本
+Run the simulation	运行仿真
+Runge–Kutta 4 (fixed step)	Runge–Kutta 4（固定步长）
+Running…	运行中…
+SVG	SVG
+SVG pictures	SVG 图片
+Sample time	采样时间
+Saturate	饱和
+Saturation	饱和度
+Save	保存
+Save as…	另存为…
+Save the diagram	保存图
+Save the diagram as…	将图另存为…
+Save the document	保存文档
+Save the figure	保存图形
+Save the figure as SVG…	将图形另存为 SVG…
+Save the notebook	保存笔记本
+Save the notebook as…	将笔记本另存为…
+Save the picture	保存图片
+Save the picture as SVG…	将图片另存为 SVG…
+Save the script	保存脚本
+Save the script as…	将脚本另存为…
+Save your changes?	保存您的更改？
+Saved {}	已保存 {}
+Scales text and controls of the whole window	缩放整个窗口的文字和控件
+Scope	Scope
+Script	脚本
+Script and blocks	脚本与模块
+Script and command window	脚本与命令窗口
+Scripts	脚本
+Scripts, the command window and the code of notebooks.	脚本、命令窗口和笔记本代码。
+Search blocks	搜索模块
+Search commands	搜索命令
+Search formulas	搜索公式
+Search settings	搜索设置
+Search units	搜索单位
+Section	节
+Seed	种子
+Select a block to edit its parameters.	选择一个模块以编辑其参数。
+Select a formula to see its variables, sources and hypotheses.	选择一个公式以查看其变量、来源和假设。
+Select a variable to see what it holds.	选择一个变量以查看其内容。
+Selected	已选
+Selector	Selector
+Settings	设置
+Shape	形状
+Show a document	显示文档
+Show or hide the figures	显示或隐藏图形
+Show or hide the outline	显示或隐藏轮廓
+Show or hide the side panel	显示或隐藏侧边栏
+Show or hide the workspace	显示或隐藏工作区
+Show the AI assistant	显示 AI 助手
+Show the loading banner	显示加载横幅
+Side panel	侧边栏
+Signed	带符号
+Significant digits	有效数字
+Significant digits in a new document	新文档的有效数字
+Signs	符号
+Simulate a model	仿真模型
+Simulated in {} · {} steps	已在 {} 内仿真 · {} 步
+Simulation	仿真
+Simulation stopped	仿真已停止
+Simulink	Simulink
+Simulink models	Simulink 模型
+Sine	正弦
+Sinks	汇
+Slope	斜率
+Small	小
+Solve a damped oscillator exactly and plot it in a notebook	精确求解阻尼振荡器并在笔记本中绘图
+Something went wrong inside Ábaco. Your document was kept.	Ábaco 内部出现错误。您的文档已保留。
+Source code	源代码
+Sources	源
+Spacing	间距
+Standard	标准
+Start	开始
+Start time	开始时间
+Starting…	正在启动…
+Startup	启动
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	斯特藩–玻尔兹曼常数 2 pi^5 k^4 / (15 h^3 c^2)
+Step	阶梯
+Step (0 = automatic)	步长（0 = 自动）
+Still	静止
+Still turns off animations and the scroll bounce	“静止”会关闭动画和滚动回弹效果
+Stop	停止
+Stop the evaluation	停止计算
+Stop the run	停止运行
+Stop the simulation	停止仿真
+Stop time	结束时间
+Stopped	已停止
+Stopped by {} · {} · {} steps	由 {} 停止 · {} · {} 步
+Stronger borders and text for low vision	为弱视用户提供更强的边框与文字
+Subsection	小节
+Subsystem	子系统
+Sum	求和
+SumElements	SumElements
+Surfaces and heat maps	曲面与热图
+Switch	切换
+Symbolic maths	符号数学
+Symbolic maths: algebra, calculus and interactive plots.	符号数学：代数、微积分与交互式图形。
+Syntax	语法
+System	系统
+Table	表格
+Tag	标签
+Target time	目标时间
+Tells keywords, functions, texts and comments apart	区分关键字、函数、文本和注释
+Terminator	Terminator
+Text	文本
+Text cells	文本单元格
+Text size	文字大小
+The assistant is not available here.	此处无法使用助手。
+The assistant that calculates, programs and simulates with you.	与你一起计算、编程和仿真的助手。
+The calculation engine stopped	计算引擎已停止
+The calculation engine stopped. Save your work and restart Ábaco.	计算引擎已停止。请保存工作并重新启动 Ábaco。
+The canvas where blocks are placed and joined.	放置并连接模块的画布。
+The colours, the size and the movement of the whole window.	整个窗口的颜色、大小和动效。
+The corner it takes when a figure has one	图形带有圆角时采用的形状
+The desktop's	桌面的
+The file is not text.	该文件不是文本。
+The file is too large to open as a script.	文件过大，无法作为脚本打开。
+The files Ábaco remembers.	Ábaco 记住的文件。
+The language of menus, messages and errors.	菜单、消息和错误的语言。
+The language of the interface	界面语言
+The lines from an output to an input	从输出端到输入端的连线
+The notebook is full.	笔记本已满。
+The number must be finite.	数值必须为有限值。
+The room between one cell and the next	单元格与下一个单元格之间的间距
+The script interpreter stopped	脚本解释器已停止
+The script interpreter stopped. Save your work and restart Ábaco.	脚本解释器已停止。请保存工作并重新启动 Ábaco。
+The selected cell has no picture.	所选单元格没有图片。
+The simulation failed	仿真失败
+The simulator stopped	仿真器已停止
+The simulator stopped. Save your work and restart Ábaco.	仿真器已停止。请保存工作并重新启动 Ábaco。
+The size of the points of a series	数据系列中点的大小
+The symbolic kernel stopped	符号内核已停止
+The symbolic kernel stopped. Save your work and restart Ábaco.	符号内核已停止。请保存工作并重新启动 Ábaco。
+The text {} is not a number.	文本 {} 不是数字。
+Theme	主题
+There is no figure to save. Try plot(1:10).	没有可保存的图形。试试 plot(1:10)。
+Those of the theme	主题的
+Threshold	阈值
+Tight	紧密
+Time	时间
+Times	次数
+Title	标题
+To a unit (optional)	转换为单位（可选）
+To print	用于打印
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	打开的标签页过多。请先关闭一个。
+Top left	左上
+Top right	右上
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	试用示例
+Type a command	输入命令
+Type a command and press Enter	输入命令并按 Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	输入公式，例如 9.81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	输入表达式并按 Shift+Enter，例如 Integrate[Sin[x]^2, x]
+US gallon	美制加仑
+Undo	撤消
+UnitDelay	UnitDelay
+Units	单位
+Units and constants	单位与常量
+Untitled	未命名
+Untitled diagram	未命名图
+Untitled notebook	未命名笔记本
+Untitled script	未命名脚本
+Up	上
+Updates	更新
+Upper	上
+Used in turn when the script gives no colour	脚本未指定颜色时依次使用
+Value	值
+Values	值
+Variables	变量
+Variables or blocks	变量或模块
+Variables: {}	变量：{}
+Variance	方差
+Version {}	版本 {}
+View	视图
+Waiting…	等待中…
+Wave	波形
+Website	网站
+What is behind the blocks. They snap to the grid either way	模块背后的内容。无论如何它们都会吸附到网格上。
+What is beside your work in each workspace.	每个工作区中你的工作旁边的内容。
+What Ábaco does while it opens.	Ábaco 在打开时执行的操作。
+Where the value of a formula goes	公式结果值的放置位置
+Window	窗口
+Window buttons	窗口按钮
+With errors	有错误
+Wolfram Language	Wolfram 语言
+Wolfram Language notebook	Wolfram 语言笔记本
+Wolfram Language notebooks and packages	Wolfram 语言笔记本与包
+Work out a simply supported beam with units and check its deflection	用单位计算简支梁并检查其挠度
+Workspace	工作区
+Workspaces	工作区
+Write a maths document	编写数学文档
+Write a note. Start a line with # for a heading.	写一条备注。以 # 开头的行即为标题。
+Write a notebook	编写笔记本
+Write a script	编写脚本
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	在此编写脚本。F5 运行整个脚本，Ctrl+Enter 运行所选部分。
+Write a script that fits a curve to noisy data and plots it	编写一个为含噪声数据拟合曲线并绘图的脚本
+Write here	在此书写
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	钢的杨氏模量
+Your own agents over MCP	通过 MCP 使用你自己的智能体
+Zero based	从零开始
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	零点
+a one metre pendulum	一个一米长的单摆
+acceleration	加速度
+amount of substance	物质的量
+ampere	安培
+and {} more. Name a unit above to see one.	以及另外 {} 个。请在上方输入一个单位名称以查看结果。
+angstrom	埃
+angular momentum	角动量
+arcminute	角分
+arcsecond	角秒
+area	面积
+as long as the beam	与梁等长
+bar	巴
+becquerel	贝可勒尔
+bit	比特
+byte	字节
+calorie (thermochemical)	卡路里（热化学）
+candela	坎德拉
+capacitance	电容
+catalytic activity	催化活性
+conductance	电导
+coulomb	库仑
+day	天
+deflection at the free end	自由端挠度
+degree	度
+degree Celsius	摄氏度
+degree Fahrenheit	华氏度
+degree Rankine	兰氏度
+diagram	图
+dimensionless	无量纲
+document	文档
+dynamic viscosity	动力黏度
+dyne	达因
+electric charge	电荷
+electric current	电流
+electron mass	电子质量
+electronvolt	电子伏特
+elementary charge	基本电荷
+energy	能量
+erg	尔格
+farad	法拉
+fine-structure constant	精细结构常数
+foot	英尺
+force	力
+frequency	频率
+gram	克
+gray	戈瑞
+heat capacity	热容
+hectare	公顷
+henry	亨利
+hertz	赫兹
+horsepower (mechanical)	马力（机械）
+hour	小时
+illuminance	照度
+inch	英寸
+inductance	电感
+irradiance	辐照度
+joule	焦耳
+katal	开特
+kelvin	开尔文
+kilogram-force	千克力
+kinematic viscosity	运动黏度
+knot	节
+length	长度
+litre	升
+load at the free end	自由端载荷
+loop currents	回路电流
+loop voltages in volts	以伏特计的回路电压
+lumen	流明
+luminous intensity	发光强度
+lux	勒克斯
+magnetic flux	磁通量
+magnetic flux density	磁通密度
+mass	质量
+mass density	质量密度
+metre	米
+mile	英里
+mile per hour	英里每小时
+millimetre of mercury	毫米汞柱
+minute	分钟
+molar gas constant N_A k_B	摩尔气体常数 N_A k_B
+mole	摩尔
+momentum	动量
+nautical mile	海里
+neutron mass	中子质量
+newton	牛顿
+notebook	笔记本
+ohm	欧姆
+ounce	盎司
+parts per million	百万分之一
+pascal	帕斯卡
+peak bending stress	最大弯曲应力
+per cent	百分比
+pound	磅
+pound-force	磅力
+pound-force per square inch	磅力每平方英寸
+power	功率
+pressure	压强
+proton mass	质子质量
+radian	弧度
+reduced Planck constant h/(2 pi)	约化普朗克常数 h/(2 pi)
+resistance	电阻
+resistances in ohms	以欧姆计的电阻
+revolution	转
+revolution per minute	转每分钟
+script	脚本
+second	秒
+second moment of area	面积二次矩
+section height	截面高度
+section width	截面宽度
+siemens	西门子
+sievert	希沃特
+specific energy	比能
+speed of light in vacuum	真空中的光速
+standard acceleration of gravity	标准重力加速度
+standard atmosphere	标准大气压
+steradian	球面度
+surface tension	表面张力
+temperature	温度
+tesla	特斯拉
+thermal conductivity	热导率
+time	时间
+tonne	吨
+torr	托
+vacuum electric permittivity	真空电容率
+vacuum magnetic permeability (CODATA 2018 value)	真空磁导率（CODATA 2018 值）
+velocity	速度
+volt	伏特
+voltage	电压
+volume	体积
+watt	瓦特
+watt-hour	瓦时
+weber	韦伯
+yard	码
+{} blocks	{} 个模块
+{} cell	{} 个单元格
+{} cells	{} 个单元格
+{} has changes that are not saved.	{} 有未保存的更改。
+{} in the list	列表中有 {} 项
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} 仅在下方的单元格中定义。请先运行该单元格，然后再运行此单元格。
+{} lines to ports that no longer exist were removed.	已删除 {} 条指向已不存在端口的连线。
+{} on disk; they are made again when needed	磁盘上有 {}；需要时会重新生成
+{} output {} → {} input {}	{} 输出 {} → {} 输入 {}
+{} significant digits	{} 位有效数字
+{} with errors	{} 个有错误
+{}, showing the first {} × {}	{}，显示前 {} × {}
+Ábaco cannot open this kind of file: {}	Ábaco 无法打开此类文件：{}
+Ábaco documents	Ábaco 文档
+Ábaco's banner while the window gets ready	窗口准备期间显示的 Ábaco 横幅

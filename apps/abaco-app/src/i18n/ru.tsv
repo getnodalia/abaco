@@ -1,0 +1,755 @@
+# A cantilever beam	# Консольная балка
+## A function	## Функция
+## Mesh currents	## Контурные токи
+A	A
+A blank page	Пустая страница
+A cell sees only the cells above it	Ячейка видит только ячейки над собой
+A document keeps the number of digits it was saved with.	Документ сохраняет количество знаков, с которым был записан.
+A model ready to run	Модель, готовая к запуску
+A new document starts with this many digits	Новый документ начинается с такого количества знаков
+A quantity, for example 5 km	Величина, например 5 км
+A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Стальная балка закреплена с одного конца и нагружена с другого. Каждое число несёт свою единицу, и каждая ячейка пересчитывается при изменении того, от чего зависит. Измените любое значение ниже.
+AI assistant	ИИ-помощник
+AI provider, model and API key	Провайдер ИИ, модель и ключ API
+About Ábaco	О программе Ábaco
+Absolute tolerance	Абсолютная погрешность
+Accuracy	Точность
+Add a Scope block and run the simulation to see the signals.	Добавьте блок Scope и запустите моделирование, чтобы увидеть сигналы.
+Add a code cell	Добавить ячейку кода
+Add a maths cell	Добавить математическую ячейку
+Add a text cell	Добавить текстовую ячейку
+Add blocks from the library on the left, then drag from an output to an input.	Добавьте блоки из библиотеки слева, затем протяните от выхода к входу.
+After	После
+Airy	Эйри
+Always draw the grid	Всегда рисовать сетку
+Amplitude	Амплитуда
+An empty canvas	Пустой холст
+An empty editor	Пустой редактор
+Angled	Под углом
+Animated	Анимированные
+Appearance	Оформление
+Assumes	Предполагает
+Atan2	Atan2
+AttitudePd	AttitudePd
+Avogadro constant	Постоянная Авогадро
+Axes	Оси
+B	B
+Back	Назад
+Background	Фон
+Beam, circuit, function	Балка, схема, функция
+Before	До
+Below	Ниже
+Beside	Рядом
+Beside the document	Рядом с документом
+Beside the editor	Рядом с редактором
+Beside the script; the line of an error is marked	Рядом со скриптом; строка с ошибкой отмечается
+Bias	Смещение
+Bits	Биты
+Block diagrams	Блок-схемы
+Blocks	Блоки
+Blocks: {}	Блоки: {}
+Blue to red	От синего к красному
+Bogacki–Shampine (fixed step)	Богацки–Шампин (фиксированный шаг)
+Bogacki–Shampine 3(2), like ode23	Богацки–Шампин 3(2), как ode23
+Bold	Полужирный
+Boltzmann constant	Постоянная Больцмана
+Bottom left	Слева снизу
+Bottom right	Справа снизу
+British thermal unit (IT)	Британская тепловая единица (IT)
+Build a block diagram	Построить блок-схему
+Build the diagram {}	Построить диаграмму {}
+C	C
+Calculation record	Запись расчёта
+Cancel	Отмена
+Cells	Ячейки
+Cells with units	Ячейки с единицами
+Cells with units that recalculate as you write.	Ячейки с единицами, которые пересчитываются по мере ввода.
+Cells: {}	Ячейки: {}
+Change the block diagram	Изменить блок-схему
+Change the maths document	Изменить математический документ
+Change the notebook	Изменить блокнот
+Change the script	Изменить скрипт
+Check for updates when Ábaco starts	Проверять обновления при запуске Ábaco
+Check for updates…	Проверить обновления…
+Chirp	Chirp
+Clear	Очистить
+Clear the command window	Очистить окно команд
+Clear the record	Очистить запись
+Clear the variables	Очистить переменные
+Click one to show it or hide it	Нажмите на один, чтобы показать или скрыть его
+Click to add the block to the diagram	Щёлкните, чтобы добавить блок в диаграмму
+Click to insert in the selected cell	Щёлкните, чтобы вставить в выбранную ячейку
+Clock	Часы
+Close	Закрыть
+Close all	Закрыть всё
+Close all figures	Закрыть все рисунки
+Close, minimise and maximise	Закрыть, свернуть и развернуть
+Code	Код
+Colour-blind safe	Безопасно для дальтоников
+Colours	Цвета
+Cols	Столбцы
+Command window	Окно команд
+CompareConst	CompareConst
+Connections	Соединения
+Constant	Константа
+Constants	Константы
+Contents	Содержание
+Continuous	Непрерывный
+Contrast	Контраст
+Convert	Преобразовать
+Copy	Копировать
+Could not export the diagram.	Не удалось экспортировать диаграмму.
+Could not export the diagram: {}	Не удалось экспортировать диаграмму: {}
+Could not export {}: {}	Не удалось экспортировать {}: {}
+Could not open the diagram: {}	Не удалось открыть диаграмму: {}
+Could not open the file dialog.	Не удалось открыть диалог выбора файла.
+Could not open the notebook: {}	Не удалось открыть блокнот: {}
+Could not open the script: {}	Не удалось открыть скрипт: {}
+Could not open {}: {}	Не удалось открыть {}: {}
+Could not save the diagram.	Не удалось сохранить диаграмму.
+Could not save the diagram: {}	Не удалось сохранить диаграмму: {}
+Could not save the notebook.	Не удалось сохранить блокнот.
+Could not save the notebook: {}	Не удалось сохранить блокнот: {}
+Could not save the preferences.	Не удалось сохранить настройки.
+Could not save the script.	Не удалось сохранить скрипт.
+Could not save {}: {}	Не удалось сохранить {}: {}
+Curved	Изогнутые
+Curves	Кривые
+D	D
+Dark	Темная
+DeadZone	Мёртвая зона
+Defines {}	Определяет {}
+Delay	Задержка
+Delete	Удалить
+Delete the cell	Удалить ячейку
+Delete the line	Удалить строку
+Delete the saved pictures	Удалить сохранённые изображения
+Delete the selection	Удалить выделенное
+Delete the variable	Удалить переменную
+Demux	Demux
+Den	Den
+Derivative	Производная
+Design a PID controller for a motor and simulate its response	Спроектировать ПИД-регулятор для двигателя и смоделировать его отклик
+Details	Подробности
+Diagram	Схема
+Discrete	Дискретный
+DiscreteDerivative	DiscreteDerivative
+DiscreteIntegrator	DiscreteIntegrator
+DiscreteStateSpace	DiscreteStateSpace
+DiscreteTransferFcn	DiscreteTransferFcn
+Display	Отображение
+Document	Документ
+Document settings	Настройки документа
+Documents you open or save appear here.	Документы, которые вы открываете или сохраняете, появляются здесь.
+Documents, notebooks, scripts and diagrams	Документы, блокноты, скрипты и диаграммы
+Don't save	Не сохранять
+Dormand–Prince 5(4), like ode45	Дормана–Принса 5(4), как ode45
+DotProduct	DotProduct
+Dots	Точки
+Down	Вниз
+Draw a block diagram and simulate it. Reads and writes Simulink files.	Нарисуйте блок-схему и смоделируйте её. Читает и записывает файлы Simulink.
+Drop a file to open it	Перетащите файл сюда, чтобы открыть его
+Duplicate	Дублировать
+Duplicate the cell	Дублировать ячейку
+Duty	Скважность
+Edit	Изменить
+Editor	Редактор
+Empties the list; the files stay where they are	Очищает список; файлы остаются на месте
+Empty cell	Пустая ячейка
+Empty text cell	Пустая текстовая ячейка
+End	Конец
+Error on line {}	Ошибка в строке {}
+Euler (fixed step)	Эйлер (фиксированный шаг)
+Evaluate	Вычислить
+Evaluate and add a cell	Вычислить и добавить ячейку
+Evaluate the notebook	Вычислить блокнот
+Evaluated {} cell in {}	Вычислена {} ячейка за {}
+Evaluated {} cells in {}	Вычислено ячеек: {} за {}
+Evaluating…	Вычисление…
+Evaluation	Вычисление
+Even when the script does not ask for it with grid on	Даже если скрипт не просит этого при включённой сетке
+Example	Пример
+Exponent	Показатель
+Export as a Simulink model	Экспорт как модель Simulink
+Export as a Simulink model…	Экспорт как модель Simulink…
+Exported {}	Экспортировано: {}
+F0	F0
+F1	F1
+Falling	Спад
+Figure	Рисунок
+Figures	Рисунки
+Figures and settings	Рисунки и настройки
+Figures: {}	Рисунков: {}
+File	Файл
+Files	Файлы
+Files you open or save appear here.	Файлы, которые вы открываете или сохраняете, появляются здесь.
+Filter commands…	Фильтр команд…
+Fine	Мелкая
+Fit the diagram to the window	Вписать диаграмму в окно
+For everyone	Для всех
+Forget all definitions	Забыть все определения
+Forget the recent files	Очистить список недавних файлов
+Formula library	Библиотека формул
+Formulas	Формулы
+Frequency	Частота
+From	От
+From the lowest value to the highest	От наименьшего значения к наибольшему
+From your computer	С вашего компьютера
+Func	Func
+Functions are cells too. The period of a pendulum depends only on its length.	Функции тоже являются ячейками. Период маятника зависит только от его длины.
+Gain	Усиление
+Goto	Goto
+Greys	Оттенки серого
+Ground	Земля
+Help	Справка
+Heun (fixed step)	Хойн (фиксированный шаг)
+High contrast	Высокая контрастность
+Hold	Удержание
+Home	Главная
+Home shows the start of each file; made in the background and kept on disk	На начальном экране — начало каждого файла; создаются в фоне и хранятся на диске
+How formulas and their results are shown. The sample follows the settings.	Как показываются формулы и их результаты. Пример следует настройкам.
+How many documents Home and File > Open recent list	Сколько документов показывает список «Главная» и «Файл > Недавно открытые»
+How plots are drawn when a script does not say otherwise.	Как рисуются графики, если скрипт не указывает иное.
+Icon: original work.	Значок: оригинальная работа.
+If there is room	Если есть место
+Imported {}	Импортировано: {}
+Imported {} with {} notes: {}	Импортировано: {} с заметками ({}): {}
+In colour	В цвете
+In[{}]	In[{}]
+Index	Индекс
+Indices	Индексы
+Inertia	Инерция
+Initial	Начальное значение
+Inport	Inport
+Inputs	Входы
+Inputs: {} · outputs: {}	Входы: {} · выходы: {}
+Insert call	Вставить вызов
+Inspector	Инспектор
+IntegerCast	IntegerCast
+Integrator	Integrator
+Interface	Интерфейс
+Interface size	Размер интерфейса
+Interval	Интервал
+It was changed after the assistant worked on it, so it stays as it is.	Его изменили после того, как помощник с ним работал, поэтому он остаётся как есть.
+Its headings	Его заголовки
+Kd	Kd
+Keyboard shortcuts	Сочетания клавиш
+Ki	Ki
+Kirchhoff's voltage law for a circuit with three loops is a linear system. `solve` returns the three loop currents.	Закон Кирхгофа для напряжений в схеме с тремя контурами — это линейная система. `solve` возвращает три контурных тока.
+Kp	Kp
+Language	Язык
+Large	Крупный
+Last cell: {}	Последняя ячейка: {}
+Last evaluation	Последнее вычисление
+Last run: {}	Последний запуск: {}
+Left panel	Левая панель
+Legend	Легенда
+Length	Длина
+Light	Светлая
+Light, dark or the desktop's own	Светлая, тёмная или как в системе
+Limit	Предел
+Line numbers	Номера строк
+Line weight	Толщина линии
+Line {}, column {}	Строка {}, столбец {}
+Lines	Линии
+Lines: {}	Строк: {}
+Logical	Логический
+Look at the screen	Взгляните на экран
+Look up names	Поиск имён
+Look up {}	Найти {}
+Looks for a new release in the background	Проверяет в фоне наличие новой версии
+Lookup1D	Lookup1D
+Lower	Нижний
+M	M
+Main menu	Главное меню
+ManualSwitch	ManualSwitch
+Markers	Маркеры
+Mass	Масса
+Math	Математика
+Maths	Математика
+Maths cells	Математические ячейки
+Maths document	Математический документ
+Maths documents that compute as you write.	Математические документы, которые вычисляются по мере ввода.
+Maths documents with units, matrices and functions that recompute as you write.	Математические документы с единицами, матрицами и функциями, которые пересчитываются по мере ввода.
+MatlabFunction	MatlabFunction
+Matrices and plots	Матрицы и графики
+Matrices, plots and a command window. Reads and writes .m files.	Матрицы, графики и окно команд. Читает и записывает файлы .m.
+Matrix	Матрица
+MatrixGain	MatrixGain
+MatrixProduct	MatrixProduct
+MatrixTranspose	MatrixTranspose
+Max step (0 = none)	Максимальный шаг (0 = нет)
+Maximize	Развернуть
+Mean	Среднее
+Medium	Средний
+Method	Метод
+MinMax	MinMax
+Minimize	Свернуть
+Mod	Mod
+Mode	Режим
+Model	Модель
+Modules	Модули
+Move the cell down	Переместить ячейку вниз
+Move the cell up	Переместить ячейку вверх
+Movement	Движение
+MultiPortSwitch	MultiPortSwitch
+Mux	Mux
+N	N
+Name	Имя
+New	Создать
+New diagram	Новая диаграмма
+New document	Новый документ
+New notebook	Новый блокнот
+New script	Новый скрипт
+New versions of Ábaco.	Новые версии Ábaco.
+Newtonian constant of gravitation	Гравитационная постоянная Ньютона
+No command matches.	Ни одна команда не подходит.
+No errors	Ошибок нет
+No figures yet. Try plot(1:10).	Рисунков пока нет. Попробуйте plot(1:10).
+No setting matches	Ни одна настройка не подходит
+No value	Нет значения
+No variables yet.	Переменных пока нет.
+Noise	Шум
+Normal	Обычный
+Not run yet	Ещё не запускалось
+Not saved yet	Ещё не сохранено
+Notebook	Блокнот
+Nothing	Ничего
+Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Ничего не записано. Вызов вроде formula('orbital.vis_viva.speed', mu, r, a) оставит здесь свою запись.
+Num	Num
+Numbers	Числа
+Of formulas and their results	Формул и их результатов
+Of scripts, the command window and notebook code	Скриптов, командной строки и кода блокнотов
+Of the curves of every figure	Кривых каждого рисунка
+Off output	Выход выключен
+Off switch	Выключатель выключен
+Off, Ábaco goes straight to your last document	Если выключено, Ábaco сразу открывает последний документ
+On output	Выход включён
+On switch	Выключатель включён
+Op	Op
+Open	Открыть
+Open a diagram…	Открыть диаграмму…
+Open a file	Открыть файл
+Open a notebook…	Открыть блокнот…
+Open a script…	Открыть скрипт…
+Open on Home	Открывать на начальном экране
+Open the example	Открыть пример
+Open the example diagram	Открыть диаграмму-пример
+Open…	Открыть…
+Ops	Ops
+Order	Порядок
+Out widths	Ширины выходов
+Outline	Структура
+Outport	Outport
+Outputs	Выходы
+P	P
+Panels	Панели
+Part of Nodalia · Engineering	Часть Nodalia · Инженерия
+Period	Период
+Phase	Фаза
+Picture	Рисунок
+Pictures of the recent files	Изображения недавних файлов
+Pid	Pid
+Plain	Простой
+Planck constant	Постоянная Планка
+Play	Воспроизвести
+Plots	Графики
+Poles	Полюсы
+Ports	Порты
+Power	Питание
+Preferences	Настройки
+Product	Произведение
+Program	Программа
+Pulse	Пульс
+Quantizer	Quantizer
+QuatError	QuatError
+QuatToEuler	QuatToEuler
+Quit	Выход
+Ramp	Линейно нарастающий
+RateLimiter	RateLimiter
+Read what is open	Прочитать, что открыто
+Ready	Готово
+Recent	Недавние
+Recent documents	Недавние документы
+Recent files	Недавние файлы
+Recent files kept	Сохранено недавних файлов
+Record	Запись
+Redo	Повторить
+Relational	Реляционный
+Relative tolerance	Относительная погрешность
+Relay	Реле
+Report a problem	Сообщить о проблеме
+Reset	Сброс
+Restore	Восстановить
+Results	Результаты
+Right panel	Правая панель
+RigidBody6Dof	RigidBody6Dof
+RigidBodyAttitude	RigidBodyAttitude
+Rising	Нарастание
+Room for long ones	Место для длинных
+Rosenbrock 2(3), stiff, like ode23s	Розенброк 2(3), жёсткий, как ode23s
+Rounding	Округление
+Routing	Трассировка
+Rows	Строки
+Rule	Правило
+Run	Запустить
+Run cell	Запустить ячейку
+Run the cell	Запустить ячейку
+Run the script	Запустить скрипт
+Run the simulation	Запустить моделирование
+Runge–Kutta 4 (fixed step)	Рунге–Кутта 4 (фиксированный шаг)
+Running…	Выполняется…
+SVG	SVG
+SVG pictures	Изображения SVG
+Sample time	Шаг времени
+Saturate	Насыщение
+Saturation	Насыщенность
+Save	Сохранить
+Save as…	Сохранить как…
+Save the diagram	Сохранить диаграмму
+Save the diagram as…	Сохранить диаграмму как…
+Save the document	Сохранить документ
+Save the figure	Сохранить рисунок
+Save the figure as SVG…	Сохранить рисунок как SVG…
+Save the notebook	Сохранить блокнот
+Save the notebook as…	Сохранить блокнот как…
+Save the picture	Сохранить изображение
+Save the picture as SVG…	Сохранить изображение как SVG…
+Save the script	Сохранить скрипт
+Save the script as…	Сохранить скрипт как…
+Save your changes?	Сохранить изменения?
+Saved {}	Сохранено: {}
+Scales text and controls of the whole window	Масштабирует текст и элементы всего окна
+Scope	Scope
+Script	Скрипт
+Script and blocks	Скрипт и блоки
+Script and command window	Скрипт и окно команд
+Scripts	Скрипты
+Scripts, the command window and the code of notebooks.	Скрипты, командная строка и код блокнотов.
+Search blocks	Поиск блоков
+Search commands	Поиск команд
+Search formulas	Поиск формул
+Search settings	Поиск настроек
+Search units	Поиск единиц
+Section	Раздел
+Seed	Зерно
+Select a block to edit its parameters.	Выберите блок, чтобы изменить его параметры.
+Select a formula to see its variables, sources and hypotheses.	Выберите формулу, чтобы увидеть её переменные, источники и допущения.
+Select a variable to see what it holds.	Выберите переменную, чтобы увидеть, что она содержит.
+Selected	Выбрано
+Selector	Selector
+Settings	Параметры
+Shape	Фигура
+Show a document	Показать документ
+Show or hide the figures	Показать или скрыть рисунки
+Show or hide the outline	Показать или скрыть контур
+Show or hide the side panel	Показать или скрыть боковую панель
+Show or hide the workspace	Показать или скрыть рабочую область
+Show the AI assistant	Показать ИИ-помощника
+Show the loading banner	Показать баннер загрузки
+Side panel	Боковая панель
+Signed	Со знаком
+Significant digits	Значащие цифры
+Significant digits in a new document	Значащие цифры в новом документе
+Signs	Знаки
+Simulate a model	Смоделировать модель
+Simulated in {} · {} steps	Смоделировано за {} · {} шагов
+Simulation	Моделирование
+Simulation stopped	Моделирование остановлено
+Simulink	Simulink
+Simulink models	Модели Simulink
+Sine	Синус
+Sinks	Стоки
+Slope	Наклон
+Small	Маленький
+Solve a damped oscillator exactly and plot it in a notebook	Точно решить затухающий осциллятор и построить его график в блокноте
+Something went wrong inside Ábaco. Your document was kept.	В Ábaco произошла ошибка. Ваш документ сохранён.
+Source code	Исходный код
+Sources	Источники
+Spacing	Интервал
+Standard	Стандартные
+Start	Начало
+Start time	Время начала
+Starting…	Запуск…
+Startup	Запуск
+StateSpace	StateSpace
+Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Постоянная Стефана–Больцмана 2 pi^5 k^4 / (15 h^3 c^2)
+Step	Ступенька
+Step (0 = automatic)	Шаг (0 = автоматически)
+Still	Спокойный
+Still turns off animations and the scroll bounce	«Спокойный» отключает анимации и отскок прокрутки
+Stop	Остановить
+Stop the evaluation	Остановить вычисление
+Stop the run	Остановить запуск
+Stop the simulation	Остановить моделирование
+Stop time	Время окончания
+Stopped	Остановлено
+Stopped by {} · {} · {} steps	Остановлено по {} · {} · {} шагов
+Stronger borders and text for low vision	Более сильные границы и текст для слабовидящих
+Subsection	Подраздел
+Subsystem	Подсистема
+Sum	Сумма
+SumElements	SumElements
+Surfaces and heat maps	Поверхности и тепловые карты
+Switch	Переключатель
+Symbolic maths	Символьные вычисления
+Symbolic maths: algebra, calculus and interactive plots.	Символьные вычисления: алгебра, анализ и интерактивные графики.
+Syntax	Синтаксис
+System	Система
+Table	Таблица
+Tag	Метка
+Target time	Целевое время
+Tells keywords, functions, texts and comments apart	Различает ключевые слова, функции, тексты и комментарии
+Terminator	Terminator
+Text	Текст
+Text cells	Текстовые ячейки
+Text size	Размер текста
+The assistant is not available here.	Помощник здесь недоступен.
+The assistant that calculates, programs and simulates with you.	Помощник, который считает, программирует и моделирует вместе с вами.
+The calculation engine stopped	Вычислительный движок остановился
+The calculation engine stopped. Save your work and restart Ábaco.	Вычислительный движок остановился. Сохраните работу и перезапустите Ábaco.
+The canvas where blocks are placed and joined.	Холст, на котором размещаются блоки и соединяются между собой.
+The colours, the size and the movement of the whole window.	Цвета, размер и анимация всего окна.
+The corner it takes when a figure has one	Угол, который он принимает, если у фигуры он есть
+The desktop's	Рабочего стола
+The file is not text.	Файл не является текстом.
+The file is too large to open as a script.	Файл слишком большой, чтобы открыть его как скрипт.
+The files Ábaco remembers.	Файлы, которые помнит Ábaco.
+The language of menus, messages and errors.	Язык меню, сообщений и ошибок.
+The language of the interface	Язык интерфейса
+The lines from an output to an input	Линии от выхода к входу
+The notebook is full.	Блокнот заполнен.
+The number must be finite.	Число должно быть конечным.
+The room between one cell and the next	Расстояние между одной ячейкой и следующей
+The script interpreter stopped	Интерпретатор скриптов остановился
+The script interpreter stopped. Save your work and restart Ábaco.	Интерпретатор скриптов остановился. Сохраните работу и перезапустите Ábaco.
+The selected cell has no picture.	У выбранной ячейки нет изображения.
+The simulation failed	Моделирование не удалось
+The simulator stopped	Симулятор остановился
+The simulator stopped. Save your work and restart Ábaco.	Симулятор остановился. Сохраните работу и перезапустите Ábaco.
+The size of the points of a series	Размер точек серии
+The symbolic kernel stopped	Ядро символьных вычислений остановилось
+The symbolic kernel stopped. Save your work and restart Ábaco.	Ядро символьных вычислений остановилось. Сохраните работу и перезапустите Ábaco.
+The text {} is not a number.	Текст {} не является числом.
+Theme	Тема
+There is no figure to save. Try plot(1:10).	Нет рисунка для сохранения. Попробуйте plot(1:10).
+Those of the theme	Цвета темы
+Threshold	Порог
+Tight	Плотный
+Time	Время
+Times	Времена
+Title	Заголовок
+To a unit (optional)	В единицу (необязательно)
+To print	Для печати
+ToWorkspace	ToWorkspace
+Too many tabs are open. Close one first.	Открыто слишком много вкладок. Сначала закройте одну.
+Top left	Сверху слева
+Top right	Сверху справа
+TransferFcn	TransferFcn
+TransportDelay	TransportDelay
+Try an example	Попробовать пример
+Type a command	Введите команду
+Type a command and press Enter	Введите команду и нажмите Enter
+Type a formula, for example 9.81 m/s^2 * 80 kg	Введите формулу, например 9.81 m/s^2 * 80 kg
+Type an expression and press Shift+Enter, for example Integrate[Sin[x]^2, x]	Введите выражение и нажмите Shift+Enter, например Integrate[Sin[x]^2, x]
+US gallon	Галлон США
+Undo	Отменить
+UnitDelay	UnitDelay
+Units	Единицы
+Units and constants	Единицы и константы
+Untitled	Без названия
+Untitled diagram	Диаграмма без названия
+Untitled notebook	Блокнот без названия
+Untitled script	Скрипт без названия
+Up	Вверх
+Updates	Обновления
+Upper	Верхний
+Used in turn when the script gives no colour	Используются по очереди, когда скрипт не задаёт цвет
+Value	Значение
+Values	Значения
+Variables	Переменные
+Variables or blocks	Переменные или блоки
+Variables: {}	Переменных: {}
+Variance	Дисперсия
+Version {}	Версия {}
+View	Вид
+Waiting…	Ожидание…
+Wave	Волна
+Website	Сайт
+What is behind the blocks. They snap to the grid either way	Что находится за блоками. Они всё равно привязываются к сетке.
+What is beside your work in each workspace.	Что находится рядом с вашей работой в каждой рабочей области.
+What Ábaco does while it opens.	Что делает Ábaco при открытии.
+Where the value of a formula goes	Куда попадает значение формулы
+Window	Окно
+Window buttons	Кнопки окна
+With errors	С ошибками
+Wolfram Language	Язык Wolfram
+Wolfram Language notebook	Блокнот на языке Wolfram
+Wolfram Language notebooks and packages	Блокноты и пакеты на языке Wolfram
+Work out a simply supported beam with units and check its deflection	Рассчитать балку на двух опорах с единицами измерения и проверить её прогиб
+Workspace	Рабочее пространство
+Workspaces	Рабочие пространства
+Write a maths document	Написать математический документ
+Write a note. Start a line with # for a heading.	Напишите заметку. Начните строку с # для заголовка.
+Write a notebook	Написать блокнот
+Write a script	Написать скрипт
+Write a script here. F5 runs it, Ctrl+Enter runs the selection.	Пишите скрипт здесь. F5 запускает его, Ctrl+Enter запускает выделенное.
+Write a script that fits a curve to noisy data and plots it	Написать скрипт, который подбирает кривую к зашумлённым данным и строит её график
+Write here	Пишите здесь
+X	X
+X0	X0
+Y	Y
+Young's modulus of steel	Модуль Юнга стали
+Your own agents over MCP	Собственные агенты через MCP
+Zero based	С нуля
+ZeroOrderHold	ZeroOrderHold
+ZeroPole	ZeroPole
+Zeros	Нули
+a one metre pendulum	маятник длиной один метр
+acceleration	ускорение
+amount of substance	количество вещества
+ampere	ампер
+and {} more. Name a unit above to see one.	и ещё {}. Назовите единицу выше, чтобы увидеть её.
+angstrom	ангстрем
+angular momentum	момент импульса
+arcminute	угловая минута
+arcsecond	угловая секунда
+area	площадь
+as long as the beam	равна длине балки
+bar	бар
+becquerel	беккерель
+bit	бит
+byte	байт
+calorie (thermochemical)	калория (термохимическая)
+candela	кандела
+capacitance	ёмкость
+catalytic activity	каталитическая активность
+conductance	проводимость
+coulomb	кулон
+day	сутки
+deflection at the free end	прогиб на свободном конце
+degree	градус
+degree Celsius	градус Цельсия
+degree Fahrenheit	градус Фаренгейта
+degree Rankine	градус Ранкина
+diagram	диаграмма
+dimensionless	безразмерный
+document	документ
+dynamic viscosity	динамическая вязкость
+dyne	дина
+electric charge	электрический заряд
+electric current	электрический ток
+electron mass	масса электрона
+electronvolt	электронвольт
+elementary charge	элементарный заряд
+energy	энергия
+erg	эрг
+farad	фарад
+fine-structure constant	постоянная тонкой структуры
+foot	фут
+force	сила
+frequency	частота
+gram	грамм
+gray	грей
+heat capacity	теплоёмкость
+hectare	гектар
+henry	генри
+hertz	герц
+horsepower (mechanical)	лошадиная сила (механическая)
+hour	час
+illuminance	освещённость
+inch	дюйм
+inductance	индуктивность
+irradiance	облучённость
+joule	джоуль
+katal	катал
+kelvin	кельвин
+kilogram-force	килограмм-сила
+kinematic viscosity	кинематическая вязкость
+knot	узел
+length	длина
+litre	литр
+load at the free end	нагрузка на свободном конце
+loop currents	контурные токи
+loop voltages in volts	контурные напряжения в вольтах
+lumen	люмен
+luminous intensity	сила света
+lux	люкс
+magnetic flux	магнитный поток
+magnetic flux density	магнитная индукция
+mass	масса
+mass density	плотность
+metre	метр
+mile	миля
+mile per hour	миля в час
+millimetre of mercury	миллиметр ртутного столба
+minute	минута
+molar gas constant N_A k_B	молярная газовая постоянная N_A k_B
+mole	моль
+momentum	импульс
+nautical mile	морская миля
+neutron mass	масса нейтрона
+newton	ньютон
+notebook	блокнот
+ohm	ом
+ounce	унция
+parts per million	частей на миллион
+pascal	паскаль
+peak bending stress	максимальное напряжение изгиба
+per cent	процент
+pound	фунт
+pound-force	фунт-сила
+pound-force per square inch	фунт-сила на квадратный дюйм
+power	мощность
+pressure	давление
+proton mass	масса протона
+radian	радиан
+reduced Planck constant h/(2 pi)	приведённая постоянная Планка h/(2 pi)
+resistance	сопротивление
+resistances in ohms	сопротивления в омах
+revolution	оборот
+revolution per minute	оборотов в минуту
+script	скрипт
+second	секунда
+second moment of area	момент инерции сечения
+section height	высота сечения
+section width	ширина сечения
+siemens	сименс
+sievert	зиверт
+specific energy	удельная энергия
+speed of light in vacuum	скорость света в вакууме
+standard acceleration of gravity	стандартное ускорение свободного падения
+standard atmosphere	стандартная атмосфера
+steradian	стерадиан
+surface tension	поверхностное натяжение
+temperature	температура
+tesla	тесла
+thermal conductivity	теплопроводность
+time	время
+tonne	тонна
+torr	торр
+vacuum electric permittivity	электрическая постоянная вакуума
+vacuum magnetic permeability (CODATA 2018 value)	магнитная постоянная вакуума (значение CODATA 2018)
+velocity	скорость
+volt	вольт
+voltage	напряжение
+volume	объём
+watt	ватт
+watt-hour	ватт-час
+weber	вебер
+yard	ярд
+{} blocks	блоков: {}
+{} cell	{} ячейка
+{} cells	{} ячеек
+{} has changes that are not saved.	{} имеет несохранённые изменения.
+{} in the list	{} в списке
+{} is only defined in a cell further down. Run that cell first, then this one again.	{} определено только в ячейке ниже. Сначала запустите ту ячейку, затем эту снова.
+{} lines to ports that no longer exist were removed.	{} строк к портам, которых больше нет, удалены.
+{} on disk; they are made again when needed	{} на диске; при необходимости создаются заново
+{} output {} → {} input {}	{} выход {} → {} вход {}
+{} significant digits	{} значащих цифр
+{} with errors	{} с ошибками
+{}, showing the first {} × {}	{}, показаны первые {} × {}
+Ábaco cannot open this kind of file: {}	Ábaco не может открыть этот тип файла: {}
+Ábaco documents	Документы Ábaco
+Ábaco's banner while the window gets ready	Баннер Ábaco, пока окно готовится

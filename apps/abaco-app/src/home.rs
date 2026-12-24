@@ -173,7 +173,7 @@ fn turn_to(ui: &Ui, page: Option<Module>) {
 pub fn home(
     ui: &mut Ui,
     look: &Look,
-    icon: egui::TextureId,
+    icon: Option<egui::TextureId>,
     settings: &Settings,
     thumbs: &mut Thumbs,
     back: bool,
@@ -205,7 +205,7 @@ pub fn home(
             ),
             Some(m) => (m.name(), m.about().to_owned()),
         };
-        eng::home_header(ui, look, Some(icon), heading, &caption);
+        eng::home_header(ui, look, icon, heading, &caption);
         match page {
             None => office::section(ui, &home, tr("Modules"), |ui| {
                 let cards = MODULES.map(|m| StartCard {

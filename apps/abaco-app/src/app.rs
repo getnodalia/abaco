@@ -156,7 +156,6 @@ pub struct App {
     #[cfg(target_os = "linux")]
     menu: Option<crate::linux_menu::GlobalMenu>,
     ctx: egui::Context,
-    icon: Option<egui::TextureHandle>,
     /// Documents that reach Ábaco from the file manager after it started (Finder, Open With, a
     /// second launch with a file).
     opener: nodalia_open::Opener,
@@ -234,7 +233,6 @@ impl App {
                 std::env::var_os("WAYLAND_DISPLAY").is_some_and(|d| !d.is_empty()),
             ),
             ctx,
-            icon: None,
             opener,
             settings,
         };
@@ -289,17 +287,15 @@ impl App {
         (Look::new(eng::palette(mode, Accent::Abaco)), mode)
     }
 
-    /// The icon as a texture, made once.
-    pub fn icon(&mut self, ctx: &egui::Context) -> egui::TextureId {
-        self.icon
-            .get_or_insert_with(|| {
-                // A missing icon draws as one transparent pixel rather than failing.
-                let (w, h, rgba) = abaco_app::icon::rgba(abaco_app::icon::SMALL)
-                    .unwrap_or_else(|| (1, 1, vec![0; 4]));
-                let image = egui::ColorImage::from_rgba_unmultiplied([w, h], &rgba);
-                ctx.load_texture("abaco-icon", image, egui::TextureOptions::LINEAR)
-            })
-            .id()
+    /// The icon at `points`, drawn at that size so it stays sharp; made once per size.
+    pub fn icon(ctx: &egui::Context, points: f32) -> Option<egui::TextureId> {
+        nodalia_app_icon::texture(
+            ctx,
+            &nodalia_app_icon::apps::ABACO,
+            nodalia_app_icon::Style::Face,
+            points,
+        )
+        .map(|icon| icon.id())
     }
 
     fn apply_appearance(&mut self, ctx: &egui::Context) {

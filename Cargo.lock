@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "abaco-app"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "abaco-blocks",
  "abaco-doc",
@@ -15,6 +15,7 @@ dependencies = [
  "eframe",
  "egui",
  "image",
+ "nodalia-app-icon",
  "nodalia-assistant",
  "nodalia-caption",
  "nodalia-global-menu",
@@ -41,7 +42,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-blocks"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "abaco-formats",
  "abaco-script",
@@ -55,7 +56,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-cli"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "abaco-blocks",
  "abaco-doc",
@@ -71,7 +72,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-doc"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "abaco-expr",
  "nodalia-units",
@@ -83,7 +84,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-expr"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "nodalia-numerics",
  "nodalia-units",
@@ -95,7 +96,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-formats"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "proptest",
  "thiserror 2.0.21",
@@ -103,7 +104,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-script"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "abaco-formats",
  "nodalia-aerospace",
@@ -117,7 +118,7 @@ dependencies = [
 
 [[package]]
 name = "abaco-symbolic"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "nodalia-numerics",
  "proptest",
@@ -2150,11 +2151,24 @@ dependencies = [
 
 [[package]]
 name = "nodalia-aerospace"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "nodalia-numerics",
  "proptest",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "nodalia-app-icon"
+version = "0.1.0-alpha.1"
+source = "git+https://github.com/getnodalia/nodalia-design?rev=39bd314b7a2cb09b6634251e7f200e9ddbad7ec3#39bd314b7a2cb09b6634251e7f200e9ddbad7ec3"
+dependencies = [
+ "egui",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "png",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -2191,7 +2205,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-knowledge"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "nodalia-trace",
  "nodalia-units",
@@ -2200,7 +2214,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-numerics"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "nodalia-trace",
  "num-complex",
@@ -2257,7 +2271,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-trace"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2280,7 +2294,7 @@ dependencies = [
 
 [[package]]
 name = "nodalia-units"
-version = "0.46.0"
+version = "0.47.0"
 dependencies = [
  "proptest",
  "thiserror 2.0.21",
@@ -2289,7 +2303,7 @@ dependencies = [
 [[package]]
 name = "nodalia-update"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/getnodalia/nodalia-design?rev=ab812bf438e0b089d6bf0ef39e7925a4dc9f7b00#ab812bf438e0b089d6bf0ef39e7925a4dc9f7b00"
+source = "git+https://github.com/getnodalia/nodalia-design?rev=72971eb707c52d8ee30e0658f11269bb4a4eeef3#72971eb707c52d8ee30e0658f11269bb4a4eeef3"
 dependencies = [
  "egui",
  "serde_json",
