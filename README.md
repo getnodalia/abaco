@@ -178,7 +178,7 @@ Out[1]= x/2 - Sin[2 x]/4
 |---|---|
 | Engines (units, expressions, documents, numerics, Script, Blocks, Symbolic) | Working, tested against analytic or published values and fuzzed for panics |
 | Desktop app | Working; run on Linux only so far; undo and redo in the document, none yet in the block editor |
-| App icon | Done: portrait of Carl Friedrich Gauss |
+| App icon | Done: the face of Carl Friedrich Gauss, with two more drawings to choose in Preferences |
 | Nodalia interface | Done: Nodalia theme and icons, rounded islands, main menu, Nodalia window controls on Linux |
 | Global menu | Done on Linux (D-Bus), in the top bar of the shell |
 | Installable packages | Linux, macOS (DMG) and Windows, built by CI for every release |

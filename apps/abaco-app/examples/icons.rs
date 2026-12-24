@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Builds the two icon files the installers need that no tool in the repository makes otherwise,
-//! from the app's portrait icon set in `assets/icons/`.
+//! from the app's icon set in `assets/icons/`.
 //!
 //! ```text
 //! cargo run -p abaco-app --example icons -- assets/app-icon      (or packaging/icons.sh)
