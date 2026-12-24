@@ -33,7 +33,7 @@ nodalia-ui-egui = { git = "https://github.com/getnodalia/nodalia-ui", rev = "aab
 eframe = { version = "0.37", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "system_fonts", "wayland", "x11"] }
 egui = "0.37"
 # The loading banner and the eframe wrapper that shows it while the app gets ready.
-nodalia-app-icon = { git = "https://github.com/getnodalia/nodalia-design", rev = "2b2b30e6b1f6b7330fb17d3b338e4d3593668240", features = ["egui"] }
+nodalia-app-icon = { git = "https://github.com/getnodalia/nodalia-design", rev = "39bd314b7a2cb09b6634251e7f200e9ddbad7ec3", features = ["egui"] }
 nodalia-splash = { git = "https://github.com/getnodalia/nodalia-design", rev = "b015b4a21a26275705ae4d8d24bdbe20ecb3936d", features = ["glow", "jpeg"] }
 nodalia-theme = { git = "https://github.com/getnodalia/nodalia-design", rev = "011120c7b1f10d776bd5383918013b0120861979", features = ["egui", "engineering", "creator"] }
 # The AI assistant: the chat, the providers and the MCP door, shared by the suite.
