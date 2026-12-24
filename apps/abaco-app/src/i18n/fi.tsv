@@ -753,3 +753,5 @@ yard	jaardi
 Ábaco cannot open this kind of file: {}	Ábaco ei voi avata tämäntyyppistä tiedostoa: {}
 Ábaco documents	Ábaco-asiakirjat
 Ábaco's banner while the window gets ready	Ábacon banneri ikkunan valmistelun ajan
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Tiedostoon tallennettu kuva, jota Ábaco ei osaa piirtää. Suorita solu piirtääksesi sen uudelleen.
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco ei osaa laskea tätä kuvaajaa: tämä on tiedostoon tallennettu kuva.

@@ -753,3 +753,5 @@ yard	야드
 Ábaco cannot open this kind of file: {}	Ábaco는 이 종류의 파일을 열 수 없습니다: {}
 Ábaco documents	Ábaco 문서
 Ábaco's banner while the window gets ready	창을 준비하는 동안 나타나는 Ábaco 배너
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	파일에 저장된 그림을 Ábaco에서 그릴 수 없습니다. 다시 그리려면 셀을 실행하세요.
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco는 이 그래프를 계산할 수 없습니다. 파일에 저장된 그림입니다.

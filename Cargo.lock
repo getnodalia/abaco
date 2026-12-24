@@ -120,6 +120,7 @@ dependencies = [
 name = "abaco-symbolic"
 version = "0.47.0"
 dependencies = [
+ "miniz_oxide 0.8.9",
  "nodalia-numerics",
  "proptest",
  "thiserror 2.0.21",

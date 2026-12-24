@@ -7,6 +7,7 @@
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
+use crate::i18n::tr;
 use abaco_symbolic::manipulate::ControlKind;
 use abaco_symbolic::notebook::{CellKind, NbCell, Notebook, RawCell};
 use abaco_symbolic::session::Output;
@@ -16,7 +17,7 @@ use super::engine::{Finished, Job, Reply};
 /// Most cells a notebook may hold here.
 pub const MAX_CELLS: usize = 5_000;
 /// Largest notebook file opened, in bytes.
-pub const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
+pub const MAX_FILE_BYTES: u64 = 128 * 1024 * 1024;
 /// The extension of a notebook.
 pub const EXTENSION: &str = "nb";
 /// The extension of a package.
@@ -60,6 +61,8 @@ pub struct Cell {
     pub before: Vec<RawCell>,
     /// What the file held under the cell, until its result changes.
     pub kept: Kept,
+    /// The picture the file saved for this cell, shown when it cannot be computed again.
+    pub saved: Option<Box<abaco_symbolic::graphics::GraphicsData>>,
 }
 
 /// The result cells a file carried under an input, and the ones Ábaco would write for that
@@ -97,6 +100,7 @@ impl Cell {
             raw: None,
             before: Vec::new(),
             kept: Kept::default(),
+            saved: None,
         }
     }
 
@@ -413,7 +417,20 @@ impl Session {
                 _ => None,
             };
             c.result = match done.result {
-                Ok(Some(o)) => CellResult::Value(Box::new(o)),
+                Ok(Some(mut o)) => {
+                    // A plot that stayed unevaluated (its data is not available) keeps the
+                    // picture the file had.
+                    if o.graphics.is_none() && is_unevaluated_plot(&o.text) {
+                        if let Some(saved) = &c.saved {
+                            o.graphics = Some((**saved).clone());
+                            o.printed = tr(
+                                "Ábaco cannot compute this plot: this is the picture saved in the file.",
+                            )
+                            .to_owned();
+                        }
+                    }
+                    CellResult::Value(Box::new(o))
+                }
                 Ok(None) => CellResult::Silent,
                 Err(_) if done.stopped => CellResult::Failed("Stopped".to_owned()),
                 Err(e) => CellResult::Failed(e),
@@ -592,6 +609,35 @@ impl Session {
                             tabs: Vec::new(),
                             animation: None,
                         }));
+                    } else if let Some(g) = c
+                        .picture
+                        .as_deref()
+                        .and_then(abaco_symbolic::graphics::graphics_data)
+                    {
+                        last.saved = Some(Box::new(g.clone()));
+                        last.result = CellResult::Value(Box::new(Output {
+                            printed: String::new(),
+                            text: "-Graphics-".to_owned(),
+                            source: String::new(),
+                            graphics: Some(g),
+                            manip: None,
+                            tabs: Vec::new(),
+                            animation: None,
+                        }));
+                    } else if c.text.starts_with("-Graphics") && c.text.len() > 40 {
+                        // Boxes of a picture that cannot be read: say so, not their code.
+                        last.result = CellResult::Value(Box::new(Output {
+                            printed: tr(
+                                "A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.",
+                            )
+                            .to_owned(),
+                            text: String::new(),
+                            source: String::new(),
+                            graphics: None,
+                            manip: None,
+                            tabs: Vec::new(),
+                            animation: None,
+                        }));
                     } else if let Ok(e) = abaco_symbolic::parse::parse(&c.text) {
                         let printed = match &last.result {
                             CellResult::Value(o) => o.printed.clone(),
@@ -669,6 +715,20 @@ impl Session {
         self.path = Some(path);
         self.dirty = false;
     }
+}
+
+/// Whether a result's text is a plot call that was left as written.
+fn is_unevaluated_plot(text: &str) -> bool {
+    [
+        "ReliefPlot[",
+        "ListPlot3D[",
+        "ListContourPlot[",
+        "ListDensityPlot[",
+        "GeoGraphics[",
+        "GeoImage[",
+    ]
+    .iter()
+    .any(|head| text.starts_with(head))
 }
 
 /// The result cells that follow an input in a file: what it printed, its value, or its error.

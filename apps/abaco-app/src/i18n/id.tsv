@@ -753,3 +753,5 @@ yard	yard
 Ábaco cannot open this kind of file: {}	Ábaco tidak dapat membuka jenis berkas ini: {}
 Ábaco documents	Dokumen Ábaco
 Ábaco's banner while the window gets ready	Spanduk Ábaco saat jendela disiapkan
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Gambar yang tersimpan di berkas dan tidak dapat digambar Ábaco. Jalankan sel untuk menggambarnya lagi.
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco tidak dapat menghitung plot ini: ini gambar yang tersimpan di berkas.

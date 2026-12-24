@@ -40,7 +40,20 @@ impl Kernel {
             if !s.is_list() {
                 break;
             }
-            if s.args().first().is_some_and(Expr::is_list) {
+            // `{x, y}`: two variables with no starting point given.
+            let bare = s.args().len() == 2
+                && s.args().iter().all(|a| a.as_sym().is_some())
+                && s.args()
+                    .get(1)
+                    .and_then(Expr::as_sym)
+                    .is_some_and(|n| !self.own.contains_key(n) && n != "Pi" && n != "E");
+            if bare {
+                specs.extend(
+                    s.args()
+                        .iter()
+                        .map(|v| Expr::list(vec![v.clone(), Expr::int(1)])),
+                );
+            } else if s.args().first().is_some_and(Expr::is_list) {
                 specs.extend(s.args().iter().cloned());
             } else {
                 specs.push(s.clone());

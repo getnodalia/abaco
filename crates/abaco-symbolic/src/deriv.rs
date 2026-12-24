@@ -40,6 +40,9 @@ fn deriv_depth(e: &Expr, x: &Expr, depth: u32) -> Res<Expr> {
     };
     let d = |t: &Expr| deriv_depth(t, x, depth + 1);
     let name = h.as_sym();
+    if name == Some("List") {
+        return Ok(Expr::list(a.iter().map(d).collect::<Res<Vec<_>>>()?));
+    }
     match (name, a.as_slice()) {
         (Some("Plus"), _) => {
             let mut ts = Vec::with_capacity(a.len());
@@ -190,6 +193,25 @@ fn deriv_depth(e: &Expr, x: &Expr, depth: u32) -> Res<Expr> {
                 ])?,
                 pow(&den, &m1())?,
             ])
+        }
+        // Leibniz's rule for an integral with limits that depend on the variable.
+        (Some("Integrate"), [f, spec])
+            if spec.is_list()
+                && spec.args().len() == 3
+                && spec.args()[0].as_sym().is_some()
+                && spec.args()[0] != *x =>
+        {
+            let var = spec.args()[0].as_sym().unwrap_or_default();
+            let (lo, hi) = (&spec.args()[1], &spec.args()[2]);
+            let mut terms = vec![
+                mul(vec![f.subst(var, hi), d(hi)?])?,
+                mul(vec![m1(), f.subst(var, lo), d(lo)?])?,
+            ];
+            let inner = d(f)?;
+            if !inner.is_zero() {
+                terms.push(Expr::app("Integrate", vec![inner, spec.clone()]));
+            }
+            add(terms)
         }
         (Some("Sum" | "Product" | "Integrate"), _) => {
             Err(Error::msg("cannot differentiate this form"))

@@ -551,6 +551,70 @@ impl Kernel {
                         .collect(),
                 )
             }
+            // The plane's rotation, and in space the one about an axis (right-hand rule).
+            ("RotationMatrix", 1 | 2) => {
+                let call = |f: &str| Expr::app(f, vec![a[0].clone()]);
+                let (c, s) = (call("Cos"), call("Sin"));
+                let neg = |e: &Expr| Expr::app("Times", vec![Expr::int(-1), e.clone()]);
+                let m = match a.get(1) {
+                    None => vec![vec![c.clone(), neg(&s)], vec![s.clone(), c.clone()]],
+                    Some(axis) if axis.is_list() && axis.args().len() == 3 => {
+                        let k = axis.args();
+                        let norm = Expr::app(
+                            "Sqrt",
+                            vec![Expr::app(
+                                "Plus",
+                                k.iter()
+                                    .map(|v| Expr::app("Power", vec![v.clone(), Expr::int(2)]))
+                                    .collect(),
+                            )],
+                        );
+                        let u: Vec<Expr> = k
+                            .iter()
+                            .map(|v| {
+                                let inv = Expr::app("Power", vec![norm.clone(), Expr::int(-1)]);
+                                Expr::app("Times", vec![v.clone(), inv])
+                            })
+                            .collect();
+                        let cross = [
+                            [None, Some((2, true)), Some((1, false))],
+                            [Some((2, false)), None, Some((0, true))],
+                            [Some((1, true)), Some((0, false)), None],
+                        ];
+                        (0..3)
+                            .map(|i| {
+                                (0..3)
+                                    .map(|j| {
+                                        let outer = Expr::app(
+                                            "Times",
+                                            vec![
+                                                u[i].clone(),
+                                                u[j].clone(),
+                                                Expr::app("Plus", vec![Expr::int(1), neg(&c)]),
+                                            ],
+                                        );
+                                        let mut terms = vec![outer];
+                                        if i == j {
+                                            terms.push(c.clone());
+                                        }
+                                        if let Some((axis, minus)) = cross[i][j] {
+                                            let t = Expr::app(
+                                                "Times",
+                                                vec![u[axis].clone(), s.clone()],
+                                            );
+                                            terms.push(if minus { neg(&t) } else { t });
+                                        }
+                                        Expr::app("Plus", terms)
+                                    })
+                                    .collect()
+                            })
+                            .collect()
+                    }
+                    Some(_) => return Ok(None),
+                };
+                let m = matrix_to_expr(m);
+                self.eval(&m)?
+            }
             ("IdentityMatrix", 1) => {
                 let n = a[0]
                     .as_i64()
@@ -604,6 +668,10 @@ impl Kernel {
                     )
                 };
                 Expr::list(vec![c(1, 2)?, c(2, 0)?, c(0, 1)?])
+            }
+            // The norm of a number is its size; of a symbol it is left as written.
+            ("Norm", 1) if !a[0].is_list() && crate::numeric::numeval(&a[0], &[]).is_some() => {
+                return Ok(Some(self.eval(&Expr::app("Abs", vec![a[0].clone()]))?));
             }
             ("Norm", 1) if a[0].is_list() => {
                 let mut s = Vec::new();

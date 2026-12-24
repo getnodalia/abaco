@@ -183,6 +183,11 @@ pub fn interpolation(data: &Expr) -> Res<Option<Expr>> {
     Ok(Some(f.to_expr()))
 }
 
+/// The domain of an `InterpolatingFunction` expression.
+pub fn domain(e: &Expr) -> Option<(f64, f64)> {
+    IFun::from_expr(e).map(|f| f.domain())
+}
+
 /// The value at a numeric point of `f[x]` or `Derivative[n][f][x]` when `f` is an
 /// `InterpolatingFunction`: the head of the application is passed in.
 pub fn eval_head(head: &Expr, x: f64) -> Option<f64> {

@@ -3,13 +3,14 @@
 //! `Plot` made. Like the rest of the window it only draws and collects: what the person asked
 //! for goes into [`Out`] and the app carries it out after the frame.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use abaco_app::commands::Cmd;
 use abaco_app::i18n::{tr, trf};
 use abaco_app::notebook::engine::Job;
 use abaco_app::notebook::session::{CellResult, Session, STYLES};
-use abaco_symbolic::graphics::{ticks, GraphicsData, Shape};
+use abaco_symbolic::graphics::{ticks, ColorBar, GraphicsData, Shape};
 use abaco_symbolic::manipulate::ControlKind;
 use egui::{
     pos2, vec2, Align, Align2, Color32, CornerRadius, FontId, Frame, Id, Key, Layout, Margin,
@@ -677,6 +678,78 @@ fn manip_controls(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut 
     }
 }
 
+/// Most rasters kept as textures at once.
+const MAX_TEXTURES: usize = 32;
+
+type Textures = std::collections::HashMap<usize, (Arc<Vec<[u8; 3]>>, egui::TextureHandle)>;
+
+/// The texture of a raster, uploaded once. The cells are kept with it, so their address names
+/// them as long as the entry lives.
+fn raster_texture(
+    ctx: &egui::Context,
+    w: usize,
+    h: usize,
+    rgb: &Arc<Vec<[u8; 3]>>,
+) -> egui::TextureId {
+    let key = Arc::as_ptr(rgb) as usize;
+    let id = egui::Id::unique("nb-rasters");
+    let found = ctx.data_mut(|d| {
+        d.get_temp_mut_or_default::<Textures>(id)
+            .get(&key)
+            .map(|t| t.1.id())
+    });
+    if let Some(found) = found {
+        return found;
+    }
+    let pixels = rgb
+        .iter()
+        .map(|c| Color32::from_rgb(c[0], c[1], c[2]))
+        .collect();
+    let image = egui::ColorImage::new([w, h], pixels);
+    // A small grid is shown as cells, a fine one smoothly.
+    let options = if w < 64 {
+        egui::TextureOptions::NEAREST
+    } else {
+        egui::TextureOptions::LINEAR
+    };
+    let handle = ctx.load_texture("nb-raster", image, options);
+    let texture = handle.id();
+    ctx.data_mut(|d| {
+        let all = d.get_temp_mut_or_default::<Textures>(id);
+        if all.len() >= MAX_TEXTURES {
+            all.clear();
+        }
+        all.insert(key, (rgb.clone(), handle));
+    });
+    texture
+}
+
+/// The colour scale to the right of the plot.
+fn color_scale(painter: &egui::Painter, look: &Look, plot: Rect, bar: &ColorBar) {
+    let p = &look.palette;
+    let x = plot.right() + 10.0;
+    let n = bar.colors.len().max(1);
+    let step = plot.height() / n as f32;
+    for (i, c) in bar.colors.iter().enumerate() {
+        let bottom = plot.bottom() - step * i as f32;
+        painter.rect_filled(
+            Rect::from_min_max(pos2(x, bottom - step - 0.5), pos2(x + 12.0, bottom)),
+            0.0,
+            rgb(*c),
+        );
+    }
+    for t in ticks(bar.lo, bar.hi, 5) {
+        let y = plot.bottom() - ((t - bar.lo) / (bar.hi - bar.lo)) as f32 * plot.height();
+        painter.text(
+            pos2(x + 16.0, y),
+            Align2::LEFT_CENTER,
+            tick_label(t),
+            eng::label(),
+            color(p.text_secondary),
+        );
+    }
+}
+
 /// A picture label laid out as text; `v_z` has its `z` smaller and lowered.
 fn label_galley(painter: &egui::Painter, text: &str, ink: Color32) -> std::sync::Arc<egui::Galley> {
     use egui::text::{LayoutJob, TextFormat};
@@ -708,7 +781,9 @@ fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
     let aspect = g.aspect.unwrap_or(1.0 / 1.618_034).clamp(0.1, 10.0) as f32;
     // `AspectRatio` is the shape of the plot box, so the margins come on top of it; a tall box is
     // narrowed rather than stretched.
-    let mut plot_w = (ui.available_width().min(PICTURE_WIDTH) - 60.0).max(40.0);
+    // A colour scale takes its own margin on the right.
+    let scale_w = if g.bar.is_some() { 56.0 } else { 0.0 };
+    let mut plot_w = (ui.available_width().min(PICTURE_WIDTH) - 60.0 - scale_w).max(40.0);
     let mut plot_h = plot_w * aspect;
     if plot_h > 440.0 {
         plot_h = 440.0;
@@ -716,7 +791,7 @@ fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
     }
     let plot_h = plot_h.max(80.0);
     // Centred in the card, so a narrow picture does not leave one empty half.
-    let size = vec2(plot_w + 60.0, plot_h + top + 34.0);
+    let size = vec2(plot_w + 60.0 + scale_w, plot_h + top + 34.0);
     let off = ((ui.available_width() - size.x) / 2.0).max(0.0);
     let (slot, _) = ui.allocate_exact_size(vec2(size.x + off, size.y), Sense::hover());
     let outer = Rect::from_min_size(slot.min + vec2(off, 0.0), size);
@@ -724,7 +799,7 @@ fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
     painter.rect_filled(outer, CornerRadius::same(8), color(p.control_field_bg));
     let plot = Rect::from_min_max(
         pos2(outer.left() + 46.0, outer.top() + top),
-        pos2(outer.right() - 14.0, outer.bottom() - 34.0),
+        pos2(outer.right() - 14.0 - scale_w, outer.bottom() - 34.0),
     );
     if plot.width() < 20.0 || plot.height() < 20.0 {
         return;
@@ -822,6 +897,13 @@ fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
         let weight = (item.thickness as f32 * plot.width()).clamp(1.2, 8.0);
         let stroke = Stroke::new(weight, ink);
         match &item.shape {
+            Shape::Image { w, h, rgb, a, b } => {
+                let texture = raster_texture(ui.ctx(), *w, *h, rgb);
+                // The first row of a raster is the bottom one.
+                let uv = Rect::from_min_max(pos2(0.0, 1.0), pos2(1.0, 0.0));
+                let rect = Rect::from_min_max(pos2(sx(a.0), sy(b.1)), pos2(sx(b.0), sy(a.1)));
+                inside.image(texture, rect, uv, Color32::WHITE);
+            }
             Shape::Line(pts) => {
                 let pts: Vec<Pos2> = pts.iter().map(at).collect();
                 if item.dash {
@@ -946,6 +1028,9 @@ fn picture(ui: &mut Ui, look: &Look, g: &GraphicsData) {
                 inside.text(at(pos), anchor, s, eng::body(), ink);
             }
         }
+    }
+    if let Some(bar) = &g.bar {
+        color_scale(&painter, look, plot, bar);
     }
     if !g.legend.is_empty() {
         legend(&painter, look, plot, g);

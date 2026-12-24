@@ -26,7 +26,7 @@ You meet it in three places:
 | Orthogonal polynomials | `LegendreP`, `ChebyshevT`, `ChebyshevU`, `HermiteH`, `LaguerreL` up to degree 200, exact for exact arguments |
 | Programming | `Module`, `Block`, `If`, `Which`, `Switch`, `Do`, `For`, `While`, `Table`, `Map`, `Apply`, `Fold`, `Nest`, `Select`, `Cases`, pure functions (`#`, `&`), patterns and rules (`/.`, `:=`), `Print` |
 | Numerical differential equations | `NDSolve`, `NDSolveValue` (systems and higher-order equations, with `WhenEvent`: `"StopIntegration"`, state resets and side effects), `ParametricNDSolveValue`, `InterpolatingFunction` (called and differentiated), `Interpolation`, `FindMinimum`, `FindMaximum`, `FindArgMin`, `FindArgMax`, `FindMinValue`, `FindMaxValue` (BFGS, polished by Newton on the exact derivative for one variable) |
-| Notebook files and vector fields | `.nb` and `.cdf` files open as notebooks; `StreamPlot` (streamlines with arrows and `StreamScale`, `StreamColorFunction`), `TabView` and `ListAnimate` (tabs and an animation bar with play and a frame slider), `SetOptions`, `ParallelTable` and friends, vector-valued `NDSolve` and `ParametricPlot`, `Tooltip`, `Grad`, `Div`, `Curl`, `RevolutionPlot3D`, `DSolveValue` with boundary conditions |
+| Notebook files and vector fields | `.nb` and `.cdf` files open as notebooks; `StreamPlot` (streamlines with arrows and `StreamScale`, `StreamColorFunction`), `TabView` and `ListAnimate` (tabs and an animation bar with play and a frame slider), `SetOptions`, `ParallelTable` and friends, vector-valued `NDSolve` and `ParametricPlot`, `Tooltip`, `Grad`, `Div`, `Curl`, `RevolutionPlot3D`, `DSolveValue` with boundary conditions; field and list plots (`DensityPlot`, `ContourPlot`, `VectorPlot`, `VectorDensityPlot`, `ReliefPlot`, `ListDensityPlot`, `ListContourPlot`, `ListPlot3D`, `VectorDisplacementPlot`); saved maps, pictures and surfaces shown before running |
 | Transforms and equations | `LaplaceTransform`, `InverseLaplaceTransform`, `FourierTransform`, `Dt`, `Minimize`, `Maximize`, `RSolve`; `Plot3D` and `ParametricPlot3D` |
 | Special functions | `Sinh`, `Cosh`, `Tanh`, `Coth`, `Sech`, `Csch` and the real roots `CubeRoot`, `Surd`; `EllipticK`, `EllipticE` for real parameters (arithmetic–geometric mean, about 1e-13) |
 | Interactive | `Manipulate` with `{u, lo, hi}`, `{u, lo, hi, step}`, `{{u, init, "label"}, ...}`, lists of choices, `Slider`, `Animator`, `Trigger`, `AnimationRate`; the notebook draws sliders and re-evaluates the body as they move |
@@ -77,6 +77,9 @@ for `D`; a multiple integral has a single numerical method and an assumed error.
   box expressions the reader parses back. The reader accepts the common forms (`Cell[...]`,
   `Notebook[{...}]`, string and `BoxData` cells, `RowBox`, `SuperscriptBox`, `FractionBox`,
   `SqrtBox`). Grouping (`CellGroupData`) is read but flattened.
+  Typeset integrals and partial derivatives are read as `Integrate` and `D`. A relief map, picture
+  or surface saved as an output is shown before anything is run; a saved picture that cannot be
+  drawn says so.
 * **Packages (`.wl`, `.m`)**: statements separated by newlines or `;`, `(* comments *)`,
   `BeginPackage` / `Begin` blocks. A statement that ends in `;` prints nothing.
 
