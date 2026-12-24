@@ -175,7 +175,7 @@ pub fn show(ui: &mut Ui, app: &mut App) {
 
 /// Home over all of `area`: the module picker and the start page of each module.
 fn home_screen(ui: &mut Ui, look: &Look, app: &mut App, area: Rect) {
-    let icon = app.icon(ui.ctx());
+    let icon = App::icon(ui.ctx(), 52.0);
     let back = !app.nothing_open();
     let asked = ui
         .scope_builder(UiBuilder::new().max_rect(area).id_salt("home"), |ui| {
@@ -574,11 +574,11 @@ fn title_bar(
             modified: *modified,
         })
         .collect();
-    let icon = app.icon(&ctx);
+    let icon = App::icon(&ctx, 24.0);
     let documenting = !app.script_mode() && !app.blocks_mode() && !app.notebook_mode();
     let title = TitleBar {
         app: abaco_app::NAME,
-        icon: Some(icon),
+        icon,
         documents: &documents,
         active: if app.home {
             None

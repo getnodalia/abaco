@@ -32,7 +32,6 @@ pub mod engine;
 pub mod files;
 pub mod highlight;
 pub mod i18n;
-pub mod icon;
 pub mod notebook;
 pub mod region;
 pub mod sample;

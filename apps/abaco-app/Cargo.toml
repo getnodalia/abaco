@@ -47,7 +47,6 @@ nodalia-open = { git = "https://github.com/getnodalia/nodalia-design", rev = "9f
 nodalia-update = { git = "https://github.com/getnodalia/nodalia-design", rev = "72971eb707c52d8ee30e0658f11269bb4a4eeef3", features = ["egui"] }
 pollster = "0.4"
 image = { version = "0.25", default-features = false, features = ["png"] }
-png = "0.18"
 rfd = "0.17"
 serde = { workspace = true }
 serde_json = { workspace = true }

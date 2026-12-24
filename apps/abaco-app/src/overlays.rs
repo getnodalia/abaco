@@ -53,7 +53,7 @@ pub fn show(ctx: &egui::Context, app: &mut App, look: &Look) {
         Overlay::Search(query) => search(ctx, app, look, query),
         Overlay::Preferences => preferences(ctx, app, look),
         Overlay::Shortcuts(filter) => shortcuts(ctx, look, filter),
-        Overlay::About => about_window(ctx, app, look),
+        Overlay::About => about_window(ctx, look),
         Overlay::Confirm(pending) => confirm(ctx, app, look, pending),
     };
     // A command run from inside an overlay may have opened another one: keep that.
@@ -300,7 +300,7 @@ fn shortcuts(ctx: &egui::Context, look: &Look, mut filter: String) -> Shown {
 
 // --- About --------------------------------------------------------------------------------------
 
-fn about_window(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
+fn about_window(ctx: &egui::Context, look: &Look) -> Shown {
     let version = trf("Version {}", &[env!("CARGO_PKG_VERSION")]);
     let links = [
         Link {
@@ -330,7 +330,6 @@ fn about_window(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
         links: &links,
         footer: &footer,
     };
-    let texture = app.icon(ctx);
     let mut closed = false;
     let dismissed = modal(
         ctx,
@@ -341,6 +340,9 @@ fn about_window(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
         |ui| {
             closed = heading(ui, look, tr("About Ábaco"), "about");
             let page = about::page(ui, &creator(look), &info, |ui, rect| {
+                let Some(texture) = App::icon(ui.ctx(), rect.width()) else {
+                    return;
+                };
                 ui.painter().image(
                     texture,
                     rect,
