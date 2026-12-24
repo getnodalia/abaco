@@ -753,3 +753,5 @@ yard	јард
 Ábaco cannot open this kind of file: {}	Ábaco не може да отвори ову врсту датотеке: {}
 Ábaco documents	Ábaco документи
 Ábaco's banner while the window gets ready	Банер Ábaco док се прозор припрема
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Слика сачувана у датотеци коју Ábaco не може да нацрта. Покрените ћелију да је поново нацртате.
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco не може да израчуна овај график: ово је слика сачувана у датотеци.

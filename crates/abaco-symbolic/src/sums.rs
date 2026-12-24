@@ -113,6 +113,23 @@ impl Kernel {
         } else {
             a[0].clone()
         };
+        // `{i, {a, b, c}}` runs over the listed values.
+        if let [v, over] = a[1].args() {
+            if let Some(var) = v.as_sym().filter(|_| a[1].is_list()) {
+                let over = self.eval(over)?;
+                if over.is_list() {
+                    if over.args().len() as i64 > MAX_TERMS {
+                        return Ok(None);
+                    }
+                    let mut terms = Vec::with_capacity(over.args().len());
+                    for value in over.args() {
+                        terms.push(self.eval(&inner.subst(var, value))?);
+                    }
+                    let r = if product { mul(terms)? } else { add(terms)? };
+                    return Ok(Some(self.eval(&r)?));
+                }
+            }
+        }
         let Some(it) = self.iter_spec(&a[1])? else {
             return Ok(None);
         };
@@ -826,6 +843,61 @@ impl Kernel {
     }
 
     /// `FindRoot[f, {x, x0}]`, `FindRoot[f, {x, x0, x1}]` and systems with several variables.
+    /// The number `f` gives when `v` is `x`.
+    fn number_at(&mut self, f: &Expr, v: &str, x: f64) -> Option<f64> {
+        let e = f.subst(v, &Expr::Real(x));
+        let y = self.eval(&Expr::app("N", vec![e])).ok()?;
+        y.as_f64().filter(|y| y.is_finite())
+    }
+
+    /// `InverseFunction[f][y]` for a real number `y`, solved numerically: the first place `f`
+    /// crosses `y`, searched over the domain of an interpolating function and over
+    /// `[-100, 100]` otherwise.
+    pub(crate) fn apply_inverse(&mut self, head: &Expr, args: &[Expr]) -> Res<Option<Expr>> {
+        const PIECES: usize = 400;
+        let ("InverseFunction", [f], [Expr::Real(y)]) =
+            (head.head_name().unwrap_or(""), head.args(), args)
+        else {
+            return Ok(None);
+        };
+        let (lo, hi) = crate::ifun::domain(f).unwrap_or((-100.0, 100.0));
+        let var = self.fresh("x");
+        let call = Expr::App(Box::new(f.clone()), vec![Expr::sym(&var)]);
+        let mut last: Option<(f64, f64)> = None;
+        for i in 0..=PIECES {
+            let x = lo + (hi - lo) * i as f64 / PIECES as f64;
+            let Some(d) = self.number_at(&call, &var, x).map(|v| v - y) else {
+                last = None;
+                continue;
+            };
+            if d == 0.0 {
+                return Ok(Some(Expr::Real(x)));
+            }
+            if let Some((a, da)) = last {
+                if da * d < 0.0 {
+                    let (mut a, mut da, mut b) = (a, da, x);
+                    for _ in 0..100 {
+                        let m = 0.5 * (a + b);
+                        let Some(dm) = self.number_at(&call, &var, m).map(|v| v - y) else {
+                            return Ok(None);
+                        };
+                        if dm == 0.0 || b - a < 1e-12 * (1.0 + m.abs()) {
+                            return Ok(Some(Expr::Real(m)));
+                        }
+                        if da * dm < 0.0 {
+                            b = m;
+                        } else {
+                            (a, da) = (m, dm);
+                        }
+                    }
+                    return Ok(Some(Expr::Real(0.5 * (a + b))));
+                }
+            }
+            last = Some((x, d));
+        }
+        Ok(None)
+    }
+
     pub(crate) fn findroot_fn(&mut self, a: &[Expr]) -> Res<Option<Expr>> {
         if a.len() < 2 {
             return Ok(None);
@@ -876,9 +948,20 @@ impl Kernel {
             let (v, x0, x1) = &vars[0];
             let f = &fs[0];
             let df = deriv(f, &Expr::sym(v))?;
-            let ff = |x: f64| numeval(f, &[(v, x)]);
+            // A function that only takes numbers (`NIntegrate` inside, or a definition with a
+            // condition) is evaluated point by point.
+            let plain = numeval(f, &[(v, *x0)]).is_some();
+            let kernel = std::cell::RefCell::new(&mut *self);
+            let ff = |x: f64| {
+                if plain {
+                    numeval(f, &[(v, x)])
+                } else {
+                    kernel.try_borrow_mut().ok()?.number_at(f, v, x)
+                }
+            };
             let dff = |x: f64| numeval(&df, &[(v, x)]);
-            find_root(&ff, Some(&dff), *x0, *x1).map(|r| vec![r])
+            let slope: Option<&dyn Fn(f64) -> Option<f64>> = if plain { Some(&dff) } else { None };
+            find_root(&ff, slope, *x0, *x1).map(|r| vec![r])
         } else {
             newton_system(&fs, &vars)?
         };

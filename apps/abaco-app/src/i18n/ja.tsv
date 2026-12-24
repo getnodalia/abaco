@@ -753,3 +753,5 @@ yard	ヤード
 Ábaco cannot open this kind of file: {}	Ábaco はこの種類のファイルを開けません: {}
 Ábaco documents	Ábaco のドキュメント
 Ábaco's banner while the window gets ready	ウィンドウの準備中に表示される Ábaco のバナー
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	ファイルに保存されている画像は Ábaco では描画できません。セルを実行すると描き直せます。
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco はこのプロットを計算できません。これはファイルに保存されていた画像です。

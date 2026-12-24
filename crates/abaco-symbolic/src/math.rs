@@ -980,12 +980,22 @@ impl Kernel {
         let draw = |k: &mut Kernel| Expr::Real(lo + (hi - lo) * k.next_f64());
         match a.get(1) {
             None => Ok(Some(draw(self))),
-            Some(n) => match n.as_i64() {
-                Some(n) if (0..=1_000_000).contains(&n) => {
-                    Ok(Some(Expr::list((0..n).map(|_| draw(self)).collect())))
+            Some(n) => {
+                // `n` or `{n1, n2, ...}`, a million numbers at most.
+                let dims: Option<Vec<usize>> = if n.is_list() {
+                    n.args().iter().map(dimension).collect()
+                } else {
+                    dimension(n).map(|d| vec![d])
+                };
+                let Some(dims) = dims.filter(|d| !d.is_empty() && d.len() <= 8) else {
+                    return Ok(None);
+                };
+                let total = dims.iter().try_fold(1_usize, |t, d| t.checked_mul(*d));
+                if total.is_none_or(|t| t > 1_000_000) {
+                    return Ok(None);
                 }
-                _ => Ok(None),
-            },
+                Ok(Some(nested(&dims, &mut || draw(self))))
+            }
         }
     }
 
@@ -1213,4 +1223,19 @@ fn divisors(n: u64) -> Vec<u64> {
         }
     }
     ds
+}
+
+/// A size of a random array.
+fn dimension(e: &Expr) -> Option<usize> {
+    usize::try_from(e.as_i64()?)
+        .ok()
+        .filter(|n| *n <= 1_000_000)
+}
+
+/// A nested list of the given shape, filled in order.
+fn nested(dims: &[usize], next: &mut dyn FnMut() -> Expr) -> Expr {
+    match dims.split_first() {
+        None => next(),
+        Some((n, rest)) => Expr::list((0..*n).map(|_| nested(rest, next)).collect()),
+    }
 }

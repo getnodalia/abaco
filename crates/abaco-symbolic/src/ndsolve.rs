@@ -157,10 +157,53 @@ fn anchored_names(e: &Expr, t: &str, out: &mut Vec<String>) {
     }
 }
 
+/// `values`, one for each entry of `template` flattened, nested back as the lists of `template`.
+fn nest_like(template: &Expr, values: &mut impl Iterator<Item = Expr>) -> Expr {
+    if template.is_list() {
+        Expr::list(
+            template
+                .args()
+                .iter()
+                .map(|t| nest_like(t, values))
+                .collect(),
+        )
+    } else {
+        values.next().unwrap_or_else(Expr::null)
+    }
+}
+
+/// The symbols the actions of the `WhenEvent`s in `e` assign.
+fn set_by_events(e: &Expr) -> Vec<String> {
+    fn walk(e: &Expr, inside: bool, out: &mut Vec<String>) {
+        let Expr::App(h, args) = e else {
+            return;
+        };
+        if inside && h.as_sym() == Some("Set") {
+            if let Some(n) = args.first().and_then(Expr::as_sym) {
+                out.push(n.to_string());
+            }
+        }
+        let inside = inside || h.as_sym() == Some("WhenEvent");
+        for a in args {
+            walk(a, inside, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(e, false, &mut out);
+    out
+}
+
 fn flatten_list(e: &Expr, out: &mut Vec<Expr>) {
     if e.is_list() {
         for x in e.args() {
             flatten_list(x, out);
+        }
+    } else if e.is_head("Equal") && e.args().len() > 2 {
+        // `x[0] == y[0] == 0` states each of the others equal to the last.
+        if let Some((last, rest)) = e.args().split_last() {
+            for x in rest {
+                out.push(Expr::app("Equal", vec![x.clone(), last.clone()]));
+            }
         }
     } else {
         out.push(e.clone());
@@ -426,13 +469,29 @@ impl Kernel {
                 if !a[3].is_list() {
                     return Ok(None);
                 }
+                // The parameters are renamed inside, so that replacing `θ` in an expression that
+                // holds this function does not reach into it.
+                let mut eqs = a[0].clone();
+                let mut spec = a[1].clone();
+                let mut trange = a[2].clone();
+                let mut params = Vec::with_capacity(a[3].args().len());
+                for p in a[3].args() {
+                    let Some(name) = p.as_sym() else {
+                        return Ok(None);
+                    };
+                    let inner = Expr::sym(&format!("{name}$par"));
+                    eqs = eqs.subst(name, &inner);
+                    spec = spec.subst(name, &inner);
+                    trange = trange.subst(name, &inner);
+                    params.push(inner);
+                }
                 Ok(Some(Expr::app(
                     "ParametricFunction",
                     vec![
-                        a[0].clone(),
-                        a[1].clone(),
-                        a[2].clone(),
-                        a[3].clone(),
+                        eqs,
+                        spec,
+                        trange,
+                        Expr::list(params),
                         Expr::list(a[4..].to_vec()),
                     ],
                 )))
@@ -452,6 +511,13 @@ impl Kernel {
         let mut eqs = eqs.clone();
         let mut trange = trange.clone();
         let mut spec = spec.clone();
+        // With a symbolic parameter (`per[θ]`) the call stays as written, for a plot or a
+        // search to put numbers in later.
+        for v in args {
+            if self.num_arg(v)?.is_none() {
+                return Ok(None);
+            }
+        }
         for (p, v) in params.args().iter().zip(args) {
             let Some(p) = p.as_sym() else {
                 return Ok(None);
@@ -459,6 +525,11 @@ impl Kernel {
             eqs = eqs.subst(p, v);
             trange = trange.subst(p, v);
             spec = spec.subst(p, v);
+        }
+        // What an event sets (`tend = t`) is only known once the run has been made: a value left
+        // by the previous run must not stand in for it in `x[tend]`.
+        for name in set_by_events(&eqs) {
+            self.own.remove(&name);
         }
         // A stale value of a symbol set by an event must not survive a run that never fires it.
         if let Some(s) = spec.as_sym() {
@@ -510,10 +581,17 @@ impl Kernel {
         }
         let mut eqs: Vec<Expr> = Vec::new();
         for it in &eq_items {
+            // An event keeps its condition and action as written, over the components.
             if it.is_head("WhenEvent") {
-                return Err(Error::msg(
-                    "NDSolve: WhenEvent with a vector unknown is not supported",
-                ));
+                let mut event = vector_subst(it, &vectors);
+                // `Last[r[t]] == 0` is about one component: work that out now.
+                if let Expr::App(_, args) = &mut event {
+                    if let Some(cond) = args.first_mut() {
+                        *cond = self.eval(cond)?;
+                    }
+                }
+                eqs.push(event);
+                continue;
             }
             let m = vector_subst(it, &vectors);
             if m.is_head_n("Equal", 2) {
@@ -529,10 +607,16 @@ impl Kernel {
                 if width > 0 {
                     for i in 0..width {
                         let pick = |e: &Expr| {
-                            if e.is_list() {
-                                e.args().get(i).cloned()
+                            if !e.is_list() {
+                                return Some(e.clone());
+                            }
+                            let x = e.args().get(i)?;
+                            // `{0, -g} - k r'[t]` threads before `r` is known to be a vector,
+                            // so each row holds the whole vector: take its own component.
+                            if x.is_list() && x.args().len() == width {
+                                x.args().get(i).cloned()
                             } else {
-                                Some(e.clone())
+                                Some(x.clone())
                             }
                         };
                         let (Some(li), Some(ri)) = (pick(&l), pick(&r)) else {
@@ -573,7 +657,11 @@ impl Kernel {
                     let mut items = Vec::new();
                     flatten_list(&v, &mut items);
                     items_of.push((widths.len(), if v.is_list() { items.len() } else { 0 }));
-                    flat.push(v);
+                    if v.is_list() {
+                        flat.extend(items);
+                    } else {
+                        flat.push(v);
+                    }
                     widths.push(None);
                 }
             }
@@ -632,7 +720,7 @@ impl Kernel {
         } else if !a[1].is_list() {
             Ok(mapped.into_iter().next())
         } else {
-            Ok(Some(Expr::list(mapped)))
+            Ok(Some(nest_like(&a[1], &mut mapped.into_iter())))
         }
     }
 
@@ -648,6 +736,13 @@ impl Kernel {
         let Some(tname) = tr.args()[0].as_sym().map(str::to_string) else {
             return Ok(None);
         };
+        // With a symbolic end (`{t, 10 - τ, 10}`) the call stays as written, for a plot to put
+        // numbers in.
+        for bound in tr.args().get(1..).unwrap_or_default() {
+            if self.num_arg(bound)?.is_none() {
+                return Ok(None);
+            }
+        }
         // The unknowns are the functions of the time variable that the equations mention.
         let mut spec_items = Vec::new();
         flatten_list(&a[1], &mut spec_items);
@@ -702,8 +797,22 @@ impl Kernel {
                 }
             }
         }
-        // Equations, initial conditions and events.
-        let items = eq_items;
+        // Equations, initial conditions and events. `{x'[t], y'[t]} == {...}` is one equation
+        // for each component.
+        let mut items = Vec::with_capacity(eq_items.len());
+        for it in eq_items {
+            if it.is_head_n("Equal", 2) && it.args().iter().any(Expr::is_list) {
+                let l = self.eval(&it.args()[0])?;
+                let r = self.eval(&it.args()[1])?;
+                if l.is_list() && r.is_list() && l.args().len() == r.args().len() {
+                    for (l, r) in l.args().iter().zip(r.args()) {
+                        items.push(Expr::app("Equal", vec![l.clone(), r.clone()]));
+                    }
+                    continue;
+                }
+            }
+            items.push(it);
+        }
         let mut p = Problem {
             t: tname.clone(),
             unknowns: Vec::new(),
@@ -1028,8 +1137,9 @@ impl Kernel {
         } else if single {
             Ok(mapped.into_iter().next().map(|(_, v)| v))
         } else {
-            Ok(Some(Expr::list(
-                mapped.into_iter().map(|(_, v)| v).collect(),
+            Ok(Some(nest_like(
+                &a[1],
+                &mut mapped.into_iter().map(|(_, v)| v),
             )))
         }
     }

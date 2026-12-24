@@ -1020,6 +1020,7 @@ pub(crate) fn graphics3d_data(e: &Expr) -> Option<GraphicsData> {
         wx = wy / FIT_RATIO;
     }
     Some(GraphicsData {
+        bar: None,
         items,
         x_range: (cx - wx / 2.0, cx + wx / 2.0),
         y_range: (cy - wy / 2.0, cy + wy / 2.0),

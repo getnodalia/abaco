@@ -29,7 +29,13 @@ fn system(vars: &[Expr], name: Option<&str>) -> Option<Vec<Expr>> {
         }
         _ => return None,
     };
-    if vars.is_empty() || vars.len() > 3 || vars.iter().any(|x| x.as_sym().is_none()) {
+    // A variable is a symbol or an application such as `x[t]`, which `D` treats as one.
+    let variable = |x: &Expr| {
+        x.as_sym().is_some()
+            || (matches!(x, Expr::App(h, a) if (h.as_sym().is_some() || h.is_head("InterpolatingFunction")) && a.len() == 1)
+                && !x.is_list())
+    };
+    if vars.is_empty() || vars.len() > 3 || !vars.iter().all(variable) {
         return None;
     }
     Some(h)

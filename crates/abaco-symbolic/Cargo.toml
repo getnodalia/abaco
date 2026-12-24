@@ -11,6 +11,7 @@ authors.workspace = true
 [dependencies]
 thiserror = { workspace = true }
 nodalia-numerics = { path = "../nodalia-numerics" }
+miniz_oxide = "0.8"
 
 [dev-dependencies]
 proptest = { workspace = true }

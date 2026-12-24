@@ -632,7 +632,26 @@ impl<'a> Lexer<'a> {
                     "Cross" => Tok::Op("\\Cross"),
                     "Transpose" => Tok::Op("\\Transpose"),
                     "Element" => Tok::Op("\\Element"),
-                    _ => self.ident_rest(named_char(&raw))?,
+                    _ => {
+                        let mut name = named_char(&raw);
+                        // `\[CapitalOmega]vec` is one name.
+                        if name.chars().all(Self::is_id_char) {
+                            while let Some(d) = self.peek(0) {
+                                if Self::is_id_char(d) {
+                                    name.push(d);
+                                    self.bump();
+                                } else if d == '\\' && self.peek(1) == Some('[') {
+                                    if self.at_operator_name() {
+                                        break;
+                                    }
+                                    name.push_str(&self.named()?);
+                                } else {
+                                    break;
+                                }
+                            }
+                        }
+                        self.ident_rest(name)?
+                    }
                 }
             } else if let Some(ch) = self.code_escape() {
                 // `\:03b8` outside a string: a character of a symbol, by its code.
