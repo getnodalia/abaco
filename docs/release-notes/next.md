@@ -8,6 +8,7 @@ Cuadernos de cursos que ahora abren, se ejecutan y muestran sus mapas y superfic
 
 - Gráficos nuevos en los cuadernos: mapas de densidad, curvas de nivel, campos vectoriales, relieves, gráficos de datos en 3D y desplazamientos de campos.
 - Los mapas de relieve, imágenes y superficies 3D guardados en un archivo se ven al abrirlo, sin ejecutar nada.
+- Los iconos que quedaban con el estilo antiguo (inicio, guardar, los paneles y los bloques) son ya los de Nodalia.
 
 ### Correcciones
 
@@ -26,6 +27,7 @@ Cuadernos de cursos que ahora abren, se ejecutan y muestran sus mapas y superfic
 
 - New plots in notebooks: density maps, contour lines, vector fields, relief maps, 3D data plots and field displacements.
 - Relief maps, pictures and 3D surfaces saved in a file show as soon as it opens, without running anything.
+- The icons still in the old style (home, save, the panels and the blocks) are now Nodalia's own.
 
 ### Fixes
 
