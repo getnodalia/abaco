@@ -753,3 +753,5 @@ yard	碼
 Ábaco cannot open this kind of file: {}	Ábaco 無法開啟此類檔案：{}
 Ábaco documents	Ábaco 文件
 Ábaco's banner while the window gets ready	視窗準備期間顯示的 Ábaco 橫幅
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	檔案中儲存的圖片，Ábaco 無法繪製。執行該儲存格即可重新繪製。
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco 無法計算此圖：這是檔案中儲存的圖片。

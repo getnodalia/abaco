@@ -753,3 +753,5 @@ yard	yard
 Ábaco cannot open this kind of file: {}	Ábaco kan inte öppna den här filtypen: {}
 Ábaco documents	Ábaco-dokument
 Ábaco's banner while the window gets ready	Ábacos banner medan fönstret förbereds
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	En bild sparad i filen som Ábaco inte kan rita. Kör cellen för att rita den igen.
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco kan inte beräkna den här grafen: detta är bilden som sparats i filen.

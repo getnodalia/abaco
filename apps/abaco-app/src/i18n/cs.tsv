@@ -753,3 +753,5 @@ yard	yard
 Ábaco cannot open this kind of file: {}	Ábaco nemůže otevřít tento druh souboru: {}
 Ábaco documents	Dokumenty Ábaco
 Ábaco's banner while the window gets ready	Banner Ábaca, dokud se okno připravuje
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Obrázek uložený v souboru, který Ábaco neumí nakreslit. Spusťte buňku a nakreslí se znovu.
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco neumí tento graf spočítat: toto je obrázek uložený v souboru.

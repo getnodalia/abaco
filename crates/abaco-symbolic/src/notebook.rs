@@ -16,7 +16,7 @@ use crate::expr::Expr;
 use crate::parse;
 
 /// Largest notebook or package accepted, in bytes.
-pub const MAX_BYTES: usize = 32 * 1024 * 1024;
+pub const MAX_BYTES: usize = 128 * 1024 * 1024;
 /// Most cells read from one notebook.
 pub const MAX_CELLS: usize = 100_000;
 /// Deepest nesting of cell groups and boxes followed.
@@ -58,6 +58,8 @@ pub struct NbCell {
     pub text: String,
     /// The cell as read from a file, when it came from one.
     pub raw: Option<RawCell>,
+    /// The picture the file saved for a result, when it can be drawn.
+    pub picture: Option<std::sync::Arc<Expr>>,
 }
 
 /// Two cells are the same when they say the same thing; where they were read from does not
@@ -76,6 +78,7 @@ impl NbCell {
             style: style.to_string(),
             text: text.to_string(),
             raw: None,
+            picture: None,
         }
     }
 
@@ -176,12 +179,27 @@ fn walk_cell(c: &Expr, out: &mut Vec<NbCell>, depth: usize) -> Res<()> {
     } else {
         boxes_to_text(content)
     };
+    // A picture pasted where code goes is something to look at, not to run.
+    let style = if style == "Input" && matches!(text.trim(), "-Graphics-" | "-Graphics3D-") {
+        "Output".to_string()
+    } else {
+        style
+    };
     let raw = RawCell {
         style: style.clone(),
         text: text.clone(),
         src: box_text(c),
     };
-    out.push(NbCell::new(&style, &text).with_raw(raw));
+    let mut cell = NbCell::new(&style, &text).with_raw(raw);
+    if style == "Output" {
+        let input = out
+            .iter()
+            .rev()
+            .find(|c| c.kind() == CellKind::Input)
+            .map_or("", |c| c.text.as_str());
+        cell.picture = crate::saved::saved_picture(content, input).map(std::sync::Arc::new);
+    }
+    out.push(cell);
     Ok(())
 }
 
@@ -279,7 +297,10 @@ fn source_of(e: &Expr, out: &mut String, depth: usize) {
         Expr::Str(s) => glue(out, &strip_linear(s)),
         Expr::App(_, args) => match e.head_name() {
             Some("RowBox") => {
-                if let Some(items) = args.first() {
+                if let Some(typeset) = args.first().and_then(|i| typeset_operator(i.args(), depth))
+                {
+                    glue(out, &typeset);
+                } else if let Some(items) = args.first() {
                     for it in items.args() {
                         let mut piece = String::new();
                         source_of(it, &mut piece, depth + 1);
@@ -382,7 +403,9 @@ fn source_of(e: &Expr, out: &mut String, depth: usize) {
                 }
             }
             Some("TemplateBox") => {
-                if let Some(a) = args.first() {
+                if let Some(typed) = template_source(args, depth) {
+                    glue(out, &typed);
+                } else if let Some(a) = args.first() {
                     let parts: Vec<String> = a.args().iter().map(&sub).collect();
                     glue(out, &parts.join(" "));
                 }
@@ -396,6 +419,121 @@ fn source_of(e: &Expr, out: &mut String, depth: usize) {
         },
         other => glue(out, &other.input_form()),
     }
+}
+
+/// The natural-language boxes a notebook keeps for an entity or a quantity typed in words, as
+/// the expression they stand for.
+fn template_source(args: &[Expr], depth: usize) -> Option<String> {
+    if depth > MAX_DEPTH {
+        return None;
+    }
+    let source = |e: &Expr| {
+        let mut s = String::new();
+        source_of(e, &mut s, depth + 1);
+        s
+    };
+    let first = args.first()?;
+    // `TemplateBox[<|"query" -> …, "boxes" -> b, …|>, …]` is what `b` shows.
+    if first.is_head("Association") {
+        let boxes = first
+            .args()
+            .iter()
+            .find(|r| matches!(r.args().first(), Some(Expr::Str(k)) if k == "boxes"))?;
+        return Some(source(boxes.args().get(1)?));
+    }
+    let Some(Expr::Str(kind)) = args.get(1) else {
+        return None;
+    };
+    let parts = first.args();
+    match kind.as_str() {
+        "Entity" | "EntityClass" | "EntityProperty" => Some(source(parts.get(1)?)),
+        "Quantity" => Some(format!(
+            "Quantity[{}, {}]",
+            source(parts.first()?),
+            source(parts.get(3)?)
+        )),
+        _ => None,
+    }
+}
+
+/// `∫ … ⅆx` and `∂ₜ …` written in two dimensions, as `Integrate[…]` and `D[…]`.
+fn typeset_operator(items: &[Expr], depth: usize) -> Option<String> {
+    if depth > MAX_DEPTH {
+        return None;
+    }
+    let (head, rest) = items.split_first()?;
+    let source = |e: &Expr| {
+        let mut s = String::new();
+        source_of(e, &mut s, depth + 1);
+        s
+    };
+    let sign =
+        |e: &Expr, name: &str, glyph: &str| matches!(e, Expr::Str(s) if s == name || s == glyph);
+    let integral = |e: &Expr| sign(e, "\\[Integral]", "∫");
+    let limits = match head.head_name() {
+        Some("SubsuperscriptBox" | "UnderoverscriptBox")
+            if head.args().len() >= 3 && integral(&head.args()[0]) =>
+        {
+            Some(Some((source(&head.args()[1]), source(&head.args()[2]))))
+        }
+        _ if integral(head) => Some(None),
+        _ => None,
+    };
+    if let Some(limits) = limits {
+        let mut body = Vec::new();
+        let var = split_differential(rest, &mut body, depth + 1)?;
+        let inner = typeset_operator(&body, depth + 1).unwrap_or_else(|| {
+            let mut s = String::new();
+            for it in &body {
+                glue(&mut s, &source(it));
+            }
+            s
+        });
+        let inner = if inner.is_empty() {
+            "1".to_owned()
+        } else {
+            inner
+        };
+        let var = source(&var);
+        return Some(match limits {
+            Some((a, b)) => format!("Integrate[{inner}, {{{var}, {a}, {b}}}]"),
+            None => format!("Integrate[{inner}, {var}]"),
+        });
+    }
+    if head.is_head("SubscriptBox")
+        && head.args().len() == 2
+        && sign(&head.args()[0], "\\[PartialD]", "∂")
+        && !rest.is_empty()
+    {
+        let body = typeset_operator(rest, depth + 1).unwrap_or_else(|| {
+            let mut s = String::new();
+            for it in rest {
+                glue(&mut s, &source(it));
+            }
+            s
+        });
+        return Some(format!("D[{body}, {}]", source(&head.args()[1])));
+    }
+    None
+}
+
+/// The variable of the `ⅆx` that ends an integrand, however deep in rows it sits; everything
+/// before it goes to `body`.
+fn split_differential(items: &[Expr], body: &mut Vec<Expr>, depth: usize) -> Option<Expr> {
+    if depth > MAX_DEPTH {
+        return None;
+    }
+    let (last, before) = items.split_last()?;
+    if let [d, var] = items {
+        if matches!(d, Expr::Str(s) if s == "\\[DifferentialD]" || s == "ⅆ" || s == "\u{f74c}") {
+            return Some(var.clone());
+        }
+    }
+    body.extend_from_slice(before);
+    if !last.is_head("RowBox") {
+        return None;
+    }
+    split_differential(last.args().first()?.args(), body, depth + 1)
 }
 
 /// Drop the `\!\(`...`\)` linear-syntax wrapper and the `\*` markers some strings carry.

@@ -753,3 +753,5 @@ yard	იარდი
 Ábaco cannot open this kind of file: {}	Ábaco ამ ტიპის ფაილს ვერ ხსნის: {}
 Ábaco documents	Ábaco დოკუმენტები
 Ábaco's banner while the window gets ready	Ábaco-ს ბანერი, სანამ ფანჯარა მზადდება
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	ფაილში შენახული სურათი, რომელსაც Ábaco ვერ ხატავს. ხელახლა დასახატად გაუშვით უჯრა.
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco ამ გრაფიკს ვერ ითვლის: ეს ფაილში შენახული სურათია.

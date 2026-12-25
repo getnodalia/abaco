@@ -753,3 +753,5 @@ yard	ярд
 Ábaco cannot open this kind of file: {}	Ábaco не може відкрити цей тип файлу: {}
 Ábaco documents	Документи Ábaco
 Ábaco's banner while the window gets ready	Банер Ábaco, поки вікно готується
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Зображення, збережене у файлі, яке Ábaco не може намалювати. Виконайте комірку, щоб намалювати його знову.
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco не може обчислити цей графік: це зображення, збережене у файлі.

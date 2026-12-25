@@ -73,6 +73,19 @@ pub fn nintegrate(f: &dyn Fn(f64) -> Option<f64>, a: f64, b: f64, tol: f64) -> O
         .map(|(r, _)| (r.value, r.error))
 }
 
+/// Moves `to` back towards `from` until `f` has a value there; whether it had to.
+fn within(f: &dyn Fn(f64) -> Option<f64>, from: f64, to: &mut f64) -> bool {
+    let mut clipped = false;
+    for _ in 0..80 {
+        if f(*to).is_some() {
+            break;
+        }
+        clipped = true;
+        *to = from + 0.5 * (*to - from);
+    }
+    clipped
+}
+
 /// Newton's method with a secant fallback; `None` when it does not converge.
 pub fn find_root(
     f: &dyn Fn(f64) -> Option<f64>,
@@ -91,12 +104,15 @@ pub fn find_root(
             if d == 0.0 || !d.is_finite() {
                 break;
             }
-            let nx = x - fx / d;
+            let mut nx = x - fx / d;
             if !nx.is_finite() {
                 break;
             }
+            // Past the edge of the function's domain (the end of an interpolated solution):
+            // shorten the step.
+            let clipped = within(f, x, &mut nx);
             if (nx - x).abs() <= 1e-15 * nx.abs().max(1.0) {
-                return Some(nx);
+                return (!clipped || f(nx).is_some_and(|v| v.abs() < 1e-7)).then_some(nx);
             }
             x = nx;
         }
@@ -111,16 +127,17 @@ pub fn find_root(
         if fb == fa {
             return None;
         }
-        let c = b - fb * (b - a) / (fb - fa);
+        let mut c = b - fb * (b - a) / (fb - fa);
         if !c.is_finite() {
             return None;
         }
+        let clipped = within(f, b, &mut c);
         a = b;
         fa = fb;
         b = c;
         fb = f(b)?;
         if (b - a).abs() <= 1e-15 * b.abs().max(1.0) {
-            return Some(b);
+            return (!clipped || fb.abs() < 1e-7).then_some(b);
         }
     }
     None

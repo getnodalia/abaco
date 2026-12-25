@@ -70,6 +70,24 @@ pub enum Shape {
         top: Vec<(f64, f64)>,
         base: f64,
     },
+    /// A grid of coloured cells filling the box from `a` to `b` (`Raster`); the first row is
+    /// the bottom one.
+    Image {
+        w: usize,
+        h: usize,
+        rgb: std::sync::Arc<Vec<[u8; 3]>>,
+        a: (f64, f64),
+        b: (f64, f64),
+    },
+}
+
+/// The colour scale drawn beside a picture (`BarLegend`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ColorBar {
+    /// Colours from the lowest value to the highest, evenly spaced.
+    pub colors: Vec<[f64; 3]>,
+    pub lo: f64,
+    pub hi: f64,
 }
 
 /// A shape with the colour and weight in force where it was written.
@@ -113,6 +131,7 @@ pub struct GraphicsData {
     pub aspect: Option<f64>,
     /// The legend, when the picture has `PlotLegends`.
     pub legend: Vec<LegendEntry>,
+    pub bar: Option<ColorBar>,
 }
 
 /// A closed interval of the plane's axis.
@@ -198,6 +217,7 @@ pub fn graphics_data(e: &Expr) -> Option<GraphicsData> {
     let mut state = State::default();
     // The options that need the picture's curves: a legend and fillings.
     let mut legend_labels: Vec<String> = Vec::new();
+    let mut bar = None;
     let mut fillings: Vec<(Option<usize>, Fill)> = Vec::new();
     let mut epilog: Option<&Expr> = None;
     let mut prolog: Option<&Expr> = None;
@@ -207,6 +227,7 @@ pub fn graphics_data(e: &Expr) -> Option<GraphicsData> {
         }
         let v = &o.args()[1];
         match o.args()[0].as_sym() {
+            Some("PlotLegends") if v.is_head("BarLegend") => bar = color_bar(v),
             Some("PlotLegends") => {
                 legend_labels = v.args().iter().map(text_of).collect();
             }
@@ -247,6 +268,7 @@ pub fn graphics_data(e: &Expr) -> Option<GraphicsData> {
         y_label: String::new(),
         aspect: None,
         legend: Vec::new(),
+        bar,
     };
     let mut explicit: (Option<Range>, Option<Range>) = (None, None);
     for o in &args[1..] {
@@ -352,6 +374,68 @@ pub fn graphics_data(e: &Expr) -> Option<GraphicsData> {
     Some(data)
 }
 
+/// Most cells one `Raster` may have.
+const MAX_CELLS: usize = 1_000_000;
+
+fn color_bar(v: &Expr) -> Option<ColorBar> {
+    let [colors, range] = v.args() else {
+        return None;
+    };
+    let colors: Vec<[f64; 3]> = colors.args().iter().take(256).filter_map(cell).collect();
+    let (lo, hi) = (
+        range.args().first()?.as_f64()?,
+        range.args().get(1)?.as_f64()?,
+    );
+    (colors.len() > 1 && lo.is_finite() && hi.is_finite()).then_some(ColorBar { colors, lo, hi })
+}
+
+/// The colour of one `Raster` cell: a grey level, `{r, g, b}` (a fourth value is ignored) or a
+/// colour.
+fn cell(e: &Expr) -> Option<[f64; 3]> {
+    if let Some(g) = e.as_f64() {
+        return Some([g, g, g]);
+    }
+    if e.is_list() {
+        let v = |i: usize| e.args().get(i).and_then(Expr::as_f64);
+        return Some([v(0)?, v(1)?, v(2)?]);
+    }
+    color_of(e)
+}
+
+/// `Raster[rows]` and `Raster[rows, {{x0, y0}, {x1, y1}}]`.
+pub(crate) fn raster(e: &Expr) -> Option<Shape> {
+    let rows = e.args().first()?;
+    if !rows.is_list() {
+        return None;
+    }
+    let h = rows.args().len();
+    let w = rows.args().first()?.args().len();
+    if h == 0 || w == 0 || w.checked_mul(h)? > MAX_CELLS {
+        return None;
+    }
+    let mut rgb = Vec::with_capacity(w * h);
+    for row in rows.args() {
+        if !row.is_list() || row.args().len() != w {
+            return None;
+        }
+        for c in row.args() {
+            let c = cell(c)?;
+            rgb.push(c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8));
+        }
+    }
+    let (a, b) = match e.args().get(1) {
+        Some(r) => (point_of(r.args().first()?)?, point_of(r.args().get(1)?)?),
+        None => ((0.0, 0.0), (w as f64, h as f64)),
+    };
+    Some(Shape::Image {
+        w,
+        h,
+        rgb: std::sync::Arc::new(rgb),
+        a,
+        b,
+    })
+}
+
 /// Where a `Filling` goes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Fill {
@@ -422,6 +506,14 @@ pub(crate) fn text_of(e: &Expr) -> String {
 /// Typeset boxes that arrive as plain text (`"SubscriptBox[v, z]"`) become `v_z`, the form the
 /// drawing code sets with a lowered subscript.
 fn unbox(s: &str) -> String {
+    let styled;
+    let s = match unstyle(s) {
+        Some(text) => {
+            styled = text;
+            styled.as_str()
+        }
+        None => s,
+    };
     let t = s.trim();
     if let Some(inner) = t
         .strip_prefix("SubscriptBox[")
@@ -436,6 +528,41 @@ fn unbox(s: &str) -> String {
         }
     }
     s.to_string()
+}
+
+/// The words of the `StyleBox["…", options]` pieces a label typed with its own fonts arrives
+/// as; `None` when there is no such piece.
+fn unstyle(s: &str) -> Option<String> {
+    const OPEN: &str = "StyleBox[\"";
+    if !s.contains(OPEN) {
+        return None;
+    }
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(at) = rest.find(OPEN) {
+        out.push_str(rest.get(..at)?);
+        let inside = rest.get(at + OPEN.len()..)?;
+        let end = inside.find('"')?;
+        out.push_str(inside.get(..end)?);
+        // Skip the options up to the closing bracket.
+        let after = inside.get(end + 1..)?;
+        let mut depth = 0usize;
+        let close = after.char_indices().find_map(|(i, c)| match c {
+            '[' => {
+                depth += 1;
+                None
+            }
+            ']' if depth == 0 => Some(i),
+            ']' => {
+                depth -= 1;
+                None
+            }
+            _ => None,
+        })?;
+        rest = after.get(close + 1..)?;
+    }
+    out.push_str(rest);
+    Some(out.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
 #[derive(Clone)]
@@ -624,6 +751,11 @@ fn walk(e: &Expr, st: &mut State, out: &mut Vec<Item>, depth: usize) {
                 push(Shape::Rect { a, b }, st, out);
             }
         }
+        Some("Raster") => {
+            if let Some(shape) = raster(e) {
+                push(shape, st, out);
+            }
+        }
         Some("Text") => {
             if let (Some(s), Some(at)) = (e.args().first(), e.args().get(1).and_then(point_of)) {
                 let align = e.args().get(2).and_then(point_of).unwrap_or((0.0, 0.0));
@@ -659,7 +791,7 @@ fn bounds(items: &[Item]) -> ((f64, f64), (f64, f64)) {
                 see((c.0 - r, c.1 - r));
                 see((c.0 + r, c.1 + r));
             }
-            Shape::Rect { a, b } => {
+            Shape::Rect { a, b } | Shape::Image { a, b, .. } => {
                 see(*a);
                 see(*b);
             }
@@ -756,7 +888,7 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
     let aspect = g.aspect.unwrap_or(1.0 / 1.618_034).clamp(0.1, 10.0);
     let (ml, mr, mt, mb) = (
         46.0,
-        14.0,
+        if g.bar.is_some() { 70.0 } else { 14.0 },
         if g.title.is_empty() { 12.0 } else { 28.0 },
         34.0,
     );
@@ -880,6 +1012,7 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
                     path(&poly)
                 ));
             }
+            Shape::Image { w, h, rgb, a, b } => svg_image(&mut s, (*w, *h), rgb, (sx(a.0), sy(a.1)), (sx(b.0), sy(b.1))),
             Shape::Face(p) => s.push_str(&format!(
                 "<polygon points=\"{}\" fill=\"{col}\" stroke=\"{col}\" stroke-width=\"0.5\" stroke-linejoin=\"round\"/>\n",
                 path(p)
@@ -942,6 +1075,28 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
         }
     }
     s.push_str("</g>\n");
+    if let Some(bar) = &g.bar {
+        let (bx, bw) = (ml + pw + 12.0, 14.0);
+        let n = bar.colors.len();
+        for (i, c) in bar.colors.iter().enumerate() {
+            let step = ph / n as f64;
+            s.push_str(&format!(
+                "<rect x=\"{bx:.2}\" y=\"{:.2}\" width=\"{bw}\" height=\"{:.2}\" fill=\"{}\"/>\n",
+                mt + ph - step * (i + 1) as f64,
+                step + 0.5,
+                svg_color(*c)
+            ));
+        }
+        for t in ticks(bar.lo, bar.hi, 5) {
+            let y = mt + ph - (t - bar.lo) / (bar.hi - bar.lo) * ph;
+            s.push_str(&format!(
+                "<text x=\"{:.2}\" y=\"{:.2}\" fill=\"#444444\">{}</text>\n",
+                bx + bw + 4.0,
+                y + 4.0,
+                escape(&tick_text(t))
+            ));
+        }
+    }
     if !g.legend.is_empty() {
         let row = 16.0;
         let chars = g
@@ -976,6 +1131,45 @@ pub fn to_svg(g: &GraphicsData, width: f64) -> String {
     }
     s.push_str("</svg>\n");
     s
+}
+
+/// A raster as rows of rectangles, thinned to at most 200 cells a side.
+fn svg_image(
+    s: &mut String,
+    (w, h): (usize, usize),
+    rgb: &[[u8; 3]],
+    from: (f64, f64),
+    to: (f64, f64),
+) {
+    let (nx, ny) = (w.min(200), h.min(200));
+    let (cw, ch) = ((to.0 - from.0) / nx as f64, (to.1 - from.1) / ny as f64);
+    for j in 0..ny {
+        let row = (j * h + h / 2) / ny;
+        let at = |i: usize| rgb.get(row.min(h - 1) * w + (i * w + w / 2) / nx).copied();
+        let mut i = 0;
+        while i < nx {
+            let Some(c) = at(i) else {
+                break;
+            };
+            // Cells of one colour in a row make one rectangle.
+            let mut end = i + 1;
+            while end < nx && at(end) == Some(c) {
+                end += 1;
+            }
+            let y = from.1 + ch * j as f64;
+            s.push_str(&format!(
+                "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"#{:02x}{:02x}{:02x}\"/>\n",
+                from.0 + cw * i as f64,
+                y.min(y + ch),
+                cw.abs() * (end - i) as f64 + 0.3,
+                ch.abs() + 0.3,
+                c[0],
+                c[1],
+                c[2]
+            ));
+            i = end;
+        }
+    }
 }
 
 /// The three corners of an arrow head at `tip`, pointing away from `tail`; `None` for a
@@ -1209,6 +1403,16 @@ impl Kernel {
             "Plot3D" | "ParametricPlot3D" => self.graphics3d_fn(name, a),
             "RevolutionPlot3D" => self.revolution_plot(a),
             "StreamPlot" => self.stream_plot(a),
+            "DensityPlot"
+            | "ContourPlot"
+            | "VectorPlot"
+            | "VectorDensityPlot"
+            | "ReliefPlot"
+            | "ListDensityPlot"
+            | "ListContourPlot"
+            | "ListPlot3D"
+            | "VectorDisplacementPlot"
+            | "VectorDisplacementPlot3D" => self.field_plot(name, a),
             "Lighter" | "Darker" if (1..=2).contains(&a.len()) => {
                 let Some(c) = color_of(&a[0]) else {
                     return Ok(None);
@@ -1697,6 +1901,12 @@ fn is_plot_head(name: &str) -> bool {
             | "ParametricPlot3D"
             | "RevolutionPlot3D"
             | "StreamPlot"
+            | "DensityPlot"
+            | "ContourPlot"
+            | "VectorPlot"
+            | "VectorDensityPlot"
+            | "ReliefPlot"
+            | "ListPlot3D"
     )
 }
 

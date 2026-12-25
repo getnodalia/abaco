@@ -753,3 +753,5 @@ yard	yard
 Ábaco cannot open this kind of file: {}	Ábaco nu poate deschide acest tip de fișier: {}
 Ábaco documents	Documente Ábaco
 Ábaco's banner while the window gets ready	Bannerul Ábaco cât timp fereastra se pregătește
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	O imagine salvată în fișier pe care Ábaco nu o poate desena. Rulați celula pentru a o redesena.
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco nu poate calcula acest grafic: aceasta este imaginea salvată în fișier.

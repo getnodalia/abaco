@@ -753,3 +753,5 @@ yard	jarda
 Ábaco cannot open this kind of file: {}	O Ábaco não consegue abrir este tipo de arquivo: {}
 Ábaco documents	Documentos do Ábaco
 Ábaco's banner while the window gets ready	Banner do Ábaco enquanto a janela é preparada
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Uma imagem salva no arquivo que o Ábaco não consegue desenhar. Execute a célula para desenhá-la novamente.
+Ábaco cannot compute this plot: this is the picture saved in the file.	O Ábaco não consegue calcular este gráfico: esta é a imagem salva no arquivo.

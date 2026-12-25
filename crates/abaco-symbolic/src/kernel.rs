@@ -42,8 +42,20 @@ fn apply_interpolating(head: &Expr, args: &[Expr]) -> Option<Expr> {
     let [x] = args else {
         return None;
     };
-    let x = crate::numeric::numeval(x, &[])?;
-    crate::ifun::eval_head(head, x).map(Expr::Real)
+    let at = |x: &Expr| {
+        let x = crate::numeric::numeval(x, &[])?;
+        crate::ifun::eval_head(head, x).map(Expr::Real)
+    };
+    // Listable, as a solution applied to the times an `ArgMax` found.
+    if x.is_list() {
+        return x
+            .args()
+            .iter()
+            .map(at)
+            .collect::<Option<_>>()
+            .map(Expr::list);
+    }
+    at(x)
 }
 
 fn has_blank(e: &Expr) -> bool {
@@ -68,14 +80,59 @@ enum Hold {
 
 fn hold_of(name: &str) -> Hold {
     match name {
-        "Hold" | "HoldForm" | "SetDelayed" | "Function" | "Module" | "With" | "Block" | "Table"
-        | "Do" | "Sum" | "Product" | "While" | "For" | "Plot" | "Plot3D" | "ParametricPlot"
-        | "ParametricPlot3D" | "Clear" | "ClearAll" | "Unevaluated" | "Timing"
-        | "AbsoluteTiming" | "Condition" | "NIntegrate" | "FindRoot" | "And" | "Or"
-        | "CompoundExpression" | "Which" | "Switch" | "If" | "RuleDelayed" | "ReleaseHold"
-        | "NSum" | "NProduct" | "CompareNumeric" | "Array" | "Quiet" | "Check" | "Catch"
-        | "Trace" | "Defer" | "Pattern" | "Blank" | "WhenEvent" | "ParametricFunction"
-        | "Manipulate" => {
+        "Hold"
+        | "HoldForm"
+        | "SetDelayed"
+        | "Function"
+        | "Module"
+        | "With"
+        | "Block"
+        | "Table"
+        | "Do"
+        | "Sum"
+        | "Product"
+        | "While"
+        | "For"
+        | "Plot"
+        | "Plot3D"
+        | "ParametricPlot"
+        | "ParametricPlot3D"
+        | "Clear"
+        | "ClearAll"
+        | "Unevaluated"
+        | "Timing"
+        | "AbsoluteTiming"
+        | "Condition"
+        | "NIntegrate"
+        | "FindRoot"
+        | "And"
+        | "Or"
+        | "CompoundExpression"
+        | "Which"
+        | "Switch"
+        | "If"
+        | "RuleDelayed"
+        | "ReleaseHold"
+        | "NSum"
+        | "NProduct"
+        | "CompareNumeric"
+        | "Array"
+        | "Quiet"
+        | "Check"
+        | "Catch"
+        | "Trace"
+        | "Defer"
+        | "Pattern"
+        | "Blank"
+        | "WhenEvent"
+        | "ParametricFunction"
+        | "Manipulate"
+        | "DensityPlot"
+        | "ContourPlot"
+        | "VectorPlot"
+        | "VectorDensityPlot"
+        | "VectorDisplacementPlot"
+        | "VectorDisplacementPlot3D" => {
             if matches!(name, "If" | "Switch" | "RuleDelayed" | "Array") {
                 if name == "Array" {
                     Hold::None
@@ -270,6 +327,8 @@ impl Kernel {
             return Ok(r);
         } else if let Some(r) = self.apply_derivative(head, &args)? {
             return Ok(r);
+        } else if let Some(r) = self.apply_inverse(head, &args)? {
+            return Ok(r);
         }
         Ok(Expr::App(Box::new(head.clone()), args))
     }
@@ -286,6 +345,18 @@ impl Kernel {
         };
         if !d.is_head("Derivative") {
             return Ok(None);
+        }
+        // A list of functions, as a vector solution is: each one is differentiated.
+        if f.is_list() {
+            let each = f
+                .args()
+                .iter()
+                .map(|g| {
+                    let head = Expr::App(d.clone(), vec![g.clone()]);
+                    Expr::App(Box::new(head), vec![arg.clone()])
+                })
+                .collect();
+            return Ok(Some(self.eval(&Expr::list(each))?));
         }
         // A pure function: differentiate its body in its one parameter.
         if f.is_head("Function") {
@@ -331,10 +402,14 @@ impl Kernel {
         }
         let t = self.fresh("t");
         let tv = Expr::sym(&t);
-        let mut cur = self.eval(&Expr::app(f, vec![tv.clone()]))?;
+        let applied = Expr::app(f, vec![tv.clone()]);
+        let mut cur = self.eval(&applied)?;
+        // A function with a definition (`r[t_] = {x[t], y[t]}`) has a derivative even when it
+        // is written with the derivatives of others; an unknown one stays `f'`.
+        let unknown = cur == applied;
         for _ in 0..n {
             let raw = crate::deriv::deriv(&cur, &tv)?;
-            if contains_head(&raw, "Derivative") {
+            if unknown && contains_head(&raw, "Derivative") {
                 return Ok(None);
             }
             cur = self.eval(&raw)?;
@@ -635,6 +710,20 @@ impl Kernel {
         // a[[i]] = v modifies a list held in a variable.
         if lhs.is_head("Part") {
             return self.set_part(lhs, rhs);
+        }
+        // `{a, b} = {1, 2}` assigns each part; nothing is assigned unless the shapes match.
+        if lhs.is_list() {
+            if !rhs.is_list() || rhs.args().len() != lhs.args().len() {
+                return Err(Error::msg(format!(
+                    "cannot assign {} to {}: the right side is not a list of the same length",
+                    rhs.input_form(),
+                    lhs.input_form()
+                )));
+            }
+            for (l, r) in lhs.args().iter().zip(rhs.args()) {
+                self.set(l, r.clone())?;
+            }
+            return Ok(rhs);
         }
         let lhs = match lhs {
             Expr::App(h, a) if h.as_sym().is_some() => {
