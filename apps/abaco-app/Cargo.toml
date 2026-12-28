@@ -18,6 +18,7 @@ name = "abaco-app"
 path = "src/main.rs"
 
 [dependencies]
+nodalia-arco = { git = "https://github.com/getnodalia/foundation", rev = "230b07dc968cd1d6dcfa50edc93f8310b3ea815a" }
 abaco-blocks = { path = "../../crates/abaco-blocks" }
 abaco-doc = { path = "../../crates/abaco-doc" }
 abaco-formats = { path = "../../crates/abaco-formats" }
