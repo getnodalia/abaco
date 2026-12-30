@@ -20,6 +20,9 @@ impl Kernel {
         if let Some(r) = self.findmin_fn(name, a)? {
             return Ok(Some(r));
         }
+        if let Some(r) = self.nminimize_fn(name, a)? {
+            return Ok(Some(r));
+        }
         if let Some(r) = self.ndsolve_fn(name, a)? {
             return Ok(Some(r));
         }

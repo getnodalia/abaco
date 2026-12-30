@@ -20,7 +20,7 @@ use crate::error::{Error, Res};
 use crate::expr::Expr;
 use crate::ifun::IFun;
 use crate::kernel::Kernel;
-use crate::numeric::numeval;
+use crate::numeric::{numeval, Compiled};
 use nodalia_numerics::ivp;
 
 const MAX_RESTARTS: usize = 200_000;
@@ -304,6 +304,8 @@ struct Rhs<'p> {
     p: &'p Problem,
     /// The last solved highest derivatives, the starting point of the next Newton solve.
     h: Vec<f64>,
+    /// The equations, prepared for the order of [`Rhs::bindings`].
+    residuals: Vec<Compiled>,
     /// The event that just fired, its time: its function is held at zero there.
     fired: Option<(f64, usize)>,
 }
@@ -311,11 +313,19 @@ struct Rhs<'p> {
 impl<'p> Rhs<'p> {
     fn new(p: &'p Problem) -> Rhs<'p> {
         let n = p.unknowns.iter().filter(|u| !u.discrete).count();
-        Rhs {
+        let mut rhs = Rhs {
             p,
             h: vec![0.0; n],
+            residuals: Vec::new(),
             fired: None,
-        }
+        };
+        let names: Vec<&str> = rhs.bindings(0.0, &[], &[]).iter().map(|v| v.0).collect();
+        rhs.residuals = p
+            .residuals
+            .iter()
+            .map(|r| Compiled::new(r, &names))
+            .collect();
+        rhs
     }
 
     /// The values bound to the symbols, for a state and highest derivatives `h`.
@@ -345,8 +355,8 @@ impl<'p> Rhs<'p> {
 
     fn residual(&self, t: f64, y: &[f64], h: &[f64], out: &mut [f64]) -> bool {
         let vars = self.bindings(t, y, h);
-        for (o, r) in out.iter_mut().zip(&self.p.residuals) {
-            match numeval(r, &vars) {
+        for (o, r) in out.iter_mut().zip(&self.residuals) {
+            match r.eval(&vars) {
                 Some(v) if v.is_finite() => *o = v,
                 _ => return false,
             }

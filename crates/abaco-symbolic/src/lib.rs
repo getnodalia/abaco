@@ -40,6 +40,7 @@ pub mod lists;
 pub mod manipulate;
 pub mod math;
 mod ndsolve;
+mod nminimize;
 pub mod notebook;
 pub mod numeric;
 pub mod numtheory;

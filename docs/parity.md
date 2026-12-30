@@ -1,7 +1,7 @@
 # Parity matrix
 
 What Ábaco covers against the tools engineers use for the same work, and how far each row is
-verified. **Revision 41 · 2026-12-25 · Ábaco 0.47.1.** Rows are written from what runs and what
+verified. **Revision 42 · 2026-12-30 · Ábaco 0.47.1 and next.** Rows are written from what runs and what
 was tested; nothing here was compared against the commercial products themselves unless a row
 says so (none does).
 
@@ -148,3 +148,4 @@ Nothing below is claimed as exclusive: equivalents exist and are named.
 | 39 | 2026-12-23 | Pictures of block diagrams, documents, scripts and notebooks in the recent files (`apps/abaco-app/src/recent_thumbs.rs`) (0.46.0): no grade changed |
 | 40 | 2026-12-23 | Next release: AI assistant and MCP, two new rows, not supported to partially functional. Lines of a block diagram that go back pass below the blocks instead of behind them; no row changed state for it. |
 | 41 | 2026-12-24 | 0.47.1: course notebooks in the Wolfram Language engine and the app (field and list plots, saved pictures, `NDSolve` events and vector forms, `ParametricNDSolve`, `FindMinimum`, typeset integrals and derivatives). No row changed state. Evidence: 7 tests in `crates/abaco-symbolic/tests/course_notebooks.rs`, 2 in `saved.rs`, `cargo test --workspace` 1423 passed, and 14 real files run by hand (13 without errors) |
+| 42 | 2026-12-30 | Next release: `NMinimize` family and `ArgMin`/`ArgMax`, saved contour and density maps drawn on opening, faster numerical differential equations (prepared equations) and `FindMinimum` (stops at rounding noise). No row changed state. Evidence: tests in `course_notebooks.rs`, `saved.rs`, `numeric.rs` and `nodalia-numerics/optim.rs`; on real course files Baseball went from 139 s to 3 s, Streamlines from 97 s to 48 s |
