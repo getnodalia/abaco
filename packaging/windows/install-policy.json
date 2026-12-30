@@ -31,6 +31,12 @@
     [
       "-1",
       "Software\\Classes\\Applications\\abaco.exe\\SupportedTypes",
+      ".aba",
+      ""
+    ],
+    [
+      "-1",
+      "Software\\Classes\\Applications\\abaco.exe\\SupportedTypes",
       ".abaco",
       ""
     ],

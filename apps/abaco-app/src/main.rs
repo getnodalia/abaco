@@ -65,7 +65,7 @@ fn main() -> ExitCode {
             }
             "--help" | "-h" => {
                 println!(
-                    "Usage: abaco-app [FILE.abaco | SCRIPT.m]\n\nABACO_CONFIG_DIR=<folder> keeps the preferences in <folder>.\n--mcp connects an AI agent to the open window; allow it in Preferences, AI assistant."
+                    "Usage: abaco-app [FILE.aba | SCRIPT.m]\n\nABACO_CONFIG_DIR=<folder> keeps the preferences in <folder>.\n--mcp connects an AI agent to the open window; allow it in Preferences, AI assistant."
                 );
                 return ExitCode::SUCCESS;
             }

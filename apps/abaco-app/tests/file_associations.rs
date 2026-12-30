@@ -9,6 +9,7 @@ use abaco_app::files::{kind_of, FileKind};
 
 /// What a double-click in the file manager is meant to open, and what Ábaco does with it.
 const ASSOCIATED: &[(&str, FileKind)] = &[
+    ("aba", FileKind::Document),
     ("abaco", FileKind::Document),
     ("m", FileKind::Script),
     ("mat", FileKind::Variables),

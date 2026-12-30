@@ -171,7 +171,7 @@ fn hostile_expressions_fail_cleanly() {
 #[test]
 fn run_prints_every_cell() {
     let f = doc_file(
-        "ok.abaco",
+        "ok.aba",
         &[
             ("text", "# Beam"),
             ("math", "q = 3 kN/m"),
@@ -199,7 +199,7 @@ fn run_prints_every_cell() {
 #[test]
 fn run_reports_cell_errors_with_locations_and_exits_1() {
     let f = doc_file(
-        "bad.abaco",
+        "bad.aba",
         &[
             ("math", "a = 1"),
             ("math", "b = a +\n  * 2"),
@@ -237,7 +237,7 @@ fn run_reports_cell_errors_with_locations_and_exits_1() {
 #[test]
 fn run_json_report() {
     let f = doc_file(
-        "json.abaco",
+        "json.aba",
         &[
             ("text", "hi"),
             ("math", "x = 2 m"),
@@ -263,7 +263,7 @@ fn run_json_report() {
 
 #[test]
 fn run_succeeds_with_exit_0_and_json_when_clean() {
-    let f = doc_file("clean.abaco", &[("math", "1 + 1")]);
+    let f = doc_file("clean.aba", &[("math", "1 + 1")]);
     let o = abaco(&["run", f.to_str().unwrap(), "--json"]);
     assert_eq!(code(&o), 0);
     let v: Value = serde_json::from_str(&stdout(&o)).unwrap();
@@ -272,17 +272,17 @@ fn run_succeeds_with_exit_0_and_json_when_clean() {
 
 #[test]
 fn run_rejects_unusable_files_with_exit_2() {
-    let o = abaco(&["run", "/definitely/not/here.abaco"]);
+    let o = abaco(&["run", "/definitely/not/here.aba"]);
     assert_eq!(code(&o), 2);
-    assert!(stderr(&o).contains("not/here.abaco"), "{}", stderr(&o));
+    assert!(stderr(&o).contains("not/here.aba"), "{}", stderr(&o));
 
-    let f = temp_file("garbage.abaco", "this is not json");
+    let f = temp_file("garbage.aba", "this is not json");
     let o = abaco(&["run", f.to_str().unwrap()]);
     assert_eq!(code(&o), 2);
     assert!(stderr(&o).contains("line 1"), "{}", stderr(&o));
 
     let f = temp_file(
-        "newer.abaco",
+        "newer.aba",
         r#"{"format":"abaco","format_version":7,"cells":[]}"#,
     );
     let o = abaco(&["run", f.to_str().unwrap()]);
@@ -290,12 +290,12 @@ fn run_rejects_unusable_files_with_exit_2() {
     assert!(stderr(&o).contains("version 7"), "{}", stderr(&o));
 
     let f = temp_file(
-        "other.abaco",
+        "other.aba",
         r#"{"format":"something","format_version":1,"cells":[]}"#,
     );
     assert_eq!(code(&abaco(&["run", f.to_str().unwrap()])), 2);
 
-    let f = temp_file("binary.abaco", "\u{0}");
+    let f = temp_file("binary.aba", "\u{0}");
     std::fs::write(&f, [0xffu8, 0xfe, 0x00]).unwrap();
     assert_eq!(code(&abaco(&["run", f.to_str().unwrap()])), 2);
 

@@ -7,7 +7,7 @@ functional, functional, validated (against analytic or published references), pr
 |---|---|
 | Units, quantities, constants | Functional; conversions checked against fixed reference values |
 | Expression language (units, complex, vectors, matrices, functions) | Functional; fuzzed for panics |
-| Maths document, dependency graph, `.abaco` v1 | Functional; incremental result equals from-scratch result on random edit sequences |
+| Maths document, dependency graph, `.aba` v1 | Functional; incremental result equals from-scratch result on random edit sequences |
 | Dense numerics (LU, Cholesky, QR, eigenvalues, roots, quadrature, ODE) | Functional; verified against closed forms (see the crate README) |
 | Ábaco Script (matrix language: scripts, functions, control flow, cells, structs, handles, 750+ functions, plot recording) | Functional in the library and CLI (`abaco script`, `abaco repl`); verified against analytic results, fuzzed for panics, stack and step bounded; also in the app's script workspace; 2-D arrays only |
 | Aeronautics and space (`nodalia-aerospace`; Script functions `stdatm`, `airspeed`, `coe2rv`, `rv2coe`, `orbitprop`, `lambert`, `hohmann`, `ssoinc`, `rocketdv`, `staging`, `lla2ecef`, `lookangles`, `walker`, …) | Experimental, checked: US Standard Atmosphere 1976 tables, textbook Lambert and Hohmann cases, element and propagation round trips with conserved energy and momentum, J2 node regression, closed-form rocket equation; attitude, rigid-body dynamics and a 6-DOF block (`RigidBody6Dof`) with Script functions, 3-D orbit and ground-track examples; multi-revolution Lambert and IAU 1976 precession with truncated IAU 1980 nutation; near-Earth SGP4/TLE (`tleread`, `sgp4`) checked against the published vectors, `plotearth` and `axis equal` in 3-D; low-precision ephemerides of the Sun, Moon and planets measured against ERFA, UTC/TAI/TT/TDB and `porkchop` launch-window maps; SDP4 deep-space orbits checked against an independent implementation; steady-flight trim (`trimflight`) checked against closed forms and the Lanchester phugoid, and attitude-control blocks (`RigidBodyAttitude`, `QuatError`, `AttitudePd`, `QuatToEuler`); no polar motion or mission panel; not compared with STK, GMAT or MATLAB (`docs/aerospace.md`, `docs/parity.md`) |
@@ -60,6 +60,6 @@ Also: selection of several cells, drag to reorder, running on macOS and Windows.
 * `h` is the hour; Planck's constant is `h_planck`; `e` is Euler's number; variables shadow units.
 * `1e` lexes as `1*e`; implicit multiplication binds tighter than `/` (`12/2x` is `12/(2x)`).
 * Display precision defaults to 6 significant digits and affects display only.
-* Unknown fields in `.abaco` files are ignored on load and dropped on save.
+* Unknown fields in `.aba` files are ignored on load and dropped on save.
 * Ill-conditioned solves produce a warning with the numbers, not an error.
 * Debug-build timing for a 5,000-cell document is about 76 ms.

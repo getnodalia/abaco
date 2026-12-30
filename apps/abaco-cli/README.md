@@ -1,12 +1,12 @@
 # abaco-cli
 
-The headless `abaco` command of Ábaco: evaluate an expression, run a `.abaco` document, convert
+The headless `abaco` command of Ábaco: evaluate an expression, run a `.aba` document, convert
 units. It uses the same engines as the app (`abaco-expr`, `abaco-doc`, `nodalia-units`), so a
 script and the window always agree.
 
 ```text
 abaco eval '10 kg * 9.81 m/s^2 -> N'      # 98.1 N
-abaco run notebook.abaco                   # every cell, in page order
+abaco run notebook.aba                   # every cell, in page order
 abaco units list                           # the units and constants that are known
 abaco units convert '1 atm' kPa            # 101.325 kPa
 abaco sim plant.slx --vars params.mat      # simulate a Simulink model (or Ábaco Blocks JSON, .mdl)
@@ -39,7 +39,7 @@ Options may appear anywhere on the line.
 |---|---|
 | 0 | Everything evaluated |
 | 1 | An expression, a cell or a conversion failed (the message says where: line and column) |
-| 2 | Bad usage, or a file that cannot be used (missing, too big, not a `.abaco` document, newer than this version) |
+| 2 | Bad usage, or a file that cannot be used (missing, too big, not a `.aba` document, newer than this version) |
 
 `run` prints one line per cell, `[n] <source> = <value>`, and for a failing cell the error code,
 the message and `at cell n, line l, column c`. A summary of how many cells failed goes to stderr.

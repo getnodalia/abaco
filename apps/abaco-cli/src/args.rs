@@ -382,7 +382,7 @@ pub fn parse(argv: &[String]) -> Result<Parsed, String> {
         Some("run") => {
             let file = rest
                 .next()
-                .ok_or("`run` needs a file, for example: abaco run beam.abaco")?;
+                .ok_or("`run` needs a file, for example: abaco run beam.aba")?;
             if rest.next().is_some() {
                 return Err("`run` takes one file".into());
             }
@@ -556,7 +556,7 @@ abaco: evaluate maths with units from the command line
 
 USAGE
     abaco eval '<expression>' [--json] [--digits N]
-    abaco run <file.abaco> [--json] [--digits N]
+    abaco run <file.aba> [--json] [--digits N]
     abaco script <file.m | -> | --code '<source>' [--svg figure.svg] [--trace calc.md]
     abaco wl <file.nb|.wl|.m | -> | --code '<source>' [--out result.nb] [--svg picture.svg]
     abaco sim <model.json|.mdl|.slx> [--vars v.mat] [--init script.m] [--lenient] [--stop T] [--csv out.csv] [--json] [--digits N]
@@ -592,7 +592,7 @@ On an error the message, line and column go to standard error and the exit code 
 With --json the result or the error is a JSON object on standard output."
             .to_string(),
         Some("run") => "\
-abaco run <file.abaco> [--json] [--digits N]
+abaco run <file.aba> [--json] [--digits N]
 
 Evaluates every cell of a document in dependency order and prints each result. A cell that
 fails prints its error with the line and column inside the cell. The exit code is 1 when any

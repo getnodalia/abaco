@@ -28,7 +28,7 @@ what does not exist yet; planned features are never described as existing.
 | `crates/abaco-script` | Ábaco Script, the MATLAB-class matrix language: lexer, parser, interpreter, function library, plot recording. Bounded input, no UI |
 | `crates/abaco-blocks` | Ábaco Blocks, the Simulink-class block-diagram modeller: model, compiler, solvers, linearisation. Bounded input, no UI |
 | `crates/abaco-expr` | Lexer, parser, AST and evaluator for the expression language, with units, vectors and matrices |
-| `crates/abaco-doc` | The maths document: cells, dependency graph, ordered reactive evaluation, the `.abaco` file format |
+| `crates/abaco-doc` | The maths document: cells, dependency graph, ordered reactive evaluation, the `.aba` file format |
 | `apps/abaco-cli` | Headless `abaco` command: `eval`, `run`, `script`, `sim`, `repl` |
 | `apps/abaco` | The egui app |
 

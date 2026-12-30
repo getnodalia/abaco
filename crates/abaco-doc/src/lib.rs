@@ -10,7 +10,7 @@
 )]
 //! The Ábaco maths document: an ordered list of math and text cells, a dependency graph built
 //! from the names each cell defines and uses, incremental evaluation in dependency order, and
-//! the `.abaco` JSON file format.
+//! the `.aba` JSON file format.
 //!
 //! ```
 //! use abaco_doc::Document;

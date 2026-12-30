@@ -15,6 +15,7 @@ Los iconos que quedaban con el estilo antiguo son ya los de Nodalia.
 
 - Las ecuaciones diferenciales numéricas se resuelven bastante más deprisa.
 - `FindMinimum` y `FindMaximum` ya no repiten miles de veces un paso que no mejora el resultado.
+- Los documentos de Ábaco se guardan ahora como `.aba`. Los `.abaco` se siguen abriendo.
 
 ## English
 
@@ -29,3 +30,4 @@ Los iconos que quedaban con el estilo antiguo son ya los de Nodalia.
 
 - Numerical differential equations solve considerably faster.
 - `FindMinimum` and `FindMaximum` no longer repeat a step that does not improve the result thousands of times.
+- Ábaco documents are now saved as `.aba`. `.abaco` files still open.

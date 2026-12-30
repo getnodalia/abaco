@@ -192,7 +192,7 @@ mod tests {
         doc.push_math("F = 3 kN").unwrap();
         let dir = std::env::temp_dir().join(format!("abaco-thumbs-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("beam.abaco");
+        let path = dir.join("beam.aba");
         std::fs::write(&path, doc.to_json().unwrap()).unwrap();
         let lines = page(&path, FileKind::Document).unwrap();
         let _ = std::fs::remove_dir_all(&dir);
@@ -207,7 +207,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         for (name, text) in [
             ("a.json", "{\"blocks\": ["),
-            ("a.abaco", "{}"),
+            ("a.aba", "{}"),
             ("a.m", " \n"),
             ("a.mat", "x"),
         ] {

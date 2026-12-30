@@ -7,7 +7,7 @@ SmartScreen warn the first time they run.
 
 | File | What it is |
 |---|---|
-| `abaco.wxs` | The MSI package: files, Start menu shortcut, the `.abaco` file type, "Open with" and `abaco` in the Run dialog |
+| `abaco.wxs` | The MSI package: files, Start menu shortcut, the `.aba` file type, "Open with" and `abaco` in the Run dialog |
 | `install-policy.wxi` | Install for one account or for everyone, remember the folder of an existing copy, refuse to move a copy between scopes |
 | `installer-ui.wxs` | The shared Nodalia setup dialogs. A snapshot of the same file Pliego ships, with the app name changed; it was not regenerated with `craft-installer` for Ábaco |
 | `install-policy.json` | What `check-install-policy.ps1` expects of the compiled MSI |
@@ -17,7 +17,7 @@ SmartScreen warn the first time they run.
 The installed names are `abaco.exe` (the window) and `abaco-cli.exe`, which is what the Nodalia
 Launcher looks for. Cargo builds them as `abaco-app.exe` and `abaco.exe`, so `package.ps1`
 renames them. The window's executable embeds no icon resource yet: the Start menu shortcut, the
-Apps list and the `.abaco` file type use `abaco.ico`, which the MSI installs beside it.
+Apps list and the `.aba` file type use `abaco.ico`, which the MSI installs beside it.
 
 Not checked: this has not been run on Windows. The MSI has not been built, installed or removed
 by hand; the first release build is its first run.

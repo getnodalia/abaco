@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The `.abaco` file format: JSON, version 1.
+//! The `.aba` file format: JSON, version 1.
 //!
 //! ```json
 //! {

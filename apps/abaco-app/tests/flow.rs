@@ -66,7 +66,7 @@ fn typing_adding_and_saving_a_document_round_trips_through_a_file() {
     assert_eq!(value_of(&wb, 1), "196.2 N");
 
     let dir = tempfile::tempdir().expect("tempdir");
-    let path = dir.path().join("beam.abaco");
+    let path = dir.path().join("beam.aba");
     step(&mut wb, &mut engine, Msg::Save(Some(path.clone())));
     assert!(
         wb.notices.contains(&Notice::Saved(path.clone())),
@@ -115,7 +115,7 @@ fn the_sample_opens_without_errors_and_a_bad_file_is_a_notice() {
     assert!(!wb.dirty);
 
     let dir = tempfile::tempdir().expect("tempdir");
-    let bad = dir.path().join("broken.abaco");
+    let bad = dir.path().join("broken.aba");
     std::fs::write(&bad, "{ not json").expect("write");
     let before = wb.cells.len();
     step(&mut wb, &mut engine, Msg::Open(bad.clone()));
