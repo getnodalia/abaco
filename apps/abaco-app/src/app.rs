@@ -190,7 +190,10 @@ impl App {
         let ctx = ctx.clone();
         let wake = ctx.clone();
         opener.set_wake(move || paint_soon(&wake));
-        eng::install_fonts(&ctx);
+        let mut fonts = eng::font_definitions();
+        nodalia_arco::install_emoji(&mut fonts);
+        ctx.set_fonts(fonts);
+        eng::apply_text_styles(&ctx);
         let decimal = abaco_app::region::follow_system();
         ctx.options_mut(|o| o.decimal_separator = decimal);
         let (tx, rx) = channel();
