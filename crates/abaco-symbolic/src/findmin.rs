@@ -101,22 +101,7 @@ impl Kernel {
             for (pi, v) in p.iter_mut().zip(&vars) {
                 *pi = pi.clamp(v.lo, v.hi);
             }
-            let binds: Vec<(&str, f64)> = names
-                .iter()
-                .map(String::as_str)
-                .zip(p.iter().copied())
-                .collect();
-            if let Some(v) = numeval(&f, &binds) {
-                return sign * v;
-            }
-            let mut e = f.clone();
-            for (n, v) in names.iter().zip(&p) {
-                e = e.subst(n, &Expr::Real(*v));
-            }
-            let Ok(r) = k.eval(&Expr::app("N", vec![e])) else {
-                return f64::NAN;
-            };
-            numeval(&r, &[]).map_or(f64::NAN, |v| sign * v)
+            sign * k.objective_value(&f, &names, &p)
         };
         if !value(self, &x0).is_finite() {
             return Err(Error::msg(
@@ -157,6 +142,26 @@ impl Kernel {
             1 => Expr::list(x.iter().map(|v| Expr::Real(*v)).collect()),
             _ => Expr::Real(fval),
         }))
+    }
+
+    /// `f` at the point `p` of the variables `names`, as a real number, or NaN.
+    pub(crate) fn objective_value(&mut self, f: &Expr, names: &[String], p: &[f64]) -> f64 {
+        let binds: Vec<(&str, f64)> = names
+            .iter()
+            .map(String::as_str)
+            .zip(p.iter().copied())
+            .collect();
+        if let Some(v) = numeval(f, &binds) {
+            return v;
+        }
+        let mut e = f.clone();
+        for (n, v) in names.iter().zip(p) {
+            e = e.subst(n, &Expr::Real(*v));
+        }
+        let Ok(r) = self.eval(&Expr::app("N", vec![e])) else {
+            return f64::NAN;
+        };
+        numeval(&r, &[]).unwrap_or(f64::NAN)
     }
 
     /// A Newton refinement of a stationary point of `f` in `v`, or `None`.

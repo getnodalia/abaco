@@ -394,10 +394,12 @@ pub fn bfgs(mut f: impl FnMut(&[f64]) -> f64, x0: &[f64], opts: &Options<'_>) ->
                 }
             }
         }
+        // A step that no longer lowers the value is rounding noise: going on only repeats it.
+        let flat = fx - fnew <= 4.0 * f64::EPSILON * fx.abs();
         x = xn;
         fx = fnew;
         g = gn;
-        if step <= opts.tol_x * 1e-3 {
+        if flat || step <= opts.tol_x * 1e-3 {
             converged = true;
             break;
         }
@@ -1031,6 +1033,20 @@ mod tests {
             "{:?}",
             m.x
         );
+    }
+
+    #[test]
+    fn bfgs_stops_when_only_rounding_noise_is_left() {
+        // A value whose gradient never reaches zero in floating point.
+        let noisy = |x: &[f64]| 88.0 + (x[0] - 3.0).powi(2) + 1e-11 * (1e7 * x[0]).sin();
+        let o = Options {
+            tol_x: 1e-12,
+            tol_f: 1e-14,
+            ..Options::default()
+        };
+        let m = bfgs(noisy, &[10.0], &o).unwrap();
+        assert!(m.evaluations < 100, "{} evaluations", m.evaluations);
+        assert!((m.x[0] - 3.0).abs() < 1e-4, "{:?}", m.x);
     }
 
     #[test]
