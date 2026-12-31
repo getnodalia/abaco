@@ -11,7 +11,7 @@ repository = "https://github.com/getnodalia/abaco"
 authors = ["Nodalia"]
 
 [workspace.dependencies]
-nodalia-region = { git = "https://github.com/getnodalia/nodalia-design", rev = "52cb30424ba9668129deaf54a210c6ba4ea83802" }
+nodalia-region = { git = "https://github.com/getnodalia/nodalia-design", rev = "8a73124fb071dad5104d72cfd7806f88438901b2" }
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
