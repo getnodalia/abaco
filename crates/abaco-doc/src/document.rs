@@ -129,6 +129,17 @@ impl Document {
         self.rt.get(&id).and_then(|r| r.result.as_ref())
     }
 
+    /// What a math cell says, as of the last [`Document::evaluate`]; `None` while it does not parse.
+    pub fn program(&self, id: CellId) -> Option<&Program> {
+        let parsed = self.rt.get(&id)?.parsed.as_ref()?;
+        parsed.program.as_ref().ok()
+    }
+
+    /// The variables and functions a math cell defines, as of the last [`Document::evaluate`].
+    pub fn exports(&self, id: CellId) -> Option<&Env> {
+        self.rt.get(&id).map(|r| &r.exports)
+    }
+
     /// How many cell evaluations have run in this document's lifetime.
     pub fn evaluations(&self) -> u64 {
         self.evaluations

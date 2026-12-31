@@ -3,11 +3,13 @@
 //! first lines of its page. Drawn on the background thread of `nodalia_theme::thumbs`, which keeps
 //! them on disk. Nothing is ever computed for a picture: no document, script or model runs.
 
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::Arc;
 
 use abaco_app::blocks::session::read_diagram;
 use abaco_app::files::{self, FileKind};
+use abaco_app::formula::{self, Node};
 use abaco_app::{notebook, script};
 use abaco_blocks::Model;
 use abaco_doc::{CellKind, Document};
@@ -17,23 +19,27 @@ use nodalia_theme::for_egui::color;
 use nodalia_theme::thumbs::{self, Thumbnail, Thumbs};
 use nodalia_theme::{Accent, Mode};
 
+use crate::typeset::{self, Pen};
 use crate::{blocks_ui, cells};
 
-/// The canvas the picture is drawn on, in points: Home's frame at twice its size.
-const CANVAS: (u32, u32) = (124, 80);
+/// The canvas the picture is drawn on, in points: the shape of a card of Home.
+const CANVAS: (u32, u32) = (280, 168);
 /// The lines of text that fit on it, and how much of each is laid out.
 const MAX_LINES: usize = 12;
 const MAX_CHARS: usize = 60;
+/// The longest cell a picture sets as formulas.
+const MAX_SOURCE: usize = 2000;
 
 pub fn new() -> Thumbs {
     Thumbs::new("abaco", Arc::new(render))
 }
 
 /// One line of a page.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Line {
-    text: String,
-    style: Style,
+#[derive(Clone, Debug, PartialEq)]
+enum Line {
+    Text(String, Style),
+    /// As the page of a document sets it.
+    Formula(Node),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,9 +89,25 @@ fn page(path: &Path, kind: FileKind) -> Option<Vec<Line>> {
     match kind {
         FileKind::Document => {
             let doc = Document::from_json(&script::session::read_script(path).ok()?).ok()?;
+            let sources = doc.cells().iter().filter_map(|c| match &c.kind {
+                CellKind::Math { source } if source.len() <= MAX_SOURCE => Some(source),
+                _ => None,
+            });
+            let names: HashSet<String> = sources.flat_map(|s| formula::defines(s)).collect();
             for cell in doc.cells() {
                 match &cell.kind {
-                    CellKind::Math { source } => push(&mut out, source, Style::Code),
+                    CellKind::Math { source } => {
+                        let room = MAX_LINES.saturating_sub(out.len());
+                        let nodes = if source.len() <= MAX_SOURCE {
+                            formula::written(source, &|n| names.contains(n))
+                        } else {
+                            Vec::new()
+                        };
+                        if nodes.is_empty() {
+                            push(&mut out, source, Style::Code);
+                        }
+                        out.extend(nodes.into_iter().take(room).map(Line::Formula));
+                    }
                     CellKind::Text { markdown } => push(&mut out, markdown, Style::Prose),
                 }
             }
@@ -122,39 +144,55 @@ fn push(out: &mut Vec<Line>, text: &str, style: Style) {
             Some(rest) => (rest.trim_start_matches('#').trim(), Style::Heading),
             None => (line.trim_end(), style),
         };
-        Line {
-            text: text.chars().take(MAX_CHARS).collect(),
-            style,
-        }
+        Line::Text(text.chars().take(MAX_CHARS).collect(), style)
     }));
 }
 
 fn paint_page(painter: &egui::Painter, look: &Look, rect: egui::Rect, lines: &[Line]) {
-    let page = rect.shrink2(vec2(8.0, 6.0));
-    let painter = painter.with_clip_rect(page);
+    let page = rect.shrink2(vec2(20.0, 16.0));
+    let painter = painter.with_clip_rect(rect);
     let p = &look.palette;
+    let pen = Pen {
+        size: 12.0,
+        family: eng::value_font().family,
+        ink: color(p.text_primary),
+        unit: color(p.text_tertiary),
+    };
     let mut at = page.min;
     for line in lines {
-        let galley = match line.style {
+        let (text, style) = match line {
+            Line::Text(text, style) => (text, style),
+            Line::Formula(node) => {
+                let laid = typeset::fit(&painter, node, &pen, page.width());
+                let size = vec2(laid.width, laid.height());
+                laid.paint_in(&painter, egui::Rect::from_min_size(at, size));
+                at.y += size.y + 6.0;
+                if at.y > page.bottom() {
+                    break;
+                }
+                continue;
+            }
+        };
+        let galley = match style {
             Style::Code => {
-                let font = FontId::new(5.5, eng::value_font().family);
-                let job = cells::highlight_job(look, &line.text, &font, None, f32::INFINITY);
+                let font = FontId::new(10.0, eng::value_font().family);
+                let job = cells::highlight_job(look, text, &font, None, f32::INFINITY);
                 painter.layout_job(job)
             }
             Style::Heading => painter.layout_no_wrap(
-                line.text.clone(),
-                FontId::new(8.0, FontFamily::Name(eng::BOLD.into())),
+                text.clone(),
+                FontId::new(14.0, FontFamily::Name(eng::BOLD.into())),
                 color(p.text_primary),
             ),
             Style::Prose => painter.layout_no_wrap(
-                line.text.clone(),
-                FontId::proportional(5.5),
+                text.clone(),
+                FontId::proportional(10.0),
                 color(p.text_secondary),
             ),
         };
         let height = galley.size().y;
         painter.galley(at, galley, color(p.text_primary));
-        at.y += height + 1.0;
+        at.y += height + 4.0;
         if at.y > page.bottom() {
             break;
         }
@@ -180,7 +218,8 @@ mod tests {
     fn a_script_a_notebook_and_a_diagram_get_a_picture() {
         for name in ["orbit-3d.m", "calculus.wl", "servo.json"] {
             let t = render(&example(name)).unwrap_or_else(|| panic!("{name}: no picture"));
-            assert_eq!((t.width, t.height), CANVAS, "{name}");
+            // Kept at most `thumbs::SIZE` wide, in the shape of the card.
+            assert_eq!((t.width, t.height), (thumbs::SIZE, 154), "{name}");
             assert!(ink(&t) > 60, "{name}: {}", ink(&t));
         }
     }
@@ -196,9 +235,10 @@ mod tests {
         std::fs::write(&path, doc.to_json().unwrap()).unwrap();
         let lines = page(&path, FileKind::Document).unwrap();
         let _ = std::fs::remove_dir_all(&dir);
-        let styles: Vec<Style> = lines.iter().map(|l| l.style).collect();
-        assert_eq!(styles, [Style::Heading, Style::Prose, Style::Code]);
-        assert_eq!(lines[0].text, "Beam");
+        let text = |words: &str, style| Line::Text(words.to_owned(), style);
+        assert_eq!(lines[0], text("Beam", Style::Heading));
+        assert_eq!(lines[1], text("Load at the *tip*", Style::Prose));
+        assert!(matches!(&lines[2], Line::Formula(f) if f.plain().contains("3 kN")));
     }
 
     #[test]

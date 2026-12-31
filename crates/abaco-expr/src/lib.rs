@@ -36,7 +36,9 @@ pub mod value;
 pub use ast::{Expr, ExprKind, Program, Stmt};
 pub use builtins::{is_builtin, BUILTINS};
 pub use error::{line_col, ErrorKind, ExprError, Span};
-pub use eval::{eval_program, eval_str, eval_str_with, Env, Evaluation, UserFn};
+pub use eval::{
+    eval_program, eval_str, eval_str_with, is_functional, Env, Evaluation, UserFn, FUNCTIONALS,
+};
 pub use limits::Limits;
 pub use parser::{parse, parse_with, KEYWORDS};
 pub use value::{Mat, Value};

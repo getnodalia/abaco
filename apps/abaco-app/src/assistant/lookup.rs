@@ -37,7 +37,13 @@ pub(super) fn look_up(input: &Value) -> Result<Value, String> {
                         (a, usize::MAX) => format!("{name} ({a} or more arguments)"),
                         (a, b) => format!("{name} ({a} to {b} arguments)"),
                     })
-                }),
+                })
+                .chain(
+                    abaco_expr::FUNCTIONALS
+                        .iter()
+                        .filter(|(name, _, what)| hit(&[name, what]))
+                        .map(|(_, written, what)| json!(format!("{written}: {what}"))),
+                ),
             ROWS,
         ),
         "script" => first(

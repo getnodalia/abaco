@@ -76,7 +76,7 @@ fn a_command_prints_and_defines_variables_that_later_commands_use() {
         .iter()
         .any(|t| t.contains("s =") && t.contains("12")));
     assert!(!r.session.running);
-    assert!(r.session.last_millis.is_some());
+    assert!(r.session.last_run.is_some());
 }
 
 #[test]

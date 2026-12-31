@@ -3,4 +3,5 @@
 //! workspace shows.
 
 pub mod engine;
+pub mod formula;
 pub mod session;

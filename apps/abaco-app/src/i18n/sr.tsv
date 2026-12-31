@@ -1,13 +1,28 @@
 # A cantilever beam	# Конзолна греда
+# A pendulum	# Клатно
+# Mesh currents	# Контурне струје
+## A clock	## Сат
 ## A function	## Функција
+## Conclusion	## Закључак
+## Currents	## Струје
+## Data	## Подаци
+## Deflection	## Угиб
 ## Mesh currents	## Струје контура
+## Period	## Период
+## Power	## Снага
+## Strength	## Чврстоћа
 A	A
 A blank page	Празна страница
+A cantilever beam	Конзолна греда
 A cell sees only the cells above it	Ћелија види само ћелије изнад себе
+A circuit as a matrix	Коло као матрица
 A document keeps the number of digits it was saved with.	Документ чува број цифара са којим је сачуван.
 A model ready to run	Модел спреман за покретање
 A new document starts with this many digits	Нови документ почиње са толико цифара
+A pendulum	Клатно
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Слика сачувана у датотеци коју Ábaco не може да нацрта. Покрените ћелију да је поново нацртате.
 A quantity, for example 5 km	Величина, на пример 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	Пун челични пресек, укљештен на једном крају и оптерећен на другом. Проверавају се угиб на врху и напон у укљештењу.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Челична греда је учвршћена на једном крају и оптерећена на другом. Сваки број носи своју јединицу, а свака ћелија се поново рачуна када се промени оно од чега зависи. Промените било коју вредност испод.
 AI assistant	ВИ асистент
 AI provider, model and API key	AI провајдер, модел и API кључ
@@ -44,6 +59,7 @@ Beside the document	Поред документа
 Beside the editor	Поред уређивача
 Beside the script; the line of an error is marked	Поред скрипте; ред грешке је означен
 Bias	Пристрасност
+Bigger page	Већа страница
 Bits	Битови
 Block diagrams	Блок дијаграми
 Blocks	Блокови
@@ -59,7 +75,10 @@ British thermal unit (IT)	Британска топлотна јединица (
 Build a block diagram	Направи блок дијаграм
 Build the diagram {}	Направи дијаграм {}
 C	C
+Calculated with Ábaco	Израчунато у програму Ábaco
+Calculation	Прорачун
 Calculation record	Запис прорачуна
+Calculations on a page	Прорачуни на страници
 Cancel	Откажи
 Cells	Ćelije
 Cells with units	Ћелије с јединицама
@@ -69,6 +88,8 @@ Change the block diagram	Измени блок дијаграм
 Change the maths document	Измени математички документ
 Change the notebook	Измени бележницу
 Change the script	Измени скрипту
+Changes apply at once and are kept for next time.	Промене важе одмах и остају сачуване.
+Chart	Графикон
 Check for updates when Ábaco starts	Провери ажурирања при покретању Ábaco
 Check for updates…	Провери ажурирања…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Тамна
 DeadZone	Мртва зона
 Defines {}	Дефинише {}
+Deflection and stress	Угиб и напон
 Delay	Кашњење
 Delete	Обриши
 Delete the cell	Обриши ћелију
@@ -155,7 +177,9 @@ Duty	Радни циклус
 Edit	Уреди
 Editor	Уређивач
 Empties the list; the files stay where they are	Празни листу; датотеке остају где јесу
+Empty calculation	Празан прорачун
 Empty cell	Празна ћелија
+Empty text	Празан текст
 Empty text cell	Празна текстуална ћелија
 End	Крај
 Error on line {}	Грешка у реду {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	Израчунате {} ћелије за {}
 Evaluating…	Израчунавање…
 Evaluation	Израчунавање
 Even when the script does not ask for it with grid on	Чак и када скрипта то не тражи, уз укључену мрежу
+Everything in SI units	Све у SI јединицама
 Example	Пример
+Example diagram	Пример дијаграма
+Examples	Примери
 Exponent	Експонент
+Export a report…	Извези извештај…
 Export as a Simulink model	Извези као Simulink модел
 Export as a Simulink model…	Извези као Simulink модел…
+Export report	Извези извештај
 Exported {}	Извезено: {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Библиотека формула
 Formulas	Формуле
 Frequency	Учесталост
 From	Од
+From the Engineering suite	Из пакета Инжењерство
 From the lowest value to the highest	Од најниже до највише вредности
 From your computer	Са вашег рачунара
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	И функције су ћелије. Период клатна зависи само од његове дужине.
 Gain	Појачање
+Give a value a name, as in L = 2 m, and it is listed here.	Дајте вредности име, као L = 2 m, и појавиће се овде.
+Good afternoon	Добар дан
+Good evening	Добро вече
+Good morning	Добро јутро
 Goto	Goto
+Greek letters	Грчка слова
 Greys	Нијансе сиве
+Grid	Мрежа
 Ground	Маса
 Help	Помоћ
 Heun (fixed step)	Хојн (фиксни корак)
@@ -208,6 +244,7 @@ Hold	Држи
 Home	Почетна
 Home shows the start of each file; made in the background and kept on disk	Почетна приказује почетак сваке датотеке; праве се у позадини и чувају на диску
 How formulas and their results are shown. The sample follows the settings.	Како се приказују формуле и њихови резултати. Пример прати подешавања.
+How long is the pendulum of a clock that beats once a second?	Колико је дугачко клатно сата који откуцава сваке секунде?
 How many documents Home and File > Open recent list	Колико докумената приказује листа Почетна и Датотека > Недавно отворено
 How plots are drawn when a script does not say otherwise.	Како се графикони црте када скрипта то не наведе друкчије.
 Icon: original work.	Икона: оригинално дело.
@@ -223,6 +260,19 @@ Initial	Почетно
 Inport	Inport
 Inputs	Улази
 Inputs: {} · outputs: {}	Улази: {} · излази: {}
+Insert	Уметни
+Insert a chart	Уметни график
+Insert a check	Уметни проверу
+Insert a derivative	Уметни извод
+Insert a fraction	Уметни разломак
+Insert a limit	Уметни граничну вредност
+Insert a matrix	Уметни матрицу
+Insert a power	Уметни степен
+Insert a square root	Уметни квадратни корен
+Insert a sum	Уметни суму
+Insert a table	Уметни табелу
+Insert a value with a slider	Уметни вредност са клизачем
+Insert an integral	Уметни интеграл
 Insert call	Уметни позив
 Inspector	Инспектор
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Величина интерфејса
 Interval	Интервал
 It was changed after the assistant worked on it, so it stays as it is.	Измењено је након што је асистент радио на њему, па остаје онако како јесте.
 Its headings	Његови наслови
+Its period and a clock	Његов период и сат
 Kd	Kd
 Keyboard shortcuts	Пречице на тастатури
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Последње покретање: {}
 Left panel	Леви панел
 Legend	Легенда
 Length	Дужина
+Library	Библиотека
 Light	Светла
 Light, dark or the desktop's own	Светло, тамно или системско
 Limit	Ограничење
@@ -253,6 +305,7 @@ Line weight	Дебљина линије
 Line {}, column {}	Ред {}, колона {}
 Lines	Линије
 Lines: {}	Редови: {}
+List	Листа
 Logical	Логички
 Look at the screen	Погледајте екран
 Look up names	Потражи називе
@@ -282,6 +335,7 @@ Max step (0 = none)	Највећи корак (0 = нема)
 Maximize	Увећај
 Mean	Средња вредност
 Medium	Средња
+Mesh currents	Контурне струје
 Method	Метода
 MinMax	MinMax
 Minimize	Умањи
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	Режим
 Model	Модел
 Modules	Moduli
+More	Више
+More tools	Још алата
 Move the cell down	Спусти ћелију
 Move the cell up	Подигни ћелију
 Movement	Кретање
@@ -315,6 +371,7 @@ Not run yet	Још није покренуто
 Not saved yet	Још није сачувано
 Notebook	Свеска
 Nothing	Ништа
+Nothing matches.	Ништа не одговара.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Ништа још није забележено. Позив попут formula('orbital.vis_viva.speed', mu, r, a) оставља свој запис овде.
 Num	Num
 Numbers	Бројеви
@@ -343,6 +400,7 @@ Outline	Контура
 Outport	Outport
 Outputs	Излази
 P	P
+Page at its own size	Страница у стварној величини
 Panels	Панели
 Part of Nodalia · Engineering	Део Nodalia · Инжењеринг
 Period	Период
@@ -360,6 +418,7 @@ Power	Снага
 Preferences	Подешавања
 Product	Производ
 Program	Програм
+Programs with matrices	Програми са матрицама
 Pulse	Пулс
 Quantizer	Quantizer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Понови
 Relational	Релацијски
 Relative tolerance	Релативна толеранција
 Relay	Релеј
+Report	Извештај
 Report a problem	Пријави проблем
 Reset	Ресетуј
 Restore	Врати
+Restore this page	Врати ову страницу
 Results	Резултати
 Right panel	Десни панел
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Претражи команде
 Search formulas	Претражи формуле
 Search settings	Претражи подешавања
 Search units	Претражи јединице
+Search variables	Тражи променљиве
 Section	Одељак
 Seed	Семе
 Select a block to edit its parameters.	Изаберите блок да уредите његове параметре.
+Select a calculation to see how its result comes out.	Изаберите прорачун да видите како се добија резултат.
 Select a formula to see its variables, sources and hypotheses.	Изаберите формулу да видите њене променљиве, изворе и претпоставке.
 Select a variable to see what it holds.	Изаберите променљиву да видите шта садржи.
 Selected	Изабрано
@@ -452,6 +515,7 @@ Signed	Са знаком
 Significant digits	Значајне цифре
 Significant digits in a new document	Значајне цифре у новом документу
 Signs	Знаци
+Simulate	Симулирај
 Simulate a model	Симулирај модел
 Simulated in {} · {} steps	Симулирано за {} · {} корака
 Simulation	Симулација
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Simulink модели
 Sine	Синус
 Sinks	Понори
+Slider	Клизач
 Slope	Нагиб
 Small	Мала
+Smaller page	Мања страница
+Solve	Реши
 Solve a damped oscillator exactly and plot it in a notebook	Тачно реши пригушени осцилатор и нацртај га у бележници
+Solve an equation	Реши једначину
 Something went wrong inside Ábaco. Your document was kept.	Нешто је пошло наопако у Ábaco-у. Ваш документ је сачуван.
 Source code	Изворни код
 Sources	Извори
 Spacing	Размак
 Standard	Стандардно
 Start	Почетак
+Start a calculation or pick up where you left off.	Започните прорачун или наставите тамо где сте стали.
 Start time	Време почетка
 Starting…	Покреће се…
 Startup	Покретање
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Штефан–Болцманова константа 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Korak
 Step (0 = automatic)	Корак (0 = аутоматски)
+Step by step	Корак по корак
 Still	Мирно
 Still turns off animations and the scroll bounce	Мирно искључује анимације и одскакање при скроловању
 Stop	Заустави
@@ -492,10 +562,12 @@ Sum	Збир
 SumElements	SumElements
 Surfaces and heat maps	Површи и топлотне мапе
 Switch	Прекидач
+Symbolic mathematics	Симболичка математика
 Symbolic maths	Симболичка математика
 Symbolic maths: algebra, calculus and interactive plots.	Симболичка математика: алгебра, рачун и интерактивни графици.
 Syntax	Синтакса
 System	Систем
+Systems that change over time	Системи који се мењају током времена
 Table	Табела
 Tag	Ознака
 Target time	Циљно време
@@ -506,6 +578,7 @@ Text cells	Текстуалне ћелије
 Text size	Величина текста
 The assistant is not available here.	Асистент овде није доступан.
 The assistant that calculates, programs and simulates with you.	Асистент који рачуна, програмира и симулира заједно са вама.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	Греда ради на {sigma_max} са степеном сигурности {n}, а њен врх се спушта за {delta_max}.
 The calculation engine stopped	Рачунски мотор је престао
 The calculation engine stopped. Save your work and restart Ábaco.	Рачунски мотор је престао. Сачувајте рад и поново покрените Ábaco.
 The canvas where blocks are placed and joined.	Платно на којем се постављају и спајају блокови.
@@ -520,6 +593,7 @@ The language of the interface	Језик интерфејса
 The lines from an output to an input	Линије од излаза до улаза
 The notebook is full.	Свеска је пуна.
 The number must be finite.	Број мора бити коначан.
+The period of a pendulum depends only on its length, as long as it swings a little.	Период клатна зависи само од његове дужине, све док се мало њише.
 The room between one cell and the next	Простор између једне ћелије и следеће
 The script interpreter stopped	Интерпретер скрипти је престао
 The script interpreter stopped. Save your work and restart Ábaco.	Интерпретер скрипти је престао. Сачувајте рад и поново покрените Ábaco.
@@ -542,6 +616,7 @@ Title	Наслов
 To a unit (optional)	У јединицу (необавезно)
 To print	За штампање
 ToWorkspace	ToWorkspace
+Today, {}	Данас, {}
 Too many tabs are open. Close one first.	Отворено је превише картица. Прво затворите једну.
 Top left	Горе лево
 Top right	Горе десно
@@ -562,12 +637,14 @@ Untitled diagram	Дијаграм без наслова
 Untitled notebook	Свеска без наслова
 Untitled script	Скрипта без наслова
 Up	Нагоре
+Up to date	Ажурно
 Updates	Ажурирања
 Upper	Горњи
 Used in turn when the script gives no colour	Користе се редом када скрипта не даје боју
 Value	Вредност
 Values	Вредности
 Variables	Променљиве
+Variables and steps	Променљиве и кораци
 Variables or blocks	Променљиве или блокови
 Variables: {}	Променљиве: {}
 Variance	Варијанса
@@ -575,6 +652,7 @@ Version {}	Верзија {}
 View	Приказ
 Waiting…	Чекање…
 Wave	Талас
+Web pages	Веб-странице
 Website	Веб-сајт
 What is behind the blocks. They snap to the grid either way	Шта је иза блокова. Свакако се лепе за мрежу.
 What is beside your work in each workspace.	Шта је поред вашег рада у сваком радном простору.
@@ -599,6 +677,8 @@ Write here	Пишите овде
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	Јуче, {}
+Young's modulus	Јангов модул
 Young's modulus of steel	Јунгов модул челика
 Your own agents over MCP	Ваши агенти преко MCP-а
 Zero based	Од нуле
@@ -627,7 +707,10 @@ catalytic activity	каталитичка активност
 conductance	проводност
 coulomb	кулон
 day	дан
+deflection along the beam	угиб дуж греде
+deflection at a distance from the wall	угиб на растојању од укљештења
 deflection at the free end	прогиб на слободном крају
+deflection at the tip	угиб на врху
 degree	степен
 degree Celsius	степен Целзијуса
 degree Fahrenheit	степен Фаренхајта
@@ -644,6 +727,7 @@ electronvolt	електронволт
 elementary charge	елементарно наелектрисање
 energy	енергија
 erg	ерг
+false	нетачно
 farad	фарад
 fine-structure constant	константа фине структуре
 foot	стопа
@@ -653,10 +737,12 @@ gram	грам
 gray	греј
 heat capacity	топлотни капацитет
 hectare	хектар
+height	висина
 henry	хенри
 hertz	херц
 horsepower (mechanical)	коњска снага (механичка)
 hour	сат
+if	ако
 illuminance	осветљеност
 inch	инч
 inductance	индуктивност
@@ -668,8 +754,10 @@ kilogram-force	килограм-сила
 kinematic viscosity	кинематичка вискозност
 knot	чвор
 length	дужина
+length for a period of two seconds	дужина за период од две секунде
 litre	литар
 load at the free end	оптерећење на слободном крају
+load at the tip	оптерећење на врху
 loop currents	струје контура
 loop voltages in volts	напони контура у волтима
 lumen	лумен
@@ -692,15 +780,20 @@ neutron mass	маса неутрона
 newton	њутн
 notebook	свеска
 ohm	ом
+otherwise	иначе
 ounce	унца
 parts per million	делова на милион
 pascal	паскал
 peak bending stress	највеће напрезање савијања
 per cent	проценат
+period against length	период у зависности од дужине
+period of a length	период за дату дужину
+period of this pendulum	период овог клатна
 pound	фунта
 pound-force	фунта-сила
 pound-force per square inch	фунта-сила по квадратном инчу
 power	снага
+power the first source gives	снага коју даје први извор
 pressure	притисак
 proton mass	маса протона
 radian	радијан
@@ -709,6 +802,7 @@ resistance	отпорност
 resistances in ohms	отпорности у омима
 revolution	обрт
 revolution per minute	обрта у минути
+safety factor	степен сигурности
 script	скрипта
 second	секунда
 second moment of area	момент инерције површине
@@ -721,37 +815,44 @@ speed of light in vacuum	брзина светлости у вакууму
 standard acceleration of gravity	стандардно убрзање земљине теже
 standard atmosphere	стандардна атмосфера
 steradian	стерадијан
+stress at the wall	напон у укљештењу
 surface tension	површински напон
 temperature	температура
 tesla	тесла
+the stress stays under the yield strength	напон остаје испод границе развлачења
 thermal conductivity	топлотна проводљивост
 time	време
 tonne	тона
 torr	тор
+true	тачно
 vacuum electric permittivity	електрична пермитивност вакуума
 vacuum magnetic permeability (CODATA 2018 value)	магнетна пермеабилност вакуума (CODATA 2018 вредност)
+value	вредност
 velocity	брзина
 volt	волт
 voltage	напон
+voltages, to check the solution	напони, за проверу решења
 volume	запремина
 watt	ват
 watt-hour	ват-сат
 weber	вебер
+width	ширина
 yard	јард
 {} blocks	{} блокова
 {} cell	{} ћелија
 {} cells	{} ћелија
+{} digits	Цифара: {}
 {} has changes that are not saved.	{} има несачуване измене.
 {} in the list	{} на списку
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} је дефинисано само у ћелији ниже. Прво покрените ту ћелију, па ову поново.
 {} lines to ports that no longer exist were removed.	{} редова ка портовима који више не постоје је уклоњено.
+{} more rows	Још редова: {}
 {} on disk; they are made again when needed	{} на диску; праве се поново кад затреба
 {} output {} → {} input {}	{} излаз {} → {} улаз {}
 {} significant digits	{} значајних цифара
 {} with errors	{} са грешкама
 {}, showing the first {} × {}	{}, приказује се прво {} × {}
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco не може да израчуна овај график: ово је слика сачувана у датотеци.
 Ábaco cannot open this kind of file: {}	Ábaco не може да отвори ову врсту датотеке: {}
 Ábaco documents	Ábaco документи
 Ábaco's banner while the window gets ready	Банер Ábaco док се прозор припрема
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Слика сачувана у датотеци коју Ábaco не може да нацрта. Покрените ћелију да је поново нацртате.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco не може да израчуна овај график: ово је слика сачувана у датотеци.

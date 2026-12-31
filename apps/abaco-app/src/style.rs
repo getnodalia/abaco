@@ -38,11 +38,6 @@ pub fn formula_font(ctx: &Context) -> FontId {
     scaled(eng::value_font(), get(ctx).formula_size)
 }
 
-/// The face of the results of a document.
-pub fn result_font(ctx: &Context) -> FontId {
-    scaled(FontId::monospace(15.0), get(ctx).formula_size)
-}
-
 /// The colours series take in turn.
 pub fn line_colour(look: &Look, set: LineColours, i: usize) -> Color32 {
     let p = &look.palette;

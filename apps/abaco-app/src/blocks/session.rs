@@ -4,6 +4,7 @@
 //! the recorded signals into a figure. The window reads this and calls its methods.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use abaco_blocks::{Block, BlockKind, Line, Model, PaletteEntry, SimResult};
 use abaco_script::plot::{Axes, Figure, Kind, Series};
@@ -27,7 +28,7 @@ pub enum Status {
     Idle,
     /// Done: the time it took and the solver's counters.
     Done {
-        millis: u64,
+        took: Duration,
         steps: u64,
         samples: usize,
         stopped_by: Option<String>,
@@ -323,7 +324,7 @@ impl Session {
         let Finished {
             id,
             outcome,
-            millis,
+            took,
             stopped,
         } = *f;
         if id != self.run_id {
@@ -335,7 +336,7 @@ impl Session {
                 self.figure = figure_from(&result);
                 self.has_result = true;
                 self.status = Status::Done {
-                    millis,
+                    took,
                     steps: result.stats.steps,
                     samples: result.time.len(),
                     stopped_by: result.stopped_by.clone(),

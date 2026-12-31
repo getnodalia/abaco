@@ -37,14 +37,90 @@ pub fn go_to(ctx: &egui::Context, page: &str) {
     ctx.data_mut(|d| d.insert_temp(state_id(), state));
 }
 
-/// Draw Preferences in the room `ui` has. True when a setting changed.
+/// What came of drawing Preferences.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Answer {
+    pub changed: bool,
+    pub closed: bool,
+}
+
+/// The whole window: one size for every page, smaller only when the app's own window is.
+fn size(room: egui::Vec2) -> egui::Vec2 {
+    vec2(
+        (room.x - 60.0).clamp(520.0, 1020.0),
+        (room.y - 60.0).clamp(280.0, 720.0),
+    )
+}
+
+/// Whether the page has choices to put back as they came.
+fn resets(page: &str) -> bool {
+    !matches!(page, "language" | "assistant" | "updates" | "")
+}
+
+/// Puts the choices of a page back as they came. What they are about, such as the recent files,
+/// stays.
+fn reset(page: &str, s: &mut Settings) {
+    let new = Settings::default();
+    let (d, as_new) = (&mut s.drawing, new.drawing);
+    match page {
+        "appearance" => {
+            s.appearance = new.appearance;
+            s.high_contrast = new.high_contrast;
+            s.ui_scale = new.ui_scale;
+            s.reduced_motion = new.reduced_motion;
+            s.native_window_controls = new.native_window_controls;
+        }
+        "startup" => {
+            s.start_on_home = new.start_on_home;
+            s.loading_banner = new.loading_banner;
+            s.banner_stay = new.banner_stay;
+        }
+        "panels" => {
+            s.show_navigator = new.show_navigator;
+            s.show_side_panel = new.show_side_panel;
+            s.show_workspace_panel = new.show_workspace_panel;
+            s.show_figures_panel = new.show_figures_panel;
+        }
+        "document" => {
+            d.formula_size = as_new.formula_size;
+            d.result_place = as_new.result_place;
+            d.cell_spacing = as_new.cell_spacing;
+            s.significant_digits = new.significant_digits;
+        }
+        "code" => {
+            d.code_size = as_new.code_size;
+            d.line_numbers = as_new.line_numbers;
+            d.coloured_code = as_new.coloured_code;
+        }
+        "figures" => {
+            d.line_colours = as_new.line_colours;
+            d.height_colours = as_new.height_colours;
+            d.trace_weight = as_new.trace_weight;
+            d.marker_size = as_new.marker_size;
+            d.always_grid = as_new.always_grid;
+            d.legend = as_new.legend;
+        }
+        "blocks" => {
+            d.wires = as_new.wires;
+            d.canvas_grid = as_new.canvas_grid;
+        }
+        "files" => {
+            s.recent_limit = new.recent_limit;
+            s.recent.truncate(s.recent_limit);
+            s.recent_thumbnails = new.recent_thumbnails;
+        }
+        _ => {}
+    }
+}
+
+/// Draw the Preferences window's inside; the overlay opens it with the suite's frame.
 pub fn show(
     ui: &mut Ui,
     look: &Look,
     s: &mut Settings,
     thumbs: &mut Thumbs,
     assistant: &mut Option<nodalia_assistant::Assistant>,
-) -> bool {
+) -> Answer {
     let interface = tr("Interface");
     let work = tr("Workspaces");
     let program = tr("Program");
@@ -80,14 +156,14 @@ pub fn show(
         ),
         page(
             "document",
-            "function",
+            "module-document",
             tr("Document"),
             work,
             tr("How formulas and their results are shown. The sample follows the settings."),
         ),
         page(
             "code",
-            "math-script",
+            "module-script",
             tr("Code"),
             work,
             tr("Scripts, the command window and the code of notebooks."),
@@ -101,7 +177,7 @@ pub fn show(
         ),
         page(
             "blocks",
-            "math-blocks",
+            "module-blocks",
             tr("Block diagrams"),
             work,
             tr("The canvas where blocks are placed and joined."),
@@ -134,8 +210,23 @@ pub fn show(
         search: tr("Search settings"),
         no_match: tr("No setting matches"),
     };
+    if state.page.is_empty() {
+        state.page = "appearance".to_owned();
+    }
+    let open = state.page.clone();
+    let restore = match state.query.is_empty() && resets(&open) {
+        true => tr("Restore this page"),
+        false => "",
+    };
+    let words = prefs::Window {
+        title: tr("Preferences"),
+        note: tr("Changes apply at once and are kept for next time."),
+        reset: restore,
+        close_id: Id::unique(("prefs", "close")),
+        size: size(ui.ctx().content_rect().size()),
+    };
     let mut changed = false;
-    prefs::show(ui, look, &pages, &mut state, &labels, |ui, cx, page| {
+    let draw = |ui: &mut Ui, cx: &Cx, page: &str| {
         changed |= match page {
             "appearance" => appearance(ui, cx, s),
             "startup" => startup(ui, cx, s),
@@ -157,9 +248,17 @@ pub fn show(
                 &mut s.check_updates,
             ),
         };
-    });
+    };
+    let answer = prefs::window(ui, look, &words, &pages, &mut state, &labels, draw);
+    if answer.reset {
+        reset(&open, s);
+        changed = true;
+    }
     ui.data_mut(|d| d.insert_temp(id, state));
-    changed
+    Answer {
+        changed,
+        closed: answer.closed,
+    }
 }
 
 /// Put the chosen one of `values` in `slot`. True when there was a choice.
@@ -299,7 +398,7 @@ fn panels(ui: &mut Ui, cx: &Cx, s: &mut Settings) -> bool {
                 s.show_navigator,
             ),
             (
-                Card::new(tr("Side panel"), &right).note(tr("Units and constants")),
+                Card::new(tr("Side panel"), &right).note(tr("Variables and steps")),
                 s.show_side_panel,
             ),
         ];
@@ -1028,15 +1127,49 @@ mod tests {
                         ..prefs::State::default()
                     };
                     ui.data_mut(|d| d.insert_temp(state_id(), state));
-                    assert!(
-                        !show(ui, &look, &mut s, &mut thumbs, &mut assistant),
-                        "{id}"
-                    );
+                    let answer = show(ui, &look, &mut s, &mut thumbs, &mut assistant);
+                    assert_eq!(answer, Answer::default(), "{id}");
                 });
                 assert!(out.shapes.len() > 20, "{id}");
                 out.textures_delta.clear();
             }
             assert_eq!(s, Settings::default(), "{id}");
         }
+    }
+
+    #[test]
+    fn a_page_goes_back_to_how_it_came_and_leaves_the_others_and_the_files() {
+        let new = Settings::default();
+        let mut s = Settings {
+            high_contrast: true,
+            significant_digits: 9,
+            recent: vec!["a.aba".into(), "b.aba".into()],
+            ..Settings::default()
+        };
+        s.drawing.canvas_grid = CanvasGrid::Plain;
+        reset("document", &mut s);
+        assert_eq!(s.significant_digits, new.significant_digits);
+        assert!(s.high_contrast && s.drawing.canvas_grid == CanvasGrid::Plain);
+        for page in [
+            "appearance",
+            "startup",
+            "panels",
+            "code",
+            "figures",
+            "blocks",
+            "files",
+        ] {
+            assert!(resets(page), "{page}");
+            reset(page, &mut s);
+        }
+        assert_eq!(s.recent.len(), 2);
+        s.recent.clear();
+        assert_eq!(s, new);
+    }
+
+    #[test]
+    fn the_window_is_one_size_and_fits_a_small_screen() {
+        assert_eq!(size(vec2(1440.0, 900.0)), vec2(1020.0, 720.0));
+        assert_eq!(size(vec2(800.0, 600.0)), vec2(740.0, 540.0));
     }
 }

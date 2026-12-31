@@ -6,6 +6,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use abaco_script::plot::Figures;
 use abaco_script::Event;
@@ -77,8 +78,8 @@ pub struct Session {
     next_id: u64,
     running_id: Option<u64>,
     running_from: Option<Source>,
-    /// How long the last run took, in milliseconds.
-    pub last_millis: Option<u64>,
+    /// How long the last run took.
+    pub last_run: Option<Duration>,
     /// The editor line the last failure was on.
     pub error_line: Option<usize>,
     /// A new `figure` appeared: the window shows the figure panel once.
@@ -339,7 +340,7 @@ impl Session {
                 Event::Figure(_) => {}
             }
         }
-        self.last_millis = Some(done.millis);
+        self.last_run = Some(done.took);
         if let Some(Failure { message, line }) = done.failure {
             if done.stopped {
                 self.push(Kind::Info, "■");

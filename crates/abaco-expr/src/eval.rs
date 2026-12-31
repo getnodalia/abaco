@@ -19,6 +19,9 @@ use num_complex::Complex64;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+mod functional;
+pub use functional::{is_functional, FUNCTIONALS};
+
 /// A function defined with `f(x, y) = ...`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UserFn {
@@ -400,6 +403,7 @@ impl Interp<'_> {
 
     fn unknown_function(&self, name: &str, fr: Option<&Frame>, span: Span) -> ExprError {
         let mut names: Vec<&str> = builtins::BUILTINS.iter().map(|(n, _, _)| *n).collect();
+        names.extend(FUNCTIONALS.iter().map(|(n, _, _)| *n));
         match fr {
             Some(f) => {
                 names.push(&f.f.name);
@@ -650,6 +654,9 @@ impl Interp<'_> {
     ) -> R<Value> {
         if name == "if" {
             return self.call_if(args, span, fr);
+        }
+        if self.takes_function(name, args, fr) {
+            return self.call_functional(name, args, span, fr);
         }
         let user = self.user_fn(name, fr);
         let is_builtin = user.is_none() && builtins::is_builtin(name);

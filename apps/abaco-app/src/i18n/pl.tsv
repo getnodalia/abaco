@@ -1,13 +1,28 @@
 # A cantilever beam	# Wspornik
+# A pendulum	# Wahadło
+# Mesh currents	# Prądy oczkowe
+## A clock	## Zegar
 ## A function	## Funkcja
+## Conclusion	## Wniosek
+## Currents	## Prądy
+## Data	## Dane
+## Deflection	## Ugięcie
 ## Mesh currents	## Prądy oczkowe
+## Period	## Okres
+## Power	## Moc
+## Strength	## Wytrzymałość
 A	A
 A blank page	Pusta strona
+A cantilever beam	Belka wspornikowa
 A cell sees only the cells above it	Komórka widzi tylko komórki nad sobą
+A circuit as a matrix	Obwód jako macierz
 A document keeps the number of digits it was saved with.	Dokument zachowuje liczbę cyfr, z którą został zapisany.
 A model ready to run	Model gotowy do uruchomienia
 A new document starts with this many digits	Nowy dokument zaczyna się od tylu cyfr
+A pendulum	Wahadło
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Obraz zapisany w pliku, którego Ábaco nie potrafi narysować. Uruchom komórkę, aby narysować go ponownie.
 A quantity, for example 5 km	Wielkość, na przykład 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	Pełny przekrój stalowy, utwierdzony na jednym końcu i obciążony na drugim. Sprawdza się ugięcie na końcu i naprężenie w utwierdzeniu.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Stalowa belka jest zamocowana na jednym końcu i obciążona na drugim. Każda liczba ma swoją jednostkę, a każda komórka przelicza się, gdy zmienia się coś, od czego zależy. Zmień dowolną wartość poniżej.
 AI assistant	Asystent AI
 AI provider, model and API key	Dostawca AI, model i klucz API
@@ -44,6 +59,7 @@ Beside the document	Obok dokumentu
 Beside the editor	Obok edytora
 Beside the script; the line of an error is marked	Obok skryptu; wiersz z błędem jest oznaczany
 Bias	Polaryzacja
+Bigger page	Większa strona
 Bits	Bity
 Block diagrams	Schematy blokowe
 Blocks	Bloki
@@ -59,7 +75,10 @@ British thermal unit (IT)	Brytyjska jednostka cieplna (IT)
 Build a block diagram	Zbuduj schemat blokowy
 Build the diagram {}	Zbuduj schemat {}
 C	C
+Calculated with Ábaco	Obliczono w programie Ábaco
+Calculation	Obliczenia
 Calculation record	Zapis obliczeń
+Calculations on a page	Obliczenia na stronie
 Cancel	Anuluj
 Cells	Komórki
 Cells with units	Komórki z jednostkami
@@ -69,6 +88,8 @@ Change the block diagram	Zmień schemat blokowy
 Change the maths document	Zmień dokument matematyczny
 Change the notebook	Zmień notatnik
 Change the script	Zmień skrypt
+Changes apply at once and are kept for next time.	Zmiany działają od razu i są zapamiętywane.
+Chart	Wykres
 Check for updates when Ábaco starts	Sprawdzaj aktualizacje przy uruchomieniu Ábaco
 Check for updates…	Sprawdź aktualizacje…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Ciemny
 DeadZone	DeadZone
 Defines {}	Definiuje {}
+Deflection and stress	Ugięcie i naprężenie
 Delay	Opóźnienie
 Delete	Usuń
 Delete the cell	Usuń komórkę
@@ -155,7 +177,9 @@ Duty	Duty
 Edit	Edytuj
 Editor	Edytor
 Empties the list; the files stay where they are	Opróżnia listę; pliki pozostają na miejscu
+Empty calculation	Puste obliczenie
 Empty cell	Pusta komórka
+Empty text	Pusty tekst
 Empty text cell	Pusta komórka tekstowa
 End	Koniec
 Error on line {}	Błąd w wierszu {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	Obliczono {} komórek w {}
 Evaluating…	Obliczanie…
 Evaluation	Obliczenie
 Even when the script does not ask for it with grid on	Nawet gdy skrypt nie prosi o to przy włączonej siatce
+Everything in SI units	Wszystko w jednostkach SI
 Example	Przykład
+Example diagram	Przykładowy schemat
+Examples	Przykłady
 Exponent	Wykładnik
+Export a report…	Eksportuj raport…
 Export as a Simulink model	Eksportuj jako model Simulink
 Export as a Simulink model…	Eksportuj jako model Simulink…
+Export report	Eksportuj raport
 Exported {}	Wyeksportowano {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Biblioteka wzorów
 Formulas	Wzory
 Frequency	Częstotliwość
 From	Od
+From the Engineering suite	Z pakietu Inżynieria
 From the lowest value to the highest	Od najniższej wartości do najwyższej
 From your computer	Z twojego komputera
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	Funkcje też są komórkami. Okres wahadła zależy tylko od jego długości.
 Gain	Gain
+Give a value a name, as in L = 2 m, and it is listed here.	Nadaj wartości nazwę, na przykład L = 2 m, a pojawi się tutaj.
+Good afternoon	Dzień dobry
+Good evening	Dobry wieczór
+Good morning	Dzień dobry
 Goto	Goto
+Greek letters	Litery greckie
 Greys	Odcienie szarości
+Grid	Siatka
 Ground	Masa
 Help	Pomoc
 Heun (fixed step)	Heun (stały krok)
@@ -208,6 +244,7 @@ Hold	Hold
 Home	Start
 Home shows the start of each file; made in the background and kept on disk	Ekran główny pokazuje początek każdego pliku; tworzone w tle i zapisywane na dysku
 How formulas and their results are shown. The sample follows the settings.	Sposób pokazywania wzorów i ich wyników. Przykład stosuje ustawienia.
+How long is the pendulum of a clock that beats once a second?	Jak długie jest wahadło zegara, który bije co sekundę?
 How many documents Home and File > Open recent list	Ile dokumentów w liście Start i Plik > Ostatnio otwarte
 How plots are drawn when a script does not say otherwise.	Sposób rysowania wykresów, gdy skrypt nie podaje inaczej.
 Icon: original work.	Ikona: oryginalna praca.
@@ -223,6 +260,19 @@ Initial	Początkowa
 Inport	Inport
 Inputs	Wejścia
 Inputs: {} · outputs: {}	Wejścia: {} · wyjścia: {}
+Insert	Wstaw
+Insert a chart	Wstaw wykres
+Insert a check	Wstaw sprawdzenie
+Insert a derivative	Wstaw pochodną
+Insert a fraction	Wstaw ułamek
+Insert a limit	Wstaw granicę
+Insert a matrix	Wstaw macierz
+Insert a power	Wstaw potęgę
+Insert a square root	Wstaw pierwiastek kwadratowy
+Insert a sum	Wstaw sumę
+Insert a table	Wstaw tabelę
+Insert a value with a slider	Wstaw wartość z suwakiem
+Insert an integral	Wstaw całkę
 Insert call	Wstaw wywołanie
 Inspector	Inspektor
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Rozmiar interfejsu
 Interval	Przedział
 It was changed after the assistant worked on it, so it stays as it is.	Zmieniono ją po pracy asystenta, więc pozostaje bez zmian.
 Its headings	Jej nagłówki
+Its period and a clock	Jego okres i zegar
 Kd	Kd
 Keyboard shortcuts	Skróty klawiaturowe
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Ostatnio uruchomiono: {}
 Left panel	Lewy panel
 Legend	Legenda
 Length	Długość
+Library	Biblioteka
 Light	Jasny
 Light, dark or the desktop's own	Jasny, ciemny lub systemowy
 Limit	Limit
@@ -253,6 +305,7 @@ Line weight	Grubość linii
 Line {}, column {}	Wiersz {}, kolumna {}
 Lines	Linie
 Lines: {}	Wiersze: {}
+List	Lista
 Logical	Logiczne
 Look at the screen	Spójrz na ekran
 Look up names	Wyszukaj nazwy
@@ -282,6 +335,7 @@ Max step (0 = none)	Maks. krok (0 = brak)
 Maximize	Maksymalizuj
 Mean	Średnia
 Medium	Średni
+Mesh currents	Prądy oczkowe
 Method	Metoda
 MinMax	MinMax
 Minimize	Minimalizuj
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	Tryb
 Model	Model
 Modules	Moduły
+More	Więcej
+More tools	Więcej narzędzi
 Move the cell down	Przesuń komórkę w dół
 Move the cell up	Przesuń komórkę w górę
 Movement	Ruch
@@ -315,6 +371,7 @@ Not run yet	Jeszcze nie uruchomiono
 Not saved yet	Jeszcze niezapisany
 Notebook	Notatnik
 Nothing	Nic
+Nothing matches.	Nic nie pasuje.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Nic jeszcze nie zapisano. Wywołanie takie jak formula('orbital.vis_viva.speed', mu, r, a) zostawia tutaj swój zapis.
 Num	Num
 Numbers	Liczby
@@ -343,6 +400,7 @@ Outline	Kontur
 Outport	Outport
 Outputs	Wyjścia
 P	P
+Page at its own size	Strona w rzeczywistym rozmiarze
 Panels	Panele
 Part of Nodalia · Engineering	Część Nodalia · Engineering
 Period	Okres
@@ -360,6 +418,7 @@ Power	Zasilanie
 Preferences	Preferencje
 Product	Iloczyn
 Program	Program
+Programs with matrices	Programy z macierzami
 Pulse	Puls
 Quantizer	Kwantyzator
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Ponów
 Relational	Relacyjny
 Relative tolerance	Tolerancja względna
 Relay	Przekaźnik
+Report	Raport
 Report a problem	Zgłoś problem
 Reset	Resetuj
 Restore	Przywróć
+Restore this page	Przywróć tę stronę
 Results	Wyniki
 Right panel	Prawy panel
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Szukaj poleceń
 Search formulas	Szukaj wzorów
 Search settings	Szukaj ustawień
 Search units	Szukaj jednostek
+Search variables	Szukaj zmiennych
 Section	Sekcja
 Seed	Ziarno
 Select a block to edit its parameters.	Wybierz blok, aby edytować jego parametry.
+Select a calculation to see how its result comes out.	Wybierz obliczenie, aby zobaczyć, skąd bierze się wynik.
 Select a formula to see its variables, sources and hypotheses.	Wybierz wzór, aby zobaczyć jego zmienne, źródła i założenia.
 Select a variable to see what it holds.	Wybierz zmienną, aby zobaczyć, co zawiera.
 Selected	Zaznaczone
@@ -452,6 +515,7 @@ Signed	Ze znakiem
 Significant digits	Cyfry znaczące
 Significant digits in a new document	Cyfry znaczące w nowym dokumencie
 Signs	Znaki
+Simulate	Symuluj
 Simulate a model	Symuluj model
 Simulated in {} · {} steps	Zasymulowano w {} · {} kroków
 Simulation	Symulacja
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Modele Simulink
 Sine	Sinus
 Sinks	Zlewy
+Slider	Suwak
 Slope	Pochylenie
 Small	Mały
+Smaller page	Mniejsza strona
+Solve	Rozwiąż
 Solve a damped oscillator exactly and plot it in a notebook	Rozwiąż dokładnie tłumiony oscylator i wykreśl go w notatniku
+Solve an equation	Rozwiąż równanie
 Something went wrong inside Ábaco. Your document was kept.	Coś poszło nie tak w Ábaco. Dokument został zachowany.
 Source code	Kod źródłowy
 Sources	Źródła
 Spacing	Odstępy
 Standard	Standardowe
 Start	Start
+Start a calculation or pick up where you left off.	Zacznij obliczenie lub wróć do miejsca, w którym skończyłeś.
 Start time	Czas początkowy
 Starting…	Uruchamianie…
 Startup	Start
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Stała Stefana-Boltzmanna 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Stopień
 Step (0 = automatic)	Krok (0 = automatycznie)
+Step by step	Krok po kroku
 Still	Spokojnie
 Still turns off animations and the scroll bounce	Tryb spokojny wyłącza animacje i odbicie przewijania
 Stop	Zatrzymaj
@@ -492,10 +562,12 @@ Sum	Sum
 SumElements	SumElements
 Surfaces and heat maps	Powierzchnie i mapy ciepła
 Switch	Przełącznik
+Symbolic mathematics	Matematyka symboliczna
 Symbolic maths	Matematyka symboliczna
 Symbolic maths: algebra, calculus and interactive plots.	Matematyka symboliczna: algebra, rachunek różniczkowy i interaktywne wykresy.
 Syntax	Składnia
 System	System
+Systems that change over time	Układy zmieniające się w czasie
 Table	Tabela
 Tag	Znacznik
 Target time	Czas docelowy
@@ -506,6 +578,7 @@ Text cells	Komórki tekstowe
 Text size	Rozmiar tekstu
 The assistant is not available here.	Asystent nie jest tutaj dostępny.
 The assistant that calculates, programs and simulates with you.	Asystent, który liczy, programuje i symuluje razem z Tobą.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	Belka pracuje przy {sigma_max} ze współczynnikiem bezpieczeństwa {n}, a jej koniec opada o {delta_max}.
 The calculation engine stopped	Silnik obliczeń zatrzymał się
 The calculation engine stopped. Save your work and restart Ábaco.	Silnik obliczeń zatrzymał się. Zapisz pracę i uruchom Ábaco ponownie.
 The canvas where blocks are placed and joined.	Płótno, na którym umieszcza się bloki i łączy je.
@@ -520,6 +593,7 @@ The language of the interface	Język interfejsu
 The lines from an output to an input	Linie od wyjścia do wejścia
 The notebook is full.	Notatnik jest pełny.
 The number must be finite.	Liczba musi być skończona.
+The period of a pendulum depends only on its length, as long as it swings a little.	Okres wahadła zależy tylko od jego długości, dopóki wychyla się nieznacznie.
 The room between one cell and the next	Odstęp między jedną komórką a następną
 The script interpreter stopped	Interpreter skryptów zatrzymał się
 The script interpreter stopped. Save your work and restart Ábaco.	Interpreter skryptów zatrzymał się. Zapisz pracę i uruchom Ábaco ponownie.
@@ -542,6 +616,7 @@ Title	Tytuł
 To a unit (optional)	Do jednostki (opcjonalnie)
 To print	Do druku
 ToWorkspace	ToWorkspace
+Today, {}	Dzisiaj, {}
 Too many tabs are open. Close one first.	Otwarto za dużo kart. Najpierw zamknij jedną.
 Top left	Lewy górny
 Top right	Prawy górny
@@ -562,12 +637,14 @@ Untitled diagram	Schemat bez tytułu
 Untitled notebook	Notatnik bez tytułu
 Untitled script	Skrypt bez tytułu
 Up	W górę
+Up to date	Aktualne
 Updates	Aktualizacje
 Upper	Góra
 Used in turn when the script gives no colour	Używane po kolei, gdy skrypt nie podaje koloru
 Value	Wartość
 Values	Wartości
 Variables	Zmienne
+Variables and steps	Zmienne i kroki
 Variables or blocks	Zmienne lub bloki
 Variables: {}	Zmienne: {}
 Variance	Wariancja
@@ -575,6 +652,7 @@ Version {}	Wersja {}
 View	Widok
 Waiting…	Oczekiwanie…
 Wave	Fala
+Web pages	Strony internetowe
 Website	Strona internetowa
 What is behind the blocks. They snap to the grid either way	Co jest za blokami. I tak przyciągają się do siatki.
 What is beside your work in each workspace.	Co jest obok Twojej pracy w każdym obszarze roboczym.
@@ -599,6 +677,8 @@ Write here	Napisz tutaj
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	Wczoraj, {}
+Young's modulus	moduł Younga
 Young's modulus of steel	Moduł Younga stali
 Your own agents over MCP	Własne agenty przez MCP
 Zero based	Od zera
@@ -627,7 +707,10 @@ catalytic activity	aktywność katalityczna
 conductance	konduktancja
 coulomb	kulomb
 day	dzień
+deflection along the beam	ugięcie wzdłuż belki
+deflection at a distance from the wall	ugięcie w odległości od utwierdzenia
 deflection at the free end	ugięcie na swobodnym końcu
+deflection at the tip	ugięcie na końcu
 degree	stopień
 degree Celsius	stopień Celsjusza
 degree Fahrenheit	stopień Fahrenheita
@@ -644,6 +727,7 @@ electronvolt	elektronowolt
 elementary charge	ładunek elementarny
 energy	energia
 erg	erg
+false	fałsz
 farad	farad
 fine-structure constant	stała struktury subtelnej
 foot	stopa
@@ -653,10 +737,12 @@ gram	gram
 gray	grej
 heat capacity	pojemność cieplna
 hectare	hektar
+height	wysokość
 henry	henr
 hertz	herc
 horsepower (mechanical)	koń mechaniczny
 hour	godzina
+if	jeśli
 illuminance	natężenie oświetlenia
 inch	cal
 inductance	indukcyjność
@@ -668,8 +754,10 @@ kilogram-force	kilogram-siła
 kinematic viscosity	lepkość kinematyczna
 knot	węzeł
 length	długość
+length for a period of two seconds	długość dla okresu dwóch sekund
 litre	litr
 load at the free end	obciążenie na swobodnym końcu
+load at the tip	obciążenie na końcu
 loop currents	prądy oczkowe
 loop voltages in volts	napięcia oczkowe w woltach
 lumen	lumen
@@ -692,15 +780,20 @@ neutron mass	masa neutronu
 newton	niuton
 notebook	notatnik
 ohm	om
+otherwise	w przeciwnym razie
 ounce	uncja
 parts per million	części na milion
 pascal	paskal
 peak bending stress	maksymalne naprężenie zginające
 per cent	procent
+period against length	okres w zależności od długości
+period of a length	okres dla danej długości
+period of this pendulum	okres tego wahadła
 pound	funt
 pound-force	funt-siła
 pound-force per square inch	funt-siła na cal kwadratowy
 power	moc
+power the first source gives	moc dostarczana przez pierwsze źródło
 pressure	ciśnienie
 proton mass	masa protonu
 radian	radian
@@ -709,6 +802,7 @@ resistance	rezystancja
 resistances in ohms	rezystancje w omach
 revolution	obrót
 revolution per minute	obroty na minutę
+safety factor	współczynnik bezpieczeństwa
 script	skrypt
 second	sekunda
 second moment of area	drugi moment pola
@@ -721,37 +815,44 @@ speed of light in vacuum	prędkość światła w próżni
 standard acceleration of gravity	standardowe przyspieszenie ziemskie
 standard atmosphere	atmosfera normalna
 steradian	steradian
+stress at the wall	naprężenie w utwierdzeniu
 surface tension	napięcie powierzchniowe
 temperature	temperatura
 tesla	tesla
+the stress stays under the yield strength	naprężenie pozostaje poniżej granicy plastyczności
 thermal conductivity	przewodność cieplna
 time	czas
 tonne	tona
 torr	tor
+true	prawda
 vacuum electric permittivity	przenikalność elektryczna próżni
 vacuum magnetic permeability (CODATA 2018 value)	przenikalność magnetyczna próżni (wartość CODATA 2018)
+value	wartość
 velocity	prędkość
 volt	wolt
 voltage	napięcie
+voltages, to check the solution	napięcia, aby sprawdzić rozwiązanie
 volume	objętość
 watt	wat
 watt-hour	watogodzina
 weber	weber
+width	szerokość
 yard	jard
 {} blocks	{} bloków
 {} cell	{} komórka
 {} cells	{} komórki
+{} digits	Cyfry: {}
 {} has changes that are not saved.	{} ma niezapisane zmiany.
 {} in the list	{} na liście
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} jest zdefiniowany tylko w komórce niżej. Najpierw uruchom tamtą komórkę, a potem tę ponownie.
 {} lines to ports that no longer exist were removed.	Usunięto {} wierszy do portów, które już nie istnieją.
+{} more rows	Kolejne wiersze: {}
 {} on disk; they are made again when needed	{} na dysku; są tworzone ponownie w razie potrzeby
 {} output {} → {} input {}	{} wyjście {} → {} wejście {}
 {} significant digits	{} cyfr znaczących
 {} with errors	{} z błędami
 {}, showing the first {} × {}	{}, pokazuję pierwsze {} × {}
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco nie potrafi obliczyć tego wykresu: to obraz zapisany w pliku.
 Ábaco cannot open this kind of file: {}	Ábaco nie może otworzyć tego rodzaju pliku: {}
 Ábaco documents	Dokumenty Ábaco
 Ábaco's banner while the window gets ready	Baner Ábaco podczas przygotowywania okna
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Obraz zapisany w pliku, którego Ábaco nie potrafi narysować. Uruchom komórkę, aby narysować go ponownie.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco nie potrafi obliczyć tego wykresu: to obraz zapisany w pliku.

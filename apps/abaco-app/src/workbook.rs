@@ -10,12 +10,16 @@
 //! a reply updates results and the cell list, never the text being typed.
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::path::PathBuf;
 use std::time::Duration;
 
 use abaco_doc::CellId;
 
 use crate::engine::{Body, CellSpec, Notice, Outcome, Reply, Request, Snapshot};
+use crate::reading::Reading;
+use crate::sample::Example;
+use crate::snippets::Snippet;
 
 /// What a cell is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,6 +37,10 @@ pub struct CellState {
     pub buffer: String,
     /// The latest result of a math cell.
     pub outcome: Outcome,
+    /// What the page draws of a math cell, as of its latest result.
+    pub reading: Option<Box<Reading>>,
+    /// The prose of a text cell with the document's values in it.
+    pub shown: String,
 }
 
 impl CellState {
@@ -72,20 +80,23 @@ pub enum Msg {
     AddText {
         after: Option<CellId>,
     },
+    /// Writes a piece of a formula where the cursor is in the selected cell, or a cell of its own.
+    Insert(Snippet),
     /// Ctrl+Enter: the cell is evaluated as you type, so this moves on to a fresh cell below.
     EvaluateAndAdd,
     Remove(CellId),
     MoveUp(CellId),
     MoveDown(CellId),
     Duplicate(CellId),
-    /// Appends text (a unit, a constant) to the selected math cell.
+    /// Writes text (a unit, a constant, a letter) at the cursor of the selected math cell, or at
+    /// its end.
     InsertIntoSelected(String),
     SetDigits(usize),
     SetStrictOrder(bool),
     /// A blank document with one empty cell.
     NewBlank,
     /// The sample document.
-    NewSample,
+    NewExample(Example),
     /// Takes back the last change to the cells (typing in one cell counts as one change).
     Undo,
     /// Puts back what Undo took.
@@ -120,6 +131,11 @@ pub struct Workbook {
     pub notices: Vec<Notice>,
     /// What to focus when the engine reports the cell the last add created.
     want_focus_on_created: bool,
+    /// Where the cursor was last in the cell being edited, in bytes of its text. The toolbar takes
+    /// the keyboard away from the cell, and what it writes still goes there.
+    pub caret: Option<(CellId, Range<usize>)>,
+    /// What to select in a cell once it is on the page.
+    pub pick: Option<(CellId, Range<usize>)>,
     /// The cells as they were before each change, newest last.
     undo: Vec<Vec<CellSpec>>,
     /// What Undo took out, newest last; any new change empties it.
@@ -167,6 +183,8 @@ impl Workbook {
             busy: false,
             notices: Vec::new(),
             want_focus_on_created: false,
+            caret: None,
+            pick: None,
             undo: Vec::new(),
             redo: Vec::new(),
             last: Vec::new(),
@@ -176,7 +194,7 @@ impl Workbook {
         };
         wb.take_scalars(s);
         wb.cells = s.cells.iter().map(fresh).collect();
-        wb.selected = wb.cells.first().map(|c| c.id);
+        wb.selected = wb.to_write_in();
         wb.last = wb.specs();
         wb
     }
@@ -189,6 +207,15 @@ impl Workbook {
         self.errors = s.errors;
         self.evaluated = s.evaluated;
         self.elapsed = s.elapsed;
+    }
+
+    /// What a document opens with selected: the only cell of a blank one, so writing can start. One
+    /// with something in it opens as a page to read.
+    fn to_write_in(&self) -> Option<CellId> {
+        match self.cells.as_slice() {
+            [only] if only.is_blank() => Some(only.id),
+            _ => None,
+        }
     }
 
     pub fn cell(&self, id: CellId) -> Option<&CellState> {
@@ -295,6 +322,7 @@ impl Workbook {
             Msg::Edited(_)
                 | Msg::AddMath { .. }
                 | Msg::AddText { .. }
+                | Msg::Insert(_)
                 | Msg::EvaluateAndAdd
                 | Msg::Remove(_)
                 | Msg::MoveUp(_)
@@ -338,6 +366,7 @@ impl Workbook {
             }
             Msg::AddMath { after } => self.add(after, true),
             Msg::AddText { after } => self.add(after, false),
+            Msg::Insert(what) => self.insert(what),
             Msg::EvaluateAndAdd => {
                 let blank_math = self
                     .selected
@@ -377,20 +406,26 @@ impl Workbook {
                 let Some(id) = self.selected else {
                     return Vec::new();
                 };
+                let at = self.cursor(id);
                 let Some(cell) = self.cell_mut(id).filter(|c| c.kind == Kind::Math) else {
                     return Vec::new();
                 };
-                let sep = if cell.buffer.is_empty() || cell.buffer.ends_with([' ', '(', '\n']) {
+                let (Some(head), Some(tail)) =
+                    (cell.buffer.get(..at.start), cell.buffer.get(at.end..))
+                else {
+                    return Vec::new();
+                };
+                let sep = if head.is_empty() || head.ends_with([' ', '(', '\n']) {
                     ""
                 } else {
                     " "
                 };
-                cell.buffer = format!("{}{sep}{text}", cell.buffer);
+                let end = head.len() + sep.len() + text.len();
+                cell.buffer = format!("{head}{sep}{text}{tail}");
+                self.pick = Some((id, end..end));
+                self.caret = self.pick.clone();
                 self.focus = Some(id);
-                vec![Request::SetSource {
-                    id,
-                    source: self.cell(id).map(|c| c.buffer.clone()).unwrap_or_default(),
-                }]
+                self.written(id)
             }
             Msg::SetDigits(d) => vec![Request::SetDigits(d.clamp(1, 17))],
             Msg::SetStrictOrder(on) => vec![Request::SetStrictOrder(on)],
@@ -401,12 +436,70 @@ impl Workbook {
                     digits: self.digits,
                 }]
             }
-            Msg::NewSample => vec![Request::New {
-                cells: crate::sample::cells(),
+            Msg::NewExample(example) => vec![Request::New {
+                cells: example.cells(),
                 digits: self.digits,
             }],
             Msg::Open(path) => vec![Request::Open { path }],
             Msg::Save(path) => vec![Request::Save { path }],
+        }
+    }
+
+    /// Where the cursor is in a cell, or its end.
+    fn cursor(&self, id: CellId) -> Range<usize> {
+        let text = self.cell(id).map_or("", |c| c.buffer.as_str());
+        match &self.caret {
+            Some((at, r)) if *at == id && text.get(r.clone()).is_some() => r.clone(),
+            _ => text.len()..text.len(),
+        }
+    }
+
+    fn written(&self, id: CellId) -> Vec<Request> {
+        vec![Request::SetSource {
+            id,
+            source: self.cell(id).map(|c| c.buffer.clone()).unwrap_or_default(),
+        }]
+    }
+
+    fn insert(&mut self, what: Snippet) -> Vec<Request> {
+        let taken = |n: &str| {
+            self.cells.iter().any(|c| {
+                matches!(&c.outcome, Outcome::Ok { defined, .. } if defined.iter().any(|d| d == n))
+            })
+        };
+        let whole = what.cell(taken);
+        let maths = self
+            .selected
+            .filter(|id| self.cell(*id).is_some_and(|c| c.kind == Kind::Math));
+        let blank = maths.is_some_and(|id| self.cell(id).is_some_and(CellState::is_blank));
+        match maths {
+            Some(id) if blank || !what.whole_cell() => {
+                let at = self.cursor(id);
+                let Some(cell) = self.cell_mut(id) else {
+                    return Vec::new();
+                };
+                let pick = if blank {
+                    cell.buffer = whole;
+                    cell.buffer.len()..cell.buffer.len()
+                } else {
+                    let (text, pick) = what.insert(&cell.buffer, at);
+                    cell.buffer = text;
+                    pick
+                };
+                self.caret = Some((id, pick.clone()));
+                self.pick = Some((id, pick));
+                self.focus = Some(id);
+                self.reveal = Some(id);
+                self.written(id)
+            }
+            _ => {
+                let index = self.anchor(None).map_or(self.cells.len(), |p| p + 1);
+                self.want_focus_on_created = true;
+                vec![Request::InsertMath {
+                    index,
+                    source: whole,
+                }]
+            }
         }
     }
 
@@ -464,8 +557,18 @@ impl Workbook {
                 .iter()
                 .map(|view| match old.remove(&view.id) {
                     Some(mut cell) => {
-                        if let Body::Math { outcome, .. } = &view.body {
-                            cell.outcome = outcome.clone();
+                        match &view.body {
+                            Body::Math {
+                                outcome, reading, ..
+                            } => {
+                                cell.outcome = outcome.clone();
+                                // A cell that stopped parsing keeps its last formula on the page
+                                // while it is being typed.
+                                if reading.is_some() {
+                                    cell.reading.clone_from(reading);
+                                }
+                            }
+                            Body::Text { shown, .. } => cell.shown.clone_from(shown),
                         }
                         cell
                     }
@@ -480,7 +583,7 @@ impl Workbook {
                 self.reveal = self.selected;
             }
             if self.selected.is_none_or(|id| self.position(id).is_none()) {
-                self.selected = self.cells.first().map(|c| c.id);
+                self.selected = self.to_write_in();
             }
         }
         if self.want_focus_on_created {
@@ -498,17 +601,25 @@ impl Workbook {
 
 fn fresh(view: &crate::engine::CellView) -> CellState {
     match &view.body {
-        Body::Math { source, outcome } => CellState {
+        Body::Math {
+            source,
+            outcome,
+            reading,
+        } => CellState {
             id: view.id,
             kind: Kind::Math,
             buffer: source.clone(),
             outcome: outcome.clone(),
+            reading: reading.clone(),
+            shown: String::new(),
         },
-        Body::Text { markdown } => CellState {
+        Body::Text { markdown, shown } => CellState {
             id: view.id,
             kind: Kind::Text,
             buffer: markdown.clone(),
             outcome: Outcome::Pending,
+            reading: None,
+            shown: shown.clone(),
         },
     }
 }
@@ -693,6 +804,31 @@ mod tests {
     }
 
     #[test]
+    fn the_toolbar_writes_into_the_formula_or_in_a_cell_of_its_own() {
+        let mut rig = Rig::new();
+        rig.msg(Msg::NewBlank);
+        let id = rig.wb.cells[0].id;
+        // An empty cell is filled, and what it holds works.
+        rig.msg(Msg::Insert(Snippet::Fraction));
+        assert_eq!(rig.wb.cells.len(), 1);
+        assert_eq!(rig.wb.cell(id).unwrap().buffer, "1 / 2");
+        assert!(matches!(
+            rig.wb.cell(id).unwrap().outcome,
+            Outcome::Ok { .. }
+        ));
+        // A chart takes a whole cell, so it goes below and leaves the formula alone.
+        rig.msg(Msg::Insert(Snippet::Plot));
+        assert_eq!(rig.wb.cells.len(), 2);
+        assert_eq!(rig.wb.cell(id).unwrap().buffer, "1 / 2");
+        // From a text cell a formula goes below too, never into the prose.
+        rig.msg(Msg::AddText { after: None });
+        let text = rig.wb.selected.unwrap();
+        rig.msg(Msg::Insert(Snippet::Root));
+        assert_eq!(rig.wb.cells.len(), 4);
+        assert_eq!(rig.wb.cell(text).unwrap().buffer, "");
+    }
+
+    #[test]
     fn new_and_open_replace_everything_and_drop_stale_text() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("a.aba");
@@ -712,7 +848,7 @@ mod tests {
         );
         assert!(!rig.wb.dirty);
         assert!(rig.wb.notices.contains(&Notice::Opened(path.clone())));
-        rig.msg(Msg::NewSample);
+        rig.msg(Msg::NewExample(Example::Beam));
         assert!(rig.wb.cells.len() > 10);
         assert_eq!(rig.wb.path, None);
         assert_eq!(rig.wb.errors, 0);
@@ -738,7 +874,7 @@ mod tests {
     #[test]
     fn counts_and_status_follow_the_snapshot() {
         let mut rig = Rig::new();
-        rig.msg(Msg::NewSample);
+        rig.msg(Msg::NewExample(Example::Beam));
         let (math, text) = rig.wb.counts();
         assert_eq!(math + text, rig.wb.cells.len());
         assert!(text >= 4 && math >= 10);

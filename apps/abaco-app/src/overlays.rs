@@ -185,37 +185,22 @@ fn search(ctx: &egui::Context, app: &mut App, look: &Look, mut query: String) ->
 // --- Preferences --------------------------------------------------------------------------------
 
 fn preferences(ctx: &egui::Context, app: &mut App, look: &Look) -> Shown {
-    let mut changed = false;
-    let mut closed = false;
-    // One size for every page: only a small window makes it smaller.
-    let room = ctx.content_rect().size();
-    let width = (room.x - 80.0).clamp(560.0, 940.0);
-    let height = (room.y - 2.0 * tall_top(ctx) - 90.0).clamp(280.0, 620.0);
-    let dismissed = modal(
-        ctx,
-        look,
-        "abaco-preferences",
-        width,
-        Some(tall_top(ctx)),
-        |ui| {
-            closed = heading(ui, look, tr("Preferences"), "prefs");
-            ui.add_space(6.0);
-            ui.allocate_ui(vec2(width, height), |ui| {
-                changed = crate::prefs::show(
-                    ui,
-                    look,
-                    &mut app.settings,
-                    &mut app.thumbs,
-                    &mut app.ai.assistant,
-                );
-            });
-        },
-    );
-    if changed {
+    let frame = eng::preferences::frame(look);
+    let modal = egui::Modal::new(Id::unique("abaco-preferences")).frame(frame);
+    let response = modal.show(ctx, |ui| {
+        crate::prefs::show(
+            ui,
+            look,
+            &mut app.settings,
+            &mut app.thumbs,
+            &mut app.ai.assistant,
+        )
+    });
+    if response.inner.changed {
         crate::style::set(ctx, &app.settings);
         app.save_settings();
     }
-    if closed || dismissed {
+    if response.inner.closed || response.should_close() {
         (Overlay::None, true)
     } else {
         (Overlay::Preferences, false)

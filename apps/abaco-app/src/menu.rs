@@ -4,6 +4,7 @@
 
 use abaco_app::commands::Cmd;
 use abaco_app::i18n::tr;
+use abaco_app::snippets::Snippet;
 
 pub type Entry = (&'static str, &'static str);
 
@@ -43,6 +44,8 @@ pub fn tree() -> Vec<(&'static str, Vec<Entry>)> {
                 None,
                 some(Save),
                 some(SaveAs),
+                None,
+                some(ExportReport),
             ]),
         ),
         (
@@ -64,13 +67,37 @@ pub fn tree() -> Vec<(&'static str, Vec<Entry>)> {
             ]),
         ),
         (
+            tr("Insert"),
+            items(&[
+                some(Insert(Snippet::Plot)),
+                some(Insert(Snippet::Table)),
+                some(Insert(Snippet::Slider)),
+                None,
+                some(Insert(Snippet::Fraction)),
+                some(Insert(Snippet::Power)),
+                some(Insert(Snippet::Root)),
+                some(Insert(Snippet::Matrix)),
+                some(Insert(Snippet::Integral)),
+                some(Insert(Snippet::Derivative)),
+                some(Insert(Snippet::Sum)),
+                some(Insert(Snippet::Limit)),
+                some(Insert(Snippet::Compare)),
+                some(Insert(Snippet::Solve)),
+            ]),
+        ),
+        (
             tr("View"),
             items(&[
                 some(ToggleNavigator),
                 some(ToggleSidePanel),
                 None,
+                some(ShowVariables),
                 some(ShowUnits),
                 some(ShowDocumentSettings),
+                None,
+                some(ZoomIn),
+                some(ZoomOut),
+                some(ZoomReset),
                 None,
                 some(ShowDocument),
                 some(ShowScript),

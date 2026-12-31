@@ -18,7 +18,7 @@ use abaco_app::notebook::engine::{Job as NbJob, NotebookEngine};
 use abaco_app::notebook::session::{self as nb, Session as NbSession};
 use abaco_app::script::engine::{Job, ScriptEngine};
 use abaco_app::script::session::{self as script, ReadError, Session};
-use abaco_app::settings::{Appearance, Settings, SidePanel, Workspace};
+use abaco_app::settings::{Appearance, Settings, SidePanel, Workspace, MAX_ZOOM, MIN_ZOOM};
 use abaco_app::workbook::{Msg, Workbook};
 use nodalia_theme::engineering::{self as eng, Look};
 use nodalia_theme::for_egui::Appearance as NdlAppearance;
@@ -27,17 +27,18 @@ use nodalia_theme::{Accent, Mode};
 use crate::assistant::{paint_soon, Runtime};
 use crate::blocks_ui::BlocksView;
 use crate::figure::FigureView;
-use crate::panels::UnitsState;
+use crate::panels::{UnitsState, VariablesState};
 use crate::tabs::{Parked, Tabs};
 use crate::vars_view::VarsView;
 use crate::{chrome, ui};
 use abaco_app::files::{self, FileKind};
+use abaco_app::sample::Example;
 
 /// What waits for the person to decide about unsaved changes.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pending {
     NewBlank,
-    Sample,
+    Example(Example),
     OpenDialog,
     NewScript,
     NewBlocks,
@@ -126,6 +127,8 @@ pub struct App {
     /// The AI assistant.
     pub ai: Runtime,
     pub units: UnitsState,
+    pub variables: VariablesState,
+    pub start: crate::home::State,
     /// The script workspace: editor, command window, variables, figures.
     pub script: Session,
     script_engine: Option<ScriptEngine>,
@@ -211,6 +214,8 @@ impl App {
             toasts: Vec::new(),
             ai: Runtime::new(&ctx),
             units: UnitsState::default(),
+            variables: VariablesState::default(),
+            start: crate::home::State::new(),
             script: Session::new(),
             script_lost: false,
             script_engine: None,
@@ -267,7 +272,7 @@ impl App {
         } else if !self.settings.sample_shown && !self.settings.start_on_home {
             self.settings.sample_shown = true;
             self.save_settings();
-            self.msg(Msg::NewSample);
+            self.msg(Msg::NewExample(Example::Beam));
         } else {
             self.msg(Msg::NewBlank);
         }
@@ -711,6 +716,44 @@ impl App {
         });
     }
 
+    /// Saves the document as a web page that any browser opens and prints.
+    fn pick_export_report(&mut self) {
+        if self.dialog_open {
+            return;
+        }
+        let name = self
+            .wb
+            .path
+            .as_deref()
+            .and_then(|p| p.file_stem())
+            .map_or_else(
+                || tr("Report").to_owned(),
+                |s| s.to_string_lossy().into_owned(),
+            );
+        let page = abaco_app::report::html(&name, &self.wb.cells);
+        let title = tr("Export report");
+        let filter = tr("Web pages");
+        self.dialog("save-report-dialog", move || {
+            let picked = pollster::block_on(
+                rfd::AsyncFileDialog::new()
+                    .set_title(title)
+                    .set_file_name(format!("{name}.html"))
+                    .add_filter(filter, &["html"])
+                    .save_file(),
+            )
+            .map(|f| f.path().to_path_buf());
+            Dialog::PictureSaved(picked.map(|path| {
+                let path = if path.extension().is_some() {
+                    path
+                } else {
+                    path.with_extension("html")
+                };
+                let result = nb::write_file(&path, &page).map_err(|e| e.to_string());
+                (path, result)
+            }))
+        });
+    }
+
     /// Saves the picture the selected cell shows as an SVG file.
     fn pick_export_picture(&mut self) {
         if self.dialog_open {
@@ -999,10 +1042,12 @@ impl App {
             // the launch itself, waits behind it.
             Notice::Opened(path) => {
                 self.settings.remember(&path);
+                crate::home::note(&path);
                 self.save_settings();
             }
             Notice::Saved(path) => {
                 self.settings.remember(&path);
+                crate::home::note(&path);
                 self.save_settings();
                 self.toast(trf("Saved {}", &[&name(&path)]));
                 if let Some(next) = self.after_save.take() {
@@ -1242,9 +1287,9 @@ impl App {
                     self.msg(Msg::NewBlank);
                 }
             }
-            Pending::Sample => {
+            Pending::Example(example) => {
                 if self.tab_for_open(Workspace::Document, None) == TabFor::Ready {
-                    self.msg(Msg::NewSample);
+                    self.msg(Msg::NewExample(example));
                 }
             }
             Pending::OpenDialog => self.pick_open(),
@@ -1775,7 +1820,7 @@ impl App {
             Cmd::Save if scripting => self.save_script(),
             Cmd::SaveAs if scripting => self.pick_save_script(),
             Cmd::NewBlank => self.guard(Pending::NewBlank),
-            Cmd::OpenSample => self.guard(Pending::Sample),
+            Cmd::OpenSample => self.guard(Pending::Example(Example::Beam)),
             Cmd::Open => self.guard(Pending::OpenDialog),
             Cmd::Save => self.save(),
             Cmd::SaveAs => self.pick_save(),
@@ -1788,6 +1833,16 @@ impl App {
                 self.home = false;
                 self.msg(Msg::AddText { after: selected });
             }
+            // The other workspaces have no formulas to write in.
+            Cmd::Insert(what) => {
+                self.show(Workspace::Document);
+                self.msg(Msg::Insert(what));
+            }
+            Cmd::ExportReport => self.pick_export_report(),
+            Cmd::ShowVariables => self.show_panel(SidePanel::Variables),
+            Cmd::ZoomIn => self.zoom_page(self.settings.page_zoom.saturating_add(10)),
+            Cmd::ZoomOut => self.zoom_page(self.settings.page_zoom.saturating_sub(10)),
+            Cmd::ZoomReset => self.zoom_page(100),
             Cmd::EvaluateAndAdd => {
                 self.home = false;
                 self.msg(Msg::EvaluateAndAdd);
@@ -1892,6 +1947,11 @@ impl App {
             Cmd::CheckForUpdates => self.updates.check_now(),
             Cmd::About => self.overlay = Overlay::About,
         }
+    }
+
+    fn zoom_page(&mut self, percent: u16) {
+        self.settings.page_zoom = percent.clamp(MIN_ZOOM, MAX_ZOOM);
+        self.save_settings();
     }
 
     fn show_panel(&mut self, panel: SidePanel) {

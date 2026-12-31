@@ -1,13 +1,28 @@
 # A cantilever beam	# Консольная балка
+# A pendulum	# Маятник
+# Mesh currents	# Контурные токи
+## A clock	## Часы
 ## A function	## Функция
+## Conclusion	## Вывод
+## Currents	## Токи
+## Data	## Данные
+## Deflection	## Прогиб
 ## Mesh currents	## Контурные токи
+## Period	## Период
+## Power	## Мощность
+## Strength	## Прочность
 A	A
 A blank page	Пустая страница
+A cantilever beam	Консольная балка
 A cell sees only the cells above it	Ячейка видит только ячейки над собой
+A circuit as a matrix	Цепь в виде матрицы
 A document keeps the number of digits it was saved with.	Документ сохраняет количество знаков, с которым был записан.
 A model ready to run	Модель, готовая к запуску
 A new document starts with this many digits	Новый документ начинается с такого количества знаков
+A pendulum	Маятник
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Изображение, сохранённое в файле, которое Ábaco не может нарисовать. Выполните ячейку, чтобы нарисовать его заново.
 A quantity, for example 5 km	Величина, например 5 км
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	Сплошное стальное сечение, защемлённое с одного конца и нагруженное с другого. Проверяются прогиб на конце и напряжение в заделке.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Стальная балка закреплена с одного конца и нагружена с другого. Каждое число несёт свою единицу, и каждая ячейка пересчитывается при изменении того, от чего зависит. Измените любое значение ниже.
 AI assistant	ИИ-помощник
 AI provider, model and API key	Провайдер ИИ, модель и ключ API
@@ -44,6 +59,7 @@ Beside the document	Рядом с документом
 Beside the editor	Рядом с редактором
 Beside the script; the line of an error is marked	Рядом со скриптом; строка с ошибкой отмечается
 Bias	Смещение
+Bigger page	Крупнее страница
 Bits	Биты
 Block diagrams	Блок-схемы
 Blocks	Блоки
@@ -59,7 +75,10 @@ British thermal unit (IT)	Британская тепловая единица (
 Build a block diagram	Построить блок-схему
 Build the diagram {}	Построить диаграмму {}
 C	C
+Calculated with Ábaco	Рассчитано в Ábaco
+Calculation	Расчёт
 Calculation record	Запись расчёта
+Calculations on a page	Вычисления на странице
 Cancel	Отмена
 Cells	Ячейки
 Cells with units	Ячейки с единицами
@@ -69,6 +88,8 @@ Change the block diagram	Изменить блок-схему
 Change the maths document	Изменить математический документ
 Change the notebook	Изменить блокнот
 Change the script	Изменить скрипт
+Changes apply at once and are kept for next time.	Изменения действуют сразу и сохраняются.
+Chart	Диаграмма
 Check for updates when Ábaco starts	Проверять обновления при запуске Ábaco
 Check for updates…	Проверить обновления…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Темная
 DeadZone	Мёртвая зона
 Defines {}	Определяет {}
+Deflection and stress	Прогиб и напряжение
 Delay	Задержка
 Delete	Удалить
 Delete the cell	Удалить ячейку
@@ -155,7 +177,9 @@ Duty	Скважность
 Edit	Изменить
 Editor	Редактор
 Empties the list; the files stay where they are	Очищает список; файлы остаются на месте
+Empty calculation	Пустое вычисление
 Empty cell	Пустая ячейка
+Empty text	Пустой текст
 Empty text cell	Пустая текстовая ячейка
 End	Конец
 Error on line {}	Ошибка в строке {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	Вычислено ячеек: {} за {}
 Evaluating…	Вычисление…
 Evaluation	Вычисление
 Even when the script does not ask for it with grid on	Даже если скрипт не просит этого при включённой сетке
+Everything in SI units	Всё в единицах СИ
 Example	Пример
+Example diagram	Пример схемы
+Examples	Примеры
 Exponent	Показатель
+Export a report…	Экспортировать отчёт…
 Export as a Simulink model	Экспорт как модель Simulink
 Export as a Simulink model…	Экспорт как модель Simulink…
+Export report	Экспортировать отчёт
 Exported {}	Экспортировано: {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Библиотека формул
 Formulas	Формулы
 Frequency	Частота
 From	От
+From the Engineering suite	Из пакета «Инженерия»
 From the lowest value to the highest	От наименьшего значения к наибольшему
 From your computer	С вашего компьютера
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	Функции тоже являются ячейками. Период маятника зависит только от его длины.
 Gain	Усиление
+Give a value a name, as in L = 2 m, and it is listed here.	Дайте значению имя, например L = 2 m, и оно появится здесь.
+Good afternoon	Добрый день
+Good evening	Добрый вечер
+Good morning	Доброе утро
 Goto	Goto
+Greek letters	Греческие буквы
 Greys	Оттенки серого
+Grid	Сетка
 Ground	Земля
 Help	Справка
 Heun (fixed step)	Хойн (фиксированный шаг)
@@ -208,6 +244,7 @@ Hold	Удержание
 Home	Главная
 Home shows the start of each file; made in the background and kept on disk	На начальном экране — начало каждого файла; создаются в фоне и хранятся на диске
 How formulas and their results are shown. The sample follows the settings.	Как показываются формулы и их результаты. Пример следует настройкам.
+How long is the pendulum of a clock that beats once a second?	Какой длины маятник у часов, которые отбивают каждую секунду?
 How many documents Home and File > Open recent list	Сколько документов показывает список «Главная» и «Файл > Недавно открытые»
 How plots are drawn when a script does not say otherwise.	Как рисуются графики, если скрипт не указывает иное.
 Icon: original work.	Значок: оригинальная работа.
@@ -223,6 +260,19 @@ Initial	Начальное значение
 Inport	Inport
 Inputs	Входы
 Inputs: {} · outputs: {}	Входы: {} · выходы: {}
+Insert	Вставка
+Insert a chart	Вставить график
+Insert a check	Вставить проверку
+Insert a derivative	Вставить производную
+Insert a fraction	Вставить дробь
+Insert a limit	Вставить предел
+Insert a matrix	Вставить матрицу
+Insert a power	Вставить степень
+Insert a square root	Вставить квадратный корень
+Insert a sum	Вставить сумму
+Insert a table	Вставить таблицу
+Insert a value with a slider	Вставить значение с ползунком
+Insert an integral	Вставить интеграл
 Insert call	Вставить вызов
 Inspector	Инспектор
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Размер интерфейса
 Interval	Интервал
 It was changed after the assistant worked on it, so it stays as it is.	Его изменили после того, как помощник с ним работал, поэтому он остаётся как есть.
 Its headings	Его заголовки
+Its period and a clock	Его период и часы
 Kd	Kd
 Keyboard shortcuts	Сочетания клавиш
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Последний запуск: {}
 Left panel	Левая панель
 Legend	Легенда
 Length	Длина
+Library	Библиотека
 Light	Светлая
 Light, dark or the desktop's own	Светлая, тёмная или как в системе
 Limit	Предел
@@ -253,6 +305,7 @@ Line weight	Толщина линии
 Line {}, column {}	Строка {}, столбец {}
 Lines	Линии
 Lines: {}	Строк: {}
+List	Список
 Logical	Логический
 Look at the screen	Взгляните на экран
 Look up names	Поиск имён
@@ -282,6 +335,7 @@ Max step (0 = none)	Максимальный шаг (0 = нет)
 Maximize	Развернуть
 Mean	Среднее
 Medium	Средний
+Mesh currents	Контурные токи
 Method	Метод
 MinMax	MinMax
 Minimize	Свернуть
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	Режим
 Model	Модель
 Modules	Модули
+More	Ещё
+More tools	Другие инструменты
 Move the cell down	Переместить ячейку вниз
 Move the cell up	Переместить ячейку вверх
 Movement	Движение
@@ -315,6 +371,7 @@ Not run yet	Ещё не запускалось
 Not saved yet	Ещё не сохранено
 Notebook	Блокнот
 Nothing	Ничего
+Nothing matches.	Ничего не подходит.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Ничего не записано. Вызов вроде formula('orbital.vis_viva.speed', mu, r, a) оставит здесь свою запись.
 Num	Num
 Numbers	Числа
@@ -343,6 +400,7 @@ Outline	Структура
 Outport	Outport
 Outputs	Выходы
 P	P
+Page at its own size	Страница в натуральную величину
 Panels	Панели
 Part of Nodalia · Engineering	Часть Nodalia · Инженерия
 Period	Период
@@ -360,6 +418,7 @@ Power	Питание
 Preferences	Настройки
 Product	Произведение
 Program	Программа
+Programs with matrices	Программы с матрицами
 Pulse	Пульс
 Quantizer	Quantizer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Повторить
 Relational	Реляционный
 Relative tolerance	Относительная погрешность
 Relay	Реле
+Report	Отчёт
 Report a problem	Сообщить о проблеме
 Reset	Сброс
 Restore	Восстановить
+Restore this page	Восстановить эту страницу
 Results	Результаты
 Right panel	Правая панель
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Поиск команд
 Search formulas	Поиск формул
 Search settings	Поиск настроек
 Search units	Поиск единиц
+Search variables	Поиск переменных
 Section	Раздел
 Seed	Зерно
 Select a block to edit its parameters.	Выберите блок, чтобы изменить его параметры.
+Select a calculation to see how its result comes out.	Выберите вычисление, чтобы увидеть, как получен результат.
 Select a formula to see its variables, sources and hypotheses.	Выберите формулу, чтобы увидеть её переменные, источники и допущения.
 Select a variable to see what it holds.	Выберите переменную, чтобы увидеть, что она содержит.
 Selected	Выбрано
@@ -452,6 +515,7 @@ Signed	Со знаком
 Significant digits	Значащие цифры
 Significant digits in a new document	Значащие цифры в новом документе
 Signs	Знаки
+Simulate	Моделировать
 Simulate a model	Смоделировать модель
 Simulated in {} · {} steps	Смоделировано за {} · {} шагов
 Simulation	Моделирование
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Модели Simulink
 Sine	Синус
 Sinks	Стоки
+Slider	Ползунок
 Slope	Наклон
 Small	Маленький
+Smaller page	Мельче страница
+Solve	Решить
 Solve a damped oscillator exactly and plot it in a notebook	Точно решить затухающий осциллятор и построить его график в блокноте
+Solve an equation	Решить уравнение
 Something went wrong inside Ábaco. Your document was kept.	В Ábaco произошла ошибка. Ваш документ сохранён.
 Source code	Исходный код
 Sources	Источники
 Spacing	Интервал
 Standard	Стандартные
 Start	Начало
+Start a calculation or pick up where you left off.	Начните вычисление или продолжите с того места, где остановились.
 Start time	Время начала
 Starting…	Запуск…
 Startup	Запуск
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Постоянная Стефана–Больцмана 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Ступенька
 Step (0 = automatic)	Шаг (0 = автоматически)
+Step by step	Шаг за шагом
 Still	Спокойный
 Still turns off animations and the scroll bounce	«Спокойный» отключает анимации и отскок прокрутки
 Stop	Остановить
@@ -492,10 +562,12 @@ Sum	Сумма
 SumElements	SumElements
 Surfaces and heat maps	Поверхности и тепловые карты
 Switch	Переключатель
+Symbolic mathematics	Символьная математика
 Symbolic maths	Символьные вычисления
 Symbolic maths: algebra, calculus and interactive plots.	Символьные вычисления: алгебра, анализ и интерактивные графики.
 Syntax	Синтаксис
 System	Система
+Systems that change over time	Системы, меняющиеся во времени
 Table	Таблица
 Tag	Метка
 Target time	Целевое время
@@ -506,6 +578,7 @@ Text cells	Текстовые ячейки
 Text size	Размер текста
 The assistant is not available here.	Помощник здесь недоступен.
 The assistant that calculates, programs and simulates with you.	Помощник, который считает, программирует и моделирует вместе с вами.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	Балка работает при {sigma_max} с коэффициентом запаса {n}, а её конец опускается на {delta_max}.
 The calculation engine stopped	Вычислительный движок остановился
 The calculation engine stopped. Save your work and restart Ábaco.	Вычислительный движок остановился. Сохраните работу и перезапустите Ábaco.
 The canvas where blocks are placed and joined.	Холст, на котором размещаются блоки и соединяются между собой.
@@ -520,6 +593,7 @@ The language of the interface	Язык интерфейса
 The lines from an output to an input	Линии от выхода к входу
 The notebook is full.	Блокнот заполнен.
 The number must be finite.	Число должно быть конечным.
+The period of a pendulum depends only on its length, as long as it swings a little.	Период маятника зависит только от его длины, пока он качается слабо.
 The room between one cell and the next	Расстояние между одной ячейкой и следующей
 The script interpreter stopped	Интерпретатор скриптов остановился
 The script interpreter stopped. Save your work and restart Ábaco.	Интерпретатор скриптов остановился. Сохраните работу и перезапустите Ábaco.
@@ -542,6 +616,7 @@ Title	Заголовок
 To a unit (optional)	В единицу (необязательно)
 To print	Для печати
 ToWorkspace	ToWorkspace
+Today, {}	Сегодня, {}
 Too many tabs are open. Close one first.	Открыто слишком много вкладок. Сначала закройте одну.
 Top left	Сверху слева
 Top right	Сверху справа
@@ -562,12 +637,14 @@ Untitled diagram	Диаграмма без названия
 Untitled notebook	Блокнот без названия
 Untitled script	Скрипт без названия
 Up	Вверх
+Up to date	Актуально
 Updates	Обновления
 Upper	Верхний
 Used in turn when the script gives no colour	Используются по очереди, когда скрипт не задаёт цвет
 Value	Значение
 Values	Значения
 Variables	Переменные
+Variables and steps	Переменные и шаги
 Variables or blocks	Переменные или блоки
 Variables: {}	Переменных: {}
 Variance	Дисперсия
@@ -575,6 +652,7 @@ Version {}	Версия {}
 View	Вид
 Waiting…	Ожидание…
 Wave	Волна
+Web pages	Веб-страницы
 Website	Сайт
 What is behind the blocks. They snap to the grid either way	Что находится за блоками. Они всё равно привязываются к сетке.
 What is beside your work in each workspace.	Что находится рядом с вашей работой в каждой рабочей области.
@@ -599,6 +677,8 @@ Write here	Пишите здесь
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	Вчера, {}
+Young's modulus	модуль Юнга
 Young's modulus of steel	Модуль Юнга стали
 Your own agents over MCP	Собственные агенты через MCP
 Zero based	С нуля
@@ -627,7 +707,10 @@ catalytic activity	каталитическая активность
 conductance	проводимость
 coulomb	кулон
 day	сутки
+deflection along the beam	прогиб вдоль балки
+deflection at a distance from the wall	прогиб на расстоянии от заделки
 deflection at the free end	прогиб на свободном конце
+deflection at the tip	прогиб на конце
 degree	градус
 degree Celsius	градус Цельсия
 degree Fahrenheit	градус Фаренгейта
@@ -644,6 +727,7 @@ electronvolt	электронвольт
 elementary charge	элементарный заряд
 energy	энергия
 erg	эрг
+false	ложь
 farad	фарад
 fine-structure constant	постоянная тонкой структуры
 foot	фут
@@ -653,10 +737,12 @@ gram	грамм
 gray	грей
 heat capacity	теплоёмкость
 hectare	гектар
+height	высота
 henry	генри
 hertz	герц
 horsepower (mechanical)	лошадиная сила (механическая)
 hour	час
+if	если
 illuminance	освещённость
 inch	дюйм
 inductance	индуктивность
@@ -668,8 +754,10 @@ kilogram-force	килограмм-сила
 kinematic viscosity	кинематическая вязкость
 knot	узел
 length	длина
+length for a period of two seconds	длина для периода в две секунды
 litre	литр
 load at the free end	нагрузка на свободном конце
+load at the tip	нагрузка на конце
 loop currents	контурные токи
 loop voltages in volts	контурные напряжения в вольтах
 lumen	люмен
@@ -692,15 +780,20 @@ neutron mass	масса нейтрона
 newton	ньютон
 notebook	блокнот
 ohm	ом
+otherwise	иначе
 ounce	унция
 parts per million	частей на миллион
 pascal	паскаль
 peak bending stress	максимальное напряжение изгиба
 per cent	процент
+period against length	период в зависимости от длины
+period of a length	период для данной длины
+period of this pendulum	период этого маятника
 pound	фунт
 pound-force	фунт-сила
 pound-force per square inch	фунт-сила на квадратный дюйм
 power	мощность
+power the first source gives	мощность первого источника
 pressure	давление
 proton mass	масса протона
 radian	радиан
@@ -709,6 +802,7 @@ resistance	сопротивление
 resistances in ohms	сопротивления в омах
 revolution	оборот
 revolution per minute	оборотов в минуту
+safety factor	коэффициент запаса
 script	скрипт
 second	секунда
 second moment of area	момент инерции сечения
@@ -721,37 +815,44 @@ speed of light in vacuum	скорость света в вакууме
 standard acceleration of gravity	стандартное ускорение свободного падения
 standard atmosphere	стандартная атмосфера
 steradian	стерадиан
+stress at the wall	напряжение в заделке
 surface tension	поверхностное натяжение
 temperature	температура
 tesla	тесла
+the stress stays under the yield strength	напряжение остаётся ниже предела текучести
 thermal conductivity	теплопроводность
 time	время
 tonne	тонна
 torr	торр
+true	истина
 vacuum electric permittivity	электрическая постоянная вакуума
 vacuum magnetic permeability (CODATA 2018 value)	магнитная постоянная вакуума (значение CODATA 2018)
+value	значение
 velocity	скорость
 volt	вольт
 voltage	напряжение
+voltages, to check the solution	напряжения для проверки решения
 volume	объём
 watt	ватт
 watt-hour	ватт-час
 weber	вебер
+width	ширина
 yard	ярд
 {} blocks	блоков: {}
 {} cell	{} ячейка
 {} cells	{} ячеек
+{} digits	Цифр: {}
 {} has changes that are not saved.	{} имеет несохранённые изменения.
 {} in the list	{} в списке
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} определено только в ячейке ниже. Сначала запустите ту ячейку, затем эту снова.
 {} lines to ports that no longer exist were removed.	{} строк к портам, которых больше нет, удалены.
+{} more rows	Ещё строк: {}
 {} on disk; they are made again when needed	{} на диске; при необходимости создаются заново
 {} output {} → {} input {}	{} выход {} → {} вход {}
 {} significant digits	{} значащих цифр
 {} with errors	{} с ошибками
 {}, showing the first {} × {}	{}, показаны первые {} × {}
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco не может вычислить этот график: это изображение, сохранённое в файле.
 Ábaco cannot open this kind of file: {}	Ábaco не может открыть этот тип файла: {}
 Ábaco documents	Документы Ábaco
 Ábaco's banner while the window gets ready	Баннер Ábaco, пока окно готовится
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Изображение, сохранённое в файле, которое Ábaco не может нарисовать. Выполните ячейку, чтобы нарисовать его заново.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco не может вычислить этот график: это изображение, сохранённое в файле.

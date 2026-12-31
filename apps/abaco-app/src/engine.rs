@@ -18,6 +18,8 @@ use abaco_doc::{CellError, CellId, CellKind, DocError, Document, Settings};
 use abaco_expr::{line_col, Value};
 use nodalia_units::format_sig;
 
+use crate::reading::{self, Reading};
+
 /// Longest text of a result shown on one line, in characters.
 pub const MAX_TEXT_CHARS: usize = 600;
 /// Most rows and columns of a matrix result that are drawn as a grid.
@@ -170,8 +172,17 @@ pub enum Outcome {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Body {
-    Math { source: String, outcome: Outcome },
-    Text { markdown: String },
+    Math {
+        source: String,
+        outcome: Outcome,
+        /// What the page draws; `None` while the cell does not parse.
+        reading: Option<Box<Reading>>,
+    },
+    Text {
+        markdown: String,
+        /// The prose with the values of the document in the place of `{name}`.
+        shown: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -452,6 +463,8 @@ impl Backend {
     pub fn snapshot(&self) -> Snapshot {
         let settings = self.doc.settings();
         let digits = settings.significant_digits;
+        let mut read = reading::read(&self.doc);
+        let values = reading::values_of(&self.doc);
         let cells = self
             .doc
             .cells()
@@ -461,8 +474,10 @@ impl Backend {
                 body: match &cell.kind {
                     CellKind::Text { markdown } => Body::Text {
                         markdown: markdown.clone(),
+                        shown: reading::fill(markdown, |n| values.get(n).cloned()),
                     },
                     CellKind::Math { source } => Body::Math {
+                        reading: read.remove(&cell.id).map(Box::new),
                         source: source.clone(),
                         outcome: self.outcome(cell.id, source, digits),
                     },

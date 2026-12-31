@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The variable browser on Nodalia UI's own core: the first panel of Ábaco that does not use egui's
+//! The variable browser on Nodui's own core: the first panel of Ábaco that does not use egui's
 //! widgets. Only the rows in view exist, and a pass in which nothing changed lays out and paints none.
 //!
 //! With `ABACO_OWN_PANELS=0` the one drawn with egui is used instead. The tests hold the two together.
@@ -12,16 +12,16 @@ use abaco_app::script::engine::VarRow;
 use egui::Ui;
 use nodalia_theme::engineering::{self as eng, size, Look};
 use nodalia_theme::Palette;
-use nodalia_ui_core::access::{Role, Semantics};
-use nodalia_ui_core::geometry::{Constraints, Point, Rect, Size};
-use nodalia_ui_core::reactive::{Memo, Signal};
-use nodalia_ui_core::scene::{Color, Family, Painter, TextStyle};
-use nodalia_ui_core::tree::{LayoutCx, Widget};
-use nodalia_ui_core::view::{
-    button, dynamic, list_with, scroll_bar, stack, styled_text, Align, PressState, Scroll,
-    ScrollBarStyle, View,
+use nodui_kit_core::access::{Role, Semantics};
+use nodui_kit_core::geometry::{Constraints, Point, Rect, Size};
+use nodui_kit_core::reactive::{Memo, Signal};
+use nodui_kit_core::scene::{Color, Family, Painter, TextStyle};
+use nodui_kit_core::tree::{LayoutCx, Widget};
+use nodui_kit_core::view::{
+    button, dynamic, frame, list_with, scroll_bar, stack, styled_text, Align, FrameStyle,
+    PressState, Scroll, ScrollBarStyle, View,
 };
-use nodalia_ui_egui::Host;
+use nodui_kit_egui::Host;
 
 pub const ROW: f32 = 40.0;
 
@@ -166,8 +166,10 @@ fn panel(shown: &Shown, measures: &Measures) -> View {
     dynamic(move || {
         if empty.get() {
             let palette = shown.palette.clone();
-            let color = move || palette.with(|p| ink(p.text_tertiary));
-            return styled_text(shown.nothing.clone(), TextStyle::new(size::BODY), color);
+            let color = move || palette.with(|p| ink(p.text_secondary));
+            let words = styled_text(shown.nothing.clone(), TextStyle::new(size::BODY), color);
+            // Where `panels::quiet` puts the words of an empty panel.
+            return frame(Point::new(4.0, 2.0), FrameStyle::default(), words);
         }
         let rows = shown.clone();
         let palette = shown.palette.clone();
@@ -300,7 +302,7 @@ mod tests {
     use abaco_app::script::session::Session;
     use egui::{pos2, vec2, Context, Event, Modifiers, PointerButton, Pos2, RawInput, Shape};
     use nodalia_theme::{Accent, Mode};
-    use nodalia_ui_core::tree::Work;
+    use nodui_kit_core::tree::Work;
 
     use super::*;
 
@@ -469,6 +471,22 @@ mod tests {
                     "{rows} rows, one selected"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn updating_one_value_with_the_same_row_count_repaints_its_summary() {
+        for mode in [Mode::Light, Mode::Dark] {
+            let (mut old, mut own) = both(mode);
+            let mut s = session(1);
+            let before = own.settled(&s);
+            assert_eq!(before, old.settled(&s));
+            s.vars = vec![var("speed0", "double", "42.5")].into();
+            let after = own.settled(&s);
+            assert_eq!(after, old.settled(&s));
+            assert_ne!(before.texts, after.texts);
+            assert!(after.texts.iter().any(|(t, ..)| t == "42.5"));
+            assert!(!after.texts.iter().any(|(t, ..)| t == "12.5"));
         }
     }
 

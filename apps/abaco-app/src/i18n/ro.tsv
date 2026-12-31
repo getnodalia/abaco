@@ -1,13 +1,28 @@
 # A cantilever beam	# O grindă în consolă
+# A pendulum	# Un pendul
+# Mesh currents	# Curenți de ochi
+## A clock	## Un ceas
 ## A function	## O funcție
+## Conclusion	## Concluzie
+## Currents	## Curenți
+## Data	## Date
+## Deflection	## Săgeată
 ## Mesh currents	## Curenții de ochiuri
+## Period	## Perioadă
+## Power	## Putere
+## Strength	## Rezistență
 A	A
 A blank page	O pagină goală
+A cantilever beam	O grindă în consolă
 A cell sees only the cells above it	O celulă vede doar celulele de deasupra ei
+A circuit as a matrix	Un circuit ca matrice
 A document keeps the number of digits it was saved with.	Un document păstrează numărul de cifre cu care a fost salvat.
 A model ready to run	Un model gata de rulat
 A new document starts with this many digits	Un document nou începe cu atâtea cifre
+A pendulum	Un pendul
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	O imagine salvată în fișier pe care Ábaco nu o poate desena. Rulați celula pentru a o redesena.
 A quantity, for example 5 km	O mărime, de exemplu 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	O secțiune plină din oțel, încastrată la un capăt și încărcată la celălalt. Se verifică săgeata la vârf și tensiunea în încastrare.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	O grindă de oțel este fixată la un capăt și încărcată la celălalt. Fiecare număr poartă unitatea sa, iar fiecare celulă se recalculează când se schimbă ceva de care depinde. Modifică oricare valoare de mai jos.
 AI assistant	Asistent AI
 AI provider, model and API key	Furnizor AI, model și cheie API
@@ -44,6 +59,7 @@ Beside the document	Alături de document
 Beside the editor	Alături de editor
 Beside the script; the line of an error is marked	Alături de script; linia unei erori este marcată
 Bias	Polarizare
+Bigger page	Pagină mai mare
 Bits	Biți
 Block diagrams	Diagrame bloc
 Blocks	Blocuri
@@ -59,7 +75,10 @@ British thermal unit (IT)	Unitate termică britanică (IT)
 Build a block diagram	Construiește o diagramă bloc
 Build the diagram {}	Construiește diagrama {}
 C	C
+Calculated with Ábaco	Calculat cu Ábaco
+Calculation	Calcul
 Calculation record	Înregistrare de calcul
+Calculations on a page	Calcule pe o pagină
 Cancel	Anulează
 Cells	Celule
 Cells with units	Celule cu unități
@@ -69,6 +88,8 @@ Change the block diagram	Modifică diagrama bloc
 Change the maths document	Modifică documentul de matematică
 Change the notebook	Modifică notebook-ul
 Change the script	Modifică scriptul
+Changes apply at once and are kept for next time.	Modificările se aplică imediat și se păstrează.
+Chart	Grafic
 Check for updates when Ábaco starts	Verifică actualizările la pornirea Ábaco
 Check for updates…	Verifică actualizările…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Întunecat
 DeadZone	Zonă moartă
 Defines {}	Definește {}
+Deflection and stress	Săgeată și tensiune
 Delay	Ecou
 Delete	Șterge
 Delete the cell	Șterge celula
@@ -155,7 +177,9 @@ Duty	Factor de umplere
 Edit	Editează
 Editor	Editor
 Empties the list; the files stay where they are	Golește lista; fișierele rămân unde sunt
+Empty calculation	Calcul gol
 Empty cell	Celulă goală
+Empty text	Text gol
 Empty text cell	Celulă de text goală
 End	Sfârșit
 Error on line {}	Eroare la linia {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	{} celule evaluate în {}
 Evaluating…	Se evaluează…
 Evaluation	Evaluare
 Even when the script does not ask for it with grid on	Chiar și când scriptul nu o cere, cu grila pornită
+Everything in SI units	Totul în unități SI
 Example	Exemplu
+Example diagram	Diagramă de exemplu
+Examples	Exemple
 Exponent	Exponent
+Export a report…	Exportă un raport…
 Export as a Simulink model	Exportă ca model Simulink
 Export as a Simulink model…	Exportă ca model Simulink…
+Export report	Exportă raportul
 Exported {}	Exportat {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Bibliotecă de formule
 Formulas	Formule
 Frequency	Frecvență
 From	De la
+From the Engineering suite	Din suita Inginerie
 From the lowest value to the highest	De la cea mai mică valoare la cea mai mare
 From your computer	De pe calculatorul tău
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	Și funcțiile sunt celule. Perioada unui pendul depinde doar de lungimea lui.
 Gain	Câștig
+Give a value a name, as in L = 2 m, and it is listed here.	Dă un nume unei valori, ca L = 2 m, și apare aici.
+Good afternoon	Bună ziua
+Good evening	Bună seara
+Good morning	Bună dimineața
 Goto	Goto
+Greek letters	Litere grecești
 Greys	Nuanțe de gri
+Grid	Grilă
 Ground	Masă
 Help	Ajutor
 Heun (fixed step)	Heun (pas fix)
@@ -208,6 +244,7 @@ Hold	Menține
 Home	Acasă
 Home shows the start of each file; made in the background and kept on disk	Pagina de start arată începutul fiecărui fișier; sunt create în fundal și păstrate pe disc
 How formulas and their results are shown. The sample follows the settings.	Cum sunt afișate formulele și rezultatele lor. Exemplul urmează setările.
+How long is the pendulum of a clock that beats once a second?	Cât de lung este pendulul unui ceas care bate la fiecare secundă?
 How many documents Home and File > Open recent list	Câte documente arată lista Acasă și Fișier > Deschise recent
 How plots are drawn when a script does not say otherwise.	Cum sunt desenate graficele atunci când un script nu specifică altfel.
 Icon: original work.	Pictogramă: operă originală.
@@ -223,6 +260,19 @@ Initial	Inițial
 Inport	Inport
 Inputs	Intrări
 Inputs: {} · outputs: {}	Intrări: {} · ieșiri: {}
+Insert	Inserare
+Insert a chart	Inserează un grafic
+Insert a check	Inserează o verificare
+Insert a derivative	Inserează o derivată
+Insert a fraction	Inserează o fracție
+Insert a limit	Inserează o limită
+Insert a matrix	Inserează o matrice
+Insert a power	Inserează o putere
+Insert a square root	Inserează o rădăcină pătrată
+Insert a sum	Inserează o sumă
+Insert a table	Inserează un tabel
+Insert a value with a slider	Inserează o valoare cu glisor
+Insert an integral	Inserează o integrală
 Insert call	Inserează apel
 Inspector	Inspector
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Dimensiunea interfeței
 Interval	Interval
 It was changed after the assistant worked on it, so it stays as it is.	A fost modificat după ce asistentul a lucrat la el, așa că rămâne așa cum este.
 Its headings	Titlurile sale
+Its period and a clock	Perioada lui și un ceas
 Kd	Kd
 Keyboard shortcuts	Scurtături de tastatură
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Ultima rulare: {}
 Left panel	Panoul din stânga
 Legend	Legendă
 Length	Lungime
+Library	Bibliotecă
 Light	Luminos
 Light, dark or the desktop's own	Luminos, întunecat sau cel al desktopului
 Limit	Limită
@@ -253,6 +305,7 @@ Line weight	Grosimea liniei
 Line {}, column {}	Linia {}, coloana {}
 Lines	Linii
 Lines: {}	Linii: {}
+List	Listă
 Logical	Logic
 Look at the screen	Uită-te la ecran
 Look up names	Caută nume
@@ -282,6 +335,7 @@ Max step (0 = none)	Pas maxim (0 = fără)
 Maximize	Maximizează
 Mean	Medie
 Medium	Mediu
+Mesh currents	Curenți de ochi
 Method	Metodă
 MinMax	MinMax
 Minimize	Minimizează
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	Mod
 Model	Model
 Modules	Module
+More	Mai mult
+More tools	Mai multe instrumente
 Move the cell down	Coboară celula
 Move the cell up	Urcă celula
 Movement	Mișcare
@@ -315,6 +371,7 @@ Not run yet	Nu a fost rulat încă
 Not saved yet	Încă nesalvat
 Notebook	Caiet
 Nothing	Nimic
+Nothing matches.	Nimic nu se potrivește.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Nimic înregistrat încă. Un apel precum formula('orbital.vis_viva.speed', mu, r, a) lasă aici înregistrarea sa.
 Num	Num
 Numbers	Numere
@@ -343,6 +400,7 @@ Outline	Contur
 Outport	Outport
 Outputs	Ieșiri
 P	P
+Page at its own size	Pagina la mărimea ei
 Panels	Panouri
 Part of Nodalia · Engineering	Parte din Nodalia · Inginerie
 Period	Perioadă
@@ -360,6 +418,7 @@ Power	Putere
 Preferences	Preferințe
 Product	Produs
 Program	Program
+Programs with matrices	Programe cu matrice
 Pulse	Puls
 Quantizer	Quantizer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Refă
 Relational	Relațional
 Relative tolerance	Toleranță relativă
 Relay	Releu
+Report	Raport
 Report a problem	Raportează o problemă
 Reset	Resetează
 Restore	Restaurează
+Restore this page	Restaurează această pagină
 Results	Rezultate
 Right panel	Panoul din dreapta
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Căutare comenzi
 Search formulas	Caută formule
 Search settings	Caută setări
 Search units	Caută unități
+Search variables	Caută variabile
 Section	Secțiune
 Seed	Sămânță
 Select a block to edit its parameters.	Selectează un bloc pentru a-i edita parametrii.
+Select a calculation to see how its result comes out.	Selectează un calcul ca să vezi cum iese rezultatul.
 Select a formula to see its variables, sources and hypotheses.	Selectează o formulă pentru a vedea variabilele, sursele și ipotezele ei.
 Select a variable to see what it holds.	Selectează o variabilă pentru a vedea ce conține.
 Selected	Selectat
@@ -452,6 +515,7 @@ Signed	Cu semn
 Significant digits	Cifre semnificative
 Significant digits in a new document	Cifre semnificative într-un document nou
 Signs	Semne
+Simulate	Simulează
 Simulate a model	Simulează un model
 Simulated in {} · {} steps	Simulat în {} · {} pași
 Simulation	Simulare
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Modele Simulink
 Sine	Sinus
 Sinks	Chiuvete
+Slider	Glisor
 Slope	Pantă
 Small	Mic
+Smaller page	Pagină mai mică
+Solve	Rezolvă
 Solve a damped oscillator exactly and plot it in a notebook	Rezolvă exact un oscilator amortizat și reprezint-o grafic într-un notebook
+Solve an equation	Rezolvă o ecuație
 Something went wrong inside Ábaco. Your document was kept.	Ceva nu a mers bine în Ábaco. Documentul tău a fost păstrat.
 Source code	Cod sursă
 Sources	Surse
 Spacing	Spațiere
 Standard	Standard
 Start	Început
+Start a calculation or pick up where you left off.	Începe un calcul sau continuă de unde ai rămas.
 Start time	Ora de start
 Starting…	Se pornește…
 Startup	Pornire
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Constanta Stefan-Boltzmann 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Pas
 Step (0 = automatic)	Pas (0 = automat)
+Step by step	Pas cu pas
 Still	Liniștit
 Still turns off animations and the scroll bounce	Liniștit dezactivează animațiile și revenirea derulării
 Stop	Oprește
@@ -492,10 +562,12 @@ Sum	Sumă
 SumElements	SumElements
 Surfaces and heat maps	Suprafețe și hărți termice
 Switch	Comutare
+Symbolic mathematics	Matematică simbolică
 Symbolic maths	Matematică simbolică
 Symbolic maths: algebra, calculus and interactive plots.	Matematică simbolică: algebră, calcul și grafice interactive.
 Syntax	Sintaxă
 System	Sistem
+Systems that change over time	Sisteme care se schimbă în timp
 Table	Tabel
 Tag	Etichetă
 Target time	Ora țintă
@@ -506,6 +578,7 @@ Text cells	Celule de text
 Text size	Dimensiunea textului
 The assistant is not available here.	Asistentul nu este disponibil aici.
 The assistant that calculates, programs and simulates with you.	Asistentul care calculează, programează și simulează împreună cu tine.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	Grinda lucrează la {sigma_max} cu un coeficient de siguranță de {n}, iar vârful ei coboară cu {delta_max}.
 The calculation engine stopped	Motorul de calcul s-a oprit
 The calculation engine stopped. Save your work and restart Ábaco.	Motorul de calcul s-a oprit. Salvează lucrul și repornește Ábaco.
 The canvas where blocks are placed and joined.	Pânza pe care sunt plasate și legate blocurile.
@@ -520,6 +593,7 @@ The language of the interface	Limba interfeței
 The lines from an output to an input	Liniile de la o ieșire la o intrare
 The notebook is full.	Caietul este plin.
 The number must be finite.	Numărul trebuie să fie finit.
+The period of a pendulum depends only on its length, as long as it swings a little.	Perioada unui pendul depinde doar de lungimea lui, cât timp oscilează puțin.
 The room between one cell and the next	Spațiul dintre o celulă și următoarea
 The script interpreter stopped	Interpretorul de scripturi s-a oprit
 The script interpreter stopped. Save your work and restart Ábaco.	Interpretorul de scripturi s-a oprit. Salvează lucrul și repornește Ábaco.
@@ -542,6 +616,7 @@ Title	Titlu
 To a unit (optional)	Către o unitate (opțional)
 To print	Pentru tipărire
 ToWorkspace	ToWorkspace
+Today, {}	Astăzi, {}
 Too many tabs are open. Close one first.	Sunt prea multe file deschise. Închide mai întâi una.
 Top left	Stânga sus
 Top right	Dreapta sus
@@ -562,12 +637,14 @@ Untitled diagram	Diagramă fără titlu
 Untitled notebook	Caiet fără titlu
 Untitled script	Script fără titlu
 Up	Sus
+Up to date	La zi
 Updates	Actualizări
 Upper	Superior
 Used in turn when the script gives no colour	Folosite pe rând când scriptul nu dă o culoare
 Value	Valoare
 Values	Valori
 Variables	Variabile
+Variables and steps	Variabile și pași
 Variables or blocks	Variabile sau blocuri
 Variables: {}	Variabile: {}
 Variance	Varianță
@@ -575,6 +652,7 @@ Version {}	Versiunea {}
 View	Vizualizare
 Waiting…	Se așteaptă…
 Wave	Undă
+Web pages	Pagini web
 Website	Site web
 What is behind the blocks. They snap to the grid either way	Ce este în spatele blocurilor. Se aliniază oricum la grilă.
 What is beside your work in each workspace.	Ce este alături de lucrarea ta în fiecare spațiu de lucru.
@@ -599,6 +677,8 @@ Write here	Scrie aici
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	Ieri, {}
+Young's modulus	modulul lui Young
 Young's modulus of steel	Modulul lui Young al oțelului
 Your own agents over MCP	Propriii tăi agenți prin MCP
 Zero based	Cu bază zero
@@ -627,7 +707,10 @@ catalytic activity	activitate catalitică
 conductance	conductanță
 coulomb	coulomb
 day	zi
+deflection along the beam	săgeata de-a lungul grinzii
+deflection at a distance from the wall	săgeata la o distanță de încastrare
 deflection at the free end	deplasarea la capătul liber
+deflection at the tip	săgeata la vârf
 degree	grad
 degree Celsius	grad Celsius
 degree Fahrenheit	grad Fahrenheit
@@ -644,6 +727,7 @@ electronvolt	electronvolt
 elementary charge	sarcina elementară
 energy	energie
 erg	erg
+false	fals
 farad	farad
 fine-structure constant	constanta structurii fine
 foot	picior
@@ -653,10 +737,12 @@ gram	gram
 gray	gray
 heat capacity	capacitate termică
 hectare	hectar
+height	înălțime
 henry	henry
 hertz	hertz
 horsepower (mechanical)	cal putere (mecanică)
 hour	oră
+if	dacă
 illuminance	iluminare
 inch	țol
 inductance	inductanță
@@ -668,8 +754,10 @@ kilogram-force	kilogram-forță
 kinematic viscosity	vâscozitate cinematică
 knot	nod
 length	lungime
+length for a period of two seconds	lungimea pentru o perioadă de două secunde
 litre	litru
 load at the free end	sarcină la capătul liber
+load at the tip	sarcină la vârf
 loop currents	curenții de ochi
 loop voltages in volts	tensiunile de ochi în volți
 lumen	lumen
@@ -692,15 +780,20 @@ neutron mass	masa neutronului
 newton	newton
 notebook	caiet
 ohm	ohm
+otherwise	altfel
 ounce	uncie
 parts per million	părți per milion
 pascal	pascal
 peak bending stress	tensiune maximă de încovoiere
 per cent	la sută
+period against length	perioada în funcție de lungime
+period of a length	perioada unei lungimi
+period of this pendulum	perioada acestui pendul
 pound	livră
 pound-force	livră-forță
 pound-force per square inch	livră-forță pe țol pătrat
 power	putere
+power the first source gives	puterea dată de prima sursă
 pressure	presiune
 proton mass	masa protonului
 radian	radian
@@ -709,6 +802,7 @@ resistance	rezistență
 resistances in ohms	rezistențe în ohmi
 revolution	rotație
 revolution per minute	rotații pe minut
+safety factor	coeficient de siguranță
 script	script
 second	secundă
 second moment of area	moment de inerție de arie
@@ -721,37 +815,44 @@ speed of light in vacuum	viteza luminii în vid
 standard acceleration of gravity	accelerația standard a gravitației
 standard atmosphere	atmosferă standard
 steradian	steradian
+stress at the wall	tensiunea în încastrare
 surface tension	tensiune superficială
 temperature	temperatură
 tesla	tesla
+the stress stays under the yield strength	tensiunea rămâne sub limita de curgere
 thermal conductivity	conductivitate termică
 time	timp
 tonne	tonă
 torr	torr
+true	adevărat
 vacuum electric permittivity	permitivitatea electrică a vidului
 vacuum magnetic permeability (CODATA 2018 value)	permeabilitatea magnetică a vidului (valoarea CODATA 2018)
+value	valoare
 velocity	viteză
 volt	volt
 voltage	tensiune
+voltages, to check the solution	tensiuni, pentru verificarea soluției
 volume	volum
 watt	watt
 watt-hour	watt-oră
 weber	weber
+width	lățime
 yard	yard
 {} blocks	{} blocuri
 {} cell	{} celulă
 {} cells	{} celule
+{} digits	{} cifre
 {} has changes that are not saved.	{} are modificări nesalvate.
 {} in the list	{} în listă
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} este definit doar într-o celulă mai jos. Rulează mai întâi celula aceea, apoi pe aceasta din nou.
 {} lines to ports that no longer exist were removed.	{} linii către porturi care nu mai există au fost eliminate.
+{} more rows	încă {} rânduri
 {} on disk; they are made again when needed	{} pe disc; sunt create din nou când este nevoie
 {} output {} → {} input {}	{} ieșire {} → {} intrare {}
 {} significant digits	{} cifre semnificative
 {} with errors	{} cu erori
 {}, showing the first {} × {}	{}, arătând primele {} × {}
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco nu poate calcula acest grafic: aceasta este imaginea salvată în fișier.
 Ábaco cannot open this kind of file: {}	Ábaco nu poate deschide acest tip de fișier: {}
 Ábaco documents	Documente Ábaco
 Ábaco's banner while the window gets ready	Bannerul Ábaco cât timp fereastra se pregătește
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	O imagine salvată în fișier pe care Ábaco nu o poate desena. Rulați celula pentru a o redesena.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco nu poate calcula acest grafic: aceasta este imaginea salvată în fișier.
