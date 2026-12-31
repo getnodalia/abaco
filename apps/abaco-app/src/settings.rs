@@ -15,6 +15,9 @@ pub const MAX_RECENT_LIMIT: usize = 20;
 /// Interface size bounds, in percent.
 pub const MIN_SCALE: u16 = 80;
 pub const MAX_SCALE: u16 = 160;
+/// How small and how big the page of a document gets, in percent.
+pub const MIN_ZOOM: u16 = 50;
+pub const MAX_ZOOM: u16 = 200;
 /// Largest settings file read, in bytes.
 const MAX_BYTES: u64 = 256 * 1024;
 
@@ -32,7 +35,9 @@ pub enum Appearance {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SidePanel {
+    /// What the document defines, and the selected calculation worked out.
     #[default]
+    Variables,
     Units,
     Document,
 }
@@ -264,14 +269,21 @@ pub struct Settings {
     pub recent_limit: usize,
     /// Home shows a picture of each recent file.
     pub recent_thumbnails: bool,
+    /// Home lists the recent files as rows instead of pictures.
+    pub recent_rows: bool,
     /// Linux only: use the desktop's own window buttons instead of NDL's.
     pub native_window_controls: bool,
     /// `auto`, `es` or `en`.
     pub language: String,
     /// Significant digits for a new document (1 to 17).
     pub significant_digits: usize,
+    /// How big the page of a document is drawn, in percent.
+    pub page_zoom: u16,
     pub show_navigator: bool,
     pub show_side_panel: bool,
+    /// What the side panel shows. It has a name of its own: files from before the variables were
+    /// there say "units" because it was the only thing to show first.
+    #[serde(rename = "side_panel_shows")]
     pub side_panel: SidePanel,
     pub recent: Vec<PathBuf>,
     /// The first launch opens the sample; once it has been shown this is `true`.
@@ -298,12 +310,14 @@ impl Default for Settings {
             banner_stay: 0,
             recent_limit: MAX_RECENT,
             recent_thumbnails: true,
+            recent_rows: false,
             native_window_controls: false,
             language: "auto".to_owned(),
             significant_digits: abaco_doc::DEFAULT_SIGNIFICANT_DIGITS,
+            page_zoom: 100,
             show_navigator: true,
             show_side_panel: true,
-            side_panel: SidePanel::Units,
+            side_panel: SidePanel::Variables,
             recent: Vec::new(),
             sample_shown: false,
             last_file: None,
@@ -363,6 +377,7 @@ impl Settings {
 
     /// Puts every value back in its range: a hand-edited file may hold anything.
     pub fn sanitized(mut self) -> Settings {
+        self.page_zoom = self.page_zoom.clamp(MIN_ZOOM, MAX_ZOOM);
         if !(1..=17).contains(&self.significant_digits) {
             self.significant_digits = abaco_doc::DEFAULT_SIGNIFICANT_DIGITS;
         }

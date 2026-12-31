@@ -108,8 +108,8 @@ pub(super) fn ran(s: &Session, mark: usize) -> Value {
     if stopped {
         add(&mut out, "stopped", json!("the person stopped it"));
     }
-    if let Some(ms) = s.last_millis {
-        add(&mut out, "seconds", six(ms as f64 / 1_000.0));
+    if let Some(took) = s.last_run {
+        add(&mut out, "seconds", six(took.as_secs_f64()));
     }
     workspace(&mut out, s);
     out

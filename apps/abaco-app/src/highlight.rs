@@ -89,7 +89,7 @@ pub fn tokens(text: &str) -> Vec<(Range<usize>, Token)> {
                 Token::Keyword
             } else if expect_unit && nodalia_units::is_unit_name(word) {
                 Token::Unit
-            } else if abaco_expr::is_builtin(word) || call {
+            } else if abaco_expr::is_builtin(word) || abaco_expr::is_functional(word) || call {
                 Token::Function
             } else {
                 Token::Name

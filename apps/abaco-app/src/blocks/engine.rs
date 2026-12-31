@@ -5,7 +5,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use abaco_blocks::{compile, BlockError, Model, SimOptions, SimResult};
 
@@ -28,7 +28,7 @@ pub struct Finished {
     pub id: u64,
     /// The recorded signals, or what went wrong (with the block named).
     pub outcome: Result<SimResult, String>,
-    pub millis: u64,
+    pub took: Duration,
     /// The person stopped the run.
     pub stopped: bool,
 }
@@ -111,7 +111,7 @@ fn handle(job: Job, cancel: &Arc<AtomicBool>) -> Reply {
             Reply::Finished(Box::new(Finished {
                 id,
                 outcome,
-                millis: u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX),
+                took: start.elapsed(),
                 stopped,
             }))
         }

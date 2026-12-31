@@ -519,21 +519,20 @@ mod tests {
     }
 
     #[test]
-    fn the_samples_comments_have_spanish() {
-        for comment in [
-            "length",
-            "load at the free end",
-            "Young's modulus of steel",
-            "second moment of area",
-            "deflection at the free end",
-            "peak bending stress",
-            "resistances in ohms",
-            "loop voltages in volts",
-            "loop currents",
-            "a one metre pendulum",
-            "as long as the beam",
-        ] {
-            assert!(has_spanish(comment), "{comment}");
+    fn the_samples_prose_and_comments_have_spanish() {
+        // They reach `tr` through helpers, so the scan of `tr("…")` calls does not see them.
+        let source = include_str!("sample.rs");
+        let source = source.split("#[cfg(test)]").next().unwrap_or_default();
+        let pieces: Vec<&str> = source.split('"').collect();
+        let before = |i: usize| pieces.get(i - 1).map_or("", |p| p.trim_end());
+        let mut seen = 0;
+        for i in (1..pieces.len()).step_by(2) {
+            let second_of_note = i > 2 && before(i) == "," && before(i - 2).ends_with("note(");
+            if before(i).ends_with("text(") || before(i).ends_with("tr(") || second_of_note {
+                seen += 1;
+                assert!(has_spanish(pieces[i]), "{}", pieces[i]);
+            }
         }
+        assert!(seen > 30, "only {seen} strings found");
     }
 }

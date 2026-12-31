@@ -9,7 +9,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use abaco_script::display;
 use abaco_script::plot::Figures;
@@ -101,7 +101,7 @@ pub struct Finished {
     pub figures: Option<Figures>,
     /// The calculation record after the run, when it holds steps or held them before.
     pub record: Option<Record>,
-    pub millis: u64,
+    pub took: Duration,
     /// The run was stopped by the person.
     pub stopped: bool,
 }
@@ -261,7 +261,7 @@ fn handle(interp: &mut Interp, job: Job, seen: &mut Seen) -> Reply {
                 vars: rows(interp),
                 figures,
                 record,
-                millis: u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX),
+                took: start.elapsed(),
                 stopped,
             }))
         }

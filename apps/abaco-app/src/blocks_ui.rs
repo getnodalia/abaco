@@ -5,7 +5,6 @@
 //! app carries it out after the frame.
 
 use std::sync::OnceLock;
-use std::time::Duration;
 
 use abaco_app::blocks::engine::Job;
 use abaco_app::blocks::session::{Session, Status, GRID};
@@ -16,7 +15,6 @@ use abaco_blocks::{palette, Method, Model, PaletteEntry, CATEGORIES};
 use egui::{pos2, vec2, Align2, Id, Key, Pos2, Rangef, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use nodalia_theme::engineering::{self as eng, layout, Look};
 use nodalia_theme::for_egui::color;
-use nodalia_theme::icons;
 use serde_json::{Map, Number, Value};
 
 use crate::app::App;
@@ -200,7 +198,7 @@ fn library(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out
                 }
                 ui.add_space(6.0);
                 ui.label(
-                    RichText::new(translate(category).to_uppercase())
+                    RichText::new(translate(category))
                         .font(eng::label())
                         .color(color(p.text_tertiary)),
                 );
@@ -211,18 +209,17 @@ fn library(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out
                         ui.painter()
                             .rect_filled(rect, 7.0, color(p.control_bg_hover));
                     }
-                    if let Some(glyph) = icons::get(block_icon(entry.name, entry.category)) {
-                        icons::suite::paint_color_tool(
-                            ui.painter(),
-                            Rect::from_center_size(
-                                rect.left_center() + vec2(18.0, 0.0),
-                                Vec2::splat(20.0),
-                            ),
-                            glyph,
-                            color(p.text_primary),
-                            color(p.accent_default),
-                        );
-                    }
+                    widgets::paint_icon(
+                        ui.painter(),
+                        look,
+                        Rect::from_center_size(
+                            rect.left_center() + vec2(18.0, 0.0),
+                            Vec2::splat(20.0),
+                        ),
+                        block_icon(entry.name, entry.category),
+                        color(p.text_primary),
+                        color(p.accent_default),
+                    );
                     ui.painter().text(
                         rect.left_center() + vec2(38.0, 0.0),
                         Align2::LEFT_CENTER,
@@ -257,28 +254,70 @@ fn library(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out
 /// The icon a library row wears: the block's own when it has one, else its category's.
 fn block_icon(name: &str, category: &str) -> &'static str {
     match name {
-        "Constant" => "math-constant",
-        "Step" => "math-step",
-        "Sine" | "SineWave" => "math-sine",
+        "Constant" => "signal-constant",
+        "Step" => "signal-step",
+        "Ramp" => "signal-ramp",
+        "Sine" => "signal-sine",
+        "Pulse" => "signal-pulse",
+        "Wave" => "signal-wave",
+        "Chirp" => "signal-chirp",
+        "Clock" => "signal-clock",
+        "Ground" => "signal-ground",
+        "Noise" => "signal-noise",
+        "Table" => "signal-table",
+        "Inport" => "signal-inport",
+        "Scope" => "signal-scope",
+        "ToWorkspace" => "signal-workspace",
+        "Display" => "signal-display",
+        "Terminator" => "signal-terminator",
+        "Stop" => "signal-stop",
+        "Outport" => "signal-outport",
         "Sum" | "SumElements" => "math-sum",
-        "Gain" | "MatrixGain" => "math-gain",
-        "Integrator" => "math-integrator",
-        "Derivative" | "DiscreteDerivative" => "math-derivative",
-        "TransferFcn" | "TransferFunction" => "math-transfer",
-        "Scope" => "math-scope",
-        "ToWorkspace" => "math-workspace",
-        "Mux" | "Demux" | "Selector" => "math-mux",
-        "ZeroOrderHold" | "UnitDelay" | "Delay" => "math-delay",
-        "MatrixProduct" | "MatrixTranspose" | "DotProduct" => "math-matrix",
-        "Lookup" | "LookupTable" => "math-lookup",
-        "Subsystem" => "math-subsystem",
+        "Gain" | "MatrixGain" => "signal-gain",
+        "Product" => "signal-product",
+        "Math" | "MatlabFunction" => "signal-function",
+        "Power" => "math-power",
+        "Atan2" => "signal-angle",
+        "Mod" => "signal-modulo",
+        "Saturation" => "signal-saturation",
+        "DeadZone" => "signal-dead-zone",
+        "Bias" => "signal-bias",
+        "Rounding" | "IntegerCast" => "signal-rounding",
+        "MinMax" => "signal-extremes",
+        "Relational" | "CompareConst" => "signal-relational",
+        "Logical" => "signal-logical",
+        "Switch" | "ManualSwitch" | "MultiPortSwitch" => "signal-switch",
+        "Relay" => "signal-relay",
+        "Quantizer" => "signal-quantizer",
+        "Lookup1D" => "signal-lookup",
+        "DotProduct" => "signal-dot",
+        "MatrixProduct" => "math-matrix",
+        "MatrixTranspose" => "signal-transpose",
+        "Mux" => "signal-mux",
+        "Demux" => "signal-demux",
+        "Selector" => "signal-selector",
+        "Goto" => "signal-goto",
+        "From" => "signal-from",
+        "Subsystem" => "signal-subsystem",
+        "Integrator" | "DiscreteIntegrator" => "signal-integrator",
+        "Derivative" | "DiscreteDerivative" => "signal-derivative",
+        "RigidBody6Dof" => "signal-body",
+        "RigidBodyAttitude" | "QuatError" | "AttitudePd" | "QuatToEuler" => "signal-attitude",
+        "TransferFcn" | "DiscreteTransferFcn" => "signal-transfer",
+        "ZeroPole" => "signal-poles",
+        "StateSpace" | "DiscreteStateSpace" => "signal-states",
+        "Pid" => "signal-control",
+        "TransportDelay" => "signal-delay",
+        "UnitDelay" | "Delay" => "signal-unit-delay",
+        "ZeroOrderHold" => "signal-hold",
+        "RateLimiter" => "signal-rate",
         _ => match category {
-            "Sources" => "math-sine",
-            "Sinks" => "math-scope",
-            "Routing" => "math-mux",
-            "Continuous" => "math-integrator",
-            "Discrete" => "math-delay",
-            _ => "math-sum",
+            "Sources" => "signal-sine",
+            "Sinks" => "signal-scope",
+            "Routing" => "signal-mux",
+            "Continuous" => "signal-integrator",
+            "Discrete" => "signal-hold",
+            _ => "signal-function",
         },
     }
 }
@@ -783,7 +822,7 @@ fn canvas(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, out:
         let slot = Rect::from_center_size(rect.center() + vec2(0.0, 44.0), vec2(240.0, 34.0));
         let mut button = ui.new_child(egui::UiBuilder::new().max_rect(slot));
         button.vertical_centered(|ui| {
-            if widgets::secondary_button(ui, look, tr("Open the example diagram")).clicked() {
+            if widgets::primary_button(ui, look, tr("Open the example diagram")).clicked() {
                 out.cmds.push(Cmd::BlocksExample);
             }
         });
@@ -911,14 +950,13 @@ fn inspector(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView, o
 /// A label and, beside it, what edits the value.
 fn row(ui: &mut Ui, look: &Look, label: &str, add: impl FnOnce(&mut Ui)) {
     ui.horizontal(|ui| {
-        let (rect, _) = ui.allocate_exact_size(vec2(140.0, 28.0), Sense::hover());
-        ui.painter().with_clip_rect(rect).text(
-            rect.left_center(),
-            Align2::LEFT_CENTER,
-            label,
-            eng::body(),
-            color(look.palette.text_secondary),
-        );
+        let (rect, _) = ui.allocate_exact_size(vec2(152.0, 28.0), Sense::hover());
+        let ink = color(look.palette.text_secondary);
+        let mut job = egui::text::LayoutJob::simple_singleline(label.to_owned(), eng::body(), ink);
+        job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width() - 4.0);
+        let galley = ui.painter().layout_job(job);
+        let at = rect.left_center() + vec2(4.0, -galley.size().y / 2.0);
+        ui.painter().galley(at, galley, ink);
         add(ui);
     });
 }
@@ -1007,11 +1045,7 @@ fn block_inspector(
     };
     let kind = block.kind.type_name();
     let (ins, outs) = block.kind.ports().unwrap_or((0, 0));
-    ui.label(
-        RichText::new(translate(&kind))
-            .font(eng::body())
-            .color(color(p.text_tertiary)),
-    );
+    crate::panels::quiet(ui, look, translate(&kind));
     ui.add_space(4.0);
     let mut rename: Option<String> = None;
     row(ui, look, tr("Name"), |ui| {
@@ -1199,30 +1233,23 @@ fn number_row(
 
 /// The solver settings, shown when nothing is selected.
 fn diagram_inspector(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut BlocksView) {
-    let p = &look.palette;
-    ui.label(
-        RichText::new(tr("Simulation"))
-            .font(eng::label())
-            .color(color(p.text_tertiary)),
-    );
+    crate::panels::quiet(ui, look, tr("Simulation"));
     ui.add_space(4.0);
     let mut changed = false;
     row(ui, look, tr("Method"), |ui| {
-        egui::ComboBox::from_id_salt("blocks-method")
-            .selected_text(method_name(s.model.solver.method))
-            .width(ui.available_width() - 4.0)
-            .truncate()
-            .show_ui(ui, |ui| {
-                for m in METHODS {
-                    if ui
-                        .selectable_label(s.model.solver.method == m, method_name(m))
-                        .clicked()
-                    {
-                        s.model.solver.method = m;
-                        changed = true;
-                    }
+        let width = ui.available_width() - 4.0;
+        let chosen = method_name(s.model.solver.method);
+        widgets::combo(ui, look, "blocks-method", chosen, width, |ui| {
+            for m in METHODS {
+                if ui
+                    .selectable_label(s.model.solver.method == m, method_name(m))
+                    .clicked()
+                {
+                    s.model.solver.method = m;
+                    changed = true;
                 }
-            });
+            }
+        });
     });
     let solver = &mut s.model.solver;
     changed |= number_row(
@@ -1298,11 +1325,7 @@ fn diagram_inspector(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut Block
         s.dirty = true;
     }
     ui.add_space(10.0);
-    ui.label(
-        RichText::new(tr("Select a block to edit its parameters."))
-            .font(eng::body())
-            .color(color(p.text_tertiary)),
-    );
+    crate::panels::quiet(ui, look, tr("Select a block to edit its parameters."));
 }
 
 // --- Plots --------------------------------------------------------------------------------------
@@ -1338,12 +1361,10 @@ fn plots(ui: &mut Ui, look: &Look, s: &Session, view: &mut FigureView, lost: boo
         ui.add_space(6.0);
     }
     if !s.has_result {
-        ui.label(
-            RichText::new(tr(
-                "Add a Scope block and run the simulation to see the signals.",
-            ))
-            .font(eng::body())
-            .color(color(p.text_tertiary)),
+        crate::panels::quiet(
+            ui,
+            look,
+            tr("Add a Scope block and run the simulation to see the signals."),
         );
         return;
     }
@@ -1358,10 +1379,9 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
     eng::status_bar(
         ui,
         |ui| {
-            eng::status_value(
-                ui,
-                look,
-                &trf("Blocks: {}", &[&s.model.blocks.len().to_string()]),
+            ui.label(
+                RichText::new(trf("Blocks: {}", &[&s.model.blocks.len().to_string()]))
+                    .color(color(p.text_secondary)),
             );
             ui.label(RichText::new("·").color(color(p.text_tertiary)));
             if app.blocks_lost {
@@ -1376,12 +1396,12 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
                         ui.label(RichText::new(tr("Ready")).color(color(p.text_secondary)));
                     }
                     Status::Done {
-                        millis,
+                        took,
                         steps,
                         stopped_by,
                         ..
                     } => {
-                        let time = crate::panels::duration_text(Duration::from_millis(*millis));
+                        let time = crate::panels::duration_text(*took);
                         let text = match stopped_by {
                             Some(by) => trf(
                                 "Stopped by {} · {} · {} steps",
@@ -1406,10 +1426,9 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
             }
         },
         |ui| {
-            eng::status_value(
-                ui,
-                look,
-                &trf("Lines: {}", &[&s.model.lines.len().to_string()]),
+            ui.label(
+                RichText::new(trf("Lines: {}", &[&s.model.lines.len().to_string()]))
+                    .color(color(p.text_secondary)),
             );
         },
     );
@@ -1418,6 +1437,14 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_block_of_the_library_has_its_own_drawing() {
+        for entry in entries() {
+            let icon = block_icon(entry.name, entry.category);
+            assert!(widgets::has_icon(icon), "{}: {icon}", entry.name);
+        }
+    }
 
     #[test]
     fn a_line_that_goes_back_passes_below_the_blocks() {

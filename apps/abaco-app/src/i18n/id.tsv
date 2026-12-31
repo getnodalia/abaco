@@ -1,13 +1,28 @@
 # A cantilever beam	# Balok kantilever
+# A pendulum	# Bandul
+# Mesh currents	# Arus mesh
+## A clock	## Jam
 ## A function	## Sebuah fungsi
+## Conclusion	## Kesimpulan
+## Currents	## Arus
+## Data	## Data
+## Deflection	## Lendutan
 ## Mesh currents	## Arus mesh
+## Period	## Periode
+## Power	## Daya
+## Strength	## Kekuatan
 A	A
 A blank page	Halaman kosong
+A cantilever beam	Balok kantilever
 A cell sees only the cells above it	Sel hanya melihat sel di atasnya
+A circuit as a matrix	Rangkaian sebagai matriks
 A document keeps the number of digits it was saved with.	Dokumen menyimpan jumlah digit saat disimpan.
 A model ready to run	Model siap dijalankan
 A new document starts with this many digits	Dokumen baru dimulai dengan jumlah digit ini
+A pendulum	Bandul
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Gambar yang tersimpan di berkas dan tidak dapat digambar Ábaco. Jalankan sel untuk menggambarnya lagi.
 A quantity, for example 5 km	Besaran, misalnya 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	Penampang baja pejal, dijepit di satu ujung dan dibebani di ujung lainnya. Lendutan di ujung dan tegangan di jepitan diperiksa.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Balok baja dijepit di satu ujung dan dibebani di ujung lain. Setiap angka membawa satuannya, dan setiap sel dihitung ulang saat sesuatu yang bergantung padanya berubah. Ubah nilai apa pun di bawah.
 AI assistant	Asisten AI
 AI provider, model and API key	Penyedia AI, model, dan kunci API
@@ -44,6 +59,7 @@ Beside the document	Di samping dokumen
 Beside the editor	Di samping editor
 Beside the script; the line of an error is marked	Di samping skrip; baris galat ditandai
 Bias	Bias
+Bigger page	Halaman lebih besar
 Bits	Bit
 Block diagrams	Diagram blok
 Blocks	Blok
@@ -59,7 +75,10 @@ British thermal unit (IT)	Satuan panas Inggris (IT)
 Build a block diagram	Buat diagram blok
 Build the diagram {}	Buat diagram {}
 C	C
+Calculated with Ábaco	Dihitung dengan Ábaco
+Calculation	Penghitungan
 Calculation record	Catatan perhitungan
+Calculations on a page	Perhitungan di satu halaman
 Cancel	Batal
 Cells	Sel
 Cells with units	Sel dengan satuan
@@ -69,6 +88,8 @@ Change the block diagram	Ubah diagram blok
 Change the maths document	Ubah dokumen matematika
 Change the notebook	Ubah buku catatan
 Change the script	Ubah skrip
+Changes apply at once and are kept for next time.	Perubahan langsung berlaku dan disimpan.
+Chart	Bagan
 Check for updates when Ábaco starts	Periksa pembaruan saat Ábaco dimulai
 Check for updates…	Periksa pembaruan…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Gelap
 DeadZone	DeadZone
 Defines {}	Mendefinisikan {}
+Deflection and stress	Lendutan dan tegangan
 Delay	Delay
 Delete	Hapus
 Delete the cell	Hapus sel
@@ -155,7 +177,9 @@ Duty	Duty
 Edit	Edit
 Editor	Editor
 Empties the list; the files stay where they are	Mengosongkan daftar; berkas tetap di tempatnya
+Empty calculation	Perhitungan kosong
 Empty cell	Sel kosong
+Empty text	Teks kosong
 Empty text cell	Sel teks kosong
 End	Akhir
 Error on line {}	Kesalahan pada baris {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	{} sel dievaluasi dalam {}
 Evaluating…	Mengevaluasi…
 Evaluation	Evaluasi
 Even when the script does not ask for it with grid on	Meskipun skrip tidak memintanya, dengan kisi aktif
+Everything in SI units	Semua dalam satuan SI
 Example	Contoh
+Example diagram	Contoh diagram
+Examples	Contoh
 Exponent	Eksponen
+Export a report…	Ekspor laporan…
 Export as a Simulink model	Ekspor sebagai model Simulink
 Export as a Simulink model…	Ekspor sebagai model Simulink…
+Export report	Ekspor laporan
 Exported {}	Diekspor {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Pustaka rumus
 Formulas	Rumus
 Frequency	Frekuensi
 From	Dari
+From the Engineering suite	Dari paket Teknik
 From the lowest value to the highest	Dari nilai terendah ke tertinggi
 From your computer	Dari komputer Anda
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	Fungsi juga merupakan sel. Periode bandul hanya bergantung pada panjangnya.
 Gain	Gain
+Give a value a name, as in L = 2 m, and it is listed here.	Beri nama pada nilai, seperti L = 2 m, dan nilai itu muncul di sini.
+Good afternoon	Selamat siang
+Good evening	Selamat malam
+Good morning	Selamat pagi
 Goto	Goto
+Greek letters	Huruf Yunani
 Greys	Abu-abu
+Grid	Kisi
 Ground	Ground
 Help	Bantuan
 Heun (fixed step)	Heun (langkah tetap)
@@ -208,6 +244,7 @@ Hold	Hold
 Home	Beranda
 Home shows the start of each file; made in the background and kept on disk	Beranda menampilkan awal setiap berkas; dibuat di latar belakang dan disimpan di disk
 How formulas and their results are shown. The sample follows the settings.	Cara rumus dan hasilnya ditampilkan. Contoh mengikuti pengaturan.
+How long is the pendulum of a clock that beats once a second?	Berapa panjang bandul jam yang berdetak setiap detik?
 How many documents Home and File > Open recent list	Berapa banyak dokumen di daftar Beranda dan Berkas > Buka terbaru
 How plots are drawn when a script does not say otherwise.	Cara plot digambar ketika skrip tidak menyatakan lain.
 Icon: original work.	Ikon: karya asli.
@@ -223,6 +260,19 @@ Initial	Awal
 Inport	Inport
 Inputs	Masukan
 Inputs: {} · outputs: {}	Masukan: {} · keluaran: {}
+Insert	Sisipkan
+Insert a chart	Sisipkan grafik
+Insert a check	Sisipkan pemeriksaan
+Insert a derivative	Sisipkan turunan
+Insert a fraction	Sisipkan pecahan
+Insert a limit	Sisipkan limit
+Insert a matrix	Sisipkan matriks
+Insert a power	Sisipkan pangkat
+Insert a square root	Sisipkan akar kuadrat
+Insert a sum	Sisipkan jumlah
+Insert a table	Sisipkan tabel
+Insert a value with a slider	Sisipkan nilai dengan penggeser
+Insert an integral	Sisipkan integral
 Insert call	Sisipkan pemanggilan
 Inspector	Inspektur
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Ukuran antarmuka
 Interval	Interval
 It was changed after the assistant worked on it, so it stays as it is.	Diubah setelah asisten bekerja padanya, jadi tetap seperti itu.
 Its headings	Judulnya
+Its period and a clock	Periodenya dan sebuah jam
 Kd	Kd
 Keyboard shortcuts	Pintasan keyboard
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Dijalankan terakhir: {}
 Left panel	Panel kiri
 Legend	Legenda
 Length	Panjang
+Library	Pustaka
 Light	Terang
 Light, dark or the desktop's own	Terang, gelap, atau milik desktop
 Limit	Batas
@@ -253,6 +305,7 @@ Line weight	Ketebalan garis
 Line {}, column {}	Baris {}, kolom {}
 Lines	Garis
 Lines: {}	Baris: {}
+List	Daftar
 Logical	Logika
 Look at the screen	Lihat layar
 Look up names	Cari nama
@@ -282,6 +335,7 @@ Max step (0 = none)	Langkah maks (0 = tidak ada)
 Maximize	Maksimalkan
 Mean	Rata-rata
 Medium	Sedang
+Mesh currents	Arus mesh
 Method	Metode
 MinMax	MinMax
 Minimize	Perkecil
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	Mode
 Model	Model
 Modules	Modul
+More	Lainnya
+More tools	Alat lainnya
 Move the cell down	Pindahkan sel ke bawah
 Move the cell up	Pindahkan sel ke atas
 Movement	Gerakan
@@ -315,6 +371,7 @@ Not run yet	Belum dijalankan
 Not saved yet	Belum disimpan
 Notebook	Buku catatan
 Nothing	Tidak ada
+Nothing matches.	Tidak ada yang cocok.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Belum ada yang tercatat. Pemanggilan seperti formula('orbital.vis_viva.speed', mu, r, a) meninggalkan catatannya di sini.
 Num	Num
 Numbers	Numbers
@@ -343,6 +400,7 @@ Outline	Garis luar
 Outport	Outport
 Outputs	Keluaran
 P	P
+Page at its own size	Halaman pada ukuran aslinya
 Panels	Panel
 Part of Nodalia · Engineering	Bagian dari Nodalia · Engineering
 Period	Periode
@@ -360,6 +418,7 @@ Power	Daya
 Preferences	Preferensi
 Product	Produk
 Program	Program
+Programs with matrices	Program dengan matriks
 Pulse	Denyut
 Quantizer	Quantizer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Ulangi
 Relational	Relasional
 Relative tolerance	Toleransi relatif
 Relay	Relay
+Report	Laporan
 Report a problem	Laporkan masalah
 Reset	Atur Ulang
 Restore	Pulihkan
+Restore this page	Pulihkan halaman ini
 Results	Hasil
 Right panel	Panel kanan
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Cari perintah
 Search formulas	Cari rumus
 Search settings	Cari pengaturan
 Search units	Cari satuan
+Search variables	Cari variabel
 Section	Bagian
 Seed	Seed
 Select a block to edit its parameters.	Pilih blok untuk mengedit parameternya.
+Select a calculation to see how its result comes out.	Pilih perhitungan untuk melihat asal hasilnya.
 Select a formula to see its variables, sources and hypotheses.	Pilih rumus untuk melihat variabel, sumber, dan hipotesisnya.
 Select a variable to see what it holds.	Pilih variabel untuk melihat isinya.
 Selected	Dipilih
@@ -452,6 +515,7 @@ Signed	Bertanda
 Significant digits	Digit signifikan
 Significant digits in a new document	Digit signifikan pada dokumen baru
 Signs	Tanda
+Simulate	Simulasikan
 Simulate a model	Simulasikan model
 Simulated in {} · {} steps	Disimulasikan dalam {} · {} langkah
 Simulation	Simulasi
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Model Simulink
 Sine	Sine
 Sinks	Sink
+Slider	Penggeser
 Slope	Kemiringan
 Small	Kecil
+Smaller page	Halaman lebih kecil
+Solve	Selesaikan
 Solve a damped oscillator exactly and plot it in a notebook	Selesaikan osilator teredam secara eksak dan plot di buku catatan
+Solve an equation	Selesaikan persamaan
 Something went wrong inside Ábaco. Your document was kept.	Terjadi kesalahan di dalam Ábaco. Dokumen Anda tetap tersimpan.
 Source code	Kode sumber
 Sources	Sumber
 Spacing	Jarak
 Standard	Standar
 Start	Mulai
+Start a calculation or pick up where you left off.	Mulai perhitungan atau lanjutkan dari yang terakhir.
 Start time	Waktu mulai
 Starting…	Memulai…
 Startup	Mulai
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Konstanta Stefan-Boltzmann 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Langkah
 Step (0 = automatic)	Langkah (0 = otomatis)
+Step by step	Langkah demi langkah
 Still	Diam
 Still turns off animations and the scroll bounce	Diam mematikan animasi dan pantulan gulir
 Stop	Berhenti
@@ -492,10 +562,12 @@ Sum	Jumlah
 SumElements	SumElements
 Surfaces and heat maps	Permukaan dan peta panas
 Switch	Ganti
+Symbolic mathematics	Matematika simbolik
 Symbolic maths	Matematika simbolik
 Symbolic maths: algebra, calculus and interactive plots.	Matematika simbolik: aljabar, kalkulus, dan plot interaktif.
 Syntax	Sintaks
 System	Sistem
+Systems that change over time	Sistem yang berubah terhadap waktu
 Table	Tabel
 Tag	Tag
 Target time	Waktu target
@@ -506,6 +578,7 @@ Text cells	Sel teks
 Text size	Ukuran teks
 The assistant is not available here.	Asisten tidak tersedia di sini.
 The assistant that calculates, programs and simulates with you.	Asisten yang menghitung, memprogram, dan menyimulasikan bersama Anda.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	Balok bekerja pada {sigma_max} dengan faktor keamanan {n}, dan ujungnya turun {delta_max}.
 The calculation engine stopped	Mesin perhitungan berhenti
 The calculation engine stopped. Save your work and restart Ábaco.	Mesin perhitungan berhenti. Simpan pekerjaan Anda dan mulai ulang Ábaco.
 The canvas where blocks are placed and joined.	Kanvas tempat blok ditempatkan dan dihubungkan.
@@ -520,6 +593,7 @@ The language of the interface	Bahasa antarmuka
 The lines from an output to an input	Garis dari keluaran ke masukan
 The notebook is full.	Buku catatan sudah penuh.
 The number must be finite.	Angka harus berhingga.
+The period of a pendulum depends only on its length, as long as it swings a little.	Periode bandul hanya bergantung pada panjangnya, selama ayunannya kecil.
 The room between one cell and the next	Ruang antara satu sel dan sel berikutnya
 The script interpreter stopped	Interpreter skrip berhenti
 The script interpreter stopped. Save your work and restart Ábaco.	Interpreter skrip berhenti. Simpan pekerjaan Anda dan mulai ulang Ábaco.
@@ -542,6 +616,7 @@ Title	Judul
 To a unit (optional)	Ke satuan (opsional)
 To print	Untuk dicetak
 ToWorkspace	ToWorkspace
+Today, {}	Hari ini, {}
 Too many tabs are open. Close one first.	Terlalu banyak tab terbuka. Tutup satu terlebih dahulu.
 Top left	Kiri atas
 Top right	Kanan atas
@@ -562,12 +637,14 @@ Untitled diagram	Diagram tanpa judul
 Untitled notebook	Buku catatan tanpa judul
 Untitled script	Skrip tanpa judul
 Up	Naik
+Up to date	Terkini
 Updates	Pembaruan
 Upper	Atas
 Used in turn when the script gives no colour	Digunakan bergiliran ketika skrip tidak memberi warna
 Value	Nilai
 Values	Nilai
 Variables	Variabel
+Variables and steps	Variabel dan langkah
 Variables or blocks	Variabel atau blok
 Variables: {}	Variabel: {}
 Variance	Varians
@@ -575,6 +652,7 @@ Version {}	Versi {}
 View	Tampilan
 Waiting…	Menunggu…
 Wave	Gelombang
+Web pages	Halaman web
 Website	Situs web
 What is behind the blocks. They snap to the grid either way	Apa yang ada di belakang blok. Blok selalu menempel ke kisi
 What is beside your work in each workspace.	Apa yang ada di samping pekerjaan Anda di setiap ruang kerja.
@@ -599,6 +677,8 @@ Write here	Tulis di sini
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	Kemarin, {}
+Young's modulus	modulus Young
 Young's modulus of steel	Modulus Young baja
 Your own agents over MCP	Agen Anda sendiri melalui MCP
 Zero based	Berbasis nol
@@ -627,7 +707,10 @@ catalytic activity	aktivitas katalitik
 conductance	konduktansi
 coulomb	coulomb
 day	hari
+deflection along the beam	lendutan sepanjang balok
+deflection at a distance from the wall	lendutan pada jarak dari jepitan
 deflection at the free end	defleksi di ujung bebas
+deflection at the tip	lendutan di ujung
 degree	derajat
 degree Celsius	derajat Celsius
 degree Fahrenheit	derajat Fahrenheit
@@ -644,6 +727,7 @@ electronvolt	elektronvolt
 elementary charge	muatan elementer
 energy	energi
 erg	erg
+false	salah
 farad	farad
 fine-structure constant	konstanta struktur halus
 foot	kaki
@@ -653,10 +737,12 @@ gram	gram
 gray	gray
 heat capacity	kapasitas kalor
 hectare	hektar
+height	tinggi
 henry	henry
 hertz	hertz
 horsepower (mechanical)	tenaga kuda (mekanik)
 hour	jam
+if	jika
 illuminance	iluminans
 inch	inci
 inductance	induktansi
@@ -668,8 +754,10 @@ kilogram-force	kilogram-gaya
 kinematic viscosity	viskositas kinematik
 knot	knot
 length	panjang
+length for a period of two seconds	panjang untuk periode dua detik
 litre	liter
 load at the free end	beban di ujung bebas
+load at the tip	beban di ujung
 loop currents	arus loop
 loop voltages in volts	tegangan loop dalam volt
 lumen	lumen
@@ -692,15 +780,20 @@ neutron mass	massa neutron
 newton	newton
 notebook	buku catatan
 ohm	ohm
+otherwise	selain itu
 ounce	ons
 parts per million	bagian per juta
 pascal	pascal
 peak bending stress	tegangan lentur puncak
 per cent	persen
+period against length	periode terhadap panjang
+period of a length	periode untuk suatu panjang
+period of this pendulum	periode bandul ini
 pound	pon
 pound-force	pon-gaya
 pound-force per square inch	pon-gaya per inci persegi
 power	daya
+power the first source gives	daya dari sumber pertama
 pressure	tekanan
 proton mass	massa proton
 radian	radian
@@ -709,6 +802,7 @@ resistance	resistansi
 resistances in ohms	resistansi dalam ohm
 revolution	putaran
 revolution per minute	putaran per menit
+safety factor	faktor keamanan
 script	skrip
 second	detik
 second moment of area	momen inersia luas kedua
@@ -721,37 +815,44 @@ speed of light in vacuum	kecepatan cahaya dalam vakum
 standard acceleration of gravity	percepatan gravitasi standar
 standard atmosphere	atmosfer standar
 steradian	steradian
+stress at the wall	tegangan di jepitan
 surface tension	tegangan permukaan
 temperature	suhu
 tesla	tesla
+the stress stays under the yield strength	tegangan tetap di bawah batas luluh
 thermal conductivity	konduktivitas termal
 time	waktu
 tonne	ton metrik
 torr	torr
+true	benar
 vacuum electric permittivity	permitivitas listrik vakum
 vacuum magnetic permeability (CODATA 2018 value)	permeabilitas magnetik vakum (nilai CODATA 2018)
+value	nilai
 velocity	kecepatan
 volt	volt
 voltage	tegangan
+voltages, to check the solution	tegangan listrik, untuk memeriksa solusi
 volume	volume
 watt	watt
 watt-hour	watt-jam
 weber	weber
+width	lebar
 yard	yard
 {} blocks	{} blok
 {} cell	{} sel
 {} cells	{} sel
+{} digits	{} angka
 {} has changes that are not saved.	{} memiliki perubahan yang belum disimpan.
 {} in the list	{} dalam daftar
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} hanya didefinisikan di sel yang lebih bawah. Jalankan sel itu dahulu, lalu sel ini lagi.
 {} lines to ports that no longer exist were removed.	{} baris ke port yang sudah tidak ada telah dihapus.
+{} more rows	{} baris lagi
 {} on disk; they are made again when needed	{} di disk; dibuat ulang jika diperlukan
 {} output {} → {} input {}	{} keluaran {} → {} masukan {}
 {} significant digits	{} digit signifikan
 {} with errors	{} dengan kesalahan
 {}, showing the first {} × {}	{}, menampilkan {} × {} pertama
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco tidak dapat menghitung plot ini: ini gambar yang tersimpan di berkas.
 Ábaco cannot open this kind of file: {}	Ábaco tidak dapat membuka jenis berkas ini: {}
 Ábaco documents	Dokumen Ábaco
 Ábaco's banner while the window gets ready	Spanduk Ábaco saat jendela disiapkan
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Gambar yang tersimpan di berkas dan tidak dapat digambar Ábaco. Jalankan sel untuk menggambarnya lagi.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco tidak dapat menghitung plot ini: ini gambar yang tersimpan di berkas.

@@ -1,13 +1,28 @@
 # A cantilever beam	# 懸臂樑
+# A pendulum	# 單擺
+# Mesh currents	# 網目電流
+## A clock	## 一座鐘
 ## A function	## 函式
+## Conclusion	## 結論
+## Currents	## 電流
+## Data	## 資料
+## Deflection	## 撓度
 ## Mesh currents	## 網孔電流
+## Period	## 週期
+## Power	## 功率
+## Strength	## 強度
 A	A
 A blank page	空白頁
+A cantilever beam	懸臂樑
 A cell sees only the cells above it	儲存格只能看到它上方的儲存格
+A circuit as a matrix	以矩陣表示的電路
 A document keeps the number of digits it was saved with.	文件會保留儲存時的有效位數。
 A model ready to run	可直接執行的模型
 A new document starts with this many digits	新文件以這麼多位有效位數開始
+A pendulum	單擺
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	檔案中儲存的圖片，Ábaco 無法繪製。執行該儲存格即可重新繪製。
 A quantity, for example 5 km	一個量，例如 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	一端固定、另一端受載的實心鋼斷面。檢核端部撓度與固定端應力。
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	一根鋼樑一端固定，另一端承受載重。每個數字都帶有單位，任何相依的內容改變時，每個儲存格都會重新計算。可以修改下方任何數值。
 AI assistant	AI 助理
 AI provider, model and API key	AI 提供者、模型與 API 金鑰
@@ -44,6 +59,7 @@ Beside the document	文件旁邊
 Beside the editor	編輯器旁邊
 Beside the script; the line of an error is marked	腳本旁邊；發生錯誤的行會被標記
 Bias	偏壓
+Bigger page	放大頁面
 Bits	位元
 Block diagrams	方塊圖
 Blocks	區塊
@@ -59,7 +75,10 @@ British thermal unit (IT)	英制熱單位（IT）
 Build a block diagram	建立方塊圖
 Build the diagram {}	建立圖表 {}
 C	C
+Calculated with Ábaco	由 Ábaco 計算
+Calculation	計算
 Calculation record	計算紀錄
+Calculations on a page	在頁面上進行計算
 Cancel	取消
 Cells	儲存格
 Cells with units	含單位的儲存格
@@ -69,6 +88,8 @@ Change the block diagram	變更方塊圖
 Change the maths document	變更數學文件
 Change the notebook	變更筆記本
 Change the script	變更腳本
+Changes apply at once and are kept for next time.	變更立即生效並會保留。
+Chart	圖表
 Check for updates when Ábaco starts	Ábaco 啟動時檢查更新
 Check for updates…	檢查更新…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	深色
 DeadZone	死區
 Defines {}	定義 {}
+Deflection and stress	撓度與應力
 Delay	延遲
 Delete	刪除
 Delete the cell	刪除儲存格
@@ -155,7 +177,9 @@ Duty	工作週期
 Edit	編輯
 Editor	編輯器
 Empties the list; the files stay where they are	清空清單；檔案保留在原處
+Empty calculation	空白計算
 Empty cell	空白儲存格
+Empty text	空白文字
 Empty text cell	空白文字儲存格
 End	結束
 Error on line {}	第 {} 行發生錯誤
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	已計算 {} 個儲存格，耗時 {}
 Evaluating…	計算中…
 Evaluation	求值
 Even when the script does not ask for it with grid on	即使腳本未要求，格線也保持開啟
+Everything in SI units	全部使用 SI 單位
 Example	範例
+Example diagram	範例方塊圖
+Examples	範例
 Exponent	指數
+Export a report…	匯出報告…
 Export as a Simulink model	匯出為 Simulink 模型
 Export as a Simulink model…	匯出為 Simulink 模型…
+Export report	匯出報告
 Exported {}	已匯出 {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	公式庫
 Formulas	公式
 Frequency	頻率
 From	從
+From the Engineering suite	來自工程套件
 From the lowest value to the highest	從最低值到最高值
 From your computer	來自您的電腦
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	函式也是儲存格。單擺的週期只取決於它的長度。
 Gain	增益
+Give a value a name, as in L = 2 m, and it is listed here.	為數值命名，例如 L = 2 m，它就會列在這裡。
+Good afternoon	午安
+Good evening	晚安
+Good morning	早安
 Goto	Goto
+Greek letters	希臘字母
 Greys	灰階
+Grid	格線
 Ground	接地
 Help	說明
 Heun (fixed step)	Heun（固定步長）
@@ -208,6 +244,7 @@ Hold	保持
 Home	首頁
 Home shows the start of each file; made in the background and kept on disk	首頁顯示每個檔案的開頭；在背景產生並保存於磁碟
 How formulas and their results are shown. The sample follows the settings.	公式及其結果的顯示方式。範例會隨設定變化。
+How long is the pendulum of a clock that beats once a second?	每秒響一次的鐘，它的擺有多長？
 How many documents Home and File > Open recent list	「首頁」與「檔案 > 最近開啟」清單中的文件數
 How plots are drawn when a script does not say otherwise.	腳本未另行指定時，圖表的繪製方式。
 Icon: original work.	圖示：原創作品。
@@ -223,6 +260,19 @@ Initial	初始
 Inport	Inport
 Inputs	輸入
 Inputs: {} · outputs: {}	輸入：{} · 輸出：{}
+Insert	插入
+Insert a chart	插入圖表
+Insert a check	插入驗算
+Insert a derivative	插入導數
+Insert a fraction	插入分數
+Insert a limit	插入極限
+Insert a matrix	插入矩陣
+Insert a power	插入次方
+Insert a square root	插入平方根
+Insert a sum	插入總和
+Insert a table	插入表格
+Insert a value with a slider	插入附滑桿的數值
+Insert an integral	插入積分
 Insert call	插入呼叫
 Inspector	檢閱器
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	介面大小
 Interval	區間
 It was changed after the assistant worked on it, so it stays as it is.	助理處理之後又被修改，因此保持原樣。
 Its headings	它的標題
+Its period and a clock	它的週期和一座鐘
 Kd	Kd
 Keyboard shortcuts	鍵盤快速鍵
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	上次執行：{}
 Left panel	左側面板
 Legend	圖例
 Length	長度
+Library	程式庫
 Light	淺色
 Light, dark or the desktop's own	淺色、深色或跟隨桌面
 Limit	限制
@@ -253,6 +305,7 @@ Line weight	線寬
 Line {}, column {}	第 {} 行，第 {} 欄
 Lines	線條
 Lines: {}	行數：{}
+List	清單
 Logical	邏輯
 Look at the screen	看看螢幕
 Look up names	查詢名稱
@@ -282,6 +335,7 @@ Max step (0 = none)	最大步長（0 = 無）
 Maximize	最大化
 Mean	平均
 Medium	中
+Mesh currents	網目電流
 Method	方法
 MinMax	MinMax
 Minimize	最小化
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	模式
 Model	模型
 Modules	模組
+More	更多
+More tools	更多工具
 Move the cell down	下移儲存格
 Move the cell up	上移儲存格
 Movement	移動
@@ -315,6 +371,7 @@ Not run yet	尚未執行
 Not saved yet	尚未儲存
 Notebook	筆記本
 Nothing	無
+Nothing matches.	沒有符合的項目。
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	尚無紀錄。像 formula('orbital.vis_viva.speed', mu, r, a) 這樣的呼叫會在此留下紀錄。
 Num	Num
 Numbers	數字
@@ -343,6 +400,7 @@ Outline	外框
 Outport	Outport
 Outputs	輸出
 P	P
+Page at its own size	以實際大小顯示頁面
 Panels	面板
 Part of Nodalia · Engineering	Nodalia · 工程 的一部分
 Period	週期
@@ -360,6 +418,7 @@ Power	電源
 Preferences	偏好設定
 Product	產品
 Program	程式
+Programs with matrices	使用矩陣的程式
 Pulse	脈衝
 Quantizer	Quantizer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	重做
 Relational	關係
 Relative tolerance	相對公差
 Relay	繼電器
+Report	報告
 Report a problem	回報問題
 Reset	重設
 Restore	還原
+Restore this page	還原此頁
 Results	結果
 Right panel	右側面板
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	搜尋指令
 Search formulas	搜尋公式
 Search settings	搜尋設定
 Search units	搜尋單位
+Search variables	搜尋變數
 Section	區段
 Seed	種子
 Select a block to edit its parameters.	選取一個區塊以編輯其參數。
+Select a calculation to see how its result comes out.	選取一個計算，查看結果如何得出。
 Select a formula to see its variables, sources and hypotheses.	選取一個公式以查看其變數、來源與假設。
 Select a variable to see what it holds.	選取一個變數以查看它的內容。
 Selected	已選取
@@ -452,6 +515,7 @@ Signed	含正負號
 Significant digits	有效位數
 Significant digits in a new document	新文件的有效位數
 Signs	符號
+Simulate	模擬
 Simulate a model	模擬一個模型
 Simulated in {} · {} steps	已在 {} 內模擬 · {} 步
 Simulation	模擬
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Simulink 模型
 Sine	正弦
 Sinks	匯流
+Slider	滑桿
 Slope	斜面
 Small	小
+Smaller page	縮小頁面
+Solve	求解
 Solve a damped oscillator exactly and plot it in a notebook	精確求解阻尼振盪器並在筆記本中繪圖
+Solve an equation	求解方程式
 Something went wrong inside Ábaco. Your document was kept.	Ábaco 內部發生錯誤。您的文件已保留。
 Source code	原始碼
 Sources	來源
 Spacing	間距
 Standard	標準
 Start	開始
+Start a calculation or pick up where you left off.	開始新的計算，或從上次停下的地方繼續。
 Start time	開始時間
 Starting…	正在啟動…
 Startup	啟動
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	斯特凡–波茲曼常數 2 pi^5 k^4 / (15 h^3 c^2)
 Step	階梯
 Step (0 = automatic)	步長（0 = 自動）
+Step by step	逐步求解
 Still	靜止
 Still turns off animations and the scroll bounce	「靜止」會關閉動畫與捲動回彈效果
 Stop	停止
@@ -492,10 +562,12 @@ Sum	合計
 SumElements	SumElements
 Surfaces and heat maps	曲面與熱圖
 Switch	切換
+Symbolic mathematics	符號數學
 Symbolic maths	符號數學
 Symbolic maths: algebra, calculus and interactive plots.	符號數學：代數、微積分與互動式圖形。
 Syntax	語法
 System	系統
+Systems that change over time	隨時間變化的系統
 Table	表格
 Tag	標記
 Target time	目標時間
@@ -506,6 +578,7 @@ Text cells	文字儲存格
 Text size	文字大小
 The assistant is not available here.	此處無法使用 AI 助理。
 The assistant that calculates, programs and simulates with you.	與你一起計算、程式設計與模擬的助理。
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	樑的工作應力為 {sigma_max}，安全係數為 {n}，端部下移 {delta_max}。
 The calculation engine stopped	計算引擎已停止
 The calculation engine stopped. Save your work and restart Ábaco.	計算引擎已停止。請儲存工作並重新啟動 Ábaco。
 The canvas where blocks are placed and joined.	放置並連接區塊的畫布。
@@ -520,6 +593,7 @@ The language of the interface	介面語言
 The lines from an output to an input	從輸出端到輸入端的連線
 The notebook is full.	筆記本已滿。
 The number must be finite.	數值必須為有限值。
+The period of a pendulum depends only on its length, as long as it swings a little.	只要擺幅很小，單擺的週期就只取決於擺長。
 The room between one cell and the next	儲存格與下一個儲存格之間的間距
 The script interpreter stopped	指令碼直譯器已停止
 The script interpreter stopped. Save your work and restart Ábaco.	指令碼直譯器已停止。請儲存工作並重新啟動 Ábaco。
@@ -542,6 +616,7 @@ Title	標題
 To a unit (optional)	換算為單位（選填）
 To print	用於列印
 ToWorkspace	ToWorkspace
+Today, {}	今天 {}
 Too many tabs are open. Close one first.	開啟的分頁過多。請先關閉一個。
 Top left	左上
 Top right	右上
@@ -562,12 +637,14 @@ Untitled diagram	未命名圖
 Untitled notebook	未命名筆記本
 Untitled script	未命名指令碼
 Up	上
+Up to date	已是最新
 Updates	更新
 Upper	上
 Used in turn when the script gives no colour	腳本未指定顏色時依序使用
 Value	值
 Values	值
 Variables	變數
+Variables and steps	變數與步驟
 Variables or blocks	變數或區塊
 Variables: {}	變數：{}
 Variance	變異數
@@ -575,6 +652,7 @@ Version {}	版本 {}
 View	檢視
 Waiting…	等待中…
 Wave	波浪形
+Web pages	網頁
 Website	網站
 What is behind the blocks. They snap to the grid either way	區塊後方的內容。無論如何它們都會貼齊格線。
 What is beside your work in each workspace.	每個工作區中你的工作旁邊的內容。
@@ -599,6 +677,8 @@ Write here	在此書寫
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	昨天 {}
+Young's modulus	楊氏模數
 Young's modulus of steel	鋼的楊氏模數
 Your own agents over MCP	透過 MCP 使用你自己的代理程式
 Zero based	從零開始
@@ -627,7 +707,10 @@ catalytic activity	催化活性
 conductance	電導
 coulomb	庫侖
 day	天
+deflection along the beam	沿樑的撓度
+deflection at a distance from the wall	距固定端某處的撓度
 deflection at the free end	自由端撓度
+deflection at the tip	端部撓度
 degree	度
 degree Celsius	攝氏度
 degree Fahrenheit	華氏度
@@ -644,6 +727,7 @@ electronvolt	電子伏特
 elementary charge	基本電荷
 energy	能量
 erg	爾格
+false	假
 farad	法拉
 fine-structure constant	精細結構常數
 foot	英尺
@@ -653,10 +737,12 @@ gram	公克
 gray	戈瑞
 heat capacity	熱容
 hectare	公頃
+height	高度
 henry	亨利
 hertz	赫茲
 horsepower (mechanical)	馬力（機械）
 hour	小時
+if	若
 illuminance	照度
 inch	英吋
 inductance	電感
@@ -668,8 +754,10 @@ kilogram-force	公斤力
 kinematic viscosity	運動黏度
 knot	節
 length	長度
+length for a period of two seconds	週期為兩秒時的長度
 litre	公升
 load at the free end	自由端載重
+load at the tip	端部載重
 loop currents	迴路電流
 loop voltages in volts	以伏特計的迴路電壓
 lumen	流明
@@ -692,15 +780,20 @@ neutron mass	中子質量
 newton	牛頓
 notebook	筆記本
 ohm	歐姆
+otherwise	否則
 ounce	盎司
 parts per million	百萬分之一
 pascal	帕斯卡
 peak bending stress	最大彎曲應力
 per cent	百分比
+period against length	週期隨長度的變化
+period of a length	某一長度的週期
+period of this pendulum	此單擺的週期
 pound	磅
 pound-force	磅力
 pound-force per square inch	磅力每平方英吋
 power	功率
+power the first source gives	第一個電源提供的功率
 pressure	壓力
 proton mass	質子質量
 radian	弧度
@@ -709,6 +802,7 @@ resistance	電阻
 resistances in ohms	以歐姆計的電阻
 revolution	轉
 revolution per minute	每分鐘轉數
+safety factor	安全係數
 script	指令碼
 second	秒
 second moment of area	面積二次矩
@@ -721,37 +815,44 @@ speed of light in vacuum	真空中的光速
 standard acceleration of gravity	標準重力加速度
 standard atmosphere	標準大氣壓
 steradian	球面度
+stress at the wall	固定端應力
 surface tension	表面張力
 temperature	溫度
 tesla	特斯拉
+the stress stays under the yield strength	應力低於降伏強度
 thermal conductivity	熱導率
 time	時間
 tonne	公噸
 torr	托
+true	真
 vacuum electric permittivity	真空電容率
 vacuum magnetic permeability (CODATA 2018 value)	真空磁導率（CODATA 2018 值）
+value	數值
 velocity	速度
 volt	伏特
 voltage	電壓
+voltages, to check the solution	用於驗證解的電壓
 volume	體積
 watt	瓦特
 watt-hour	瓦時
 weber	韋伯
+width	寬度
 yard	碼
 {} blocks	{} 個區塊
 {} cell	{} 個儲存格
 {} cells	{} 個儲存格
+{} digits	{} 位數字
 {} has changes that are not saved.	{} 有未儲存的變更。
 {} in the list	清單中有 {} 項
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} 只在下方的儲存格中定義。請先執行該儲存格，再重新執行此儲存格。
 {} lines to ports that no longer exist were removed.	已移除 {} 條指向已不存在連接埠的連線。
+{} more rows	還有 {} 列
 {} on disk; they are made again when needed	磁碟上有 {}；需要時會重新產生
 {} output {} → {} input {}	{} 輸出 {} → {} 輸入 {}
 {} significant digits	{} 個有效位數
 {} with errors	{} 個有錯誤
 {}, showing the first {} × {}	{}，顯示前 {} × {}
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco 無法計算此圖：這是檔案中儲存的圖片。
 Ábaco cannot open this kind of file: {}	Ábaco 無法開啟此類檔案：{}
 Ábaco documents	Ábaco 文件
 Ábaco's banner while the window gets ready	視窗準備期間顯示的 Ábaco 橫幅
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	檔案中儲存的圖片，Ábaco 無法繪製。執行該儲存格即可重新繪製。
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco 無法計算此圖：這是檔案中儲存的圖片。

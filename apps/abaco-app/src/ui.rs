@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The window: title bar, ribbon, outline, document, side panel and status bar. Everything here
+//! The window: title bar, mode and toolbar islands, outline, page, side islands and status. Everything here
 //! only draws and collects what the person did; the app carries it out after the frame, so no
 //! widget holds a borrow of the state it changes.
 
 use abaco_app::blocks::engine::Job as BlocksJob;
 use abaco_app::commands::Cmd;
-use abaco_app::i18n::tr;
+use abaco_app::i18n::{tr, trf};
 use abaco_app::notebook::engine::Job as NbJob;
 use abaco_app::script::engine::Job;
-use abaco_app::workbook::Msg;
+use abaco_app::settings::SidePanel;
+use abaco_app::snippets::Snippet;
+use abaco_app::workbook::{Kind as CellKind, Msg};
 use egui::{pos2, vec2, Id, Rect, Sense, Ui, UiBuilder};
 use nodalia_theme::engineering::{
     self as eng, layout, menu, Document, Look, TitleAction, TitleBar, TitleLabels,
@@ -17,11 +19,15 @@ use nodalia_theme::for_egui::color;
 use nodalia_theme::Mode;
 
 use crate::app::App;
+use crate::frame::{self, Item, Mood, Tool};
 use crate::panels::HomeAction;
 use crate::{blocks_ui, cells, chrome, notebook_ui, overlays, panels, script_ui};
 
-const RIBBON_H: f32 = 84.0 + layout::RIBBON_TABS + 4.0;
 const MIN_CENTER: f32 = 420.0;
+/// The outline at the left of the page.
+const OUTLINE: f32 = 200.0;
+/// The islands at the right of the page.
+const SIDE: f32 = 332.0;
 
 fn file_menu_id() -> Id {
     Id::unique("abaco-file-menu")
@@ -71,50 +77,26 @@ pub fn show(ui: &mut Ui, app: &mut App) {
         return;
     }
 
-    let ribbon = Rect::from_min_max(
+    let row = Rect::from_min_max(
         pos2(full.left() + gap, title.bottom()),
-        pos2(full.right() - gap, title.bottom() + RIBBON_H),
+        pos2(full.right() - gap, title.bottom() + frame::TOP),
     );
-    island(ui, &look, ribbon, "ribbon", |ui| {
-        let open = if app.notebook_mode() {
-            Some(3)
-        } else if app.blocks_mode() {
-            Some(2)
-        } else if app.script_mode() {
-            Some(1)
-        } else {
-            Some(0)
-        };
-        let tabs = [
-            Cmd::ShowDocument,
-            Cmd::ShowScript,
-            Cmd::ShowBlocks,
-            Cmd::ShowNotebook,
-        ];
-        let names: Vec<&str> = tabs.iter().map(|c| short_label(*c)).collect();
-        if let Some(i) = eng::ribbon_tabs(ui, &look, &names, open, |_| {}) {
-            if let Some(cmd) = tabs.get(i) {
-                cmds.push(*cmd);
-            }
-        }
-        if app.notebook_mode() {
-            notebook_ribbon(ui, &look, app, &mut cmds)
-        } else if app.blocks_mode() {
-            blocks_ribbon(ui, &look, app, &mut cmds)
-        } else if app.script_mode() {
-            script_ribbon(ui, &look, app, &mut cmds)
-        } else {
-            ribbon_tools(ui, &look, app, &mut cmds)
-        }
+    let mut asked = frame::Asked::default();
+    ui.scope_builder(UiBuilder::new().max_rect(row).id_salt("top-row"), |ui| {
+        toolbar(ui, &look, app, row, &mut asked)
     });
+    cmds.append(&mut asked.cmds);
+    if let Some(letter) = asked.letter {
+        msgs.push(Msg::InsertIntoSelected(letter.to_owned()));
+    }
 
     let status = Rect::from_min_max(
-        pos2(full.left() + gap, full.bottom() - layout::STATUS_BAR),
-        pos2(full.right() - gap, full.bottom()),
+        pos2(full.left() + gap, full.bottom() - gap - layout::STATUS_BAR),
+        pos2(full.right() - gap, full.bottom() - gap),
     );
     let body = Rect::from_min_max(
-        pos2(full.left() + gap, ribbon.bottom() + gap),
-        pos2(full.right() - gap, status.top()),
+        pos2(full.left() + gap, row.bottom() + gap),
+        pos2(full.right() - gap, status.top() - gap),
     );
 
     if notebooking {
@@ -139,7 +121,7 @@ pub fn show(ui: &mut Ui, app: &mut App) {
         document_body(ui, &look, app, body, &mut msgs);
     }
 
-    ui.scope_builder(UiBuilder::new().max_rect(status), |ui| {
+    frame::status(ui, &look, status, |ui| {
         if notebooking {
             notebook_ui::status(ui, &look, app);
         } else if diagrams {
@@ -147,7 +129,14 @@ pub fn show(ui: &mut Ui, app: &mut App) {
         } else if scripting {
             script_ui::status(ui, &look, app);
         } else {
-            panels::status(ui, &look, &app.wb, &app.settings, app.engine_lost);
+            panels::status(
+                ui,
+                &look,
+                &app.wb,
+                &app.settings,
+                app.engine_lost,
+                &mut cmds,
+            );
         }
     });
 
@@ -175,16 +164,26 @@ pub fn show(ui: &mut Ui, app: &mut App) {
 
 /// Home over all of `area`: the module picker and the start page of each module.
 fn home_screen(ui: &mut Ui, look: &Look, app: &mut App, area: Rect) {
-    let icon = App::icon(ui.ctx(), 52.0);
+    let rows = app.settings.recent_rows;
     let back = !app.nothing_open();
     let asked = ui
         .scope_builder(UiBuilder::new().max_rect(area).id_salt("home"), |ui| {
-            crate::home::home(ui, look, icon, &app.settings, &mut app.thumbs, back)
+            let App {
+                start,
+                settings,
+                thumbs,
+                ..
+            } = &mut *app;
+            crate::home::home(ui, look, start, settings, thumbs, back)
         })
         .inner;
+    if rows != app.settings.recent_rows {
+        app.save_settings();
+    }
     match asked {
         Some(HomeAction::Show(cmd)) => app.run(cmd),
         Some(HomeAction::Back) => app.home = false,
+        Some(HomeAction::Failed(why)) => app.toast(why),
         // The file dialog leaves Home when a file opens, not when it is cancelled.
         Some(action) => app.guard(panels::pending_of(action)),
         None => {}
@@ -198,13 +197,7 @@ fn document_body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, msgs: &mut
     let mut left = app.settings.show_navigator;
     let mut right = app.settings.show_side_panel;
     let room = |l: bool, r: bool| {
-        body.width()
-            - if l { layout::BROWSER_WIDTH + gap } else { 0.0 }
-            - if r {
-                layout::PROPERTIES_WIDTH + gap
-            } else {
-                0.0
-            }
+        body.width() - if l { OUTLINE + gap } else { 0.0 } - if r { SIDE + gap } else { 0.0 }
     };
     if room(left, right) < MIN_CENTER {
         right = false;
@@ -215,31 +208,23 @@ fn document_body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, msgs: &mut
     let mut x0 = body.left();
     let mut x1 = body.right();
     if left {
-        let r = Rect::from_min_max(
-            body.min,
-            pos2(body.left() + layout::BROWSER_WIDTH, body.bottom()),
-        );
-        island(ui, look, r, "outline", |ui| {
-            panels::outline(ui, look, &mut app.wb, msgs)
+        let r = Rect::from_min_max(body.min, pos2(body.left() + OUTLINE, body.bottom()));
+        ui.scope_builder(UiBuilder::new().max_rect(r).id_salt("outline"), |ui| {
+            ui.shrink_clip_rect(r);
+            panels::outline(ui, look, &mut app.wb, msgs);
         });
         x0 = r.right() + gap;
     }
     if right {
-        let r = Rect::from_min_max(
-            pos2(body.right() - layout::PROPERTIES_WIDTH, body.top()),
-            body.max,
-        );
-        let mut changed = false;
-        island(ui, look, r, "side", |ui| {
-            let App {
-                settings,
-                units,
-                wb,
-                ..
-            } = app;
-            changed = panels::side_panel(ui, look, settings, units, wb, msgs);
-        });
-        if changed {
+        let r = Rect::from_min_max(pos2(body.right() - SIDE, body.top()), body.max);
+        let App {
+            settings,
+            units,
+            variables,
+            wb,
+            ..
+        } = app;
+        if panels::side(ui, look, r, settings, units, variables, wb, msgs) {
             app.save_settings();
         }
         x1 = r.left() - gap;
@@ -251,7 +236,7 @@ fn document_body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, msgs: &mut
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 ui.add_space(4.0);
-                cells::show(ui, &mut app.wb, look, msgs);
+                cells::show(ui, &mut app.wb, look, app.settings.page_zoom, msgs);
             });
     });
 }
@@ -269,273 +254,162 @@ pub fn island(ui: &mut Ui, look: &Look, rect: Rect, id: &str, add: impl FnOnce(&
     });
 }
 
-fn ribbon_tools(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
-    let selected = app.wb.selected.is_some();
-    let (can_undo, can_redo) = (app.wb.can_undo(), app.wb.can_redo());
-    let tool = |ui: &mut Ui, cmd: Cmd, enabled: bool, cmds: &mut Vec<Cmd>, active: bool| {
-        let name = cmd.icon().unwrap_or("more");
-        let text = short_label(cmd);
-        let response = ui
-            .add_enabled_ui(enabled, |ui| eng::ribbon_tool(ui, look, name, text, active))
-            .inner;
-        let hint = match cmd.shortcut_label(cfg!(target_os = "macos")) {
-            Some(s) => format!("{}  {s}", cmd.translated()),
-            None => cmd.translated().to_owned(),
-        };
-        if response.on_hover_text(hint).clicked() && enabled {
-            cmds.push(cmd);
-        }
-    };
-    ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
-        eng::ribbon_group(ui, look, tr("Document"), |ui| {
-            for cmd in [Cmd::NewBlank, Cmd::Open, Cmd::Save, Cmd::OpenSample] {
-                tool(ui, cmd, true, cmds, false);
-            }
-        });
-        eng::ribbon_group(ui, look, tr("Edit"), |ui| {
-            tool(ui, Cmd::Undo, can_undo, cmds, false);
-            tool(ui, Cmd::Redo, can_redo, cmds, false);
-        });
-        eng::ribbon_group(ui, look, tr("Cells"), |ui| {
-            tool(ui, Cmd::AddMath, true, cmds, false);
-            tool(ui, Cmd::AddText, true, cmds, false);
-            tool(ui, Cmd::Duplicate, selected, cmds, false);
-            tool(ui, Cmd::DeleteCell, selected, cmds, false);
-            tool(ui, Cmd::MoveUp, selected, cmds, false);
-            tool(ui, Cmd::MoveDown, selected, cmds, false);
-        });
-        eng::ribbon_group(ui, look, tr("View"), |ui| {
-            tool(
-                ui,
-                Cmd::ToggleNavigator,
-                true,
-                cmds,
-                app.settings.show_navigator,
-            );
-            tool(
-                ui,
-                Cmd::ShowUnits,
-                true,
-                cmds,
-                app.settings.show_side_panel
-                    && app.settings.side_panel == abaco_app::settings::SidePanel::Units,
-            );
-            tool(
-                ui,
-                Cmd::ShowDocumentSettings,
-                true,
-                cmds,
-                app.settings.show_side_panel
-                    && app.settings.side_panel == abaco_app::settings::SidePanel::Document,
-            );
-        });
-    });
-}
-
-/// The ribbon of the script workspace.
-fn script_ribbon(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
-    let tool = |ui: &mut Ui, cmd: Cmd, enabled: bool, cmds: &mut Vec<Cmd>, active: bool| {
-        let name = cmd.icon().unwrap_or("more");
-        let response = ui
-            .add_enabled_ui(enabled, |ui| {
-                eng::ribbon_tool(ui, look, name, short_label(cmd), active)
-            })
-            .inner;
-        let hint = match cmd.shortcut_label(cfg!(target_os = "macos")) {
-            Some(s) => format!("{}  {s}", cmd.translated()),
-            None => cmd.translated().to_owned(),
-        };
-        if response.on_hover_text(hint).clicked() && enabled {
-            cmds.push(cmd);
-        }
-    };
-    let running = app.script.running;
-    let has_figure = !app.script.figures.list.is_empty();
-    ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
-        eng::ribbon_group(ui, look, tr("Script"), |ui| {
-            for cmd in [Cmd::NewBlank, Cmd::Open, Cmd::Save] {
-                tool(ui, cmd, true, cmds, false);
-            }
-            tool(ui, Cmd::RunScript, !running, cmds, false);
-            tool(ui, Cmd::StopScript, running, cmds, false);
-        });
-        eng::ribbon_group(ui, look, tr("Clear"), |ui| {
-            tool(ui, Cmd::ClearWorkspace, true, cmds, false);
-            tool(ui, Cmd::ClearCommandWindow, true, cmds, false);
-            tool(ui, Cmd::CloseFigures, true, cmds, false);
-        });
-        eng::ribbon_group(ui, look, tr("Figure"), |ui| {
-            tool(ui, Cmd::ExportFigure, has_figure, cmds, false);
-        });
-        eng::ribbon_group(ui, look, tr("View"), |ui| {
-            tool(
-                ui,
-                Cmd::ToggleWorkspacePanel,
-                true,
-                cmds,
-                app.settings.show_workspace_panel,
-            );
-            tool(
-                ui,
-                Cmd::ToggleFiguresPanel,
-                true,
-                cmds,
-                app.settings.show_figures_panel,
-            );
-        });
-    });
-}
-
-/// The ribbon of the block-diagram workspace.
-fn blocks_ribbon(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
-    let tool = |ui: &mut Ui, cmd: Cmd, enabled: bool, cmds: &mut Vec<Cmd>, active: bool| {
-        let name = cmd.icon().unwrap_or("more");
-        let response = ui
-            .add_enabled_ui(enabled, |ui| {
-                eng::ribbon_tool(ui, look, name, short_label(cmd), active)
-            })
-            .inner;
-        let hint = match cmd.shortcut_label(cfg!(target_os = "macos")) {
-            Some(s) => format!("{}  {s}", cmd.translated()),
-            None => cmd.translated().to_owned(),
-        };
-        if response.on_hover_text(hint).clicked() && enabled {
-            cmds.push(cmd);
-        }
-    };
-    let running = app.blocks.running;
-    let selected = app.blocks.selected.is_some() || app.blocks.selected_line.is_some();
-    ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
-        eng::ribbon_group(ui, look, tr("Diagram"), |ui| {
-            for cmd in [
-                Cmd::NewBlank,
-                Cmd::Open,
-                Cmd::Save,
-                Cmd::ExportSimulink,
-                Cmd::BlocksExample,
-            ] {
-                tool(ui, cmd, true, cmds, false);
-            }
-        });
-        eng::ribbon_group(ui, look, tr("Simulation"), |ui| {
-            tool(ui, Cmd::RunBlocks, !running, cmds, false);
-            tool(ui, Cmd::StopBlocks, running, cmds, false);
-        });
-        eng::ribbon_group(ui, look, tr("Edit"), |ui| {
-            tool(ui, Cmd::DeleteBlock, selected, cmds, false);
-        });
-        eng::ribbon_group(ui, look, tr("View"), |ui| {
-            tool(
-                ui,
-                Cmd::ToggleWorkspacePanel,
-                true,
-                cmds,
-                app.settings.show_workspace_panel,
-            );
-            tool(
-                ui,
-                Cmd::ToggleFiguresPanel,
-                true,
-                cmds,
-                app.settings.show_figures_panel,
-            );
-        });
-    });
-}
-
-/// The ribbon of the Wolfram Language notebook workspace.
-fn notebook_ribbon(ui: &mut Ui, look: &Look, app: &App, cmds: &mut Vec<Cmd>) {
-    let tool = |ui: &mut Ui, cmd: Cmd, enabled: bool, cmds: &mut Vec<Cmd>, active: bool| {
-        let name = cmd.icon().unwrap_or("more");
-        let label = if cmd == Cmd::AddMath {
-            tr("Code")
+/// The mode island and the tools of the workspace in front.
+fn toolbar(ui: &mut Ui, look: &Look, app: &App, rect: Rect, asked: &mut frame::Asked) {
+    let named = |cmd, label| Item::Tool(Tool::named(cmd, label));
+    let icon = |cmd| Item::Tool(Tool::new(cmd));
+    let s = &app.settings;
+    let running = |on: bool| {
+        if on {
+            (Mood::Busy, tr("Running…").to_owned())
         } else {
-            short_label(cmd)
-        };
-        let response = ui
-            .add_enabled_ui(enabled, |ui| {
-                eng::ribbon_tool(ui, look, name, label, active)
-            })
-            .inner;
-        let hint = match cmd.shortcut_label(cfg!(target_os = "macos")) {
-            Some(s) => format!("{}  {s}", cmd.translated()),
-            None => cmd.translated().to_owned(),
-        };
-        if response.on_hover_text(hint).clicked() && enabled {
-            cmds.push(cmd);
+            (Mood::Quiet, tr("Ready").to_owned())
         }
     };
-    let running = app.notebook.running;
-    let has_cell = app.notebook.selected.is_some();
-    ui.horizontal_top(|ui| {
-        ui.spacing_mut().item_spacing.x = 2.0;
-        eng::ribbon_group(ui, look, tr("Notebook"), |ui| {
-            for cmd in [Cmd::NewBlank, Cmd::Open, Cmd::Save] {
-                tool(ui, cmd, true, cmds, false);
-            }
-            tool(ui, Cmd::ExportPicture, true, cmds, false);
-        });
-        eng::ribbon_group(ui, look, tr("Evaluate"), |ui| {
-            tool(ui, Cmd::EvaluateAndAdd, has_cell, cmds, false);
-            tool(ui, Cmd::RunNotebook, !running, cmds, false);
-            tool(ui, Cmd::StopNotebook, running, cmds, false);
-            tool(ui, Cmd::ResetNotebook, !running, cmds, false);
-        });
-        eng::ribbon_group(ui, look, tr("Cells"), |ui| {
-            tool(ui, Cmd::AddMath, true, cmds, false);
-            tool(ui, Cmd::AddText, true, cmds, false);
-            tool(ui, Cmd::Duplicate, has_cell, cmds, false);
-            tool(ui, Cmd::DeleteCell, has_cell, cmds, false);
-            tool(ui, Cmd::MoveUp, has_cell, cmds, false);
-            tool(ui, Cmd::MoveDown, has_cell, cmds, false);
-        });
-    });
+    let (current, items, state, primary) = if app.notebook_mode() {
+        let on = app.notebook.running;
+        let cell = app.notebook.selected.is_some();
+        let with_cell = |cmd| Item::Tool(Tool::new(cmd).enabled(cell));
+        let items = vec![
+            named(Cmd::AddMath, tr("Code")),
+            named(Cmd::AddText, tr("Text")),
+            Item::Tool(Tool::named(Cmd::EvaluateAndAdd, tr("Run cell")).enabled(cell)),
+            Item::Rule,
+            with_cell(Cmd::Duplicate),
+            with_cell(Cmd::MoveUp),
+            with_cell(Cmd::MoveDown),
+            with_cell(Cmd::DeleteCell),
+            Item::Rule,
+            Item::Tool(Tool::new(Cmd::ResetNotebook).enabled(!on)),
+            icon(Cmd::ExportPicture),
+        ];
+        let run = if on {
+            (Cmd::StopNotebook, tr("Stop"))
+        } else {
+            (Cmd::RunNotebook, tr("Evaluate"))
+        };
+        (3, items, running(on), run)
+    } else if app.blocks_mode() {
+        let on = app.blocks.running;
+        let selected = app.blocks.selected.is_some() || app.blocks.selected_line.is_some();
+        let items = vec![
+            Item::Tool(
+                Tool::named(Cmd::ToggleWorkspacePanel, tr("Library")).on(s.show_workspace_panel),
+            ),
+            Item::Tool(Tool::named(Cmd::ToggleFiguresPanel, tr("Plots")).on(s.show_figures_panel)),
+            Item::Rule,
+            Item::Tool(Tool::new(Cmd::DeleteBlock).enabled(selected)),
+            icon(Cmd::BlocksExample),
+            icon(Cmd::ExportSimulink),
+        ];
+        let run = if on {
+            (Cmd::StopBlocks, tr("Stop"))
+        } else {
+            (Cmd::RunBlocks, tr("Simulate"))
+        };
+        (2, items, running(on), run)
+    } else if app.script_mode() {
+        let on = app.script.running;
+        let figure = !app.script.figures.list.is_empty();
+        let items = vec![
+            Item::Tool(
+                Tool::named(Cmd::ToggleWorkspacePanel, tr("Variables")).on(s.show_workspace_panel),
+            ),
+            Item::Tool(
+                Tool::named(Cmd::ToggleFiguresPanel, tr("Figures")).on(s.show_figures_panel),
+            ),
+            Item::Rule,
+            icon(Cmd::ClearWorkspace),
+            icon(Cmd::ClearCommandWindow),
+            Item::Tool(Tool::new(Cmd::CloseFigures).enabled(figure)),
+            Item::Rule,
+            Item::Tool(Tool::new(Cmd::ExportFigure).enabled(figure)),
+        ];
+        let run = if on {
+            (Cmd::StopScript, tr("Stop"))
+        } else {
+            (Cmd::RunScript, tr("Run"))
+        };
+        (1, items, running(on), run)
+    } else {
+        let export = (Cmd::ExportReport, tr("Export report"));
+        (0, document_tools(app), document_state(app), export)
+    };
+    let bar = frame::Bar {
+        items: &items,
+        state: Some(state),
+        primary: Some(primary),
+    };
+    frame::top(ui, look, rect, current, &bar, asked);
 }
 
-/// A command's label as it fits under a ribbon icon.
-fn short_label(cmd: Cmd) -> &'static str {
-    match cmd {
-        Cmd::NewBlank => tr("New"),
-        Cmd::Open => tr("Open"),
-        Cmd::Save => tr("Save"),
-        Cmd::OpenSample => tr("Example"),
-        Cmd::Undo => tr("Undo"),
-        Cmd::Redo => tr("Redo"),
-        Cmd::AddMath => tr("Maths"),
-        Cmd::AddText => tr("Text"),
-        Cmd::Duplicate => tr("Duplicate"),
-        Cmd::DeleteCell => tr("Delete"),
-        Cmd::MoveUp => tr("Up"),
-        Cmd::MoveDown => tr("Down"),
-        Cmd::ToggleNavigator => tr("Outline"),
-        Cmd::ShowUnits => tr("Units"),
-        Cmd::ShowDocumentSettings => tr("Settings"),
-        Cmd::ShowDocument => tr("Document"),
-        Cmd::ShowScript => tr("Script"),
-        Cmd::ShowBlocks => tr("Blocks"),
-        Cmd::ShowNotebook => tr("Notebook"),
-        Cmd::RunNotebook => tr("Evaluate"),
-        Cmd::StopNotebook => tr("Stop"),
-        Cmd::ResetNotebook => tr("Reset"),
-        Cmd::ExportPicture => tr("Picture"),
-        Cmd::EvaluateAndAdd => tr("Run cell"),
-        Cmd::RunBlocks => tr("Run"),
-        Cmd::StopBlocks => tr("Stop"),
-        Cmd::DeleteBlock => tr("Delete"),
-        Cmd::BlocksExample => tr("Example"),
-        Cmd::ExportSimulink => tr("Simulink"),
-        Cmd::RunScript => tr("Run"),
-        Cmd::StopScript => tr("Stop"),
-        Cmd::ClearWorkspace => tr("Variables"),
-        Cmd::ClearCommandWindow => tr("Window"),
-        Cmd::CloseFigures => tr("Close all"),
-        Cmd::ExportFigure => tr("SVG"),
-        Cmd::ToggleWorkspacePanel => tr("Workspace"),
-        Cmd::ToggleFiguresPanel => tr("Figures"),
-        other => other.translated(),
+/// What a document is made of, the pieces of a formula, and the units.
+fn document_tools(app: &App) -> Vec<Item> {
+    let cell = app.wb.selected.and_then(|id| app.wb.cell(id));
+    let maths = cell.is_some_and(|c| c.kind == CellKind::Math);
+    let reading = cell.filter(|_| maths).and_then(|c| c.reading.as_deref());
+    let chart = reading.and_then(|r| r.data.as_ref()).map(|d| d.chart);
+    let slider = reading.is_some_and(|r| {
+        r.lines
+            .iter()
+            .any(|l| l.input.as_ref().is_some_and(|i| i.slider.is_some()))
+    });
+    let named = |cmd, label, on| Item::Tool(Tool::named(cmd, label).on(on));
+    let mut items = vec![
+        named(
+            Cmd::AddMath,
+            tr("Calculation"),
+            maths && chart.is_none() && !slider,
+        ),
+        named(
+            Cmd::AddText,
+            tr("Text"),
+            cell.is_some_and(|c| c.kind == CellKind::Text),
+        ),
+        named(Cmd::Insert(Snippet::Plot), tr("Chart"), chart == Some(true)),
+        named(
+            Cmd::Insert(Snippet::Table),
+            tr("Table"),
+            chart == Some(false),
+        ),
+        named(Cmd::Insert(Snippet::Slider), tr("Slider"), slider),
+        Item::Rule,
+    ];
+    for piece in [
+        Snippet::Fraction,
+        Snippet::Power,
+        Snippet::Root,
+        Snippet::Matrix,
+        Snippet::Integral,
+        Snippet::Derivative,
+        Snippet::Sum,
+        Snippet::Limit,
+        Snippet::Compare,
+    ] {
+        items.push(Item::Tool(Tool::new(Cmd::Insert(piece))));
+    }
+    items.push(Item::Greek { enabled: maths });
+    items.push(Item::Rule);
+    items.push(Item::Tool(Tool::new(Cmd::ShowUnits).on(
+        app.settings.show_side_panel && app.settings.side_panel == SidePanel::Units,
+    )));
+    items.push(Item::Tool(Tool::named(
+        Cmd::Insert(Snippet::Solve),
+        tr("Solve"),
+    )));
+    items
+}
+
+fn document_state(app: &App) -> (Mood, String) {
+    if app.engine_lost {
+        (Mood::Bad, tr("Stopped").to_owned())
+    } else if app.wb.errors > 0 {
+        let n = app.wb.errors.to_string();
+        (Mood::Bad, trf("{} with errors", &[&n]))
+    } else if app.wb.busy {
+        (Mood::Busy, tr("Evaluating…").to_owned())
+    } else {
+        (Mood::Good, tr("Up to date").to_owned())
     }
 }
 
@@ -738,6 +612,9 @@ fn title_menus(ui: &mut Ui, look: &Look, kind: Kind, cmds: &mut Vec<Cmd>) {
         for cmd in [Cmd::Save, Cmd::SaveAs] {
             item(ui, cmd, cmds);
         }
+        if !(scripting || diagrams || notebook) {
+            item(ui, Cmd::ExportReport, cmds);
+        }
         menu::separator(ui, look);
         item(ui, Cmd::Quit, cmds);
     });
@@ -757,7 +634,7 @@ fn title_menus(ui: &mut Ui, look: &Look, kind: Kind, cmds: &mut Vec<Cmd>) {
 fn toasts(ui: &mut Ui, app: &App, look: &Look) {
     let p = &look.palette;
     let full = ui.max_rect();
-    let mut y = full.bottom() - layout::STATUS_BAR - 12.0;
+    let mut y = full.bottom() - layout::STATUS_BAR - layout::GAP - 12.0;
     for toast in app.toasts.iter().rev() {
         let galley = ui.painter().layout(
             toast.text.clone(),

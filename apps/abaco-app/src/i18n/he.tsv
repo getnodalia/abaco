@@ -1,13 +1,28 @@
 # A cantilever beam	# קורה קונזולית
+# A pendulum	# מטוטלת
+# Mesh currents	# זרמי חוגים
+## A clock	## שעון
 ## A function	## פונקציה
+## Conclusion	## מסקנה
+## Currents	## זרמים
+## Data	## נתונים
+## Deflection	## שקיעה
 ## Mesh currents	## זרמי לולאה
+## Period	## זמן מחזור
+## Power	## הספק
+## Strength	## חוזק
 A	A
 A blank page	דף ריק
+A cantilever beam	קורה זיזית
 A cell sees only the cells above it	תא רואה רק את התאים שמעליו
+A circuit as a matrix	מעגל כמטריצה
 A document keeps the number of digits it was saved with.	מסמך שומר את מספר הספרות שבו נשמר.
 A model ready to run	מודל מוכן להרצה
 A new document starts with this many digits	מסמך חדש מתחיל עם מספר הספרות הזה
+A pendulum	מטוטלת
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	תמונה שנשמרה בקובץ ש-Ábaco אינו יכול לצייר. הריצו את התא כדי לצייר אותה מחדש.
 A quantity, for example 5 km	גודל, למשל 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	חתך פלדה מלא, רתום בקצה אחד ועמוס בקצה השני. נבדקים השקיעה בקצה והמאמץ ברתימה.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	קורת פלדה מקובעת בקצה אחד ונתונה לעומס בקצה השני. לכל מספר יחידה, וכל תא מחושב מחדש כאשר משתנה משהו שהוא תלוי בו. שנו כל ערך למטה.
 AI assistant	עוזר בינה מלאכותית
 AI provider, model and API key	ספק בינה מלאכותית, מודל ומפתח API
@@ -44,6 +59,7 @@ Beside the document	בצד המסמך
 Beside the editor	בצד העורך
 Beside the script; the line of an error is marked	בצד הסקריפט; שורת השגיאה מסומנת
 Bias	הטיה
+Bigger page	עמוד גדול יותר
 Bits	ביטים
 Block diagrams	דיאגרמות בלוקים
 Blocks	בלוקים
@@ -59,7 +75,10 @@ British thermal unit (IT)	יחידת חום בריטית (IT)
 Build a block diagram	בניית דיאגרמת בלוקים
 Build the diagram {}	בניית הדיאגרמה {}
 C	C
+Calculated with Ábaco	חושב ב-Ábaco
+Calculation	חישוב
 Calculation record	רישום חישוב
+Calculations on a page	חישובים על עמוד
 Cancel	ביטול
 Cells	תאים
 Cells with units	תאים עם יחידות
@@ -69,6 +88,8 @@ Change the block diagram	שינוי דיאגרמת הבלוקים
 Change the maths document	שינוי מסמך המתמטיקה
 Change the notebook	שינוי המחברת
 Change the script	שינוי הסקריפט
+Changes apply at once and are kept for next time.	השינויים חלים מיד ונשמרים.
+Chart	תרשים
 Check for updates when Ábaco starts	בדיקת עדכונים בעת הפעלת Ábaco
 Check for updates…	בדוק עדכונים…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	כהה
 DeadZone	DeadZone
 Defines {}	מגדיר את {}
+Deflection and stress	שקיעה ומאמץ
 Delay	השהיה
 Delete	מחק
 Delete the cell	מחיקת התא
@@ -155,7 +177,9 @@ Duty	מחזור עבודה
 Edit	ערוך
 Editor	עורך
 Empties the list; the files stay where they are	מרוקן את הרשימה; הקבצים נשארים במקומם
+Empty calculation	חישוב ריק
 Empty cell	תא ריק
+Empty text	טקסט ריק
 Empty text cell	תא טקסט ריק
 End	סוף
 Error on line {}	שגיאה בשורה {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	חושבו {} תאים ב-{}
 Evaluating…	מחשב…
 Evaluation	חישוב
 Even when the script does not ask for it with grid on	גם כאשר הסקריפט אינו מבקש זאת, כשהרשת מופעלת
+Everything in SI units	הכול ביחידות SI
 Example	דוגמה
+Example diagram	תרשים לדוגמה
+Examples	דוגמאות
 Exponent	מעריך
+Export a report…	ייצוא דוח…
 Export as a Simulink model	ייצוא כמודל Simulink
 Export as a Simulink model…	ייצוא כמודל Simulink…
+Export report	ייצוא דוח
 Exported {}	יוצא {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	ספריית נוסחאות
 Formulas	נוסחאות
 Frequency	תדר
 From	מ-
+From the Engineering suite	מחבילת ההנדסה
 From the lowest value to the highest	מהערך הנמוך ביותר לגבוה ביותר
 From your computer	מהמחשב שלכם
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	גם פונקציות הן תאים. זמן המחזור של מטוטלת תלוי רק באורכה.
 Gain	הגבר
+Give a value a name, as in L = 2 m, and it is listed here.	תנו שם לערך, כמו L = 2 m, והוא יופיע כאן.
+Good afternoon	צהריים טובים
+Good evening	ערב טוב
+Good morning	בוקר טוב
 Goto	Goto
+Greek letters	אותיות יווניות
 Greys	גוונים של אפור
+Grid	רשת
 Ground	הארקה
 Help	עזרה
 Heun (fixed step)	Heun (צעד קבוע)
@@ -208,6 +244,7 @@ Hold	החזקה
 Home	בית
 Home shows the start of each file; made in the background and kept on disk	מסך הבית מציג את תחילתו של כל קובץ; הוא נוצר ברקע ונשמר בדיסק
 How formulas and their results are shown. The sample follows the settings.	איך מוצגות נוסחאות ותוצאותיהן. הדוגמה פועלת לפי ההגדרות.
+How long is the pendulum of a clock that beats once a second?	מה אורך המטוטלת של שעון שמתקתק בכל שנייה?
 How many documents Home and File > Open recent list	כמה מסמכים מופיעים ברשימה של בית וקובץ > פתיחה אחרונה
 How plots are drawn when a script does not say otherwise.	איך מציירים גרפים כשסקריפט אינו קובע אחרת.
 Icon: original work.	סמל: יצירה מקורית.
@@ -223,6 +260,19 @@ Initial	התחלתי
 Inport	Inport
 Inputs	קלטים
 Inputs: {} · outputs: {}	כניסות: {} · יציאות: {}
+Insert	הוספה
+Insert a chart	הוספת תרשים
+Insert a check	הוספת בדיקה
+Insert a derivative	הוספת נגזרת
+Insert a fraction	הוספת שבר
+Insert a limit	הוספת גבול
+Insert a matrix	הוספת מטריצה
+Insert a power	הוספת חזקה
+Insert a square root	הוספת שורש ריבועי
+Insert a sum	הוספת סכום
+Insert a table	הוספת טבלה
+Insert a value with a slider	הוספת ערך עם מחוון
+Insert an integral	הוספת אינטגרל
 Insert call	הוספת קריאה
 Inspector	מפקח
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	גודל ממשק
 Interval	מרווח
 It was changed after the assistant worked on it, so it stays as it is.	הוא השתנה אחרי שהעוזר עבד עליו, ולכן הוא נשאר כפי שהוא.
 Its headings	הכותרות שלו
+Its period and a clock	זמן המחזור שלה ושעון
 Kd	Kd
 Keyboard shortcuts	קיצורי מקלדת
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	הריצה האחרונה: {}
 Left panel	החלונית השמאלית
 Legend	מקרא
 Length	אורך
+Library	ספרייה
 Light	בהיר
 Light, dark or the desktop's own	בהיר, כהה או כמו שולחן העבודה
 Limit	הגבלה
@@ -253,6 +305,7 @@ Line weight	עובי קו
 Line {}, column {}	שורה {}, עמודה {}
 Lines	קווים
 Lines: {}	שורות: {}
+List	רשימה
 Logical	לוגי
 Look at the screen	הביטו במסך
 Look up names	חיפוש שמות
@@ -282,6 +335,7 @@ Max step (0 = none)	צעד מרבי (0 = ללא)
 Maximize	הגדל
 Mean	ממוצע
 Medium	בינוני
+Mesh currents	זרמי חוגים
 Method	שיטה
 MinMax	MinMax
 Minimize	מזער
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	מצב
 Model	מודל
 Modules	מודולים
+More	עוד
+More tools	כלים נוספים
 Move the cell down	הזזת התא למטה
 Move the cell up	הזזת התא למעלה
 Movement	תנועה
@@ -315,6 +371,7 @@ Not run yet	עדיין לא הורץ
 Not saved yet	טרם נשמר
 Notebook	מחברת
 Nothing	כלום
+Nothing matches.	שום דבר לא תואם.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	עדיין לא נרשם דבר. קריאה כמו formula('orbital.vis_viva.speed', mu, r, a) משאירה כאן את הרישום שלה.
 Num	מונה
 Numbers	מספרים
@@ -343,6 +400,7 @@ Outline	מתאר
 Outport	Outport
 Outputs	יציאות
 P	P
+Page at its own size	העמוד בגודלו האמיתי
 Panels	לוחות
 Part of Nodalia · Engineering	חלק מ-Nodalia · הנדסה
 Period	מחזור
@@ -360,6 +418,7 @@ Power	הספק
 Preferences	העדפות
 Product	מכפלה
 Program	תוכנית
+Programs with matrices	תוכניות עם מטריצות
 Pulse	דופק
 Quantizer	Quantizer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	בצע שוב
 Relational	יחסי
 Relative tolerance	סבילות יחסית
 Relay	ממסר
+Report	דוח
 Report a problem	דיווח על בעיה
 Reset	איפוס
 Restore	שחזר
+Restore this page	שחזר דף זה
 Results	תוצאות
 Right panel	החלונית הימנית
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	חפש פקודות
 Search formulas	חיפוש נוסחאות
 Search settings	חיפוש הגדרות
 Search units	חיפוש יחידות
+Search variables	חיפוש משתנים
 Section	קטע
 Seed	ערך התחלתי
 Select a block to edit its parameters.	בחרו בלוק כדי לערוך את הפרמטרים שלו.
+Select a calculation to see how its result comes out.	בחרו חישוב כדי לראות איך מתקבלת התוצאה.
 Select a formula to see its variables, sources and hypotheses.	בחרו נוסחה כדי לראות את המשתנים, המקורות וההנחות שלה.
 Select a variable to see what it holds.	בחרו משתנה כדי לראות מה הוא מכיל.
 Selected	נבחר
@@ -452,6 +515,7 @@ Signed	עם סימן
 Significant digits	ספרות מובהקות
 Significant digits in a new document	ספרות מובהקות במסמך חדש
 Signs	סימנים
+Simulate	הדמיה
 Simulate a model	סימולציה של מודל
 Simulated in {} · {} steps	סומלץ ב-{} · {} צעדים
 Simulation	סימולציה
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	מודלים של Simulink
 Sine	סינוס
 Sinks	צרכנים
+Slider	מחוון
 Slope	שיפוע
 Small	קטן
+Smaller page	עמוד קטן יותר
+Solve	פתור
 Solve a damped oscillator exactly and plot it in a notebook	פתרון מדויק של מתנד מרוסן והצגתו בגרף במחברת
+Solve an equation	פתרון משוואה
 Something went wrong inside Ábaco. Your document was kept.	משהו השתבש בתוך Ábaco. המסמך שלכם נשמר.
 Source code	קוד מקור
 Sources	מקורות
 Spacing	ריווח
 Standard	סטנדרטי
 Start	התחלה
+Start a calculation or pick up where you left off.	התחילו חישוב או המשיכו מהמקום שבו עצרתם.
 Start time	זמן התחלה
 Starting…	מתחיל…
 Startup	הפעלה
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	קבוע שטפן-בולצמן 2 pi^5 k^4 / (15 h^3 c^2)
 Step	צעד
 Step (0 = automatic)	צעד (0 = אוטומטי)
+Step by step	שלב אחר שלב
 Still	עומד
 Still turns off animations and the scroll bounce	עומד מכבה אנימציות וקפיצת גלילה
 Stop	עצור
@@ -492,10 +562,12 @@ Sum	סכום
 SumElements	SumElements
 Surfaces and heat maps	משטחים ומפות חום
 Switch	החלפה
+Symbolic mathematics	מתמטיקה סימבולית
 Symbolic maths	מתמטיקה סמלית
 Symbolic maths: algebra, calculus and interactive plots.	מתמטיקה סמלית: אלגברה, חשבון אינפיניטסימלי וגרפים אינטראקטיביים.
 Syntax	תחביר
 System	מערכת
+Systems that change over time	מערכות שמשתנות עם הזמן
 Table	טבלה
 Tag	תג
 Target time	זמן יעד
@@ -506,6 +578,7 @@ Text cells	תאי טקסט
 Text size	גודל טקסט
 The assistant is not available here.	העוזר אינו זמין כאן.
 The assistant that calculates, programs and simulates with you.	העוזר שמחשב, מתכנת ומדמה איתך.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	הקורה עובדת ב-{sigma_max} עם מקדם ביטחון {n}, והקצה שלה יורד {delta_max}.
 The calculation engine stopped	מנוע החישוב נעצר
 The calculation engine stopped. Save your work and restart Ábaco.	מנוע החישוב נעצר. שמרו את העבודה והפעילו מחדש את Ábaco.
 The canvas where blocks are placed and joined.	הקנבס שבו מניחים את הבלוקים ומחברים ביניהם.
@@ -520,6 +593,7 @@ The language of the interface	שפת הממשק
 The lines from an output to an input	הקווים מפלט לכניסה
 The notebook is full.	המחברת מלאה.
 The number must be finite.	המספר חייב להיות סופי.
+The period of a pendulum depends only on its length, as long as it swings a little.	זמן המחזור של מטוטלת תלוי רק באורכה, כל עוד היא מתנדנדת מעט.
 The room between one cell and the next	המרווח בין תא לתא הבא
 The script interpreter stopped	מפרש הסקריפטים נעצר
 The script interpreter stopped. Save your work and restart Ábaco.	מפרש הסקריפטים נעצר. שמרו את העבודה והפעילו מחדש את Ábaco.
@@ -542,6 +616,7 @@ Title	כותרת
 To a unit (optional)	ליחידה (אופציונלי)
 To print	להדפסה
 ToWorkspace	ToWorkspace
+Today, {}	היום, {}
 Too many tabs are open. Close one first.	פתוחות יותר מדי כרטיסיות. סגרו קודם אחת.
 Top left	שמאל עליון
 Top right	ימין עליון
@@ -562,12 +637,14 @@ Untitled diagram	תרשים ללא כותרת
 Untitled notebook	מחברת ללא כותרת
 Untitled script	סקריפט ללא כותרת
 Up	למעלה
+Up to date	מעודכן
 Updates	עדכונים
 Upper	עליונה
 Used in turn when the script gives no colour	משמשים לסירוגין כשהסקריפט אינו נותן צבע
 Value	ערך
 Values	ערכים
 Variables	משתנים
+Variables and steps	משתנים ושלבים
 Variables or blocks	משתנים או בלוקים
 Variables: {}	משתנים: {}
 Variance	שונות
@@ -575,6 +652,7 @@ Version {}	גרסה {}
 View	תצוגה
 Waiting…	ממתין…
 Wave	גל
+Web pages	דפי אינטרנט
 Website	אתר
 What is behind the blocks. They snap to the grid either way	מה נמצא מאחורי הבלוקים. הם מתיישרים לרשת בכל מקרה
 What is beside your work in each workspace.	מה נמצא לצד העבודה שלך בכל סביבת עבודה.
@@ -599,6 +677,8 @@ Write here	כתבו כאן
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	אתמול, {}
+Young's modulus	מודול יאנג
 Young's modulus of steel	מודול יאנג של פלדה
 Your own agents over MCP	הסוכנים שלכם דרך MCP
 Zero based	מבוסס אפס
@@ -627,7 +707,10 @@ catalytic activity	פעילות קטליטית
 conductance	מוליכות
 coulomb	קולון
 day	יום
+deflection along the beam	שקיעה לאורך הקורה
+deflection at a distance from the wall	שקיעה במרחק מהרתימה
 deflection at the free end	סטייה בקצה החופשי
+deflection at the tip	שקיעה בקצה
 degree	מעלה
 degree Celsius	מעלה צלזיוס
 degree Fahrenheit	מעלה פרנהייט
@@ -644,6 +727,7 @@ electronvolt	אלקטרון-וולט
 elementary charge	מטען יסודי
 energy	אנרגיה
 erg	ארג
+false	שקר
 farad	פאראד
 fine-structure constant	קבוע המבנה העדין
 foot	רגל
@@ -653,10 +737,12 @@ gram	גרם
 gray	גריי
 heat capacity	קיבול חום
 hectare	הקטר
+height	גובה
 henry	הנרי
 hertz	הרץ
 horsepower (mechanical)	כוח סוס (מכני)
 hour	שעה
+if	אם
 illuminance	עוצמת תאורה
 inch	אינץ'
 inductance	השראות
@@ -668,8 +754,10 @@ kilogram-force	קילוגרם-כוח
 kinematic viscosity	צמיגות קינמטית
 knot	קשר ימי
 length	אורך
+length for a period of two seconds	אורך לזמן מחזור של שתי שניות
 litre	ליטר
 load at the free end	עומס בקצה החופשי
+load at the tip	עומס בקצה
 loop currents	זרמי לולאה
 loop voltages in volts	מתחי לולאה בוולט
 lumen	לומן
@@ -692,15 +780,20 @@ neutron mass	מסת הנויטרון
 newton	ניוטון
 notebook	מחברת
 ohm	אוהם
+otherwise	אחרת
 ounce	אונקיה
 parts per million	חלקים למיליון
 pascal	פסקל
 peak bending stress	מאמץ כיפוף מרבי
 per cent	אחוז
+period against length	זמן מחזור לפי אורך
+period of a length	זמן מחזור של אורך מסוים
+period of this pendulum	זמן המחזור של מטוטלת זו
 pound	פאונד
 pound-force	פאונד-כוח
 pound-force per square inch	פאונד-כוח לאינץ' רבוע
 power	הספק
+power the first source gives	ההספק שנותן המקור הראשון
 pressure	לחץ
 proton mass	מסת הפרוטון
 radian	רדיאן
@@ -709,6 +802,7 @@ resistance	התנגדות
 resistances in ohms	התנגדויות באוהם
 revolution	סיבוב
 revolution per minute	סיבובים בדקה
+safety factor	מקדם ביטחון
 script	סקריפט
 second	שנייה
 second moment of area	מומנט שני של שטח
@@ -721,37 +815,44 @@ speed of light in vacuum	מהירות האור בריק
 standard acceleration of gravity	תאוצת הכובד הסטנדרטית
 standard atmosphere	אטמוספרה תקנית
 steradian	סטרדיאן
+stress at the wall	מאמץ ברתימה
 surface tension	מתח פנים
 temperature	טמפרטורה
 tesla	טסלה
+the stress stays under the yield strength	המאמץ נשאר מתחת לגבול הכניעה
 thermal conductivity	מוליכות תרמית
 time	זמן
 tonne	טונה
 torr	טור
+true	אמת
 vacuum electric permittivity	מקדם החשמליות של הריק
 vacuum magnetic permeability (CODATA 2018 value)	מקדם המגנטיות של הריק (ערך CODATA 2018)
+value	ערך
 velocity	מהירות
 volt	וולט
 voltage	מתח
+voltages, to check the solution	מתחים, לבדיקת הפתרון
 volume	נפח
 watt	וואט
 watt-hour	וואט-שעה
 weber	ובר
+width	רוחב
 yard	יארד
 {} blocks	{} בלוקים
 {} cell	{} תא
 {} cells	{} תאים
+{} digits	{} ספרות
 {} has changes that are not saved.	ל-{} יש שינויים שלא נשמרו.
 {} in the list	{} ברשימה
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} מוגדר רק בתא מתחת. הריצו קודם את התא הזה, ואז את זה שוב.
 {} lines to ports that no longer exist were removed.	{} שורות אל פורטים שאינם קיימים יותר הוסרו.
+{} more rows	עוד {} שורות
 {} on disk; they are made again when needed	{} בדיסק; הם נוצרים מחדש לפי הצורך
 {} output {} → {} input {}	יציאה {} של {} ← כניסה {} של {}
 {} significant digits	{} ספרות מובהקות
 {} with errors	{} עם שגיאות
 {}, showing the first {} × {}	{}, מציג את ה-{} × {} הראשונים
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco אינו יכול לחשב את הגרף הזה: זו התמונה שנשמרה בקובץ.
 Ábaco cannot open this kind of file: {}	Ábaco אינו יכול לפתוח סוג קובץ זה: {}
 Ábaco documents	מסמכי Ábaco
 Ábaco's banner while the window gets ready	הבאנר של Ábaco בזמן שהחלון מתכונן
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	תמונה שנשמרה בקובץ ש-Ábaco אינו יכול לצייר. הריצו את התא כדי לצייר אותה מחדש.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco אינו יכול לחשב את הגרף הזה: זו התמונה שנשמרה בקובץ.

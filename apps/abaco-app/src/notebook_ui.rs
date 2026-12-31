@@ -7,19 +7,24 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use abaco_app::commands::Cmd;
+use abaco_app::formula::Node;
 use abaco_app::i18n::{tr, trf};
 use abaco_app::notebook::engine::Job;
+use abaco_app::notebook::formula::typeset as typeset_result;
 use abaco_app::notebook::session::{CellResult, Session, STYLES};
 use abaco_symbolic::graphics::{ticks, ColorBar, GraphicsData, Shape};
 use abaco_symbolic::manipulate::ControlKind;
+use abaco_symbolic::session::Output;
 use egui::{
     pos2, vec2, Align, Align2, Color32, CornerRadius, FontId, Frame, Id, Key, Layout, Margin,
-    Modifiers, Pos2, Rect, RichText, Sense, Stroke, Ui,
+    Modifiers, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2,
 };
-use nodalia_theme::engineering::{self as eng, Look};
+use nodalia_theme::engineering::{self as eng, menu, Look};
 use nodalia_theme::for_egui::color;
 
 use crate::app::App;
+use crate::cells;
+use crate::typeset::Pen;
 use crate::ui::island;
 use crate::widgets::{self, icon_button, secondary_button};
 
@@ -27,6 +32,10 @@ use crate::widgets::{self, icon_button, secondary_button};
 const MAX_WIDTH: f32 = 980.0;
 /// Longest result text drawn, in characters.
 const MAX_RESULT_CHARS: usize = 20_000;
+/// The margin where the numbers of the cells are, as `In[1]` and `Out[1]`.
+const GUTTER: f32 = 64.0;
+/// The letters of a result set as a formula.
+const FORMULA_SIZE: f32 = 18.0;
 /// The room a picture asks for.
 const PICTURE_WIDTH: f32 = 640.0;
 
@@ -58,14 +67,14 @@ pub fn body(ui: &mut Ui, look: &Look, app: &mut App, body: Rect, out: &mut Out) 
                     ui.vertical(|ui| {
                         ui.set_width(width);
                         ui.add_space(4.0);
-                        cells(ui, look, session, width, lost, out);
+                        column(ui, look, session, width, lost, out);
                     });
                 });
             });
     });
 }
 
-fn cells(ui: &mut Ui, look: &Look, s: &mut Session, width: f32, lost: bool, out: &mut Out) {
+fn column(ui: &mut Ui, look: &Look, s: &mut Session, width: f32, lost: bool, out: &mut Out) {
     if lost {
         ui.label(
             RichText::new(tr("The symbolic kernel stopped"))
@@ -85,7 +94,14 @@ fn cells(ui: &mut Ui, look: &Look, s: &mut Session, width: f32, lost: bool, out:
             ui.memory_mut(|m| m.request_focus(edit_id));
             focused = true;
         }
-        let Some(rect) = card(ui, look, s, id, edit_id, selected, width, out) else {
+        let mut shown = None;
+        ui.horizontal_top(|ui| {
+            ui.add_space(GUTTER);
+            ui.vertical(|ui| {
+                shown = card(ui, look, s, id, edit_id, selected, width - GUTTER, out);
+            });
+        });
+        let Some(rect) = shown else {
             continue;
         };
         if reveal == Some(id) {
@@ -101,7 +117,7 @@ fn cells(ui: &mut Ui, look: &Look, s: &mut Session, width: f32, lost: bool, out:
         s.reveal = None;
     }
     ui.horizontal(|ui| {
-        ui.add_space(2.0);
+        ui.add_space(GUTTER + 2.0);
         for (cmd, label) in [
             (Cmd::AddMath, tr("Add a code cell")),
             (Cmd::AddText, tr("Add a text cell")),
@@ -113,9 +129,14 @@ fn cells(ui: &mut Ui, look: &Look, s: &mut Session, width: f32, lost: bool, out:
     });
     if is_blank(s) {
         ui.add_space(16.0);
-        if let Some(code) = widgets::examples(ui, look, &EXAMPLES) {
-            run_example(s, code, out);
-        }
+        ui.horizontal_top(|ui| {
+            ui.add_space(GUTTER);
+            ui.vertical(|ui| {
+                if let Some(code) = widgets::examples(ui, look, &EXAMPLES) {
+                    run_example(s, code, out);
+                }
+            });
+        });
     }
     ui.add_space(24.0);
 }
@@ -182,15 +203,8 @@ fn card(
     out: &mut Out,
 ) -> Option<Rect> {
     let p = &look.palette;
-    let is_input = s.cell(id)?.is_input();
     let edge = color(p.accent_default);
-    let fill = if is_input {
-        color(p.surface_raised)
-    } else {
-        Color32::TRANSPARENT
-    };
     let frame = Frame::NONE
-        .fill(fill)
         .stroke(if selected {
             Stroke::new(1.5, edge)
         } else {
@@ -229,10 +243,13 @@ fn header(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut Out) {
     let is_input = cell.is_input();
     let mut chosen: Option<&'static str> = None;
     ui.horizontal(|ui| {
-        egui::ComboBox::from_id_salt(("nb-style", id))
-            .selected_text(style_name(&current))
-            .width(130.0)
-            .show_ui(ui, |ui| {
+        widgets::combo(
+            ui,
+            look,
+            ("nb-style", id),
+            style_name(&current),
+            130.0,
+            |ui| {
                 for style in STYLES {
                     if ui
                         .selectable_label(current == style, style_name(style))
@@ -241,14 +258,11 @@ fn header(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut Out) {
                         chosen = Some(style);
                     }
                 }
-            });
-        if is_input {
-            let label = match number {
-                Some(n) => trf("In[{}]", &[&n.to_string()]),
-                None => tr("Not run yet").to_owned(),
-            };
+            },
+        );
+        if is_input && number.is_none() {
             ui.label(
-                RichText::new(label)
+                RichText::new(tr("Not run yet"))
                     .font(eng::label())
                     .color(color(p.text_tertiary)),
             );
@@ -265,7 +279,7 @@ fn header(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut Out) {
                 if !show {
                     continue;
                 }
-                let name = cmd.icon().unwrap_or("more");
+                let name = cmd.icon().unwrap_or("more-horizontal");
                 let label = if cmd == Cmd::EvaluateAndAdd {
                     tr("Run the cell")
                 } else {
@@ -294,20 +308,42 @@ fn editor(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, edit_id: Id, out: 
     } else {
         tr("Write here")
     };
+    let number = s.cell(id).and_then(|c| c.number);
     let mut edited = false;
     let mut gained = false;
     if let Some(cell) = s.cell_mut(id) {
-        let shown = egui::TextEdit::multiline(&mut cell.text)
-            .id(edit_id)
-            .font(cell_font(ui.ctx(), &style))
-            .frame(egui::Frame::NONE)
-            .desired_width(f32::INFINITY)
-            .desired_rows(1)
-            .hint_text(RichText::new(hint).color(color(look.palette.text_tertiary)))
-            .lock_focus(true)
-            .show(ui);
-        edited = shown.response.changed();
-        gained = shown.response.gained_focus();
+        let p = &look.palette;
+        // Code rests on a field; the words of the page are written on the page.
+        let strip = if is_input {
+            Frame::NONE
+                .fill(color(p.control_bg))
+                .corner_radius(CornerRadius::same(8))
+                .inner_margin(Margin::symmetric(12, 8))
+        } else {
+            Frame::NONE.inner_margin(Margin::symmetric(2, 2))
+        };
+        let shown = strip.show(ui, |ui| {
+            // As tall as its lines, and no taller.
+            ui.spacing_mut().interact_size.y = 0.0;
+            egui::TextEdit::multiline(&mut cell.text)
+                .id(edit_id)
+                .font(cell_font(ui.ctx(), &style))
+                .frame(egui::Frame::NONE)
+                .margin(Margin::ZERO)
+                .min_size(Vec2::ZERO)
+                .desired_width(f32::INFINITY)
+                .desired_rows(1)
+                .hint_text(RichText::new(hint).color(color(p.text_tertiary)))
+                .lock_focus(true)
+                .show(ui)
+                .response
+        });
+        edited = shown.inner.changed();
+        gained = shown.inner.gained_focus();
+        if let (true, Some(n)) = (is_input, number) {
+            let label = trf("In[{}]", &[&n.to_string()]);
+            in_margin(ui, look, &label, shown.response.rect.top() + 8.0);
+        }
     }
     if edited {
         s.edited();
@@ -352,10 +388,7 @@ fn result(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut Out) {
             }
         }
         CellResult::Value(output) => {
-            ui.add_space(6.0);
-            let line = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 1.0));
-            ui.painter().rect_filled(line, 0.0, color(p.border_subtle));
-            ui.add_space(6.0);
+            ui.add_space(4.0);
             if !output.printed.is_empty() {
                 let text: String = output.printed.chars().take(MAX_RESULT_CHARS).collect();
                 ui.add(
@@ -395,18 +428,84 @@ fn result(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut Out) {
             } else if let Some(g) = &output.graphics {
                 picture(ui, look, g);
             } else if !output.text.is_empty() {
-                let text: String = output.text.chars().take(MAX_RESULT_CHARS).collect();
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(text)
-                            .font(eng::value_font())
-                            .color(color(p.text_primary)),
-                    )
-                    .selectable(true),
-                );
+                let top = ui.cursor().top();
+                let rect = value(ui, look, id, output);
+                if let Some(n) = cell.number {
+                    // Beside the first line of words, or the middle of a formula.
+                    let y = (rect.center().y - 8.0).min(top + 24.0);
+                    in_margin(ui, look, &format!("Out[{n}]"), y);
+                }
             }
         }
     }
+}
+
+/// Writes `label` in the margin at the left of the cells, `y` its top.
+fn in_margin(ui: &Ui, look: &Look, label: &str, y: f32) {
+    // The card's own padding is between its text and the margin.
+    let right = ui.max_rect().left() - 20.0;
+    ui.painter().text(
+        pos2(right, y),
+        Align2::RIGHT_TOP,
+        label,
+        eng::label(),
+        color(look.palette.text_tertiary),
+    );
+}
+
+/// The value of a cell: a formula when it has that notation, and its text when it does not.
+/// A right click copies it as text.
+fn value(ui: &mut Ui, look: &Look, id: u64, output: &Output) -> Rect {
+    let p = &look.palette;
+    let resp = ui
+        .horizontal(|ui| {
+            ui.add_space(12.0);
+            match set_as_formula(ui, id, output) {
+                Some(node) => {
+                    let pen = Pen {
+                        size: FORMULA_SIZE * f32::from(crate::style::get(ui.ctx()).formula_size)
+                            / 100.0,
+                        family: egui::FontFamily::Proportional,
+                        ink: color(p.text_primary),
+                        unit: color(p.accent_text),
+                    };
+                    let width = ui.available_width() - 12.0;
+                    let rect = cells::formula(ui, &node, &pen, width);
+                    ui.interact(rect, Id::unique(("abaco-nb-value", id)), Sense::click())
+                }
+                None => {
+                    let text: String = output.text.chars().take(MAX_RESULT_CHARS).collect();
+                    let words = RichText::new(text)
+                        .font(eng::value_font())
+                        .color(color(p.text_primary));
+                    ui.add(egui::Label::new(words).selectable(true))
+                }
+            }
+        })
+        .inner;
+    menu::popup(egui::Popup::context_menu(&resp), look).show(|ui| {
+        ui.set_width(160.0);
+        if menu::item(ui, look, &menu::Item::new(tr("Copy"))).clicked() {
+            ui.ctx().copy_text(output.text.clone());
+            ui.close();
+        }
+    });
+    resp.rect
+}
+
+/// The formula of a value, read once while the value stays the same.
+fn set_as_formula(ui: &Ui, id: u64, output: &Output) -> Option<Arc<Node>> {
+    type Kept = (String, Option<Arc<Node>>);
+    let key = Id::unique(("abaco-nb-formula", id));
+    if let Some((of, node)) = ui.data(|d| d.get_temp::<Arc<Kept>>(key)).as_deref() {
+        if *of == output.text {
+            return node.clone();
+        }
+    }
+    let node = typeset_result(&output.text, &output.source).map(Arc::new);
+    let kept: Arc<Kept> = Arc::new((output.text.clone(), node.clone()));
+    ui.data_mut(|d| d.insert_temp(key, kept));
+    node
 }
 
 /// A `ListAnimate`: a play button and a frame slider above the frame being shown.
@@ -644,15 +743,13 @@ fn manip_controls(ui: &mut Ui, look: &Look, s: &mut Session, id: u64, out: &mut 
                             let Some(v) = values.get_mut(i) else { return };
                             let mut at = (*v).round().max(0.0) as usize;
                             let shown = items.get(at).map_or("", |c| c.0.as_str()).to_owned();
-                            egui::ComboBox::from_id_salt(("nb-manip", id, i))
-                                .selected_text(shown)
-                                .show_ui(ui, |ui| {
-                                    for (k, (name, _)) in items.iter().enumerate() {
-                                        if ui.selectable_label(at == k, name).clicked() {
-                                            at = k;
-                                        }
+                            widgets::combo(ui, look, ("nb-manip", id, i), &shown, 130.0, |ui| {
+                                for (k, (name, _)) in items.iter().enumerate() {
+                                    if ui.selectable_label(at == k, name).clicked() {
+                                        at = k;
                                     }
-                                });
+                                }
+                            });
                             if at as f64 != *v {
                                 *v = at as f64;
                                 changed = true;
@@ -1092,7 +1189,10 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
     eng::status_bar(
         ui,
         |ui| {
-            eng::status_value(ui, look, &trf("Cells: {}", &[&s.cells.len().to_string()]));
+            ui.label(
+                RichText::new(trf("Cells: {}", &[&s.cells.len().to_string()]))
+                    .color(color(p.text_secondary)),
+            );
             ui.label(RichText::new("·").color(color(p.text_tertiary)));
             if app.notebook_lost {
                 ui.label(
@@ -1101,8 +1201,8 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
                 );
             } else if s.running {
                 ui.label(RichText::new(tr("Evaluating…")).color(color(p.accent_text)));
-            } else if let Some(ms) = s.last_millis {
-                let time = crate::panels::duration_text(Duration::from_millis(ms));
+            } else if let Some(took) = s.last_run {
+                let time = crate::panels::duration_text(took);
                 ui.label(
                     RichText::new(trf("Last cell: {}", &[&time])).color(color(p.text_secondary)),
                 );
@@ -1111,7 +1211,7 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
             }
         },
         |ui| {
-            eng::status_value(ui, look, tr("Wolfram Language"));
+            ui.label(RichText::new(tr("Wolfram Language")).color(color(p.text_secondary)));
         },
     );
 }

@@ -1,13 +1,28 @@
 # A cantilever beam	# Ulokkeinen palkki
+# A pendulum	# Heiluri
+# Mesh currents	# Silmukkavirrat
+## A clock	## Kello
 ## A function	## Funktio
+## Conclusion	## Johtopäätös
+## Currents	## Virrat
+## Data	## Tiedot
+## Deflection	## Taipuma
 ## Mesh currents	## Silmukkavirrat
+## Period	## Jaksonaika
+## Power	## Teho
+## Strength	## Lujuus
 A	A
 A blank page	Tyhjä sivu
+A cantilever beam	Ulokepalkki
 A cell sees only the cells above it	Solu näkee vain sitä ylempänä olevat solut
+A circuit as a matrix	Piiri matriisina
 A document keeps the number of digits it was saved with.	Asiakirja säilyttää tallennuksessa käytetyn numeroiden määrän.
 A model ready to run	Malli valmis ajettavaksi
 A new document starts with this many digits	Uusi asiakirja alkaa tällä määrällä numeroita
+A pendulum	Heiluri
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Tiedostoon tallennettu kuva, jota Ábaco ei osaa piirtää. Suorita solu piirtääksesi sen uudelleen.
 A quantity, for example 5 km	Suure, esimerkiksi 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	Umpinainen teräspoikkileikkaus, joka on kiinnitetty toisesta päästä ja kuormitettu toisesta. Tarkistetaan kärjen taipuma ja kiinnityskohdan jännitys.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Teräspalkki on kiinnitetty toisesta päästä ja kuormitettu toisesta päästä. Jokaisella luvulla on yksikkönsä, ja jokainen solu laskee itsensä uudelleen, kun jokin sen riippuvuuksista muuttuu. Muuta alla olevia arvoja.
 AI assistant	Tekoälyavustaja
 AI provider, model and API key	Tekoälypalveluntarjoaja, malli ja API-avain
@@ -44,6 +59,7 @@ Beside the document	Asiakirjan vieressä
 Beside the editor	Editorin vieressä
 Beside the script; the line of an error is marked	Skriptin vieressä; virheen rivi merkitään
 Bias	Esijännite
+Bigger page	Suurempi sivu
 Bits	Bitit
 Block diagrams	Lohkokaaviot
 Blocks	Lohkot
@@ -59,7 +75,10 @@ British thermal unit (IT)	Brittiläinen lämpöyksikkö (IT)
 Build a block diagram	Rakenna lohkokaavio
 Build the diagram {}	Rakenna kaavio {}
 C	C
+Calculated with Ábaco	Laskettu Ábacolla
+Calculation	Laskenta
 Calculation record	Laskennan pöytäkirja
+Calculations on a page	Laskelmia sivulla
 Cancel	Peruuta
 Cells	Solut
 Cells with units	Solut yksiköillä
@@ -69,6 +88,8 @@ Change the block diagram	Muokkaa lohkokaaviota
 Change the maths document	Muokkaa matematiikka-asiakirjaa
 Change the notebook	Muokkaa muistikirjaa
 Change the script	Muokkaa skriptiä
+Changes apply at once and are kept for next time.	Muutokset tulevat voimaan heti ja säilyvät.
+Chart	Kaavio
 Check for updates when Ábaco starts	Tarkista päivitykset Ábacon käynnistyessä
 Check for updates…	Tarkista päivitykset…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Tumma
 DeadZone	DeadZone
 Defines {}	Määrittelee {}
+Deflection and stress	Taipuma ja jännitys
 Delay	Viive
 Delete	Poista
 Delete the cell	Poista solu
@@ -155,7 +177,9 @@ Duty	Jaksosuhde
 Edit	Muokkaa
 Editor	Editori
 Empties the list; the files stay where they are	Tyhjentää luettelon; tiedostot pysyvät paikoillaan
+Empty calculation	Tyhjä laskelma
 Empty cell	Tyhjä solu
+Empty text	Tyhjä teksti
 Empty text cell	Tyhjä tekstisolu
 End	Loppu
 Error on line {}	Virhe rivillä {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	Laskettiin {} solua ajassa {}
 Evaluating…	Lasketaan…
 Evaluation	Laskenta
 Even when the script does not ask for it with grid on	Vaikka skripti ei sitä pyydä, kun ruudukko on päällä
+Everything in SI units	Kaikki SI-yksiköissä
 Example	Esimerkki
+Example diagram	Esimerkkikaavio
+Examples	Esimerkit
 Exponent	Eksponentti
+Export a report…	Vie raportti…
 Export as a Simulink model	Vie Simulink-mallina
 Export as a Simulink model…	Vie Simulink-mallina…
+Export report	Vie raportti
 Exported {}	Viety: {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Kaavakirjasto
 Formulas	Kaavat
 Frequency	Taajuus
 From	Alkaen
+From the Engineering suite	Tekniikka-ohjelmistosta
 From the lowest value to the highest	Pienimmästä arvosta suurimpaan
 From your computer	Tietokoneeltasi
 Func	Funktio
 Functions are cells too. The period of a pendulum depends only on its length.	Funktiot ovat myös soluja. Heilurin jakso riippuu vain sen pituudesta.
 Gain	Vahvistus
+Give a value a name, as in L = 2 m, and it is listed here.	Anna arvolle nimi, kuten L = 2 m, niin se näkyy tässä.
+Good afternoon	Hyvää iltapäivää
+Good evening	Hyvää iltaa
+Good morning	Hyvää huomenta
 Goto	Goto
+Greek letters	Kreikkalaiset kirjaimet
 Greys	Harmaat
+Grid	Ruudukko
 Ground	Maa
 Help	Ohje
 Heun (fixed step)	Heun (kiinteä askel)
@@ -208,6 +244,7 @@ Hold	Pito
 Home	Koti
 Home shows the start of each file; made in the background and kept on disk	Aloitus näyttää jokaisen tiedoston alun; luodaan taustalla ja tallennetaan levylle
 How formulas and their results are shown. The sample follows the settings.	Miten kaavat ja niiden tulokset näytetään. Esimerkki noudattaa asetuksia.
+How long is the pendulum of a clock that beats once a second?	Kuinka pitkä on joka sekunti lyövän kellon heiluri?
 How many documents Home and File > Open recent list	Montako asiakirjaa näkyy Koti ja Tiedosto > Viimeisimmät -luettelossa
 How plots are drawn when a script does not say otherwise.	Miten kuvaajat piirretään, kun skripti ei toisin sano.
 Icon: original work.	Kuvake: alkuperäinen työ.
@@ -223,6 +260,19 @@ Initial	Alku
 Inport	Tuloportti
 Inputs	Syötteet
 Inputs: {} · outputs: {}	Tulot: {} · lähdöt: {}
+Insert	Lisää
+Insert a chart	Lisää kuvaaja
+Insert a check	Lisää tarkistus
+Insert a derivative	Lisää derivaatta
+Insert a fraction	Lisää murtoluku
+Insert a limit	Lisää raja-arvo
+Insert a matrix	Lisää matriisi
+Insert a power	Lisää potenssi
+Insert a square root	Lisää neliöjuuri
+Insert a sum	Lisää summa
+Insert a table	Lisää taulukko
+Insert a value with a slider	Lisää arvo liukusäätimellä
+Insert an integral	Lisää integraali
 Insert call	Lisää kutsu
 Inspector	Tarkastelija
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Käyttöliittymän koko
 Interval	Väli
 It was changed after the assistant worked on it, so it stays as it is.	Sitä muutettiin avustajan työskentelyn jälkeen, joten se pysyy ennallaan.
 Its headings	Sen otsikot
+Its period and a clock	Sen jaksonaika ja kello
 Kd	Kd
 Keyboard shortcuts	Pikanäppäimet
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Viimeksi suoritettu: {}
 Left panel	Vasen paneeli
 Legend	Selite
 Length	Pituus
+Library	Kirjasto
 Light	Vaalea
 Light, dark or the desktop's own	Vaalea, tumma tai työpöydän oma
 Limit	Raja
@@ -253,6 +305,7 @@ Line weight	Viivan paksuus
 Line {}, column {}	Rivi {}, sarake {}
 Lines	Viivat
 Lines: {}	Rivit: {}
+List	Luettelo
 Logical	Looginen
 Look at the screen	Katso ruutua
 Look up names	Hae nimiä
@@ -282,6 +335,7 @@ Max step (0 = none)	Enimmäisaskel (0 = ei ole)
 Maximize	Suurenna
 Mean	Keskiarvo
 Medium	Keskikokoinen
+Mesh currents	Silmukkavirrat
 Method	Menetelmä
 MinMax	MinMax
 Minimize	Pienennä
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	Tila
 Model	Malli
 Modules	Moduulit
+More	Lisää
+More tools	Lisää työkaluja
 Move the cell down	Siirrä solu alas
 Move the cell up	Siirrä solu ylös
 Movement	Liike
@@ -315,6 +371,7 @@ Not run yet	Ei vielä suoritettu
 Not saved yet	Ei vielä tallennettu
 Notebook	Muistikirja
 Nothing	Ei mitään
+Nothing matches.	Mikään ei täsmää.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Ei vielä mitään kirjattuna. Kutsu kuten formula('orbital.vis_viva.speed', mu, r, a) jättää pöytäkirjansa tänne.
 Num	Osoittaja
 Numbers	Numerot
@@ -343,6 +400,7 @@ Outline	Ääriviiva
 Outport	Lähtöportti
 Outputs	Lähdöt
 P	P
+Page at its own size	Sivu todellisessa koossa
 Panels	Paneelit
 Part of Nodalia · Engineering	Osa Nodaliaa · Tekniikka
 Period	Jakso
@@ -360,6 +418,7 @@ Power	Syöttö
 Preferences	Asetukset
 Product	Tuote
 Program	Ohjelma
+Programs with matrices	Ohjelmia matriiseilla
 Pulse	Pulssi
 Quantizer	Kvantisoija
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Tee uudelleen
 Relational	Vertailu
 Relative tolerance	Suhteellinen toleranssi
 Relay	Rele
+Report	Raportti
 Report a problem	Ilmoita ongelmasta
 Reset	Palauta
 Restore	Palauta
+Restore this page	Palauta tämä sivu
 Results	Tulokset
 Right panel	Oikea paneeli
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Hae komentoja
 Search formulas	Hae kaavoja
 Search settings	Hae asetuksia
 Search units	Hae yksiköitä
+Search variables	Hae muuttujia
 Section	Osa
 Seed	Siemen
 Select a block to edit its parameters.	Valitse lohko muokataksesi sen parametreja.
+Select a calculation to see how its result comes out.	Valitse laskelma, niin näet miten sen tulos syntyy.
 Select a formula to see its variables, sources and hypotheses.	Valitse kaava nähdäksesi sen muuttujat, lähteet ja oletukset.
 Select a variable to see what it holds.	Valitse muuttuja nähdäksesi sen sisällön.
 Selected	Valittu
@@ -452,6 +515,7 @@ Signed	Etumerkillinen
 Significant digits	Merkitseviä numeroita
 Significant digits in a new document	Merkitseviä numeroita uudessa asiakirjassa
 Signs	Merkit
+Simulate	Simuloi
 Simulate a model	Simuloi malli
 Simulated in {} · {} steps	Simuloitu ajassa {} · {} askelta
 Simulation	Simulaatio
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Simulink-mallit
 Sine	Siniaalto
 Sinks	Nielut
+Slider	Liukusäädin
 Slope	Kaltevuus
 Small	Pieni
+Smaller page	Pienempi sivu
+Solve	Ratkaise
 Solve a damped oscillator exactly and plot it in a notebook	Ratkaise vaimennettu värähtelijä tarkasti ja piirrä se muistikirjassa
+Solve an equation	Ratkaise yhtälö
 Something went wrong inside Ábaco. Your document was kept.	Ábacossa tapahtui virhe. Asiakirjasi säilytettiin.
 Source code	Lähdekoodi
 Sources	Lähteet
 Spacing	Välistys
 Standard	Vakio
 Start	Alku
+Start a calculation or pick up where you left off.	Aloita laskelma tai jatka siitä, mihin jäit.
 Start time	Alkuaika
 Starting…	Käynnistyy…
 Startup	Käynnistys
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Stefan–Boltzmannin vakio 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Porras
 Step (0 = automatic)	Askel (0 = automaattinen)
+Step by step	Vaihe vaiheelta
 Still	Paikallaan
 Still turns off animations and the scroll bounce	Paikallaan kytkee animaatiot ja vierityksen takaisinpomautuksen pois
 Stop	Pysäytä
@@ -492,10 +562,12 @@ Sum	Summa
 SumElements	SumElements
 Surfaces and heat maps	Pinnat ja lämpökartat
 Switch	Vaihda
+Symbolic mathematics	Symbolinen matematiikka
 Symbolic maths	Symbolinen matematiikka
 Symbolic maths: algebra, calculus and interactive plots.	Symbolinen matematiikka: algebra, analyysi ja interaktiiviset kuvaajat.
 Syntax	Syntaksi
 System	Järjestelmä
+Systems that change over time	Ajassa muuttuvia järjestelmiä
 Table	Taulukko
 Tag	Tunniste
 Target time	Kohdeaika
@@ -506,6 +578,7 @@ Text cells	Tekstisolut
 Text size	Tekstin koko
 The assistant is not available here.	Avustaja ei ole käytettävissä täällä.
 The assistant that calculates, programs and simulates with you.	Avustaja, joka laskee, ohjelmoi ja simuloi kanssasi.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	Palkin jännitys on {sigma_max} ja varmuuskerroin {n}, ja sen kärki painuu {delta_max}.
 The calculation engine stopped	Laskentamoottori pysähtyi
 The calculation engine stopped. Save your work and restart Ábaco.	Laskentamoottori pysähtyi. Tallenna työsi ja käynnistä Ábaco uudelleen.
 The canvas where blocks are placed and joined.	Kangas, jolle lohkot sijoitetaan ja yhdistetään.
@@ -520,6 +593,7 @@ The language of the interface	Käyttöliittymän kieli
 The lines from an output to an input	Viivat lähdöstä tuloon
 The notebook is full.	Muistikirja on täynnä.
 The number must be finite.	Luvun on oltava äärellinen.
+The period of a pendulum depends only on its length, as long as it swings a little.	Heilurin jaksonaika riippuu vain sen pituudesta, kunhan se heilahtaa vähän.
 The room between one cell and the next	Tila solun ja seuraavan välillä
 The script interpreter stopped	Skriptitulkki pysähtyi
 The script interpreter stopped. Save your work and restart Ábaco.	Skriptitulkki pysähtyi. Tallenna työsi ja käynnistä Ábaco uudelleen.
@@ -542,6 +616,7 @@ Title	Otsikko
 To a unit (optional)	Yksikköön (valinnainen)
 To print	Tulostamiseen
 ToWorkspace	ToWorkspace
+Today, {}	Tänään, {}
 Too many tabs are open. Close one first.	Liian monta välilehteä auki. Sulje ensin yksi.
 Top left	Vasen yläkulma
 Top right	Oikea yläkulma
@@ -562,12 +637,14 @@ Untitled diagram	Nimetön kaavio
 Untitled notebook	Nimetön muistikirja
 Untitled script	Nimetön skripti
 Up	Ylös
+Up to date	Ajan tasalla
 Updates	Päivitykset
 Upper	Ylempi
 Used in turn when the script gives no colour	Käytetään vuorotellen, kun skripti ei anna väriä
 Value	Arvo
 Values	Arvot
 Variables	Muuttujat
+Variables and steps	Muuttujat ja vaiheet
 Variables or blocks	Muuttujat tai lohkot
 Variables: {}	Muuttujat: {}
 Variance	Varianssi
@@ -575,6 +652,7 @@ Version {}	Versio {}
 View	Näkymä
 Waiting…	Odotetaan…
 Wave	Aalto
+Web pages	Verkkosivut
 Website	Verkkosivusto
 What is behind the blocks. They snap to the grid either way	Mitä lohkojen takana on. Ne tarttuvat ruudukkoon joka tapauksessa
 What is beside your work in each workspace.	Mitä työtilasi vieressä on kussakin työtilassa.
@@ -599,6 +677,8 @@ Write here	Kirjoita tähän
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	Eilen, {}
+Young's modulus	kimmokerroin
 Young's modulus of steel	Teräksen kimmomoduuli
 Your own agents over MCP	Omat agenttisi MCP:n kautta
 Zero based	Nollasta alkava
@@ -627,7 +707,10 @@ catalytic activity	katalyyttinen aktiivisuus
 conductance	johtavuus
 coulomb	coulomb
 day	vuorokausi
+deflection along the beam	taipuma palkin pituudella
+deflection at a distance from the wall	taipuma etäisyydellä kiinnityksestä
 deflection at the free end	taipuma vapaassa päässä
+deflection at the tip	taipuma kärjessä
 degree	aste
 degree Celsius	celsiusaste
 degree Fahrenheit	fahrenheitaste
@@ -644,6 +727,7 @@ electronvolt	elektronivantti
 elementary charge	alkeisvaraus
 energy	energia
 erg	erg
+false	epätosi
 farad	faradi
 fine-structure constant	hienorakennevakio
 foot	jalka
@@ -653,10 +737,12 @@ gram	gramma
 gray	gray
 heat capacity	lämpökapasiteetti
 hectare	hehtaari
+height	korkeus
 henry	henry
 hertz	hertz
 horsepower (mechanical)	hevosvoima (mekaaninen)
 hour	tunti
+if	jos
 illuminance	valaistusvoimakkuus
 inch	tuuma
 inductance	induktanssi
@@ -668,8 +754,10 @@ kilogram-force	kilogrammavoima
 kinematic viscosity	kinemaattinen viskositeetti
 knot	solmu
 length	pituus
+length for a period of two seconds	pituus kahden sekunnin jaksonajalle
 litre	litra
 load at the free end	kuorma vapaassa päässä
+load at the tip	kuorma kärjessä
 loop currents	silmukkavirrat
 loop voltages in volts	silmukkajännitteet voltteina
 lumen	lumen
@@ -692,15 +780,20 @@ neutron mass	neutronin massa
 newton	newton
 notebook	muistikirja
 ohm	ohmi
+otherwise	muuten
 ounce	unssi
 parts per million	miljoonasosaa
 pascal	pascal
 peak bending stress	taivutuksen huippujännitys
 per cent	prosentti
+period against length	jaksonaika pituuden mukaan
+period of a length	jaksonaika tietyllä pituudella
+period of this pendulum	tämän heilurin jaksonaika
 pound	naula
 pound-force	naulavoima
 pound-force per square inch	naulavoima neliötuumalle
 power	teho
+power the first source gives	ensimmäisen lähteen antama teho
 pressure	paine
 proton mass	protonin massa
 radian	radiaani
@@ -709,6 +802,7 @@ resistance	resistanssi
 resistances in ohms	resistanssit ohmeina
 revolution	kierros
 revolution per minute	kierrosta minuutissa
+safety factor	varmuuskerroin
 script	skripti
 second	sekunti
 second moment of area	pinta-alan toinen momentti
@@ -721,37 +815,44 @@ speed of light in vacuum	valonnopeus tyhjiössä
 standard acceleration of gravity	normaali putoamiskiihtyvyys
 standard atmosphere	normaali ilmakehä
 steradian	steradiaani
+stress at the wall	jännitys kiinnityskohdassa
 surface tension	pintajännitys
 temperature	lämpötila
 tesla	tesla
+the stress stays under the yield strength	jännitys pysyy myötörajan alapuolella
 thermal conductivity	lämmönjohtavuus
 time	aika
 tonne	tonni
 torr	torr
+true	tosi
 vacuum electric permittivity	tyhjiön permittiivisyys
 vacuum magnetic permeability (CODATA 2018 value)	tyhjiön permeabiliteetti (CODATA 2018 -arvo)
+value	arvo
 velocity	nopeus
 volt	voltti
 voltage	jännite
+voltages, to check the solution	jännitteet ratkaisun tarkistamiseen
 volume	tilavuus
 watt	watti
 watt-hour	wattitunti
 weber	weber
+width	leveys
 yard	jaardi
 {} blocks	{} lohkoa
 {} cell	{} solu
 {} cells	{} solua
+{} digits	{} numeroa
 {} has changes that are not saved.	{}:ssä on tallentamattomia muutoksia.
 {} in the list	{} luettelossa
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} on määritelty vain alempana olevassa solussa. Suorita ensin se solu ja sitten tämä uudelleen.
 {} lines to ports that no longer exist were removed.	{} riviä portteihin, joita ei enää ole, poistettiin.
+{} more rows	vielä {} riviä
 {} on disk; they are made again when needed	{} levyllä; ne luodaan uudelleen tarvittaessa
 {} output {} → {} input {}	{} lähtö {} → {} tulo {}
 {} significant digits	{} merkitsevää numeroa
 {} with errors	{} virheellistä
 {}, showing the first {} × {}	{}, näytetään ensimmäiset {} × {}
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco ei osaa laskea tätä kuvaajaa: tämä on tiedostoon tallennettu kuva.
 Ábaco cannot open this kind of file: {}	Ábaco ei voi avata tämäntyyppistä tiedostoa: {}
 Ábaco documents	Ábaco-asiakirjat
 Ábaco's banner while the window gets ready	Ábacon banneri ikkunan valmistelun ajan
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Tiedostoon tallennettu kuva, jota Ábaco ei osaa piirtää. Suorita solu piirtääksesi sen uudelleen.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco ei osaa laskea tätä kuvaajaa: tämä on tiedostoon tallennettu kuva.

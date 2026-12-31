@@ -1,13 +1,28 @@
 # A cantilever beam	# Konsol kirişi
+# A pendulum	# Bir sarkaç
+# Mesh currents	# Göz akımları
+## A clock	## Bir saat
 ## A function	## Bir fonksiyon
+## Conclusion	## Sonuç
+## Currents	## Akımlar
+## Data	## Veriler
+## Deflection	## Sehim
 ## Mesh currents	## Ağ akımları
+## Period	## Periyot
+## Power	## Güç
+## Strength	## Dayanım
 A	A
 A blank page	Boş bir sayfa
+A cantilever beam	Bir konsol kiriş
 A cell sees only the cells above it	Bir hücre yalnızca kendisinin üstündeki hücreleri görür
+A circuit as a matrix	Matris olarak bir devre
 A document keeps the number of digits it was saved with.	Bir belge, kaydedildiği basamak sayısını korur.
 A model ready to run	Çalıştırmaya hazır bir model
 A new document starts with this many digits	Yeni bir belge bu kadar basamakla başlar
+A pendulum	Bir sarkaç
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Dosyaya kaydedilmiş, Ábaco'nun çizemediği bir resim. Yeniden çizmek için hücreyi çalıştırın.
 A quantity, for example 5 km	Bir nicelik, örneğin 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	Bir ucundan ankastre, diğer ucundan yüklü dolu çelik kesit. Uçtaki sehim ve mesnetteki gerilme denetlenir.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Çelik bir kiriş bir uçtan sabitlenmiş, diğer uçtan yüklenmiştir. Her sayı kendi birimini taşır ve bağlı olduğu bir şey değiştiğinde her hücre yeniden hesaplanır. Aşağıdaki değerlerden herhangi birini değiştirin.
 AI assistant	Yapay zekâ asistanı
 AI provider, model and API key	Yapay zekâ sağlayıcısı, model ve API anahtarı
@@ -44,6 +59,7 @@ Beside the document	Belgenin yanında
 Beside the editor	Düzenleyicinin yanında
 Beside the script; the line of an error is marked	Betiğin yanında; hatanın satırı işaretlenir
 Bias	Önyargı
+Bigger page	Daha büyük sayfa
 Bits	Bitler
 Block diagrams	Blok diyagramlar
 Blocks	Bloklar
@@ -59,7 +75,10 @@ British thermal unit (IT)	İngiliz ısı birimi (IT)
 Build a block diagram	Blok diyagramı oluştur
 Build the diagram {}	{} diyagramını oluştur
 C	C
+Calculated with Ábaco	Ábaco ile hesaplandı
+Calculation	Hesap
 Calculation record	Hesaplama kaydı
+Calculations on a page	Bir sayfada hesaplar
 Cancel	İptal
 Cells	Hücreler
 Cells with units	Birimli hücreler
@@ -69,6 +88,8 @@ Change the block diagram	Blok diyagramını değiştir
 Change the maths document	Matematik belgesini değiştir
 Change the notebook	Not defterini değiştir
 Change the script	Betiği değiştir
+Changes apply at once and are kept for next time.	Değişiklikler hemen uygulanır ve saklanır.
+Chart	Grafik
 Check for updates when Ábaco starts	Ábaco başlarken güncellemeleri denetle
 Check for updates…	Güncellemeleri denetle…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Koyu
 DeadZone	Ölü bölge
 Defines {}	{} tanımlar
+Deflection and stress	Sehim ve gerilme
 Delay	Gecikme
 Delete	Sil
 Delete the cell	Hücreyi sil
@@ -155,7 +177,9 @@ Duty	Görev döngüsü
 Edit	Düzenle
 Editor	Düzenleyici
 Empties the list; the files stay where they are	Listeyi boşaltır; dosyalar olduğu yerde kalır
+Empty calculation	Boş hesap
 Empty cell	Boş hücre
+Empty text	Boş metin
 Empty text cell	Boş metin hücresi
 End	Bitiş
 Error on line {}	{}. satırda hata
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	{} hücre {} içinde hesaplandı
 Evaluating…	Hesaplanıyor…
 Evaluation	Değerlendirme
 Even when the script does not ask for it with grid on	Betik ızgara açıkken bunu istemese bile
+Everything in SI units	Her şey SI birimlerinde
 Example	Örnek
+Example diagram	Örnek diyagram
+Examples	Örnekler
 Exponent	Üs
+Export a report…	Rapor dışa aktar…
 Export as a Simulink model	Simulink modeli olarak dışa aktar
 Export as a Simulink model…	Simulink modeli olarak dışa aktar…
+Export report	Raporu dışa aktar
 Exported {}	Dışa aktarıldı: {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Formül kitaplığı
 Formulas	Formüller
 Frequency	Frekans
 From	Başlangıç
+From the Engineering suite	Mühendislik paketinden
 From the lowest value to the highest	En düşük değerden en yükseğe
 From your computer	Bilgisayarımdan
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	İşlevler de hücredir. Bir sarkacın periyodu yalnızca uzunluğuna bağlıdır.
 Gain	Kazanç
+Give a value a name, as in L = 2 m, and it is listed here.	Bir değere L = 2 m gibi bir ad verin, burada listelenir.
+Good afternoon	İyi günler
+Good evening	İyi akşamlar
+Good morning	Günaydın
 Goto	Goto
+Greek letters	Yunan harfleri
 Greys	Gri tonları
+Grid	Izgara
 Ground	Toprak
 Help	Yardım
 Heun (fixed step)	Heun (sabit adım)
@@ -208,6 +244,7 @@ Hold	Tut
 Home	Ana sayfa
 Home shows the start of each file; made in the background and kept on disk	Başlangıç, her dosyanın başını gösterir; arka planda oluşturulur ve diskte tutulur
 How formulas and their results are shown. The sample follows the settings.	Formüllerin ve sonuçlarının nasıl gösterileceği. Örnek ayarları izler.
+How long is the pendulum of a clock that beats once a second?	Her saniye vuran bir saatin sarkacı ne kadar uzundur?
 How many documents Home and File > Open recent list	Ana sayfa ve Dosya > Son açılanlar listesinde kaç belge var
 How plots are drawn when a script does not say otherwise.	Betik aksini belirtmediğinde grafiklerin nasıl çizileceği.
 Icon: original work.	Simge: özgün eser.
@@ -223,6 +260,19 @@ Initial	Başlangıç
 Inport	Inport
 Inputs	Girişler
 Inputs: {} · outputs: {}	Girişler: {} · çıkışlar: {}
+Insert	Ekle
+Insert a chart	Grafik ekle
+Insert a check	Denetim ekle
+Insert a derivative	Türev ekle
+Insert a fraction	Kesir ekle
+Insert a limit	Limit ekle
+Insert a matrix	Matris ekle
+Insert a power	Üs ekle
+Insert a square root	Karekök ekle
+Insert a sum	Toplam ekle
+Insert a table	Tablo ekle
+Insert a value with a slider	Kaydırıcılı değer ekle
+Insert an integral	İntegral ekle
 Insert call	Çağrı ekle
 Inspector	Denetçi
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Arayüz boyutu
 Interval	Aralık
 It was changed after the assistant worked on it, so it stays as it is.	Asistan üzerinde çalıştıktan sonra değiştirildi, bu yüzden olduğu gibi kalır.
 Its headings	Başlıkları
+Its period and a clock	Periyodu ve bir saat
 Kd	Kd
 Keyboard shortcuts	Klavye kısayolları
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Son çalıştırma: {}
 Left panel	Sol panel
 Legend	Açıklama
 Length	Uzunluk
+Library	Kitaplık
 Light	Açık
 Light, dark or the desktop's own	Açık, koyu ya da masaüstünün kendi teması
 Limit	Sınır
@@ -253,6 +305,7 @@ Line weight	Çizgi kalınlığı
 Line {}, column {}	Satır {}, sütun {}
 Lines	Çizgiler
 Lines: {}	Satırlar: {}
+List	Liste
 Logical	Mantıksal
 Look at the screen	Ekrana bak
 Look up names	Adlara bak
@@ -282,6 +335,7 @@ Max step (0 = none)	En büyük adım (0 = yok)
 Maximize	Büyüt
 Mean	Ortalama
 Medium	Orta
+Mesh currents	Göz akımları
 Method	Yöntem
 MinMax	MinMax
 Minimize	Küçült
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	Mod
 Model	Model
 Modules	Modüller
+More	Daha fazla
+More tools	Diğer araçlar
 Move the cell down	Hücreyi aşağı taşı
 Move the cell up	Hücreyi yukarı taşı
 Movement	Hareket
@@ -315,6 +371,7 @@ Not run yet	Henüz çalıştırılmadı
 Not saved yet	Henüz kaydedilmedi
 Notebook	Defter
 Nothing	Hiçbiri
+Nothing matches.	Hiçbir şey eşleşmiyor.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Henüz bir şey kaydedilmedi. formula('orbital.vis_viva.speed', mu, r, a) gibi bir çağrı kaydını burada bırakır.
 Num	Num
 Numbers	Sayılar
@@ -343,6 +400,7 @@ Outline	Anahat
 Outport	Outport
 Outputs	Çıkışlar
 P	P
+Page at its own size	Sayfa gerçek boyutunda
 Panels	Paneller
 Part of Nodalia · Engineering	Nodalia parçası · Mühendislik
 Period	Periyot
@@ -360,6 +418,7 @@ Power	Güç
 Preferences	Tercihler
 Product	Çarpım
 Program	Program
+Programs with matrices	Matrislerle programlar
 Pulse	Darbe
 Quantizer	Quantizer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Yinele
 Relational	İlişkisel
 Relative tolerance	Bağıl tolerans
 Relay	Röle
+Report	Rapor
 Report a problem	Sorun bildir
 Reset	Sıfırla
 Restore	Geri yükle
+Restore this page	Bu sayfayı geri yükle
 Results	Sonuçlar
 Right panel	Sağ panel
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Komutları Ara
 Search formulas	Formül ara
 Search settings	Ayar ara
 Search units	Birim ara
+Search variables	Değişken ara
 Section	Bölüm
 Seed	Tohum
 Select a block to edit its parameters.	Parametrelerini düzenlemek için bir blok seçin.
+Select a calculation to see how its result comes out.	Sonucunun nasıl çıktığını görmek için bir hesap seçin.
 Select a formula to see its variables, sources and hypotheses.	Değişkenlerini, kaynaklarını ve varsayımlarını görmek için bir formül seçin.
 Select a variable to see what it holds.	Neyi tuttuğunu görmek için bir değişken seçin.
 Selected	Seçili
@@ -452,6 +515,7 @@ Signed	İşaretli
 Significant digits	Anlamlı basamaklar
 Significant digits in a new document	Yeni bir belgede anlamlı basamaklar
 Signs	İşaretler
+Simulate	Simüle et
 Simulate a model	Bir modeli benzet
 Simulated in {} · {} steps	{} · {} adımda benzetildi
 Simulation	Simülasyon
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Simulink modelleri
 Sine	Sinüs
 Sinks	Çıkışlar
+Slider	Kaydırıcı
 Slope	Eğim
 Small	Küçük
+Smaller page	Daha küçük sayfa
+Solve	Çöz
 Solve a damped oscillator exactly and plot it in a notebook	Sönümlü bir salınımı tam olarak çöz ve bir not defterinde çiz
+Solve an equation	Denklem çöz
 Something went wrong inside Ábaco. Your document was kept.	Ábaco içinde bir şey ters gitti. Belgeniz korundu.
 Source code	Kaynak kodu
 Sources	Kaynaklar
 Spacing	Aralık
 Standard	Standart
 Start	Başlangıç
+Start a calculation or pick up where you left off.	Bir hesaba başlayın veya kaldığınız yerden devam edin.
 Start time	Başlangıç zamanı
 Starting…	Başlatılıyor…
 Startup	Başlangıç
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Stefan–Boltzmann sabiti 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Adım
 Step (0 = automatic)	Adım (0 = otomatik)
+Step by step	Adım adım
 Still	Sakin
 Still turns off animations and the scroll bounce	Sakin, animasyonları ve kaydırma sıçramasını kapatır
 Stop	Durdur
@@ -492,10 +562,12 @@ Sum	Toplam
 SumElements	SumElements
 Surfaces and heat maps	Yüzeyler ve ısı haritaları
 Switch	Değiştir
+Symbolic mathematics	Sembolik matematik
 Symbolic maths	Sembolik matematik
 Symbolic maths: algebra, calculus and interactive plots.	Sembolik matematik: cebir, kalkülüs ve etkileşimli grafikler.
 Syntax	Sözdizimi
 System	Sistem
+Systems that change over time	Zamanla değişen sistemler
 Table	Tablo
 Tag	Etiket
 Target time	Hedef zaman
@@ -506,6 +578,7 @@ Text cells	Metin hücreleri
 Text size	Metin boyutu
 The assistant is not available here.	Yapay zekâ asistanı burada kullanılamıyor.
 The assistant that calculates, programs and simulates with you.	Sizinle birlikte hesaplayan, programlayan ve benzetim yapan asistan.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	Kiriş {n} güvenlik katsayısıyla {sigma_max} gerilmede çalışır ve ucu {delta_max} iner.
 The calculation engine stopped	Hesaplama motoru durdu
 The calculation engine stopped. Save your work and restart Ábaco.	Hesaplama motoru durdu. Çalışmanızı kaydedip Ábaco'yu yeniden başlatın.
 The canvas where blocks are placed and joined.	Blokların yerleştirildiği ve birbirine bağlandığı tuval.
@@ -520,6 +593,7 @@ The language of the interface	Arayüzün dili
 The lines from an output to an input	Bir çıkıştan bir girişe giden çizgiler
 The notebook is full.	Defter dolu.
 The number must be finite.	Sayı sonlu olmalı.
+The period of a pendulum depends only on its length, as long as it swings a little.	Az salındığı sürece bir sarkacın periyodu yalnızca uzunluğuna bağlıdır.
 The room between one cell and the next	Bir hücre ile bir sonrakinin arasındaki boşluk
 The script interpreter stopped	Betik yorumlayıcısı durdu
 The script interpreter stopped. Save your work and restart Ábaco.	Betik yorumlayıcısı durdu. Çalışmanızı kaydedip Ábaco'yu yeniden başlatın.
@@ -542,6 +616,7 @@ Title	Başlık
 To a unit (optional)	Bir birime (isteğe bağlı)
 To print	Yazdırmaya uygun
 ToWorkspace	ToWorkspace
+Today, {}	Bugün, {}
 Too many tabs are open. Close one first.	Çok fazla sekme açık. Önce birini kapatın.
 Top left	Sol üst
 Top right	Sağ üst
@@ -562,12 +637,14 @@ Untitled diagram	Adsız diyagram
 Untitled notebook	Adsız defter
 Untitled script	Adsız betik
 Up	Yukarı
+Up to date	Güncel
 Updates	Güncellemeler
 Upper	Üst
 Used in turn when the script gives no colour	Betik renk vermediğinde sırayla kullanılır
 Value	Değer
 Values	Değerler
 Variables	Değişkenler
+Variables and steps	Değişkenler ve adımlar
 Variables or blocks	Değişkenler ya da bloklar
 Variables: {}	Değişkenler: {}
 Variance	Varyans
@@ -575,6 +652,7 @@ Version {}	Sürüm {}
 View	Görüntüle
 Waiting…	Bekleniyor…
 Wave	Dalga
+Web pages	Web sayfaları
 Website	Web sitesi
 What is behind the blocks. They snap to the grid either way	Blokların arkasında olan şey. Her iki durumda da ızgaraya oturur.
 What is beside your work in each workspace.	Her çalışma alanında işinizin yanında ne olduğu.
@@ -599,6 +677,8 @@ Write here	Buraya yazın
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	Dün, {}
+Young's modulus	Young modülü
 Young's modulus of steel	Çeliğin Young modülü
 Your own agents over MCP	MCP üzerinden kendi ajanların
 Zero based	Sıfır tabanlı
@@ -627,7 +707,10 @@ catalytic activity	katalitik aktivite
 conductance	iletkenlik
 coulomb	kulon
 day	gün
+deflection along the beam	kiriş boyunca sehim
+deflection at a distance from the wall	mesnetten belli uzaklıktaki sehim
 deflection at the free end	serbest uçtaki sehim
+deflection at the tip	uçtaki sehim
 degree	derece
 degree Celsius	santigrat derece
 degree Fahrenheit	fahrenhayt derece
@@ -644,6 +727,7 @@ electronvolt	elektronvolt
 elementary charge	temel yük
 energy	enerji
 erg	erg
+false	yanlış
 farad	farad
 fine-structure constant	ince yapı sabiti
 foot	fit
@@ -653,10 +737,12 @@ gram	gram
 gray	gray
 heat capacity	ısı kapasitesi
 hectare	hektar
+height	yükseklik
 henry	henry
 hertz	hertz
 horsepower (mechanical)	beygir gücü (mekanik)
 hour	saat
+if	eğer
 illuminance	aydınlatma şiddeti
 inch	inç
 inductance	endüktans
@@ -668,8 +754,10 @@ kilogram-force	kilogram-kuvvet
 kinematic viscosity	kinematik viskozite
 knot	deniz mili/saat
 length	uzunluk
+length for a period of two seconds	iki saniyelik periyot için uzunluk
 litre	litre
 load at the free end	serbest uçtaki yük
+load at the tip	uçtaki yük
 loop currents	çevrim akımları
 loop voltages in volts	volt cinsinden çevrim gerilimleri
 lumen	lümen
@@ -692,15 +780,20 @@ neutron mass	nötron kütlesi
 newton	newton
 notebook	defter
 ohm	ohm
+otherwise	aksi hâlde
 ounce	ons
 parts per million	milyonda parça
 pascal	pascal
 peak bending stress	en büyük eğilme gerilimi
 per cent	yüzde
+period against length	uzunluğa göre periyot
+period of a length	bir uzunluğun periyodu
+period of this pendulum	bu sarkacın periyodu
 pound	pound
 pound-force	pound-kuvvet
 pound-force per square inch	pound-kuvvet/inç kare
 power	güç
+power the first source gives	birinci kaynağın verdiği güç
 pressure	basınç
 proton mass	proton kütlesi
 radian	radyan
@@ -709,6 +802,7 @@ resistance	direnç
 resistances in ohms	ohm cinsinden dirençler
 revolution	devir
 revolution per minute	dakikadaki devir
+safety factor	güvenlik katsayısı
 script	betik
 second	saniye
 second moment of area	alanın ikinci momenti
@@ -721,37 +815,44 @@ speed of light in vacuum	boşluktaki ışık hızı
 standard acceleration of gravity	standart yerçekimi ivmesi
 standard atmosphere	standart atmosfer
 steradian	steradyan
+stress at the wall	mesnetteki gerilme
 surface tension	yüzey gerilimi
 temperature	sıcaklık
 tesla	tesla
+the stress stays under the yield strength	gerilme akma sınırının altında kalır
 thermal conductivity	termal iletkenlik
 time	zaman
 tonne	ton
 torr	torr
+true	doğru
 vacuum electric permittivity	boşluğun elektrik geçirgenliği
 vacuum magnetic permeability (CODATA 2018 value)	boşluğun manyetik geçirgenliği (CODATA 2018 değeri)
+value	değer
 velocity	hız
 volt	volt
 voltage	gerilim
+voltages, to check the solution	çözümü denetlemek için gerilimler
 volume	hacim
 watt	watt
 watt-hour	watt-saat
 weber	weber
+width	genişlik
 yard	yard
 {} blocks	{} blok
 {} cell	{} hücre
 {} cells	{} hücre
+{} digits	{} basamak
 {} has changes that are not saved.	{} kaydedilmemiş değişikliklere sahip.
 {} in the list	Listede {}
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} yalnızca aşağıdaki bir hücrede tanımlı. Önce o hücreyi çalıştırın, sonra bunu yeniden çalıştırın.
 {} lines to ports that no longer exist were removed.	Artık var olmayan portlara giden {} satır kaldırıldı.
+{} more rows	{} satır daha
 {} on disk; they are made again when needed	Diskte {}; gerektiğinde yeniden oluşturulur
 {} output {} → {} input {}	{} çıkış {} → {} giriş {}
 {} significant digits	{} anlamlı basamak
 {} with errors	{} hatalı
 {}, showing the first {} × {}	{}, ilk {} × {} gösteriliyor
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco bu grafiği hesaplayamıyor: bu, dosyaya kaydedilmiş resimdir.
 Ábaco cannot open this kind of file: {}	Ábaco bu tür bir dosyayı açamıyor: {}
 Ábaco documents	Ábaco belgeleri
 Ábaco's banner while the window gets ready	Pencere hazırlanırken Ábaco'nun afişi
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Dosyaya kaydedilmiş, Ábaco'nun çizemediği bir resim. Yeniden çizmek için hücreyi çalıştırın.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco bu grafiği hesaplayamıyor: bu, dosyaya kaydedilmiş resimdir.

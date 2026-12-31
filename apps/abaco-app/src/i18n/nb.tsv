@@ -1,13 +1,28 @@
 # A cantilever beam	# En utkrager
+# A pendulum	# En pendel
+# Mesh currents	# Maskestrømmer
+## A clock	## En klokke
 ## A function	## En funksjon
+## Conclusion	## Konklusjon
+## Currents	## Strømmer
+## Data	## Data
+## Deflection	## Nedbøyning
 ## Mesh currents	## Maskestrømmer
+## Period	## Periode
+## Power	## Effekt
+## Strength	## Styrke
 A	A
 A blank page	En tom side
+A cantilever beam	En utkragerbjelke
 A cell sees only the cells above it	En celle ser bare cellene over seg
+A circuit as a matrix	En krets som matrise
 A document keeps the number of digits it was saved with.	Et dokument beholder antallet siffer det ble lagret med.
 A model ready to run	En modell klar til å kjøre
 A new document starts with this many digits	Et nytt dokument starter med dette antallet siffer
+A pendulum	En pendel
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Et bilde lagret i filen som Ábaco ikke kan tegne. Kjør cellen for å tegne det på nytt.
 A quantity, for example 5 km	En størrelse, for eksempel 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	Et massivt ståltverrsnitt, innspent i den ene enden og belastet i den andre. Nedbøyningen ved spissen og spenningen ved innspenningen kontrolleres.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	En stålbjelke er festet i den ene enden og belastet i den andre. Hvert tall har sin enhet, og hver celle regner på nytt når noe den avhenger av endres. Endre en verdi nedenfor.
 AI assistant	KI-assistent
 AI provider, model and API key	AI-leverandør, modell og API-nøkkel
@@ -44,6 +59,7 @@ Beside the document	Ved siden av dokumentet
 Beside the editor	Ved siden av editoren
 Beside the script; the line of an error is marked	Ved siden av skriptet; linjen med feil markeres
 Bias	Forspenning
+Bigger page	Større side
 Bits	Bit
 Block diagrams	Blokkdiagrammer
 Blocks	Blokker
@@ -59,7 +75,10 @@ British thermal unit (IT)	Britisk termisk enhet (IT)
 Build a block diagram	Bygg et blokkdiagram
 Build the diagram {}	Bygg diagrammet {}
 C	C
+Calculated with Ábaco	Beregnet med Ábaco
+Calculation	Beregning
 Calculation record	Beregningslogg
+Calculations on a page	Beregninger på en side
 Cancel	Avbryt
 Cells	Celler
 Cells with units	Celler med enheter
@@ -69,6 +88,8 @@ Change the block diagram	Endre blokkdiagrammet
 Change the maths document	Endre matematikkdokumentet
 Change the notebook	Endre notatboken
 Change the script	Endre skriptet
+Changes apply at once and are kept for next time.	Endringer gjelder med en gang og blir tatt vare på.
+Chart	Diagram
 Check for updates when Ábaco starts	Se etter oppdateringer når Ábaco starter
 Check for updates…	Se etter oppdateringer…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Mørk
 DeadZone	DeadZone
 Defines {}	Definerer {}
+Deflection and stress	Nedbøyning og spenning
 Delay	Forsinkelse
 Delete	Slett
 Delete the cell	Slett cellen
@@ -155,7 +177,9 @@ Duty	Duty
 Edit	Rediger
 Editor	Editor
 Empties the list; the files stay where they are	Tømmer listen; filene blir liggende der de er
+Empty calculation	Tom beregning
 Empty cell	Tom celle
+Empty text	Tom tekst
 Empty text cell	Tom tekstcelle
 End	Slutt
 Error on line {}	Feil på linje {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	Beregnet {} celler på {}
 Evaluating…	Beregner…
 Evaluation	Beregning
 Even when the script does not ask for it with grid on	Selv når skriptet ikke ber om det med rutenett på
+Everything in SI units	Alt i SI-enheter
 Example	Eksempel
+Example diagram	Eksempeldiagram
+Examples	Eksempler
 Exponent	Eksponent
+Export a report…	Eksporter en rapport…
 Export as a Simulink model	Eksporter som Simulink-modell
 Export as a Simulink model…	Eksporter som Simulink-modell…
+Export report	Eksporter rapport
 Exported {}	Eksporterte {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Formelbibliotek
 Formulas	Formler
 Frequency	Frekvens
 From	Fra
+From the Engineering suite	Fra ingeniørpakken
 From the lowest value to the highest	Fra lavest til høyest verdi
 From your computer	Fra datamaskinen din
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	Funksjoner er celler også. Svingetiden til et pendel avhenger bare av lengden.
 Gain	Gain
+Give a value a name, as in L = 2 m, and it is listed here.	Gi en verdi et navn, som L = 2 m, så vises den her.
+Good afternoon	God ettermiddag
+Good evening	God kveld
+Good morning	God morgen
 Goto	Goto
+Greek letters	Greske bokstaver
 Greys	Gråtoner
+Grid	Rutenett
 Ground	Jord
 Help	Hjelp
 Heun (fixed step)	Heun (fast steg)
@@ -208,6 +244,7 @@ Hold	Hold
 Home	Hjem
 Home shows the start of each file; made in the background and kept on disk	Start viser begynnelsen av hver fil; lages i bakgrunnen og lagres på disk
 How formulas and their results are shown. The sample follows the settings.	Hvordan formler og resultatene deres vises. Eksemplet følger innstillingene.
+How long is the pendulum of a clock that beats once a second?	Hvor lang er pendelen i en klokke som slår hvert sekund?
 How many documents Home and File > Open recent list	Hvor mange dokumenter Hjem og Fil > Åpne nylige viser
 How plots are drawn when a script does not say otherwise.	Hvordan plott tegnes når et skript ikke sier noe annet.
 Icon: original work.	Ikon: originalt arbeid.
@@ -223,6 +260,19 @@ Initial	Start
 Inport	Inport
 Inputs	Inndata
 Inputs: {} · outputs: {}	Innganger: {} · utganger: {}
+Insert	Sett inn
+Insert a chart	Sett inn et diagram
+Insert a check	Sett inn en kontroll
+Insert a derivative	Sett inn en derivert
+Insert a fraction	Sett inn en brøk
+Insert a limit	Sett inn en grenseverdi
+Insert a matrix	Sett inn en matrise
+Insert a power	Sett inn en potens
+Insert a square root	Sett inn en kvadratrot
+Insert a sum	Sett inn en sum
+Insert a table	Sett inn en tabell
+Insert a value with a slider	Sett inn en verdi med glidebryter
+Insert an integral	Sett inn et integral
 Insert call	Sett inn kall
 Inspector	Inspektør
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Grensesnittstørrelse
 Interval	Intervall
 It was changed after the assistant worked on it, so it stays as it is.	Den ble endret etter at assistenten jobbet med den, så den beholdes som den er.
 Its headings	Overskriftene
+Its period and a clock	Perioden og en klokke
 Kd	Kd
 Keyboard shortcuts	Hurtigtaster
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Sist kjørt: {}
 Left panel	Venstre panel
 Legend	Forklaring
 Length	Lengde
+Library	Bibliotek
 Light	Lys
 Light, dark or the desktop's own	Lys, mørk eller skrivebordets egen
 Limit	Grense
@@ -253,6 +305,7 @@ Line weight	Linjetykkelse
 Line {}, column {}	Linje {}, kolonne {}
 Lines	Linjer
 Lines: {}	Linjer: {}
+List	Liste
 Logical	Logisk
 Look at the screen	Se på skjermen
 Look up names	Slå opp navn
@@ -282,6 +335,7 @@ Max step (0 = none)	Maks steg (0 = ingen)
 Maximize	Maksimer
 Mean	Gjennomsnitt
 Medium	Middels
+Mesh currents	Maskestrømmer
 Method	Metode
 MinMax	MinMax
 Minimize	Minimer
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	Modus
 Model	Modell
 Modules	Moduler
+More	Mer
+More tools	Flere verktøy
 Move the cell down	Flytt cellen ned
 Move the cell up	Flytt cellen opp
 Movement	Bevegelse
@@ -315,6 +371,7 @@ Not run yet	Ikke kjørt ennå
 Not saved yet	Ikke lagret ennå
 Notebook	Notatbok
 Nothing	Ingenting
+Nothing matches.	Ingenting samsvarer.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Ingenting registrert ennå. Et kall som formula('orbital.vis_viva.speed', mu, r, a) etterlater seg en post her.
 Num	Num
 Numbers	Tall
@@ -343,6 +400,7 @@ Outline	Omriss
 Outport	Outport
 Outputs	Utganger
 P	P
+Page at its own size	Siden i faktisk størrelse
 Panels	Paneler
 Part of Nodalia · Engineering	Del av Nodalia · Engineering
 Period	Periode
@@ -360,6 +418,7 @@ Power	Strøm
 Preferences	Innstillinger
 Product	Produkt
 Program	Program
+Programs with matrices	Programmer med matriser
 Pulse	Puls
 Quantizer	Kvantiserer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Gjør om
 Relational	Relasjonell
 Relative tolerance	Relativ toleranse
 Relay	Relé
+Report	Rapport
 Report a problem	Rapporter et problem
 Reset	Tilbakestill
 Restore	Gjenopprett
+Restore this page	Gjenopprett denne siden
 Results	Resultater
 Right panel	Høyre panel
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Søk etter kommandoer
 Search formulas	Søk i formler
 Search settings	Søk i innstillinger
 Search units	Søk i enheter
+Search variables	Søk i variabler
 Section	Seksjon
 Seed	Frø
 Select a block to edit its parameters.	Velg en blokk for å redigere parameterne.
+Select a calculation to see how its result comes out.	Velg en beregning for å se hvordan resultatet blir til.
 Select a formula to see its variables, sources and hypotheses.	Velg en formel for å se variablene, kildene og forutsetningene.
 Select a variable to see what it holds.	Velg en variabel for å se hva den inneholder.
 Selected	Valgt
@@ -452,6 +515,7 @@ Signed	Med fortegn
 Significant digits	Signifikante siffer
 Significant digits in a new document	Signifikante siffer i et nytt dokument
 Signs	Fortegn
+Simulate	Simuler
 Simulate a model	Simuler en modell
 Simulated in {} · {} steps	Simulert på {} · {} steg
 Simulation	Simulering
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Simulink-modeller
 Sine	Sinus
 Sinks	Sluk
+Slider	Glidebryter
 Slope	Helling
 Small	Liten
+Smaller page	Mindre side
+Solve	Løs
 Solve a damped oscillator exactly and plot it in a notebook	Løs en dempet oscillator eksakt og plott den i en notatbok
+Solve an equation	Løs en ligning
 Something went wrong inside Ábaco. Your document was kept.	Noe gikk galt inne i Ábaco. Dokumentet ditt ble beholdt.
 Source code	Kildekode
 Sources	Kilder
 Spacing	Avstand
 Standard	Standard
 Start	Start
+Start a calculation or pick up where you left off.	Start en beregning eller fortsett der du slapp.
 Start time	Starttid
 Starting…	Starter…
 Startup	Oppstart
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Stefan-Boltzmanns konstant 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Steg
 Step (0 = automatic)	Steg (0 = automatisk)
+Step by step	Steg for steg
 Still	Stille
 Still turns off animations and the scroll bounce	Stille slår av animasjoner og rulleefekten
 Stop	Stopp
@@ -492,10 +562,12 @@ Sum	Sum
 SumElements	SumElements
 Surfaces and heat maps	Flater og varmekart
 Switch	Bytt
+Symbolic mathematics	Symbolsk matematikk
 Symbolic maths	Symbolsk matematikk
 Symbolic maths: algebra, calculus and interactive plots.	Symbolsk matematikk: algebra, kalkulus og interaktive plott.
 Syntax	Syntaks
 System	System
+Systems that change over time	Systemer som endrer seg over tid
 Table	Tabell
 Tag	Merkelapp
 Target time	Måltid
@@ -506,6 +578,7 @@ Text cells	Tekstceller
 Text size	Tekststørrelse
 The assistant is not available here.	Assistenten er ikke tilgjengelig her.
 The assistant that calculates, programs and simulates with you.	Assistenten som regner, programmerer og simulerer sammen med deg.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	Bjelken arbeider ved {sigma_max} med en sikkerhetsfaktor på {n}, og spissen synker {delta_max}.
 The calculation engine stopped	Beregningsmotoren stoppet
 The calculation engine stopped. Save your work and restart Ábaco.	Beregningsmotoren stoppet. Lagre arbeidet ditt og start Ábaco på nytt.
 The canvas where blocks are placed and joined.	Lerretet der blokkene plasseres og kobles sammen.
@@ -520,6 +593,7 @@ The language of the interface	Språket i grensesnittet
 The lines from an output to an input	Linjene fra en utgang til en inngang
 The notebook is full.	Notatboken er full.
 The number must be finite.	Tallet må være endelig.
+The period of a pendulum depends only on its length, as long as it swings a little.	Perioden til en pendel avhenger bare av lengden, så lenge den svinger lite.
 The room between one cell and the next	Plassen mellom en celle og den neste
 The script interpreter stopped	Skripttolken stoppet
 The script interpreter stopped. Save your work and restart Ábaco.	Skripttolken stoppet. Lagre arbeidet ditt og start Ábaco på nytt.
@@ -542,6 +616,7 @@ Title	Tittel
 To a unit (optional)	Til en enhet (valgfritt)
 To print	For utskrift
 ToWorkspace	ToWorkspace
+Today, {}	I dag, {}
 Too many tabs are open. Close one first.	For mange faner er åpne. Lukk en først.
 Top left	Øverst til venstre
 Top right	Øverst til høyre
@@ -562,12 +637,14 @@ Untitled diagram	Diagram uten tittel
 Untitled notebook	Notatbok uten tittel
 Untitled script	Skript uten tittel
 Up	Opp
+Up to date	Oppdatert
 Updates	Oppdateringer
 Upper	Øvre
 Used in turn when the script gives no colour	Brukes på tur når skriptet ikke gir farge
 Value	Verdi
 Values	Verdier
 Variables	Variabler
+Variables and steps	Variabler og steg
 Variables or blocks	Variabler eller blokker
 Variables: {}	Variabler: {}
 Variance	Varians
@@ -575,6 +652,7 @@ Version {}	Versjon {}
 View	Visning
 Waiting…	Venter…
 Wave	Bølge
+Web pages	Nettsider
 Website	Nettsted
 What is behind the blocks. They snap to the grid either way	Hva som er bak blokkene. De festes til rutenettet uansett.
 What is beside your work in each workspace.	Hva som er ved siden av arbeidet ditt i hver arbeidsflate.
@@ -599,6 +677,8 @@ Write here	Skriv her
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	I går, {}
+Young's modulus	elastisitetsmodul
 Young's modulus of steel	Youngs modul for stål
 Your own agents over MCP	Dine egne agenter over MCP
 Zero based	Nullbasert
@@ -627,7 +707,10 @@ catalytic activity	katalytisk aktivitet
 conductance	konduktans
 coulomb	coulomb
 day	døgn
+deflection along the beam	nedbøyning langs bjelken
+deflection at a distance from the wall	nedbøyning i en avstand fra innspenningen
 deflection at the free end	nedbøyning i den frie enden
+deflection at the tip	nedbøyning ved spissen
 degree	grad
 degree Celsius	celsiusgrad
 degree Fahrenheit	fahrenheitgrad
@@ -644,6 +727,7 @@ electronvolt	elektronvolt
 elementary charge	elementærladning
 energy	energi
 erg	erg
+false	usann
 farad	farad
 fine-structure constant	finstrukturkonstanten
 foot	fot
@@ -653,10 +737,12 @@ gram	gram
 gray	gray
 heat capacity	varmekapasitet
 hectare	hektar
+height	høyde
 henry	henry
 hertz	hertz
 horsepower (mechanical)	hestekrefter (mekanisk)
 hour	time
+if	hvis
 illuminance	belysningsstyrke
 inch	tomme
 inductance	induktans
@@ -668,8 +754,10 @@ kilogram-force	kilogram-kraft
 kinematic viscosity	kinematisk viskositet
 knot	knop
 length	lengde
+length for a period of two seconds	lengde for en periode på to sekunder
 litre	liter
 load at the free end	belastning i den frie enden
+load at the tip	last ved spissen
 loop currents	sløyfestrømmer
 loop voltages in volts	sløyfespenninger i volt
 lumen	lumen
@@ -692,15 +780,20 @@ neutron mass	nøytronmasse
 newton	newton
 notebook	notatbok
 ohm	ohm
+otherwise	ellers
 ounce	unse
 parts per million	deler per million
 pascal	pascal
 peak bending stress	toppbøyespenning
 per cent	prosent
+period against length	periode mot lengde
+period of a length	periode for en lengde
+period of this pendulum	perioden til denne pendelen
 pound	pund
 pound-force	pund-kraft
 pound-force per square inch	pund-kraft per kvadrattomme
 power	effekt
+power the first source gives	effekt fra den første kilden
 pressure	trykk
 proton mass	protonmasse
 radian	radian
@@ -709,6 +802,7 @@ resistance	resistans
 resistances in ohms	resistanser i ohm
 revolution	omdreining
 revolution per minute	omdreininger per minutt
+safety factor	sikkerhetsfaktor
 script	skript
 second	sekund
 second moment of area	annet arealmoment
@@ -721,37 +815,44 @@ speed of light in vacuum	lysets hastighet i vakuum
 standard acceleration of gravity	standard tyngdeakselerasjon
 standard atmosphere	standardatmosfære
 steradian	steradian
+stress at the wall	spenning ved innspenningen
 surface tension	overflatespenning
 temperature	temperatur
 tesla	tesla
+the stress stays under the yield strength	spenningen holder seg under flytegrensen
 thermal conductivity	varmeledningsevne
 time	tid
 tonne	tonn
 torr	torr
+true	sann
 vacuum electric permittivity	vakuumets elektriske permittivitet
 vacuum magnetic permeability (CODATA 2018 value)	vakuumets magnetiske permeabilitet (CODATA 2018-verdi)
+value	verdi
 velocity	hastighet
 volt	volt
 voltage	spenning
+voltages, to check the solution	spenninger, for å kontrollere løsningen
 volume	volum
 watt	watt
 watt-hour	wattime
 weber	weber
+width	bredde
 yard	yard
 {} blocks	{} blokker
 {} cell	{} celle
 {} cells	{} celler
+{} digits	{} sifre
 {} has changes that are not saved.	{} har endringer som ikke er lagret.
 {} in the list	{} i listen
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} er bare definert i en celle lenger ned. Kjør den cellen først, og denne igjen etterpå.
 {} lines to ports that no longer exist were removed.	{} linjer til porter som ikke finnes lenger, ble fjernet.
+{} more rows	{} rader til
 {} on disk; they are made again when needed	{} på disk; de lages på nytt når det trengs
 {} output {} → {} input {}	{} utgang {} → {} inngang {}
 {} significant digits	{} signifikante siffer
 {} with errors	{} med feil
 {}, showing the first {} × {}	{}, viser de første {} × {}
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco kan ikke beregne dette plottet: dette er bildet som er lagret i filen.
 Ábaco cannot open this kind of file: {}	Ábaco kan ikke åpne denne typen fil: {}
 Ábaco documents	Ábaco-dokumenter
 Ábaco's banner while the window gets ready	Ábacos banner mens vinduet gjøres klart
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Et bilde lagret i filen som Ábaco ikke kan tegne. Kjør cellen for å tegne det på nytt.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco kan ikke beregne dette plottet: dette er bildet som er lagret i filen.

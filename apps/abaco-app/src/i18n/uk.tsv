@@ -1,13 +1,28 @@
 # A cantilever beam	# Консольна балка
+# A pendulum	# Маятник
+# Mesh currents	# Контурні струми
+## A clock	## Годинник
 ## A function	## Функція
+## Conclusion	## Висновок
+## Currents	## Струми
+## Data	## Дані
+## Deflection	## Прогин
 ## Mesh currents	## Контурні струми
+## Period	## Період
+## Power	## Потужність
+## Strength	## Міцність
 A	A
 A blank page	Порожня сторінка
+A cantilever beam	Консольна балка
 A cell sees only the cells above it	Комірка бачить лише комірки над собою
+A circuit as a matrix	Коло як матриця
 A document keeps the number of digits it was saved with.	Документ зберігає ту кількість цифр, із якою його збережено.
 A model ready to run	Модель, готова до запуску
 A new document starts with this many digits	Новий документ починається з такої кількості цифр
+A pendulum	Маятник
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Зображення, збережене у файлі, яке Ábaco не може намалювати. Виконайте комірку, щоб намалювати його знову.
 A quantity, for example 5 km	Величина, наприклад 5 км
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	Суцільний сталевий переріз, защемлений з одного кінця й навантажений з іншого. Перевіряються прогин на кінці та напруження в защемленні.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Сталева балка закріплена з одного кінця і навантажена з другого. Кожне число має свою одиницю, і кожна комірка перераховується, коли змінюється те, від чого вона залежить. Змініть будь-яке значення нижче.
 AI assistant	ШІ-асистент
 AI provider, model and API key	Провайдер ШІ, модель і ключ API
@@ -44,6 +59,7 @@ Beside the document	Поруч із документом
 Beside the editor	Поруч із редактором
 Beside the script; the line of an error is marked	Поруч зі скриптом; рядок помилки позначається
 Bias	Зсув
+Bigger page	Більша сторінка
 Bits	Біти
 Block diagrams	Блок-схеми
 Blocks	Блоки
@@ -59,7 +75,10 @@ British thermal unit (IT)	Британська теплова одиниця (IT
 Build a block diagram	Побудувати блок-схему
 Build the diagram {}	Побудувати діаграму {}
 C	C
+Calculated with Ábaco	Обчислено в Ábaco
+Calculation	Розрахунок
 Calculation record	Запис обчислення
+Calculations on a page	Обчислення на сторінці
 Cancel	Скасувати
 Cells	Клітинки
 Cells with units	Комірки з одиницями
@@ -69,6 +88,8 @@ Change the block diagram	Змінити блок-схему
 Change the maths document	Змінити математичний документ
 Change the notebook	Змінити блокнот
 Change the script	Змінити скрипт
+Changes apply at once and are kept for next time.	Зміни діють одразу й зберігаються.
+Chart	Діаграма
 Check for updates when Ábaco starts	Перевіряти оновлення під час запуску Ábaco
 Check for updates…	Перевірити оновлення…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Темна
 DeadZone	Мертва зона
 Defines {}	Визначає {}
+Deflection and stress	Прогин і напруження
 Delay	Затримка
 Delete	Видалити
 Delete the cell	Видалити комірку
@@ -155,7 +177,9 @@ Duty	Шпаруватість
 Edit	Редагувати
 Editor	Редактор
 Empties the list; the files stay where they are	Очищає список; файли лишаються на місці
+Empty calculation	Порожнє обчислення
 Empty cell	Порожня комірка
+Empty text	Порожній текст
 Empty text cell	Порожня текстова комірка
 End	Кінець
 Error on line {}	Помилка в рядку {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	Обчислено {} комірок за {}
 Evaluating…	Обчислення…
 Evaluation	Обчислення
 Even when the script does not ask for it with grid on	Навіть коли скрипт цього не просить, а сітка увімкнена
+Everything in SI units	Усе в одиницях SI
 Example	Приклад
+Example diagram	Приклад діаграми
+Examples	Приклади
 Exponent	Показник
+Export a report…	Експортувати звіт…
 Export as a Simulink model	Експортувати як модель Simulink
 Export as a Simulink model…	Експортувати як модель Simulink…
+Export report	Експортувати звіт
 Exported {}	Експортовано: {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Бібліотека формул
 Formulas	Формули
 Frequency	Частота
 From	Від
+From the Engineering suite	З пакета «Інженерія»
 From the lowest value to the highest	Від найменшого значення до найбільшого
 From your computer	З мого комп'ютера
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	Функції теж є комірками. Період маятника залежить лише від його довжини.
 Gain	Підсилення
+Give a value a name, as in L = 2 m, and it is listed here.	Дайте значенню ім'я, наприклад L = 2 m, і воно з'явиться тут.
+Good afternoon	Добрий день
+Good evening	Добрий вечір
+Good morning	Доброго ранку
 Goto	Goto
+Greek letters	Грецькі літери
 Greys	Відтінки сірого
+Grid	Сітка
 Ground	Земля
 Help	Довідка
 Heun (fixed step)	Хойн (фіксований крок)
@@ -208,6 +244,7 @@ Hold	Утримання
 Home	Головна
 Home shows the start of each file; made in the background and kept on disk	На початковому екрані — початок кожного файлу; створюються у фоновому режимі й зберігаються на диску
 How formulas and their results are shown. The sample follows the settings.	Як показуються формули та їхні результати. Приклад відповідає налаштуванням.
+How long is the pendulum of a clock that beats once a second?	Якої довжини маятник годинника, що відбиває кожну секунду?
 How many documents Home and File > Open recent list	Скільки документів показує список «Головна» і «Файл > Нещодавні»
 How plots are drawn when a script does not say otherwise.	Як малюються графіки, якщо скрипт не вказує інакше.
 Icon: original work.	Піктограма: оригінальна робота.
@@ -223,6 +260,19 @@ Initial	Початкове
 Inport	Inport
 Inputs	Входи
 Inputs: {} · outputs: {}	Входи: {} · виходи: {}
+Insert	Вставити
+Insert a chart	Вставити графік
+Insert a check	Вставити перевірку
+Insert a derivative	Вставити похідну
+Insert a fraction	Вставити дріб
+Insert a limit	Вставити границю
+Insert a matrix	Вставити матрицю
+Insert a power	Вставити степінь
+Insert a square root	Вставити квадратний корінь
+Insert a sum	Вставити суму
+Insert a table	Вставити таблицю
+Insert a value with a slider	Вставити значення з повзунком
+Insert an integral	Вставити інтеграл
 Insert call	Вставити виклик
 Inspector	Інспектор
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Розмір інтерфейсу
 Interval	Інтервал
 It was changed after the assistant worked on it, so it stays as it is.	Його змінили після того, як асистент із ним працював, тому він лишається як є.
 Its headings	Його заголовки
+Its period and a clock	Його період і годинник
 Kd	Kd
 Keyboard shortcuts	Комбінації клавіш
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Останній запуск: {}
 Left panel	Ліва панель
 Legend	Легенда
 Length	Довжина
+Library	Бібліотека
 Light	Світла
 Light, dark or the desktop's own	Світла, темна або тема системи
 Limit	Межа
@@ -253,6 +305,7 @@ Line weight	Товщина лінії
 Line {}, column {}	Рядок {}, стовпець {}
 Lines	Лінії
 Lines: {}	Рядків: {}
+List	Список
 Logical	Логічний
 Look at the screen	Подивіться на екран
 Look up names	Пошук назв
@@ -282,6 +335,7 @@ Max step (0 = none)	Найбільший крок (0 = немає)
 Maximize	Розгорнути
 Mean	Середнє
 Medium	Середній
+Mesh currents	Контурні струми
 Method	Метод
 MinMax	MinMax
 Minimize	Згорнути
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	Режим
 Model	Модель
 Modules	Модулі
+More	Ще
+More tools	Інші інструменти
 Move the cell down	Перемістити комірку вниз
 Move the cell up	Перемістити комірку вгору
 Movement	Рух
@@ -315,6 +371,7 @@ Not run yet	Ще не запускалося
 Not saved yet	Ще не збережено
 Notebook	Блокнот
 Nothing	Нічого
+Nothing matches.	Нічого не підходить.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Нічого не записано. Виклик на зразок formula('orbital.vis_viva.speed', mu, r, a) залишить тут свій запис.
 Num	Num
 Numbers	Числа
@@ -343,6 +400,7 @@ Outline	Контур
 Outport	Outport
 Outputs	Виходи
 P	P
+Page at its own size	Сторінка у справжньому розмірі
 Panels	Панелі
 Part of Nodalia · Engineering	Частина Nodalia · Інженерія
 Period	Період
@@ -360,6 +418,7 @@ Power	Живлення
 Preferences	Налаштування
 Product	Добуток
 Program	Програма
+Programs with matrices	Програми з матрицями
 Pulse	Пульс
 Quantizer	Quantizer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Повторити
 Relational	Реляційний
 Relative tolerance	Відносна похибка
 Relay	Реле
+Report	Звіт
 Report a problem	Повідомити про проблему
 Reset	Скинути
 Restore	Відновити
+Restore this page	Відновити цю сторінку
 Results	Результати
 Right panel	Права панель
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Пошук команд
 Search formulas	Пошук формул
 Search settings	Пошук налаштувань
 Search units	Пошук одиниць
+Search variables	Пошук змінних
 Section	Розділ
 Seed	Зерно
 Select a block to edit its parameters.	Виберіть блок, щоб змінити його параметри.
+Select a calculation to see how its result comes out.	Виберіть обчислення, щоб побачити, як отримано результат.
 Select a formula to see its variables, sources and hypotheses.	Виберіть формулу, щоб побачити її змінні, джерела та припущення.
 Select a variable to see what it holds.	Виберіть змінну, щоб побачити, що вона містить.
 Selected	Вибрано
@@ -452,6 +515,7 @@ Signed	Зі знаком
 Significant digits	Значущі цифри
 Significant digits in a new document	Значущі цифри в новому документі
 Signs	Знаки
+Simulate	Моделювати
 Simulate a model	Змоделювати модель
 Simulated in {} · {} steps	Змодельовано за {} · {} кроків
 Simulation	Моделювання
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Моделі Simulink
 Sine	Синус
 Sinks	Стоки
+Slider	Повзунок
 Slope	Схил
 Small	Малий
+Smaller page	Менша сторінка
+Solve	Розв’язати
 Solve a damped oscillator exactly and plot it in a notebook	Точно розв'язати затухаючий осцилятор і побудувати його графік у блокноті
+Solve an equation	Розв'язати рівняння
 Something went wrong inside Ábaco. Your document was kept.	Щось пішло не так в Ábaco. Ваш документ збережено.
 Source code	Вихідний код
 Sources	Джерела
 Spacing	Інтервал
 Standard	Стандартні
 Start	Початок
+Start a calculation or pick up where you left off.	Почніть обчислення або продовжте з місця, де зупинилися.
 Start time	Час початку
 Starting…	Запускається…
 Startup	Запуск
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Стала Стефана–Больцмана 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Сходинка
 Step (0 = automatic)	Крок (0 = автоматично)
+Step by step	Крок за кроком
 Still	Спокійний
 Still turns off animations and the scroll bounce	Спокійний вимикає анімації та відскок прокручування
 Stop	Зупинити
@@ -492,10 +562,12 @@ Sum	Сума
 SumElements	SumElements
 Surfaces and heat maps	Поверхні та теплові карти
 Switch	Перемикач
+Symbolic mathematics	Символьна математика
 Symbolic maths	Символьна математика
 Symbolic maths: algebra, calculus and interactive plots.	Символьна математика: алгебра, аналіз та інтерактивні графіки.
 Syntax	Синтаксис
 System	Система
+Systems that change over time	Системи, що змінюються з часом
 Table	Таблиця
 Tag	Мітка
 Target time	Цільовий час
@@ -506,6 +578,7 @@ Text cells	Текстові комірки
 Text size	Розмір тексту
 The assistant is not available here.	Асистент тут недоступний.
 The assistant that calculates, programs and simulates with you.	Асистент, який рахує, програмує й моделює разом із вами.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	Балка працює за {sigma_max} з коефіцієнтом запасу {n}, а її кінець опускається на {delta_max}.
 The calculation engine stopped	Обчислювальний рушій зупинився
 The calculation engine stopped. Save your work and restart Ábaco.	Обчислювальний рушій зупинився. Збережіть роботу та перезапустіть Ábaco.
 The canvas where blocks are placed and joined.	Полотно, на якому розміщуються і з'єднуються блоки.
@@ -520,6 +593,7 @@ The language of the interface	Мова інтерфейсу
 The lines from an output to an input	Лінії від виходу до входу
 The notebook is full.	Блокнот заповнено.
 The number must be finite.	Число має бути скінченним.
+The period of a pendulum depends only on its length, as long as it swings a little.	Період маятника залежить лише від його довжини, поки він хитається мало.
 The room between one cell and the next	Відстань між однією коміркою та наступною
 The script interpreter stopped	Інтерпретатор скриптів зупинився
 The script interpreter stopped. Save your work and restart Ábaco.	Інтерпретатор скриптів зупинився. Збережіть роботу та перезапустіть Ábaco.
@@ -542,6 +616,7 @@ Title	Заголовок
 To a unit (optional)	До одиниці (необов'язково)
 To print	Для друку
 ToWorkspace	ToWorkspace
+Today, {}	Сьогодні, {}
 Too many tabs are open. Close one first.	Відкрито забагато вкладок. Спершу закрийте одну.
 Top left	Угорі ліворуч
 Top right	Угорі праворуч
@@ -562,12 +637,14 @@ Untitled diagram	Діаграма без назви
 Untitled notebook	Блокнот без назви
 Untitled script	Скрипт без назви
 Up	Угору
+Up to date	Актуально
 Updates	Оновлення
 Upper	Верхній
 Used in turn when the script gives no colour	Використовуються по черзі, коли скрипт не задає колір
 Value	Значення
 Values	Значення
 Variables	Змінні
+Variables and steps	Змінні та кроки
 Variables or blocks	Змінні або блоки
 Variables: {}	Змінних: {}
 Variance	Дисперсія
@@ -575,6 +652,7 @@ Version {}	Версія {}
 View	Вигляд
 Waiting…	Очікування…
 Wave	Хвиля
+Web pages	Вебсторінки
 Website	Сайт
 What is behind the blocks. They snap to the grid either way	Що за блоками. Вони однаково прив'язуються до сітки.
 What is beside your work in each workspace.	Що поруч із вашою роботою в кожній робочій області.
@@ -599,6 +677,8 @@ Write here	Пишіть тут
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	Учора, {}
+Young's modulus	модуль Юнга
 Young's modulus of steel	Модуль Юнга сталі
 Your own agents over MCP	Власні агенти через MCP
 Zero based	З нуля
@@ -627,7 +707,10 @@ catalytic activity	каталітична активність
 conductance	провідність
 coulomb	кулон
 day	доба
+deflection along the beam	прогин уздовж балки
+deflection at a distance from the wall	прогин на відстані від защемлення
 deflection at the free end	прогин на вільному кінці
+deflection at the tip	прогин на кінці
 degree	градус
 degree Celsius	градус Цельсія
 degree Fahrenheit	градус Фаренгейта
@@ -644,6 +727,7 @@ electronvolt	електронвольт
 elementary charge	елементарний заряд
 energy	енергія
 erg	ерг
+false	хибно
 farad	фарад
 fine-structure constant	стала тонкої структури
 foot	фут
@@ -653,10 +737,12 @@ gram	грам
 gray	грей
 heat capacity	теплоємність
 hectare	гектар
+height	висота
 henry	генрі
 hertz	герц
 horsepower (mechanical)	кінська сила (механічна)
 hour	година
+if	якщо
 illuminance	освітленість
 inch	дюйм
 inductance	індуктивність
@@ -668,8 +754,10 @@ kilogram-force	кілограм-сила
 kinematic viscosity	кінематична в'язкість
 knot	вузол
 length	довжина
+length for a period of two seconds	довжина для періоду у дві секунди
 litre	літр
 load at the free end	навантаження на вільному кінці
+load at the tip	навантаження на кінці
 loop currents	контурні струми
 loop voltages in volts	контурні напруги у вольтах
 lumen	люмен
@@ -692,15 +780,20 @@ neutron mass	маса нейтрона
 newton	ньютон
 notebook	блокнот
 ohm	ом
+otherwise	інакше
 ounce	унція
 parts per million	частин на мільйон
 pascal	паскаль
 peak bending stress	максимальна напруга згину
 per cent	відсоток
+period against length	період залежно від довжини
+period of a length	період для певної довжини
+period of this pendulum	період цього маятника
 pound	фунт
 pound-force	фунт-сила
 pound-force per square inch	фунт-сила на квадратний дюйм
 power	потужність
+power the first source gives	потужність першого джерела
 pressure	тиск
 proton mass	маса протона
 radian	радіан
@@ -709,6 +802,7 @@ resistance	опір
 resistances in ohms	опори в омах
 revolution	оберт
 revolution per minute	обертів за хвилину
+safety factor	коефіцієнт запасу
 script	скрипт
 second	секунда
 second moment of area	момент інерції перерізу
@@ -721,37 +815,44 @@ speed of light in vacuum	швидкість світла у вакуумі
 standard acceleration of gravity	стандартне прискорення вільного падіння
 standard atmosphere	стандартна атмосфера
 steradian	стерадіан
+stress at the wall	напруження в защемленні
 surface tension	поверхневий натяг
 temperature	температура
 tesla	тесла
+the stress stays under the yield strength	напруження лишається нижчим за межу текучості
 thermal conductivity	теплопровідність
 time	час
 tonne	тонна
 torr	торр
+true	істинно
 vacuum electric permittivity	електрична стала вакууму
 vacuum magnetic permeability (CODATA 2018 value)	магнітна стала вакууму (значення CODATA 2018)
+value	значення
 velocity	швидкість
 volt	вольт
 voltage	напруга
+voltages, to check the solution	напруги, щоб перевірити розв'язок
 volume	об'єм
 watt	ват
 watt-hour	ват-година
 weber	вебер
+width	ширина
 yard	ярд
 {} blocks	блоків: {}
 {} cell	{} комірка
 {} cells	{} комірок
+{} digits	Цифр: {}
 {} has changes that are not saved.	{} має незбережені зміни.
 {} in the list	{} у списку
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} визначено лише в комірці нижче. Спершу запустіть ту комірку, потім цю знову.
 {} lines to ports that no longer exist were removed.	{} рядків до портів, яких більше немає, видалено.
+{} more rows	Ще рядків: {}
 {} on disk; they are made again when needed	{} на диску; за потреби створюються знову
 {} output {} → {} input {}	{} вихід {} → {} вхід {}
 {} significant digits	{} значущих цифр
 {} with errors	{} з помилками
 {}, showing the first {} × {}	{}, показано перші {} × {}
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco не може обчислити цей графік: це зображення, збережене у файлі.
 Ábaco cannot open this kind of file: {}	Ábaco не може відкрити цей тип файлу: {}
 Ábaco documents	Документи Ábaco
 Ábaco's banner while the window gets ready	Банер Ábaco, поки вікно готується
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Зображення, збережене у файлі, яке Ábaco не може намалювати. Виконайте комірку, щоб намалювати його знову.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco не може обчислити цей графік: це зображення, збережене у файлі.

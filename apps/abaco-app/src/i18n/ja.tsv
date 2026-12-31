@@ -1,13 +1,28 @@
 # A cantilever beam	# 片持ち梁
+# A pendulum	# 振り子
+# Mesh currents	# 網電流
+## A clock	## 時計
 ## A function	## 関数
+## Conclusion	## 結論
+## Currents	## 電流
+## Data	## データ
+## Deflection	## たわみ
 ## Mesh currents	## メッシュ電流
+## Period	## 周期
+## Power	## 電力
+## Strength	## 強度
 A	A
 A blank page	白紙のページ
+A cantilever beam	片持ち梁
 A cell sees only the cells above it	セルは上にあるセルしか参照できません
+A circuit as a matrix	行列で表した回路
 A document keeps the number of digits it was saved with.	ドキュメントは保存時の桁数を保持します。
 A model ready to run	すぐに実行できるモデル
 A new document starts with this many digits	新しいドキュメントはこの桁数で始まります
+A pendulum	振り子
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	ファイルに保存されている画像は Ábaco では描画できません。セルを実行すると描き直せます。
 A quantity, for example 5 km	量（例: 5 km）
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	一端を固定し、他端に荷重をかけた中実の鋼断面です。先端のたわみと固定端の応力を確認します。
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	鋼製の梁は一端を固定し、もう一端に荷重をかけています。すべての数値には単位があり、依存する値が変わるとすべてのセルが再計算されます。下の値を変更してみてください。
 AI assistant	AI アシスタント
 AI provider, model and API key	AI プロバイダー、モデル、API キー
@@ -44,6 +59,7 @@ Beside the document	ドキュメントの横
 Beside the editor	エディターの横
 Beside the script; the line of an error is marked	スクリプトの横。エラーの行にマークが付きます
 Bias	バイアス
+Bigger page	ページを拡大
 Bits	ビット
 Block diagrams	ブロック線図
 Blocks	ブロック
@@ -59,7 +75,10 @@ British thermal unit (IT)	英国熱量単位（IT）
 Build a block diagram	ブロック線図を作成
 Build the diagram {}	ダイアグラム {} を作成
 C	C
+Calculated with Ábaco	Ábaco で計算
+Calculation	計算
 Calculation record	計算記録
+Calculations on a page	1ページにまとめた計算
 Cancel	キャンセル
 Cells	セル
 Cells with units	単位付きのセル
@@ -69,6 +88,8 @@ Change the block diagram	ブロック線図を変更
 Change the maths document	数学ドキュメントを変更
 Change the notebook	ノートブックを変更
 Change the script	スクリプトを変更
+Changes apply at once and are kept for next time.	変更はすぐに反映され、保存されます。
+Chart	グラフ
 Check for updates when Ábaco starts	Ábaco の起動時に更新を確認
 Check for updates…	アップデートを確認…
 Chirp	チャープ
@@ -119,6 +140,7 @@ D	D
 Dark	ダーク
 DeadZone	DeadZone
 Defines {}	{} を定義します
+Deflection and stress	たわみと応力
 Delay	遅延
 Delete	削除
 Delete the cell	セルを削除
@@ -155,7 +177,9 @@ Duty	デューティ
 Edit	編集
 Editor	エディター
 Empties the list; the files stay where they are	一覧を空にします。ファイルはそのままの場所に残ります。
+Empty calculation	空の計算
 Empty cell	空のセル
+Empty text	空のテキスト
 Empty text cell	空のテキストセル
 End	終了
 Error on line {}	{} 行目のエラー
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	{} 個のセルを {} で評価しました
 Evaluating…	評価中…
 Evaluation	評価
 Even when the script does not ask for it with grid on	スクリプトが要求していなくても、グリッドを表示している場合
+Everything in SI units	すべて SI 単位で表示
 Example	例
+Example diagram	ダイアグラムの例
+Examples	例
 Exponent	指数
+Export a report…	レポートを書き出す…
 Export as a Simulink model	Simulink モデルとしてエクスポート
 Export as a Simulink model…	Simulink モデルとしてエクスポート…
+Export report	レポートを書き出す
 Exported {}	{} をエクスポートしました
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	数式ライブラリ
 Formulas	数式
 Frequency	周波数
 From	開始
+From the Engineering suite	エンジニアリングスイートから
 From the lowest value to the highest	最小値から最大値まで
 From your computer	お使いのコンピューターから
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	関数もセルです。振り子の周期は長さだけに依存します。
 Gain	Gain
+Give a value a name, as in L = 2 m, and it is listed here.	L = 2 m のように値に名前を付けると、ここに表示されます。
+Good afternoon	こんにちは
+Good evening	こんばんは
+Good morning	おはようございます
 Goto	Goto
+Greek letters	ギリシャ文字
 Greys	グレー
+Grid	グリッド
 Ground	グラウンド
 Help	ヘルプ
 Heun (fixed step)	Heun（固定ステップ）
@@ -208,6 +244,7 @@ Hold	Hold
 Home	ホーム
 Home shows the start of each file; made in the background and kept on disk	ホームには各ファイルの先頭が表示されます。バックグラウンドで作成され、ディスクに保存されます
 How formulas and their results are shown. The sample follows the settings.	数式と結果の表示方法。サンプルは設定に従います。
+How long is the pendulum of a clock that beats once a second?	1秒ごとに時を刻む時計の振り子の長さは？
 How many documents Home and File > Open recent list	ホームとファイル > 最近使った項目の一覧にあるドキュメントの数
 How plots are drawn when a script does not say otherwise.	スクリプトが指定しない場合にプロットを描く方法。
 Icon: original work.	アイコン: オリジナル作品。
@@ -223,6 +260,19 @@ Initial	初期値
 Inport	Inport
 Inputs	入力
 Inputs: {} · outputs: {}	入力: {} · 出力: {}
+Insert	挿入
+Insert a chart	グラフを挿入
+Insert a check	検算を挿入
+Insert a derivative	微分を挿入
+Insert a fraction	分数を挿入
+Insert a limit	極限を挿入
+Insert a matrix	行列を挿入
+Insert a power	べき乗を挿入
+Insert a square root	平方根を挿入
+Insert a sum	総和を挿入
+Insert a table	表を挿入
+Insert a value with a slider	スライダー付きの値を挿入
+Insert an integral	積分を挿入
 Insert call	呼び出しを挿入
 Inspector	インスペクター
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	表示サイズ
 Interval	区間
 It was changed after the assistant worked on it, so it stays as it is.	アシスタントが作業した後に変更されたため、そのままになります。
 Its headings	その見出し
+Its period and a clock	周期と時計
 Kd	Kd
 Keyboard shortcuts	キーボードショートカット
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	前回の実行: {}
 Left panel	左パネル
 Legend	凡例
 Length	長さ
+Library	ライブラリ
 Light	ライト
 Light, dark or the desktop's own	ライト、ダーク、またはデスクトップの設定
 Limit	上限
@@ -253,6 +305,7 @@ Line weight	線の太さ
 Line {}, column {}	{} 行目、{} 列目
 Lines	線
 Lines: {}	行: {}
+List	リスト
 Logical	論理
 Look at the screen	画面を見る
 Look up names	名前を検索
@@ -282,6 +335,7 @@ Max step (0 = none)	最大ステップ（0 = なし）
 Maximize	最大化
 Mean	平均
 Medium	中
+Mesh currents	網電流
 Method	方法
 MinMax	MinMax
 Minimize	最小化
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	モード
 Model	モデル
 Modules	モジュール
+More	その他
+More tools	その他のツール
 Move the cell down	セルを下へ移動
 Move the cell up	セルを上へ移動
 Movement	移動
@@ -315,6 +371,7 @@ Not run yet	まだ実行されていません
 Not saved yet	まだ保存されていません
 Notebook	ノートブック
 Nothing	なし
+Nothing matches.	一致する項目はありません。
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	まだ記録はありません。formula('orbital.vis_viva.speed', mu, r, a) のような呼び出しの記録がここに残ります。
 Num	Num
 Numbers	数値
@@ -343,6 +400,7 @@ Outline	アウトライン
 Outport	Outport
 Outputs	出力
 P	P
+Page at its own size	ページを実寸で表示
 Panels	パネル
 Part of Nodalia · Engineering	Nodalia · Engineering の一部
 Period	周期
@@ -360,6 +418,7 @@ Power	電源
 Preferences	環境設定
 Product	製品
 Program	プログラム
+Programs with matrices	行列を使うプログラム
 Pulse	パルス
 Quantizer	量子化器
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	やり直し
 Relational	関係演算子
 Relative tolerance	相対許容誤差
 Relay	リレー
+Report	レポート
 Report a problem	問題を報告
 Reset	リセット
 Restore	復元
+Restore this page	このページを元に戻す
 Results	結果
 Right panel	右パネル
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	コマンドを検索
 Search formulas	数式を検索
 Search settings	設定を検索
 Search units	単位を検索
+Search variables	変数を検索
 Section	セクション
 Seed	シード
 Select a block to edit its parameters.	パラメーターを編集するにはブロックを選択してください。
+Select a calculation to see how its result comes out.	計算を選ぶと、結果の求め方が表示されます。
 Select a formula to see its variables, sources and hypotheses.	変数や入力値、仮定を確認するには数式を選択してください。
 Select a variable to see what it holds.	中身を確認するには変数を選択してください。
 Selected	選択中
@@ -452,6 +515,7 @@ Signed	符号付き
 Significant digits	有効数字
 Significant digits in a new document	有効数字（新しいドキュメント）
 Signs	符号
+Simulate	シミュレート
 Simulate a model	モデルをシミュレーション
 Simulated in {} · {} steps	{} で計算、{} ステップ
 Simulation	シミュレーション
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Simulink モデル
 Sine	正弦波
 Sinks	シンク
+Slider	スライダー
 Slope	スロープ
 Small	小
+Smaller page	ページを縮小
+Solve	解く
 Solve a damped oscillator exactly and plot it in a notebook	減衰振動子を厳密に解き、ノートブックにプロットする
+Solve an equation	方程式を解く
 Something went wrong inside Ábaco. Your document was kept.	Ábaco の内部で問題が発生しました。ドキュメントは保持されています。
 Source code	ソースコード
 Sources	ソース
 Spacing	間隔
 Standard	標準
 Start	開始
+Start a calculation or pick up where you left off.	計算を始めるか、前回の続きから再開しましょう。
 Start time	開始時間
 Starting…	起動中…
 Startup	起動
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	シュテファン＝ボルツマン定数 2 pi^5 k^4 / (15 h^3 c^2)
 Step	段
 Step (0 = automatic)	ステップ（0 = 自動）
+Step by step	ステップごと
 Still	静止
 Still turns off animations and the scroll bounce	「静止」はアニメーションとスクロールの跳ね返りを無効にします
 Stop	停止
@@ -492,10 +562,12 @@ Sum	Sum
 SumElements	SumElements
 Surfaces and heat maps	曲面とヒートマップ
 Switch	切り替え
+Symbolic mathematics	記号数学
 Symbolic maths	記号計算
 Symbolic maths: algebra, calculus and interactive plots.	記号計算: 代数、微積分、インタラクティブなプロット。
 Syntax	構文
 System	システム
+Systems that change over time	時間とともに変化するシステム
 Table	表
 Tag	タグ
 Target time	目標時間
@@ -506,6 +578,7 @@ Text cells	テキストセル
 Text size	文字サイズ
 The assistant is not available here.	ここではアシスタントを利用できません。
 The assistant that calculates, programs and simulates with you.	あなたと一緒に計算、プログラム、シミュレーションを行うアシスタント。
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	梁の応力は {sigma_max}、安全率は {n}、先端のたわみは {delta_max} です。
 The calculation engine stopped	計算エンジンが停止しました
 The calculation engine stopped. Save your work and restart Ábaco.	計算エンジンが停止しました。作業を保存して Ábaco を再起動してください。
 The canvas where blocks are placed and joined.	ブロックを配置してつなぐキャンバス。
@@ -520,6 +593,7 @@ The language of the interface	インターフェースの言語
 The lines from an output to an input	出力から入力への線
 The notebook is full.	ノートブックがいっぱいです。
 The number must be finite.	数値は有限でなければなりません。
+The period of a pendulum depends only on its length, as long as it swings a little.	振れが小さければ、振り子の周期は長さだけで決まります。
 The room between one cell and the next	セルとその次のセルの間の余白
 The script interpreter stopped	スクリプトインタープリターが停止しました
 The script interpreter stopped. Save your work and restart Ábaco.	スクリプトインタープリターが停止しました。作業を保存して Ábaco を再起動してください。
@@ -542,6 +616,7 @@ Title	タイトル
 To a unit (optional)	単位へ（省略可）
 To print	印刷用
 ToWorkspace	ToWorkspace
+Today, {}	今日 {}
 Too many tabs are open. Close one first.	開いているタブが多すぎます。先に 1 つ閉じてください。
 Top left	左上
 Top right	右上
@@ -562,12 +637,14 @@ Untitled diagram	無題の図
 Untitled notebook	無題のノートブック
 Untitled script	無題のスクリプト
 Up	上
+Up to date	最新
 Updates	アップデート
 Upper	上
 Used in turn when the script gives no colour	スクリプトが色を指定しない場合に順番に使用されます
 Value	値
 Values	値
 Variables	変数
+Variables and steps	変数と手順
 Variables or blocks	変数またはブロック
 Variables: {}	変数: {}
 Variance	分散
@@ -575,6 +652,7 @@ Version {}	バージョン {}
 View	表示
 Waiting…	待機中…
 Wave	波
+Web pages	Web ページ
 Website	ウェブサイト
 What is behind the blocks. They snap to the grid either way	ブロックの背後の表示。どちらの場合もグリッドにスナップします
 What is beside your work in each workspace.	各ワークスペースで作業の横に表示されるもの。
@@ -599,6 +677,8 @@ Write here	ここに書く
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	昨日 {}
+Young's modulus	ヤング率
 Young's modulus of steel	鋼のヤング率
 Your own agents over MCP	MCP で接続する独自のエージェント
 Zero based	0 始まり
@@ -627,7 +707,10 @@ catalytic activity	触媒活性
 conductance	コンダクタンス
 coulomb	クーロン
 day	日
+deflection along the beam	梁に沿ったたわみ
+deflection at a distance from the wall	固定端からの距離でのたわみ
 deflection at the free end	自由端のたわみ
+deflection at the tip	先端のたわみ
 degree	度
 degree Celsius	摂氏度
 degree Fahrenheit	華氏度
@@ -644,6 +727,7 @@ electronvolt	電子ボルト
 elementary charge	素電荷
 energy	エネルギー
 erg	エルグ
+false	偽
 farad	ファラド
 fine-structure constant	微細構造定数
 foot	フィート
@@ -653,10 +737,12 @@ gram	グラム
 gray	グレイ
 heat capacity	熱容量
 hectare	ヘクタール
+height	高さ
 henry	ヘンリー
 hertz	ヘルツ
 horsepower (mechanical)	馬力（機械）
 hour	時間
+if	条件
 illuminance	照度
 inch	インチ
 inductance	インダクタンス
@@ -668,8 +754,10 @@ kilogram-force	キログラム重
 kinematic viscosity	動粘度
 knot	ノット
 length	長さ
+length for a period of two seconds	周期が2秒になる長さ
 litre	リットル
 load at the free end	自由端の荷重
+load at the tip	先端の荷重
 loop currents	ループ電流
 loop voltages in volts	ボルト単位のループ電圧
 lumen	ルーメン
@@ -692,15 +780,20 @@ neutron mass	中性子の質量
 newton	ニュートン
 notebook	ノートブック
 ohm	オーム
+otherwise	それ以外
 ounce	オンス
 parts per million	ppm
 pascal	パスカル
 peak bending stress	最大曲げ応力
 per cent	パーセント
+period against length	長さに対する周期
+period of a length	ある長さの周期
+period of this pendulum	この振り子の周期
 pound	ポンド
 pound-force	重量ポンド
 pound-force per square inch	ポンド毎平方インチ
 power	電力
+power the first source gives	第1電源が供給する電力
 pressure	圧力
 proton mass	陽子の質量
 radian	ラジアン
@@ -709,6 +802,7 @@ resistance	抵抗
 resistances in ohms	オーム単位の抵抗
 revolution	回転
 revolution per minute	毎分回転数
+safety factor	安全率
 script	スクリプト
 second	秒
 second moment of area	断面二次モーメント
@@ -721,37 +815,44 @@ speed of light in vacuum	真空中の光速
 standard acceleration of gravity	標準重力加速度
 standard atmosphere	標準大気圧
 steradian	ステラジアン
+stress at the wall	固定端の応力
 surface tension	表面張力
 temperature	温度
 tesla	テスラ
+the stress stays under the yield strength	応力は降伏強さを下回る
 thermal conductivity	熱伝導率
 time	時間
 tonne	トン
 torr	トル
+true	真
 vacuum electric permittivity	真空の誘電率
 vacuum magnetic permeability (CODATA 2018 value)	真空の透磁率（CODATA 2018 の値）
+value	値
 velocity	速度
 volt	ボルト
 voltage	電圧
+voltages, to check the solution	解を確かめるための電圧
 volume	体積
 watt	ワット
 watt-hour	ワット時
 weber	ウェーバ
+width	幅
 yard	ヤード
 {} blocks	{} ブロック
 {} cell	{} セル
 {} cells	{} セル
+{} digits	{} 桁
 {} has changes that are not saved.	{} には保存されていない変更があります。
 {} in the list	一覧に {}
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} はより下のセルでのみ定義されています。先にそのセルを実行してから、このセルを再度実行してください。
 {} lines to ports that no longer exist were removed.	存在しないポートへの {} 行は削除されました。
+{} more rows	さらに {} 行
 {} on disk; they are made again when needed	ディスク上に {}。必要に応じて再作成されます
 {} output {} → {} input {}	{} 出力 {} → {} 入力 {}
 {} significant digits	{} 桁の有効数字
 {} with errors	{} 件のエラーあり
 {}, showing the first {} × {}	{}、先頭の {} × {} を表示
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco はこのプロットを計算できません。これはファイルに保存されていた画像です。
 Ábaco cannot open this kind of file: {}	Ábaco はこの種類のファイルを開けません: {}
 Ábaco documents	Ábaco のドキュメント
 Ábaco's banner while the window gets ready	ウィンドウの準備中に表示される Ábaco のバナー
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	ファイルに保存されている画像は Ábaco では描画できません。セルを実行すると描き直せます。
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco はこのプロットを計算できません。これはファイルに保存されていた画像です。

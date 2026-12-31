@@ -5,6 +5,7 @@
 use egui::{Key, KeyboardShortcut, Modifiers};
 
 use crate::i18n::tr;
+use crate::snippets::Snippet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Cmd {
@@ -13,11 +14,14 @@ pub enum Cmd {
     Open,
     Save,
     SaveAs,
+    ExportReport,
     Quit,
     Undo,
     Redo,
     AddMath,
     AddText,
+    /// Writes a piece of a formula, a chart, a table or a slider.
+    Insert(Snippet),
     EvaluateAndAdd,
     Duplicate,
     DeleteCell,
@@ -26,8 +30,12 @@ pub enum Cmd {
     ToggleNavigator,
     ToggleSidePanel,
     ToggleAssistant,
+    ShowVariables,
     ShowUnits,
     ShowDocumentSettings,
+    ZoomIn,
+    ZoomOut,
+    ZoomReset,
     ShowDocument,
     ShowScript,
     ToggleWorkspacePanel,
@@ -106,17 +114,31 @@ const fn shortcut(command: bool, shift: bool, alt: bool, key: Key) -> Option<Key
 }
 
 impl Cmd {
-    pub const ALL: [Cmd; 46] = [
+    pub const ALL: [Cmd; 64] = [
         Cmd::NewBlank,
         Cmd::OpenSample,
         Cmd::Open,
         Cmd::Save,
         Cmd::SaveAs,
+        Cmd::ExportReport,
         Cmd::Quit,
         Cmd::Undo,
         Cmd::Redo,
         Cmd::AddMath,
         Cmd::AddText,
+        Cmd::Insert(Snippet::Fraction),
+        Cmd::Insert(Snippet::Power),
+        Cmd::Insert(Snippet::Root),
+        Cmd::Insert(Snippet::Matrix),
+        Cmd::Insert(Snippet::Integral),
+        Cmd::Insert(Snippet::Derivative),
+        Cmd::Insert(Snippet::Sum),
+        Cmd::Insert(Snippet::Limit),
+        Cmd::Insert(Snippet::Compare),
+        Cmd::Insert(Snippet::Solve),
+        Cmd::Insert(Snippet::Plot),
+        Cmd::Insert(Snippet::Table),
+        Cmd::Insert(Snippet::Slider),
         Cmd::EvaluateAndAdd,
         Cmd::Duplicate,
         Cmd::DeleteCell,
@@ -125,8 +147,12 @@ impl Cmd {
         Cmd::ToggleNavigator,
         Cmd::ToggleSidePanel,
         Cmd::ToggleAssistant,
+        Cmd::ShowVariables,
         Cmd::ShowUnits,
         Cmd::ShowDocumentSettings,
+        Cmd::ZoomIn,
+        Cmd::ZoomOut,
+        Cmd::ZoomReset,
         Cmd::ShowDocument,
         Cmd::ShowScript,
         Cmd::ToggleWorkspacePanel,
@@ -163,7 +189,13 @@ impl Cmd {
             Cmd::Open => "file.open",
             Cmd::Save => "file.save",
             Cmd::SaveAs => "file.save-as",
+            Cmd::ExportReport => "file.export-report",
             Cmd::Quit => "app.quit",
+            Cmd::Insert(what) => what.id(),
+            Cmd::ShowVariables => "view.variables",
+            Cmd::ZoomIn => "view.zoom-in",
+            Cmd::ZoomOut => "view.zoom-out",
+            Cmd::ZoomReset => "view.zoom-reset",
             Cmd::AddMath => "cell.add-math",
             Cmd::AddText => "cell.add-text",
             Cmd::EvaluateAndAdd => "cell.evaluate-and-add",
@@ -219,7 +251,13 @@ impl Cmd {
             Cmd::Open => "Open…",
             Cmd::Save => "Save",
             Cmd::SaveAs => "Save as…",
+            Cmd::ExportReport => "Export a report…",
             Cmd::Quit => "Quit",
+            Cmd::Insert(what) => what.label(),
+            Cmd::ShowVariables => "Variables and steps",
+            Cmd::ZoomIn => "Bigger page",
+            Cmd::ZoomOut => "Smaller page",
+            Cmd::ZoomReset => "Page at its own size",
             Cmd::AddMath => "Add a maths cell",
             Cmd::AddText => "Add a text cell",
             Cmd::EvaluateAndAdd => "Evaluate and add a cell",
@@ -269,13 +307,18 @@ impl Cmd {
 
     pub fn category(self) -> Category {
         match self {
-            Cmd::NewBlank | Cmd::OpenSample | Cmd::Open | Cmd::Save | Cmd::SaveAs | Cmd::Quit => {
-                Category::File
-            }
+            Cmd::NewBlank
+            | Cmd::OpenSample
+            | Cmd::Open
+            | Cmd::Save
+            | Cmd::SaveAs
+            | Cmd::ExportReport
+            | Cmd::Quit => Category::File,
             Cmd::Undo
             | Cmd::Redo
             | Cmd::AddMath
             | Cmd::AddText
+            | Cmd::Insert(_)
             | Cmd::EvaluateAndAdd
             | Cmd::Duplicate
             | Cmd::DeleteCell
@@ -284,6 +327,10 @@ impl Cmd {
             Cmd::ToggleNavigator
             | Cmd::ToggleSidePanel
             | Cmd::ToggleAssistant
+            | Cmd::ShowVariables
+            | Cmd::ZoomIn
+            | Cmd::ZoomOut
+            | Cmd::ZoomReset
             | Cmd::ShowUnits
             | Cmd::ShowDocumentSettings
             | Cmd::ShowDocument
@@ -322,8 +369,14 @@ impl Cmd {
             Cmd::Open => "open",
             Cmd::Save => "save",
             Cmd::SaveAs => "save-as",
+            Cmd::ExportReport => "math-report",
             Cmd::Quit => "log-out",
-            Cmd::AddMath => "calculator",
+            Cmd::Insert(what) => what.icon(),
+            Cmd::ShowVariables => "math-workspace",
+            Cmd::ZoomIn => "zoom",
+            Cmd::ZoomOut => "zoom-out",
+            Cmd::ZoomReset => "zoom-actual",
+            Cmd::AddMath => "math-calc",
             Cmd::AddText => "text",
             Cmd::EvaluateAndAdd => "run",
             Cmd::Undo => "undo",
@@ -335,7 +388,7 @@ impl Cmd {
             Cmd::ToggleNavigator => "navigator",
             Cmd::ToggleSidePanel => "panel-right",
             Cmd::ToggleAssistant => "sparkle",
-            Cmd::ShowUnits => "ruler",
+            Cmd::ShowUnits => "math-units",
             Cmd::ShowDocumentSettings => "settings",
             Cmd::ShowDocument => "math-document",
             Cmd::ShowScript => "math-script",
@@ -372,6 +425,7 @@ impl Cmd {
             Cmd::Open => shortcut(true, false, false, Key::O),
             Cmd::Save => shortcut(true, false, false, Key::S),
             Cmd::SaveAs => shortcut(true, true, false, Key::S),
+            Cmd::ExportReport => shortcut(true, false, false, Key::E),
             Cmd::Quit => shortcut(true, false, false, Key::Q),
             Cmd::Undo => shortcut(true, false, false, Key::Z),
             Cmd::Redo => shortcut(true, true, false, Key::Z),
@@ -522,7 +576,8 @@ mod tests {
             assert!(!cmd.label().is_empty());
             if let Some(icon) = cmd.icon() {
                 assert!(
-                    nodalia_theme::icons::get(icon).is_some(),
+                    nodalia_theme::icons::get(icon).is_some()
+                        || nodalia_theme::icons::drafting::get(icon).is_some(),
                     "{cmd:?}: no NDL icon called {icon}"
                 );
             }

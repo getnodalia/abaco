@@ -6,6 +6,7 @@
 use std::time::{Duration, Instant};
 
 use abaco_app::engine::{Engine, Notice, Outcome};
+use abaco_app::sample::Example;
 use abaco_app::workbook::{Kind, Msg, Workbook};
 
 /// Applies `msg`, sends what the reducer asks for and folds replies in until the engine is idle.
@@ -109,7 +110,7 @@ fn an_error_is_shown_in_place_with_its_position() {
 fn the_sample_opens_without_errors_and_a_bad_file_is_a_notice() {
     let mut engine = Engine::spawn(|| {}).expect("spawn");
     let mut wb = Workbook::new();
-    step(&mut wb, &mut engine, Msg::NewSample);
+    step(&mut wb, &mut engine, Msg::NewExample(Example::Beam));
     assert!(wb.cells.len() > 10);
     assert_eq!(wb.errors, 0);
     assert!(!wb.dirty);

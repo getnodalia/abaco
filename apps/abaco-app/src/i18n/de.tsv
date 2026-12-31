@@ -1,13 +1,28 @@
 # A cantilever beam	# Ein Kragbalken
+# A pendulum	# Ein Pendel
+# Mesh currents	# Maschenströme
+## A clock	## Eine Uhr
 ## A function	## Eine Funktion
+## Conclusion	## Fazit
+## Currents	## Ströme
+## Data	## Daten
+## Deflection	## Durchbiegung
 ## Mesh currents	## Maschenströme
+## Period	## Periode
+## Power	## Leistung
+## Strength	## Festigkeit
 A	A
 A blank page	Eine leere Seite
+A cantilever beam	Ein Kragbalken
 A cell sees only the cells above it	Eine Zelle sieht nur die Zellen darüber
+A circuit as a matrix	Ein Stromkreis als Matrix
 A document keeps the number of digits it was saved with.	Ein Dokument behält die Anzahl der Stellen, mit der es gespeichert wurde.
 A model ready to run	Ein Modell, bereit zum Ausführen
 A new document starts with this many digits	Ein neues Dokument beginnt mit dieser Anzahl von Stellen
+A pendulum	Ein Pendel
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Ein in der Datei gespeichertes Bild, das Ábaco nicht zeichnen kann. Führen Sie die Zelle aus, um es neu zu zeichnen.
 A quantity, for example 5 km	Eine Größe, zum Beispiel 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	Ein massiver Stahlquerschnitt, an einem Ende eingespannt und am anderen belastet. Geprüft werden die Durchbiegung an der Spitze und die Spannung an der Einspannung.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Ein Stahlbalken ist an einem Ende eingespannt und am anderen belastet. Jede Zahl trägt ihre Einheit, und jede Zelle wird neu berechnet, wenn sich etwas ändert, wovon sie abhängt. Ändern Sie unten einen beliebigen Wert.
 AI assistant	KI-Assistent
 AI provider, model and API key	KI-Anbieter, Modell und API-Schlüssel
@@ -44,6 +59,7 @@ Beside the document	Neben dem Dokument
 Beside the editor	Neben dem Editor
 Beside the script; the line of an error is marked	Neben dem Skript; die Zeile eines Fehlers wird markiert
 Bias	Vorspannung
+Bigger page	Größere Seite
 Bits	Bits
 Block diagrams	Blockdiagramme
 Blocks	Blöcke
@@ -59,7 +75,10 @@ British thermal unit (IT)	Britische thermische Einheit (IT)
 Build a block diagram	Blockdiagramm erstellen
 Build the diagram {}	Diagramm {} erstellen
 C	C
+Calculated with Ábaco	Berechnet mit Ábaco
+Calculation	Berechnung
 Calculation record	Berechnungsprotokoll
+Calculations on a page	Berechnungen auf einer Seite
 Cancel	Abbrechen
 Cells	Zellen
 Cells with units	Zellen mit Einheiten
@@ -69,6 +88,8 @@ Change the block diagram	Blockdiagramm ändern
 Change the maths document	Mathematikdokument ändern
 Change the notebook	Notizbuch ändern
 Change the script	Skript ändern
+Changes apply at once and are kept for next time.	Änderungen gelten sofort und bleiben gespeichert.
+Chart	Diagramm
 Check for updates when Ábaco starts	Beim Start von Ábaco nach Updates suchen
 Check for updates…	Nach Updates suchen…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Dunkel
 DeadZone	DeadZone
 Defines {}	Definiert {}
+Deflection and stress	Durchbiegung und Spannung
 Delay	Verzögerung
 Delete	Löschen
 Delete the cell	Zelle löschen
@@ -155,7 +177,9 @@ Duty	Tastverhältnis
 Edit	Bearbeiten
 Editor	Editor
 Empties the list; the files stay where they are	Leert die Liste; die Dateien bleiben, wo sie sind
+Empty calculation	Leere Berechnung
 Empty cell	Leere Zelle
+Empty text	Leerer Text
 Empty text cell	Leere Textzelle
 End	Ende
 Error on line {}	Fehler in Zeile {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	{} Zellen in {} ausgewertet
 Evaluating…	Wird ausgewertet…
 Evaluation	Auswertung
 Even when the script does not ask for it with grid on	Auch wenn das Skript es nicht verlangt, bei eingeschaltetem Raster
+Everything in SI units	Alles in SI-Einheiten
 Example	Beispiel
+Example diagram	Beispieldiagramm
+Examples	Beispiele
 Exponent	Exponent
+Export a report…	Bericht exportieren…
 Export as a Simulink model	Als Simulink-Modell exportieren
 Export as a Simulink model…	Als Simulink-Modell exportieren…
+Export report	Bericht exportieren
 Exported {}	{} exportiert
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Formelbibliothek
 Formulas	Formeln
 Frequency	Frequenz
 From	Von
+From the Engineering suite	Aus der Ingenieur-Suite
 From the lowest value to the highest	Vom niedrigsten bis zum höchsten Wert
 From your computer	Von Ihrem Computer
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	Funktionen sind ebenfalls Zellen. Die Periodendauer eines Pendels hängt nur von seiner Länge ab.
 Gain	Verstärkung
+Give a value a name, as in L = 2 m, and it is listed here.	Geben Sie einem Wert einen Namen, etwa L = 2 m, dann erscheint er hier.
+Good afternoon	Guten Tag
+Good evening	Guten Abend
+Good morning	Guten Morgen
 Goto	Goto
+Greek letters	Griechische Buchstaben
 Greys	Graustufen
+Grid	Raster
 Ground	Masse
 Help	Hilfe
 Heun (fixed step)	Heun (fester Schritt)
@@ -208,6 +244,7 @@ Hold	Halten
 Home	Start
 Home shows the start of each file; made in the background and kept on disk	Start zeigt den Anfang jeder Datei; wird im Hintergrund erstellt und auf der Festplatte gespeichert
 How formulas and their results are shown. The sample follows the settings.	Wie Formeln und ihre Ergebnisse angezeigt werden. Das Beispiel folgt den Einstellungen.
+How long is the pendulum of a clock that beats once a second?	Wie lang ist das Pendel einer Uhr, die jede Sekunde schlägt?
 How many documents Home and File > Open recent list	Wie viele Dokumente in der Liste Start und Datei > Zuletzt geöffnet angezeigt werden
 How plots are drawn when a script does not say otherwise.	Wie Diagramme gezeichnet werden, wenn ein Skript nichts anderes angibt.
 Icon: original work.	Symbol: Originalarbeit.
@@ -223,6 +260,19 @@ Initial	Anfang
 Inport	Inport
 Inputs	Eingänge
 Inputs: {} · outputs: {}	Eingänge: {} · Ausgänge: {}
+Insert	Einfügen
+Insert a chart	Diagramm einfügen
+Insert a check	Prüfung einfügen
+Insert a derivative	Ableitung einfügen
+Insert a fraction	Bruch einfügen
+Insert a limit	Grenzwert einfügen
+Insert a matrix	Matrix einfügen
+Insert a power	Potenz einfügen
+Insert a square root	Quadratwurzel einfügen
+Insert a sum	Summe einfügen
+Insert a table	Tabelle einfügen
+Insert a value with a slider	Wert mit Schieberegler einfügen
+Insert an integral	Integral einfügen
 Insert call	Aufruf einfügen
 Inspector	Inspektor
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Größe der Oberfläche
 Interval	Intervall
 It was changed after the assistant worked on it, so it stays as it is.	Es wurde geändert, nachdem der Assistent daran gearbeitet hat, daher bleibt es so.
 Its headings	Seine Überschriften
+Its period and a clock	Seine Periode und eine Uhr
 Kd	Kd
 Keyboard shortcuts	Tastenkürzel
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Letzter Lauf: {}
 Left panel	Linkes Bedienfeld
 Legend	Legende
 Length	Länge
+Library	Bibliothek
 Light	Hell
 Light, dark or the desktop's own	Hell, dunkel oder wie der Desktop
 Limit	Grenze
@@ -253,6 +305,7 @@ Line weight	Linienstärke
 Line {}, column {}	Zeile {}, Spalte {}
 Lines	Linien
 Lines: {}	Zeilen: {}
+List	Liste
 Logical	Logisch
 Look at the screen	Auf den Bildschirm schauen
 Look up names	Namen nachschlagen
@@ -282,6 +335,7 @@ Max step (0 = none)	Maximaler Schritt (0 = keiner)
 Maximize	Maximieren
 Mean	Mittelwert
 Medium	Mittel
+Mesh currents	Maschenströme
 Method	Methode
 MinMax	MinMax
 Minimize	Minimieren
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	Modus
 Model	Modell
 Modules	Module
+More	Mehr
+More tools	Weitere Werkzeuge
 Move the cell down	Zelle nach unten verschieben
 Move the cell up	Zelle nach oben verschieben
 Movement	Bewegung
@@ -315,6 +371,7 @@ Not run yet	Noch nicht ausgeführt
 Not saved yet	Noch nicht gespeichert
 Notebook	Notizbuch
 Nothing	Nichts
+Nothing matches.	Nichts passt.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Noch nichts aufgezeichnet. Ein Aufruf wie formula('orbital.vis_viva.speed', mu, r, a) hinterlässt hier seinen Eintrag.
 Num	Zähler
 Numbers	Zahlen
@@ -343,6 +400,7 @@ Outline	Gliederung
 Outport	Outport
 Outputs	Ausgänge
 P	P
+Page at its own size	Seite in Originalgröße
 Panels	Bereiche
 Part of Nodalia · Engineering	Teil von Nodalia · Engineering
 Period	Periode
@@ -360,6 +418,7 @@ Power	Leistung
 Preferences	Einstellungen
 Product	Produkt
 Program	Programm
+Programs with matrices	Programme mit Matrizen
 Pulse	Puls
 Quantizer	Quantizer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Wiederholen
 Relational	Relational
 Relative tolerance	Relative Toleranz
 Relay	Relais
+Report	Bericht
 Report a problem	Problem melden
 Reset	Zurücksetzen
 Restore	Wiederherstellen
+Restore this page	Diese Seite zurücksetzen
 Results	Ergebnisse
 Right panel	Rechtes Bedienfeld
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Befehle suchen
 Search formulas	Formeln suchen
 Search settings	Einstellungen suchen
 Search units	Einheiten suchen
+Search variables	Variablen suchen
 Section	Abschnitt
 Seed	Startwert
 Select a block to edit its parameters.	Wählen Sie einen Block, um seine Parameter zu bearbeiten.
+Select a calculation to see how its result comes out.	Wählen Sie eine Berechnung, um zu sehen, wie ihr Ergebnis entsteht.
 Select a formula to see its variables, sources and hypotheses.	Wählen Sie eine Formel, um ihre Variablen, Quellen und Annahmen zu sehen.
 Select a variable to see what it holds.	Wählen Sie eine Variable, um ihren Inhalt zu sehen.
 Selected	Ausgewählt
@@ -452,6 +515,7 @@ Signed	Mit Vorzeichen
 Significant digits	Signifikante Stellen
 Significant digits in a new document	Signifikante Stellen in einem neuen Dokument
 Signs	Zeichen
+Simulate	Simulieren
 Simulate a model	Ein Modell simulieren
 Simulated in {} · {} steps	Simuliert in {} · {} Schritte
 Simulation	Simulation
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Simulink-Modelle
 Sine	Sinus
 Sinks	Senken
+Slider	Schieberegler
 Slope	Steigung
 Small	Klein
+Smaller page	Kleinere Seite
+Solve	Lösen
 Solve a damped oscillator exactly and plot it in a notebook	Einen gedämpften Schwingkreis exakt lösen und im Notizbuch darstellen
+Solve an equation	Gleichung lösen
 Something went wrong inside Ábaco. Your document was kept.	In Ábaco ist ein Fehler aufgetreten. Ihr Dokument wurde gesichert.
 Source code	Quellcode
 Sources	Quellen
 Spacing	Abstand
 Standard	Standard
 Start	Start
+Start a calculation or pick up where you left off.	Beginnen Sie eine Berechnung oder machen Sie dort weiter, wo Sie aufgehört haben.
 Start time	Startzeit
 Starting…	Wird gestartet…
 Startup	Start
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Stefan-Boltzmann-Konstante 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Stufe
 Step (0 = automatic)	Schritt (0 = automatisch)
+Step by step	Schritt für Schritt
 Still	Ruhig
 Still turns off animations and the scroll bounce	Ruhig schaltet Animationen und das Rückprallen beim Scrollen ab
 Stop	Stopp
@@ -492,10 +562,12 @@ Sum	Summe
 SumElements	SumElements
 Surfaces and heat maps	Flächen und Wärmekarten
 Switch	Umschalten
+Symbolic mathematics	Symbolische Mathematik
 Symbolic maths	Symbolische Mathematik
 Symbolic maths: algebra, calculus and interactive plots.	Symbolische Mathematik: Algebra, Analysis und interaktive Diagramme.
 Syntax	Syntax
 System	System
+Systems that change over time	Systeme, die sich mit der Zeit ändern
 Table	Tabelle
 Tag	Marke
 Target time	Zielzeit
@@ -506,6 +578,7 @@ Text cells	Textzellen
 Text size	Textgröße
 The assistant is not available here.	Der Assistent ist hier nicht verfügbar.
 The assistant that calculates, programs and simulates with you.	Der Assistent, der mit Ihnen rechnet, programmiert und simuliert.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	Der Balken arbeitet bei {sigma_max} mit einem Sicherheitsfaktor von {n}, und seine Spitze senkt sich um {delta_max}.
 The calculation engine stopped	Die Berechnungsengine wurde angehalten
 The calculation engine stopped. Save your work and restart Ábaco.	Die Berechnungsengine wurde angehalten. Speichern Sie Ihre Arbeit und starten Sie Ábaco neu.
 The canvas where blocks are placed and joined.	Die Fläche, auf der Blöcke platziert und verbunden werden.
@@ -520,6 +593,7 @@ The language of the interface	Sprache der Oberfläche
 The lines from an output to an input	Die Linien von einem Ausgang zu einem Eingang
 The notebook is full.	Das Notizbuch ist voll.
 The number must be finite.	Die Zahl muss endlich sein.
+The period of a pendulum depends only on its length, as long as it swings a little.	Die Periode eines Pendels hängt nur von seiner Länge ab, solange es wenig ausschlägt.
 The room between one cell and the next	Der Abstand zwischen einer Zelle und der nächsten
 The script interpreter stopped	Der Skript-Interpreter wurde angehalten
 The script interpreter stopped. Save your work and restart Ábaco.	Der Skript-Interpreter wurde angehalten. Speichern Sie Ihre Arbeit und starten Sie Ábaco neu.
@@ -542,6 +616,7 @@ Title	Titel
 To a unit (optional)	In eine Einheit (optional)
 To print	Zum Drucken
 ToWorkspace	ToWorkspace
+Today, {}	Heute, {}
 Too many tabs are open. Close one first.	Zu viele Tabs sind geöffnet. Schließen Sie zuerst einen.
 Top left	Oben links
 Top right	Oben rechts
@@ -562,12 +637,14 @@ Untitled diagram	Unbenanntes Diagramm
 Untitled notebook	Unbenanntes Notizbuch
 Untitled script	Unbenanntes Skript
 Up	Nach oben
+Up to date	Aktuell
 Updates	Updates
 Upper	Obere
 Used in turn when the script gives no colour	Wird der Reihe nach verwendet, wenn das Skript keine Farbe angibt
 Value	Wert
 Values	Werte
 Variables	Variablen
+Variables and steps	Variablen und Schritte
 Variables or blocks	Variablen oder Blöcke
 Variables: {}	Variablen: {}
 Variance	Varianz
@@ -575,6 +652,7 @@ Version {}	Version {}
 View	Ansicht
 Waiting…	Warten…
 Wave	Welle
+Web pages	Webseiten
 Website	Website
 What is behind the blocks. They snap to the grid either way	Was hinter den Blöcken liegt. Sie rasten in jedem Fall am Raster ein
 What is beside your work in each workspace.	Was in jedem Arbeitsbereich neben Ihrer Arbeit liegt.
@@ -599,6 +677,8 @@ Write here	Hier schreiben
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	Gestern, {}
+Young's modulus	Elastizitätsmodul
 Young's modulus of steel	Elastizitätsmodul von Stahl
 Your own agents over MCP	Ihre eigenen Agenten über MCP
 Zero based	Ab null
@@ -627,7 +707,10 @@ catalytic activity	katalytische Aktivität
 conductance	Leitwert
 coulomb	Coulomb
 day	Tag
+deflection along the beam	Durchbiegung entlang des Balkens
+deflection at a distance from the wall	Durchbiegung in einem Abstand von der Einspannung
 deflection at the free end	Durchbiegung am freien Ende
+deflection at the tip	Durchbiegung an der Spitze
 degree	Grad
 degree Celsius	Grad Celsius
 degree Fahrenheit	Grad Fahrenheit
@@ -644,6 +727,7 @@ electronvolt	Elektronenvolt
 elementary charge	Elementarladung
 energy	Energie
 erg	Erg
+false	falsch
 farad	Farad
 fine-structure constant	Feinstrukturkonstante
 foot	Fuß
@@ -653,10 +737,12 @@ gram	Gramm
 gray	Gray
 heat capacity	Wärmekapazität
 hectare	Hektar
+height	Höhe
 henry	Henry
 hertz	Hertz
 horsepower (mechanical)	Pferdestärke (mechanisch)
 hour	Stunde
+if	wenn
 illuminance	Beleuchtungsstärke
 inch	Zoll
 inductance	Induktivität
@@ -668,8 +754,10 @@ kilogram-force	Kilogramm-Kraft
 kinematic viscosity	kinematische Viskosität
 knot	Knoten
 length	Länge
+length for a period of two seconds	Länge für eine Periode von zwei Sekunden
 litre	Liter
 load at the free end	Last am freien Ende
+load at the tip	Last an der Spitze
 loop currents	Maschenströme
 loop voltages in volts	Maschenspannungen in Volt
 lumen	Lumen
@@ -692,15 +780,20 @@ neutron mass	Neutronenmasse
 newton	Newton
 notebook	Notizbuch
 ohm	Ohm
+otherwise	sonst
 ounce	Unze
 parts per million	Teile pro Million
 pascal	Pascal
 peak bending stress	maximale Biegespannung
 per cent	Prozent
+period against length	Periode über der Länge
+period of a length	Periode einer Länge
+period of this pendulum	Periode dieses Pendels
 pound	Pfund
 pound-force	Pfund-Kraft
 pound-force per square inch	Pfund-Kraft pro Quadratzoll
 power	Leistung
+power the first source gives	Leistung der ersten Quelle
 pressure	Druck
 proton mass	Protonenmasse
 radian	Radiant
@@ -709,6 +802,7 @@ resistance	Widerstand
 resistances in ohms	Widerstände in Ohm
 revolution	Umdrehung
 revolution per minute	Umdrehungen pro Minute
+safety factor	Sicherheitsfaktor
 script	Skript
 second	Sekunde
 second moment of area	axiales Flächenmoment 2. Grades
@@ -721,37 +815,44 @@ speed of light in vacuum	Lichtgeschwindigkeit im Vakuum
 standard acceleration of gravity	Normfallbeschleunigung
 standard atmosphere	Normatmosphäre
 steradian	Steradiant
+stress at the wall	Spannung an der Einspannung
 surface tension	Oberflächenspannung
 temperature	Temperatur
 tesla	Tesla
+the stress stays under the yield strength	die Spannung bleibt unter der Streckgrenze
 thermal conductivity	Wärmeleitfähigkeit
 time	Zeit
 tonne	Tonne
 torr	Torr
+true	wahr
 vacuum electric permittivity	elektrische Feldkonstante des Vakuums
 vacuum magnetic permeability (CODATA 2018 value)	magnetische Feldkonstante des Vakuums (CODATA-2018-Wert)
+value	Wert
 velocity	Geschwindigkeit
 volt	Volt
 voltage	Spannung
+voltages, to check the solution	Spannungen, um die Lösung zu prüfen
 volume	Volumen
 watt	Watt
 watt-hour	Wattstunde
 weber	Weber
+width	Breite
 yard	Yard
 {} blocks	{} Blöcke
 {} cell	{} Zelle
 {} cells	{} Zellen
+{} digits	{} Stellen
 {} has changes that are not saved.	{} hat ungespeicherte Änderungen.
 {} in the list	{} in der Liste
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} ist nur in einer Zelle weiter unten definiert. Führen Sie zuerst diese Zelle aus und dann diese erneut.
 {} lines to ports that no longer exist were removed.	{} Zeilen zu nicht mehr vorhandenen Ports wurden entfernt.
+{} more rows	{} weitere Zeilen
 {} on disk; they are made again when needed	{} auf der Festplatte; sie werden bei Bedarf neu erstellt
 {} output {} → {} input {}	{} Ausgang {} → {} Eingang {}
 {} significant digits	{} signifikante Stellen
 {} with errors	{} mit Fehlern
 {}, showing the first {} × {}	{}, zeigt die ersten {} × {}
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco kann dieses Diagramm nicht berechnen: Dies ist das in der Datei gespeicherte Bild.
 Ábaco cannot open this kind of file: {}	Ábaco kann diese Dateiart nicht öffnen: {}
 Ábaco documents	Ábaco-Dokumente
 Ábaco's banner while the window gets ready	Ábacos Banner, während das Fenster vorbereitet wird
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Ein in der Datei gespeichertes Bild, das Ábaco nicht zeichnen kann. Führen Sie die Zelle aus, um es neu zu zeichnen.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco kann dieses Diagramm nicht berechnen: Dies ist das in der Datei gespeicherte Bild.

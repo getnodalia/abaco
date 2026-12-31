@@ -18,8 +18,8 @@ use nodui_kit_core::reactive::{Memo, Signal};
 use nodui_kit_core::scene::{Color, Family, Painter, TextStyle};
 use nodui_kit_core::tree::{LayoutCx, Widget};
 use nodui_kit_core::view::{
-    button, dynamic, list_with, scroll_bar, stack, styled_text, Align, PressState, Scroll,
-    ScrollBarStyle, View,
+    button, dynamic, frame, list_with, scroll_bar, stack, styled_text, Align, FrameStyle,
+    PressState, Scroll, ScrollBarStyle, View,
 };
 use nodui_kit_egui::Host;
 
@@ -166,8 +166,10 @@ fn panel(shown: &Shown, measures: &Measures) -> View {
     dynamic(move || {
         if empty.get() {
             let palette = shown.palette.clone();
-            let color = move || palette.with(|p| ink(p.text_tertiary));
-            return styled_text(shown.nothing.clone(), TextStyle::new(size::BODY), color);
+            let color = move || palette.with(|p| ink(p.text_secondary));
+            let words = styled_text(shown.nothing.clone(), TextStyle::new(size::BODY), color);
+            // Where `panels::quiet` puts the words of an empty panel.
+            return frame(Point::new(4.0, 2.0), FrameStyle::default(), words);
         }
         let rows = shown.clone();
         let palette = shown.palette.clone();

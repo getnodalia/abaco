@@ -1,13 +1,28 @@
 # A cantilever beam	# Konzolový nosník
+# A pendulum	# Kyvadlo
+# Mesh currents	# Smyčkové proudy
+## A clock	## Hodiny
 ## A function	## Funkce
+## Conclusion	## Závěr
+## Currents	## Proudy
+## Data	## Data
+## Deflection	## Průhyb
 ## Mesh currents	## Proudy smyček
+## Period	## Perioda
+## Power	## Výkon
+## Strength	## Pevnost
 A	A
 A blank page	Prázdná stránka
+A cantilever beam	Konzolový nosník
 A cell sees only the cells above it	Buňka vidí jen buňky nad sebou
+A circuit as a matrix	Obvod jako matice
 A document keeps the number of digits it was saved with.	Dokument si ponechá počet číslic, se kterým byl uložen.
 A model ready to run	Model připravený ke spuštění
 A new document starts with this many digits	Nový dokument začíná s tímto počtem číslic
+A pendulum	Kyvadlo
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Obrázek uložený v souboru, který Ábaco neumí nakreslit. Spusťte buňku a nakreslí se znovu.
 A quantity, for example 5 km	Veličina, například 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	Plný ocelový průřez, na jednom konci vetknutý a na druhém zatížený. Kontroluje se průhyb na konci a napětí ve vetknutí.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Ocelový nosník je na jednom konci upevněný a na druhém zatížený. Každé číslo nese svou jednotku a každá buňka se přepočítá, když se změní něco, na čem závisí. Změňte kteroukoli hodnotu níže.
 AI assistant	Asistent AI
 AI provider, model and API key	Poskytovatel AI, model a klíč API
@@ -44,6 +59,7 @@ Beside the document	Vedle dokumentu
 Beside the editor	Vedle editoru
 Beside the script; the line of an error is marked	Vedle skriptu; řádek chyby je označen
 Bias	Předpětí
+Bigger page	Větší stránka
 Bits	Bity
 Block diagrams	Blokové diagramy
 Blocks	Bloky
@@ -59,7 +75,10 @@ British thermal unit (IT)	Britská tepelná jednotka (IT)
 Build a block diagram	Vytvořit blokový diagram
 Build the diagram {}	Vytvořit diagram {}
 C	C
+Calculated with Ábaco	Spočítáno v aplikaci Ábaco
+Calculation	Výpočet
 Calculation record	Záznam výpočtu
+Calculations on a page	Výpočty na stránce
 Cancel	Zrušit
 Cells	Buňky
 Cells with units	Buňky s jednotkami
@@ -69,6 +88,8 @@ Change the block diagram	Změnit blokový diagram
 Change the maths document	Změnit matematický dokument
 Change the notebook	Změnit sešit
 Change the script	Změnit skript
+Changes apply at once and are kept for next time.	Změny platí hned a zůstanou uložené.
+Chart	Graf
 Check for updates when Ábaco starts	Při spuštění Ábaca kontrolovat aktualizace
 Check for updates…	Hledat aktualizace…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Tmavý
 DeadZone	DeadZone
 Defines {}	Definuje {}
+Deflection and stress	Průhyb a napětí
 Delay	Zpoždění
 Delete	Smazat
 Delete the cell	Smazat buňku
@@ -155,7 +177,9 @@ Duty	Střída
 Edit	Upravit
 Editor	Editor
 Empties the list; the files stay where they are	Vyprázdní seznam; soubory zůstanou tam, kde jsou
+Empty calculation	Prázdný výpočet
 Empty cell	Prázdná buňka
+Empty text	Prázdný text
 Empty text cell	Prázdná textová buňka
 End	Konec
 Error on line {}	Chyba na řádku {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	Vyhodnoceno buněk: {} v {}
 Evaluating…	Vyhodnocuje se…
 Evaluation	Vyhodnocení
 Even when the script does not ask for it with grid on	I když o to skript nežádá, při zapnuté mřížce
+Everything in SI units	Vše v jednotkách SI
 Example	Příklad
+Example diagram	Ukázkový diagram
+Examples	Příklady
 Exponent	Exponent
+Export a report…	Exportovat zprávu…
 Export as a Simulink model	Exportovat jako model Simulink
 Export as a Simulink model…	Exportovat jako model Simulink…
+Export report	Exportovat zprávu
 Exported {}	Exportováno: {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Knihovna vzorců
 Formulas	Vzorce
 Frequency	Frekvence
 From	Od
+From the Engineering suite	Ze sady Inženýrství
 From the lowest value to the highest	Od nejnižší hodnoty k nejvyšší
 From your computer	Z vašeho počítače
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	Funkce jsou také buňky. Perioda kyvadla závisí jen na jeho délce.
 Gain	Zesílení
+Give a value a name, as in L = 2 m, and it is listed here.	Pojmenujte hodnotu, například L = 2 m, a objeví se zde.
+Good afternoon	Dobré odpoledne
+Good evening	Dobrý večer
+Good morning	Dobré ráno
 Goto	Goto
+Greek letters	Řecká písmena
 Greys	Šedé
+Grid	Mřížka
 Ground	Zem
 Help	Nápověda
 Heun (fixed step)	Heun (pevný krok)
@@ -208,6 +244,7 @@ Hold	Podržet
 Home	Domů
 Home shows the start of each file; made in the background and kept on disk	Domů zobrazuje začátek každého souboru; vytváří se na pozadí a ukládá na disk
 How formulas and their results are shown. The sample follows the settings.	Jak se zobrazují vzorce a jejich výsledky. Ukázka se řídí nastavením.
+How long is the pendulum of a clock that beats once a second?	Jak dlouhé je kyvadlo hodin, které bijí každou sekundu?
 How many documents Home and File > Open recent list	Kolik dokumentů je v seznamu Domů a Soubor > Otevřít nedávné
 How plots are drawn when a script does not say otherwise.	Jak se kreslí grafy, když to skript neurčuje jinak.
 Icon: original work.	Ikona: původní dílo.
@@ -223,6 +260,19 @@ Initial	Počáteční
 Inport	Inport
 Inputs	Vstupy
 Inputs: {} · outputs: {}	Vstupy: {} · výstupy: {}
+Insert	Vložit
+Insert a chart	Vložit graf
+Insert a check	Vložit kontrolu
+Insert a derivative	Vložit derivaci
+Insert a fraction	Vložit zlomek
+Insert a limit	Vložit limitu
+Insert a matrix	Vložit matici
+Insert a power	Vložit mocninu
+Insert a square root	Vložit druhou odmocninu
+Insert a sum	Vložit součet
+Insert a table	Vložit tabulku
+Insert a value with a slider	Vložit hodnotu s posuvníkem
+Insert an integral	Vložit integrál
 Insert call	Vložit volání
 Inspector	Inspektor
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Velikost rozhraní
 Interval	Interval
 It was changed after the assistant worked on it, so it stays as it is.	Bylo změněno poté, co na něm asistent pracoval, a proto zůstává beze změny.
 Its headings	Jeho nadpisy
+Its period and a clock	Jeho perioda a hodiny
 Kd	Kd
 Keyboard shortcuts	Klávesové zkratky
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Poslední spuštění: {}
 Left panel	Levý panel
 Legend	Legenda
 Length	Délka
+Library	Knihovna
 Light	Světlý
 Light, dark or the desktop's own	Světlé, tmavé nebo podle plochy systému
 Limit	Limit
@@ -253,6 +305,7 @@ Line weight	Tloušťka čáry
 Line {}, column {}	Řádek {}, sloupec {}
 Lines	Čáry
 Lines: {}	Řádků: {}
+List	Seznam
 Logical	Logický
 Look at the screen	Podívejte se na obrazovku
 Look up names	Vyhledávat názvy
@@ -282,6 +335,7 @@ Max step (0 = none)	Největší krok (0 = bez omezení)
 Maximize	Maximalizovat
 Mean	Průměr
 Medium	Střední
+Mesh currents	Smyčkové proudy
 Method	Metoda
 MinMax	MinMax
 Minimize	Minimalizovat
@@ -289,6 +343,8 @@ Mod	Modulo
 Mode	Režim
 Model	Model
 Modules	Moduly
+More	Více
+More tools	Další nástroje
 Move the cell down	Posunout buňku dolů
 Move the cell up	Posunout buňku nahoru
 Movement	Pohyb
@@ -315,6 +371,7 @@ Not run yet	Zatím nespuštěno
 Not saved yet	Ještě neuloženo
 Notebook	Sešit
 Nothing	Nic
+Nothing matches.	Nic neodpovídá.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Zatím nic zaznamenáno. Volání jako formula('orbital.vis_viva.speed', mu, r, a) tu zanechá svůj záznam.
 Num	Čitatel
 Numbers	Čísla
@@ -343,6 +400,7 @@ Outline	Osnova
 Outport	Outport
 Outputs	Výstupy
 P	P
+Page at its own size	Stránka ve skutečné velikosti
 Panels	Panely
 Part of Nodalia · Engineering	Součást Nodalia · Inženýrství
 Period	Perioda
@@ -360,6 +418,7 @@ Power	Výkon
 Preferences	Předvolby
 Product	Součin
 Program	Program
+Programs with matrices	Programy s maticemi
 Pulse	Puls
 Quantizer	Quantizer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Znovu
 Relational	Relační
 Relative tolerance	Relativní tolerance
 Relay	Relé
+Report	Report
 Report a problem	Nahlásit problém
 Reset	Obnovit
 Restore	Obnovit
+Restore this page	Obnovit tuto stránku
 Results	Výsledky
 Right panel	Pravý panel
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Hledat příkazy
 Search formulas	Hledat vzorce
 Search settings	Hledat nastavení
 Search units	Hledat jednotky
+Search variables	Hledat proměnné
 Section	Oddíl
 Seed	Počáteční hodnota generátoru
 Select a block to edit its parameters.	Vyberte blok a upravte jeho parametry.
+Select a calculation to see how its result comes out.	Vyberte výpočet a uvidíte, jak vznikl jeho výsledek.
 Select a formula to see its variables, sources and hypotheses.	Vyberte vzorec a zobrazte jeho proměnné, zdroje a předpoklady.
 Select a variable to see what it holds.	Vyberte proměnnou a zobrazte, co obsahuje.
 Selected	Vybráno
@@ -452,6 +515,7 @@ Signed	Se znaménkem
 Significant digits	Platné číslice
 Significant digits in a new document	Platné číslice v novém dokumentu
 Signs	Znaky
+Simulate	Simulovat
 Simulate a model	Simulovat model
 Simulated in {} · {} steps	Simulováno v {} · {} kroků
 Simulation	Simulace
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Modely Simulink
 Sine	Sinus
 Sinks	Spotřebiče
+Slider	Posuvník
 Slope	Sklon
 Small	Malý
+Smaller page	Menší stránka
+Solve	Vyřešit
 Solve a damped oscillator exactly and plot it in a notebook	Přesně vyřešte tlumený oscilátor a vykreslete jej v sešitu
+Solve an equation	Vyřešit rovnici
 Something went wrong inside Ábaco. Your document was kept.	Uvnitř Ábaco se něco pokazilo. Váš dokument byl zachován.
 Source code	Zdrojový kód
 Sources	Zdroje
 Spacing	Mezery
 Standard	Standardní
 Start	Začátek
+Start a calculation or pick up where you left off.	Začněte výpočet nebo pokračujte tam, kde jste skončili.
 Start time	Čas začátku
 Starting…	Spouštění…
 Startup	Spuštění
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Stefan-Boltzmannova konstanta 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Schod
 Step (0 = automatic)	Krok (0 = automaticky)
+Step by step	Krok za krokem
 Still	Nehybné
 Still turns off animations and the scroll bounce	Nehybné vypíná animace a odskok při posouvání
 Stop	Zastavit
@@ -492,10 +562,12 @@ Sum	Součet
 SumElements	SumElements
 Surfaces and heat maps	Plochy a teplotní mapy
 Switch	Přepnout
+Symbolic mathematics	Symbolická matematika
 Symbolic maths	Symbolická matematika
 Symbolic maths: algebra, calculus and interactive plots.	Symbolická matematika: algebra, diferenciální a integrální počet a interaktivní grafy.
 Syntax	Syntaxe
 System	Systém
+Systems that change over time	Soustavy, které se mění v čase
 Table	Tabulka
 Tag	Značka
 Target time	Cílový čas
@@ -506,6 +578,7 @@ Text cells	Textové buňky
 Text size	Velikost textu
 The assistant is not available here.	Asistent zde není dostupný.
 The assistant that calculates, programs and simulates with you.	Asistent, který s vámi počítá, programuje a simuluje.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	Nosník pracuje při {sigma_max} se součinitelem bezpečnosti {n} a jeho konec klesne o {delta_max}.
 The calculation engine stopped	Výpočetní jádro se zastavilo
 The calculation engine stopped. Save your work and restart Ábaco.	Výpočetní jádro se zastavilo. Uložte práci a restartujte Ábaco.
 The canvas where blocks are placed and joined.	Plátno, na které se umisťují a spojují bloky.
@@ -520,6 +593,7 @@ The language of the interface	Jazyk rozhraní
 The lines from an output to an input	Čáry od výstupu ke vstupu
 The notebook is full.	Sešit je plný.
 The number must be finite.	Číslo musí být konečné.
+The period of a pendulum depends only on its length, as long as it swings a little.	Perioda kyvadla závisí jen na jeho délce, pokud se vychyluje málo.
 The room between one cell and the next	Prostor mezi jednou buňkou a další
 The script interpreter stopped	Interpret skriptu se zastavil
 The script interpreter stopped. Save your work and restart Ábaco.	Interpret skriptu se zastavil. Uložte práci a restartujte Ábaco.
@@ -542,6 +616,7 @@ Title	Nadpis
 To a unit (optional)	Na jednotku (volitelné)
 To print	K tisku
 ToWorkspace	ToWorkspace
+Today, {}	Dnes, {}
 Too many tabs are open. Close one first.	Otevřeno příliš mnoho karet. Nejdřív jednu zavřete.
 Top left	Vlevo nahoře
 Top right	Vpravo nahoře
@@ -562,12 +637,14 @@ Untitled diagram	Diagram bez názvu
 Untitled notebook	Sešit bez názvu
 Untitled script	Skript bez názvu
 Up	Nahoru
+Up to date	Aktuální
 Updates	Aktualizace
 Upper	Horní
 Used in turn when the script gives no colour	Používají se postupně, když skript nezadá barvu
 Value	Hodnota
 Values	Hodnoty
 Variables	Proměnné
+Variables and steps	Proměnné a kroky
 Variables or blocks	Proměnné nebo bloky
 Variables: {}	Proměnné: {}
 Variance	Rozptyl
@@ -575,6 +652,7 @@ Version {}	Verze {}
 View	Zobrazení
 Waiting…	Čeká se…
 Wave	Vlna
+Web pages	Webové stránky
 Website	Webová stránka
 What is behind the blocks. They snap to the grid either way	Co je za bloky. V každém případě se přichytávají k mřížce
 What is beside your work in each workspace.	Co je vedle vaší práce v každém pracovním prostoru.
@@ -599,6 +677,8 @@ Write here	Pište sem
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	Včera, {}
+Young's modulus	Youngův modul
 Young's modulus of steel	Youngův modul oceli
 Your own agents over MCP	Vaši vlastní agenti přes MCP
 Zero based	Od nuly
@@ -627,7 +707,10 @@ catalytic activity	katalytická aktivita
 conductance	vodivost
 coulomb	coulomb
 day	den
+deflection along the beam	průhyb podél nosníku
+deflection at a distance from the wall	průhyb ve vzdálenosti od vetknutí
 deflection at the free end	průhyb na volném konci
+deflection at the tip	průhyb na konci
 degree	stupeň
 degree Celsius	stupeň Celsia
 degree Fahrenheit	stupeň Fahrenheita
@@ -644,6 +727,7 @@ electronvolt	elektronvolt
 elementary charge	elementární náboj
 energy	energie
 erg	erg
+false	nepravda
 farad	farad
 fine-structure constant	konstanta jemné struktury
 foot	stopa
@@ -653,10 +737,12 @@ gram	gram
 gray	gray
 heat capacity	tepelná kapacita
 hectare	hektar
+height	výška
 henry	henry
 hertz	hertz
 horsepower (mechanical)	koňská síla (mechanická)
 hour	hodina
+if	pokud
 illuminance	osvětlenost
 inch	palec
 inductance	indukčnost
@@ -668,8 +754,10 @@ kilogram-force	kilogram-síla
 kinematic viscosity	kinematická viskozita
 knot	uzel
 length	délka
+length for a period of two seconds	délka pro periodu dvou sekund
 litre	litr
 load at the free end	zatížení na volném konci
+load at the tip	zatížení na konci
 loop currents	proudy smyček
 loop voltages in volts	napětí smyček ve voltech
 lumen	lumen
@@ -692,15 +780,20 @@ neutron mass	hmotnost neutronu
 newton	newton
 notebook	sešit
 ohm	ohm
+otherwise	jinak
 ounce	unce
 parts per million	dílů na milion
 pascal	pascal
 peak bending stress	maximální ohybové napětí
 per cent	procento
+period against length	perioda v závislosti na délce
+period of a length	perioda pro danou délku
+period of this pendulum	perioda tohoto kyvadla
 pound	libra
 pound-force	libra-síla
 pound-force per square inch	libra-síla na čtvereční palec
 power	výkon
+power the first source gives	výkon dodávaný prvním zdrojem
 pressure	tlak
 proton mass	hmotnost protonu
 radian	radián
@@ -709,6 +802,7 @@ resistance	odpor
 resistances in ohms	odpory v ohmech
 revolution	otáčka
 revolution per minute	otáček za minutu
+safety factor	součinitel bezpečnosti
 script	skript
 second	sekunda
 second moment of area	kvadratický moment plochy
@@ -721,37 +815,44 @@ speed of light in vacuum	rychlost světla ve vakuu
 standard acceleration of gravity	normální tíhové zrychlení
 standard atmosphere	normální atmosféra
 steradian	steradián
+stress at the wall	napětí ve vetknutí
 surface tension	povrchové napětí
 temperature	teplota
 tesla	tesla
+the stress stays under the yield strength	napětí zůstává pod mezí kluzu
 thermal conductivity	tepelná vodivost
 time	čas
 tonne	tuna
 torr	torr
+true	pravda
 vacuum electric permittivity	permitivita vakua
 vacuum magnetic permeability (CODATA 2018 value)	permeabilita vakua (hodnota CODATA 2018)
+value	hodnota
 velocity	rychlost
 volt	volt
 voltage	napětí
+voltages, to check the solution	napětí, pro kontrolu řešení
 volume	objem
 watt	watt
 watt-hour	watthodina
 weber	weber
+width	šířka
 yard	yard
 {} blocks	{} bloků
 {} cell	{} buňka
 {} cells	{} buněk
+{} digits	Číslice: {}
 {} has changes that are not saved.	{} má neuložené změny.
 {} in the list	{} v seznamu
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} je definováno jen v buňce níže. Nejdřív spusťte tu buňku, pak znovu tuto.
 {} lines to ports that no longer exist were removed.	Odstraněno {} řádků do portů, které už neexistují.
+{} more rows	Další řádky: {}
 {} on disk; they are made again when needed	{} na disku; při potřebě se vytvoří znovu
 {} output {} → {} input {}	{} výstup {} → {} vstup {}
 {} significant digits	{} platných číslic
 {} with errors	{} s chybami
 {}, showing the first {} × {}	{}, zobrazuje prvních {} × {}
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco neumí tento graf spočítat: toto je obrázek uložený v souboru.
 Ábaco cannot open this kind of file: {}	Ábaco nemůže otevřít tento druh souboru: {}
 Ábaco documents	Dokumenty Ábaco
 Ábaco's banner while the window gets ready	Banner Ábaca, dokud se okno připravuje
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Obrázek uložený v souboru, který Ábaco neumí nakreslit. Spusťte buňku a nakreslí se znovu.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco neumí tento graf spočítat: toto je obrázek uložený v souboru.

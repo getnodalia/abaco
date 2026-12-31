@@ -3,8 +3,6 @@
 //! Like the rest of the window it only draws and collects: what the person asked for goes into
 //! [`Out`] and the app carries it out after the frame.
 
-use std::time::Duration;
-
 use abaco_app::commands::Cmd;
 use abaco_app::i18n::{tr, trf};
 use abaco_app::script::engine::Job;
@@ -185,12 +183,14 @@ fn line_numbers(
 ) {
     let p = &look.palette;
     let clip = ui.clip_rect();
+    let tall = ui.fonts_mut(|f| f.row_height(font));
     let mut line = 0;
     let mut starts = true;
     for row in &shown.galley.rows {
         line += usize::from(starts);
         let first = std::mem::replace(&mut starts, row.ends_with_newline);
-        let y = shown.galley_pos.y + row.rect().center().y;
+        // The only line of an empty script has no height of its own.
+        let y = shown.galley_pos.y + row.rect().top() + row.rect().height().max(tall) / 2.0;
         if !first || y < clip.top() - 20.0 || y > clip.bottom() + 20.0 {
             continue;
         }
@@ -345,11 +345,7 @@ pub(crate) fn variables(ui: &mut Ui, look: &Look, s: &Session, list_h: f32) -> O
         .auto_shrink([false, false])
         .show(ui, |ui| {
             if s.vars.is_empty() {
-                ui.label(
-                    RichText::new(tr("No variables yet."))
-                        .font(eng::body())
-                        .color(color(p.text_tertiary)),
-                );
+                crate::panels::quiet(ui, look, tr("No variables yet."));
             }
             for v in s.vars.iter() {
                 let (rect, response) = ui.allocate_exact_size(
@@ -435,11 +431,7 @@ fn workspace_panel(
         .auto_shrink([false, false])
         .show(ui, |ui| {
             if selected.is_none() {
-                ui.label(
-                    RichText::new(tr("Select a variable to see what it holds."))
-                        .font(eng::body())
-                        .color(color(p.text_tertiary)),
-                );
+                crate::panels::quiet(ui, look, tr("Select a variable to see what it holds."));
             } else {
                 ui.add(
                     egui::Label::new(
@@ -676,14 +668,8 @@ fn unit_or_one(u: &str) -> &str {
 // --- Figures ------------------------------------------------------------------------------------
 
 fn figures_panel(ui: &mut Ui, look: &Look, s: &mut Session, view: &mut FigureView) {
-    let p = &look.palette;
-    eng::panel_header(ui, look, tr("Figures"), |_| {});
     if s.figures.list.is_empty() {
-        ui.label(
-            RichText::new(tr("No figures yet. Try plot(1:10)."))
-                .font(eng::body())
-                .color(color(p.text_tertiary)),
-        );
+        crate::panels::quiet(ui, look, tr("No figures yet. Try plot(1:10)."));
         return;
     }
     let numbers: Vec<usize> = s.figures.list.iter().map(|(n, _)| *n).collect();
@@ -714,10 +700,9 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
     eng::status_bar(
         ui,
         |ui| {
-            eng::status_value(
-                ui,
-                look,
-                &trf("Variables: {}", &[&s.vars.len().to_string()]),
+            ui.label(
+                RichText::new(trf("Variables: {}", &[&s.vars.len().to_string()]))
+                    .color(color(p.text_secondary)),
             );
             ui.label(RichText::new("·").color(color(p.text_tertiary)));
             if app.script_lost {
@@ -727,8 +712,8 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
                 );
             } else if s.running {
                 ui.label(RichText::new(tr("Running…")).color(color(p.accent_text)));
-            } else if let Some(ms) = s.last_millis {
-                let time = crate::panels::duration_text(Duration::from_millis(ms));
+            } else if let Some(took) = s.last_run {
+                let time = crate::panels::duration_text(took);
                 ui.label(
                     RichText::new(trf("Last run: {}", &[&time])).color(color(p.text_secondary)),
                 );
@@ -737,10 +722,9 @@ pub fn status(ui: &mut Ui, look: &Look, app: &App) {
             }
         },
         |ui| {
-            eng::status_value(
-                ui,
-                look,
-                &trf("Figures: {}", &[&s.figures.list.len().to_string()]),
+            ui.label(
+                RichText::new(trf("Figures: {}", &[&s.figures.list.len().to_string()]))
+                    .color(color(p.text_secondary)),
             );
         },
     );

@@ -6,6 +6,7 @@
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use crate::i18n::tr;
 use abaco_symbolic::manipulate::ControlKind;
@@ -123,8 +124,8 @@ pub struct Session {
     pub reveal: Option<u64>,
     /// A cell is being evaluated.
     pub running: bool,
-    /// How long the last cell took, in milliseconds.
-    pub last_millis: Option<u64>,
+    /// How long the last cell took.
+    pub last_run: Option<Duration>,
     /// The notebook's own options, as the file had them.
     pub options: Vec<String>,
     /// Cells the file had that show nowhere, before any cell (and result cells that came first).
@@ -402,7 +403,7 @@ impl Session {
         if self.running_cell == Some(done.cell) {
             self.running_cell = None;
         }
-        self.last_millis = Some(done.millis);
+        self.last_run = Some(done.took);
         if done.stopped {
             self.stop();
         }

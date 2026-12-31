@@ -8,7 +8,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use abaco_symbolic::kernel::Kernel;
 use abaco_symbolic::session::{evaluate_cell, manipulate_frame, Output};
@@ -48,7 +48,7 @@ pub struct Finished {
     pub cell: u64,
     /// The value (`None`: nothing to show), or the error with its position.
     pub result: Result<Option<Output>, String>,
-    pub millis: u64,
+    pub took: Duration,
     /// The person stopped the run.
     pub stopped: bool,
 }
@@ -137,7 +137,7 @@ fn handle(kernel: &mut Kernel, cancel: &AtomicBool, job: Job) -> Reply {
                 cell,
                 stopped: result.is_err() && cancel.load(Ordering::Relaxed),
                 result,
-                millis: u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX),
+                took: start.elapsed(),
             }))
         }
         Job::Frame {

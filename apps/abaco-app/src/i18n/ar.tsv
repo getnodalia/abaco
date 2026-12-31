@@ -1,13 +1,28 @@
 # A cantilever beam	# عارضة كابولية
+# A pendulum	# بندول
+# Mesh currents	# تيارات الحلقات
+## A clock	## ساعة
 ## A function	## دالة
+## Conclusion	## الخلاصة
+## Currents	## التيارات
+## Data	## البيانات
+## Deflection	## الانحراف
 ## Mesh currents	## تيارات الحلقات
+## Period	## الدورة
+## Power	## القدرة
+## Strength	## المتانة
 A	A
 A blank page	صفحة فارغة
+A cantilever beam	عارضة كابولية
 A cell sees only the cells above it	الخلية ترى الخلايا التي فوقها فقط
+A circuit as a matrix	دائرة على شكل مصفوفة
 A document keeps the number of digits it was saved with.	يحتفظ المستند بعدد الأرقام التي حُفظ بها.
 A model ready to run	نموذج جاهز للتشغيل
 A new document starts with this many digits	يبدأ المستند الجديد بهذا العدد من الأرقام
+A pendulum	بندول
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	صورة محفوظة في الملف لا يستطيع Ábaco رسمها. شغّل الخلية لرسمها من جديد.
 A quantity, for example 5 km	كمية، مثل 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	مقطع فولاذي مصمت، مثبت من طرف ومحمَّل من الطرف الآخر. يُتحقق من الانحراف عند الطرف ومن الإجهاد عند التثبيت.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	عارضة فولاذية مثبتة من طرف ومحمّلة من الطرف الآخر. يحمل كل رقم وحدته، وتُعاد حسابات كل خلية عند تغيّر ما تعتمد عليه. غيّر أي قيمة أدناه.
 AI assistant	المساعد الذكي
 AI provider, model and API key	مزوّد الذكاء الاصطناعي والنموذج ومفتاح API
@@ -44,6 +59,7 @@ Beside the document	بجانب المستند
 Beside the editor	بجانب المحرر
 Beside the script; the line of an error is marked	بجانب النص البرمجي؛ يُعلَّم سطر الخطأ
 Bias	الانحياز
+Bigger page	صفحة أكبر
 Bits	البتات
 Block diagrams	مخططات الكتل
 Blocks	الكتل
@@ -59,7 +75,10 @@ British thermal unit (IT)	وحدة حرارية بريطانية (IT)
 Build a block diagram	إنشاء مخطط كتل
 Build the diagram {}	إنشاء المخطط {}
 C	C
+Calculated with Ábaco	حُسب باستخدام Ábaco
+Calculation	الحساب
 Calculation record	سجل الحساب
+Calculations on a page	حسابات على صفحة
 Cancel	إلغاء
 Cells	الخلايا
 Cells with units	خلايا بوحدات
@@ -69,6 +88,8 @@ Change the block diagram	تغيير مخطط الكتل
 Change the maths document	تغيير مستند الرياضيات
 Change the notebook	تغيير الدفتر
 Change the script	تغيير النص البرمجي
+Changes apply at once and are kept for next time.	تُطبَّق التغييرات فورًا وتُحفظ.
+Chart	مخطط
 Check for updates when Ábaco starts	التحقق من التحديثات عند بدء Ábaco
 Check for updates…	التحقق من التحديثات…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	داكن
 DeadZone	DeadZone
 Defines {}	يعرّف {}
+Deflection and stress	الانحراف والإجهاد
 Delay	تأخير
 Delete	حذف
 Delete the cell	احذف الخلية
@@ -155,7 +177,9 @@ Duty	نسبة التشغيل
 Edit	تعديل
 Editor	المحرر
 Empties the list; the files stay where they are	يفرغ القائمة؛ وتبقى الملفات في أماكنها
+Empty calculation	حساب فارغ
 Empty cell	خلية فارغة
+Empty text	نص فارغ
 Empty text cell	خلية نص فارغة
 End	النهاية
 Error on line {}	خطأ في السطر {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	حُسبت {} خلايا في {}
 Evaluating…	جارٍ الحساب…
 Evaluation	الحساب
 Even when the script does not ask for it with grid on	حتى عندما لا يطلبه النص البرمجي، مع تشغيل الشبكة
+Everything in SI units	كل شيء بوحدات SI
 Example	مثال
+Example diagram	مخطط مثال
+Examples	أمثلة
 Exponent	الأس
+Export a report…	تصدير تقرير…
 Export as a Simulink model	تصدير كنموذج Simulink
 Export as a Simulink model…	تصدير كنموذج Simulink…
+Export report	تصدير التقرير
 Exported {}	تم تصدير {}
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	مكتبة الصيغ
 Formulas	الصيغ
 Frequency	التردد
 From	من
+From the Engineering suite	من حزمة الهندسة
 From the lowest value to the highest	من أدنى قيمة إلى أعلاها
 From your computer	من جهازك
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	الدوال خلايا أيضًا. يعتمد زمن دورة البندول على طوله وحده.
 Gain	الكسب
+Give a value a name, as in L = 2 m, and it is listed here.	أعطِ القيمة اسمًا، مثل L = 2 m، وستظهر هنا.
+Good afternoon	طاب مساؤك
+Good evening	مساء الخير
+Good morning	صباح الخير
 Goto	Goto
+Greek letters	حروف يونانية
 Greys	الرماديات
+Grid	الشبكة
 Ground	الأرض
 Help	مساعدة
 Heun (fixed step)	Heun (خطوة ثابتة)
@@ -208,6 +244,7 @@ Hold	التثبيت
 Home	الرئيسية
 Home shows the start of each file; made in the background and kept on disk	تعرض الرئيسية بداية كل ملف؛ تُنشأ في الخلفية وتُحفظ على القرص
 How formulas and their results are shown. The sample follows the settings.	كيفية عرض الصيغ ونتائجها. تتبع العينة الإعدادات.
+How long is the pendulum of a clock that beats once a second?	ما طول بندول ساعة تدق كل ثانية؟
 How many documents Home and File > Open recent list	عدد المستندات في قائمة الصفحة الرئيسية وملف > فتح الأخيرة
 How plots are drawn when a script does not say otherwise.	كيفية رسم المخططات عندما لا يحدد النص البرمجي غير ذلك.
 Icon: original work.	الأيقونة: عمل أصلي.
@@ -223,6 +260,19 @@ Initial	البداية
 Inport	Inport
 Inputs	المدخلات
 Inputs: {} · outputs: {}	المدخلات: {} · المخرجات: {}
+Insert	إدراج
+Insert a chart	إدراج مخطط بياني
+Insert a check	إدراج تحقق
+Insert a derivative	إدراج مشتقة
+Insert a fraction	إدراج كسر
+Insert a limit	إدراج نهاية
+Insert a matrix	إدراج مصفوفة
+Insert a power	إدراج قوة
+Insert a square root	إدراج جذر تربيعي
+Insert a sum	إدراج مجموع
+Insert a table	إدراج جدول
+Insert a value with a slider	إدراج قيمة بشريط تمرير
+Insert an integral	إدراج تكامل
 Insert call	أدرج الاستدعاء
 Inspector	المفتش
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	حجم الواجهة
 Interval	الفاصل
 It was changed after the assistant worked on it, so it stays as it is.	تغيّر بعد أن عمل عليه المساعد، لذا تبقى كما هي.
 Its headings	عناوينه
+Its period and a clock	دورته وساعة
 Kd	Kd
 Keyboard shortcuts	اختصارات لوحة المفاتيح
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	آخر تشغيل: {}
 Left panel	اللوحة اليسرى
 Legend	وسيلة الإيضاح
 Length	الطول
+Library	المكتبة
 Light	فاتح
 Light, dark or the desktop's own	فاتح أو داكن أو مظهر سطح المكتب
 Limit	الحد
@@ -253,6 +305,7 @@ Line weight	سُمك الخط
 Line {}, column {}	السطر {}، العمود {}
 Lines	خطوط
 Lines: {}	الأسطر: {}
+List	قائمة
 Logical	منطقية
 Look at the screen	انظر إلى الشاشة
 Look up names	البحث عن الأسماء
@@ -282,6 +335,7 @@ Max step (0 = none)	أقصى خطوة (0 = بلا حد)
 Maximize	تكبير
 Mean	المتوسط
 Medium	متوسط
+Mesh currents	تيارات الحلقات
 Method	الطريقة
 MinMax	MinMax
 Minimize	تصغير
@@ -289,6 +343,8 @@ Mod	باقي القسمة
 Mode	الوضع
 Model	النموذج
 Modules	الوحدات
+More	المزيد
+More tools	أدوات أخرى
 Move the cell down	انقل الخلية لأسفل
 Move the cell up	انقل الخلية لأعلى
 Movement	الحركة
@@ -315,6 +371,7 @@ Not run yet	لم يُشغَّل بعد
 Not saved yet	لم يُحفظ بعد
 Notebook	الدفتر
 Nothing	لا شيء
+Nothing matches.	لا يطابق شيء.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	لم يُسجَّل شيء بعد. يترك استدعاء مثل formula('orbital.vis_viva.speed', mu, r, a) سجله هنا.
 Num	البسط
 Numbers	الأرقام
@@ -343,6 +400,7 @@ Outline	مخطط
 Outport	Outport
 Outputs	المخرجات
 P	P
+Page at its own size	الصفحة بحجمها الفعلي
 Panels	اللوحات
 Part of Nodalia · Engineering	جزء من Nodalia · الهندسة
 Period	الدورة
@@ -360,6 +418,7 @@ Power	القدرة
 Preferences	التفضيلات
 Product	المنتج
 Program	البرنامج
+Programs with matrices	برامج بالمصفوفات
 Pulse	نبض
 Quantizer	Quantizer
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	إعادة
 Relational	علاقي
 Relative tolerance	التفاوت النسبي
 Relay	المرحّل
+Report	تقرير
 Report a problem	أبلِغ عن مشكلة
 Reset	إعادة تعيين
 Restore	استعادة
+Restore this page	استعادة هذه الصفحة
 Results	النتائج
 Right panel	اللوحة اليمنى
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	البحث في الأوامر
 Search formulas	ابحث في الصيغ
 Search settings	ابحث في الإعدادات
 Search units	ابحث في الوحدات
+Search variables	البحث عن المتغيرات
 Section	قسم
 Seed	البذرة
 Select a block to edit its parameters.	اختر كتلة لتحرير معاملاتها.
+Select a calculation to see how its result comes out.	حدد عملية حسابية لترى كيف تنتج نتيجتها.
 Select a formula to see its variables, sources and hypotheses.	اختر صيغة لعرض متغيراتها ومصادرها وفرضياتها.
 Select a variable to see what it holds.	اختر متغيرًا لعرض ما يحتويه.
 Selected	المحدد
@@ -452,6 +515,7 @@ Signed	موقّع
 Significant digits	الأرقام المعنوية
 Significant digits in a new document	الأرقام المعنوية في مستند جديد
 Signs	الإشارات
+Simulate	محاكاة
 Simulate a model	حاكِ نموذجًا
 Simulated in {} · {} steps	حُوكيت في {} · {} خطوات
 Simulation	المحاكاة
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	نماذج Simulink
 Sine	الجيب
 Sinks	المصارف
+Slider	شريط تمرير
 Slope	منحدر
 Small	صغير
+Smaller page	صفحة أصغر
+Solve	حل
 Solve a damped oscillator exactly and plot it in a notebook	حُلَّ المتذبذب المخمَد بدقة وارسمه في دفتر
+Solve an equation	حل معادلة
 Something went wrong inside Ábaco. Your document was kept.	حدث خطأ داخل Ábaco. تم الاحتفاظ بمستندك.
 Source code	الشفرة المصدرية
 Sources	المصادر
 Spacing	التباعد
 Standard	قياسي
 Start	البداية
+Start a calculation or pick up where you left off.	ابدأ حسابًا أو تابع من حيث توقفت.
 Start time	زمن البداية
 Starting…	جارٍ البدء…
 Startup	البدء
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	ثابت ستيفان-بولتزمان 2π^5 k^4 / (15 h^3 c^2)
 Step	خطوة
 Step (0 = automatic)	الخطوة (0 = تلقائي)
+Step by step	خطوة بخطوة
 Still	ثابت
 Still turns off animations and the scroll bounce	"ثابت" يوقف الرسوم المتحركة وارتداد التمرير
 Stop	إيقاف
@@ -492,10 +562,12 @@ Sum	المجموع
 SumElements	SumElements
 Surfaces and heat maps	الأسطح والخرائط الحرارية
 Switch	تبديل
+Symbolic mathematics	الرياضيات الرمزية
 Symbolic maths	الرياضيات الرمزية
 Symbolic maths: algebra, calculus and interactive plots.	الرياضيات الرمزية: الجبر والتفاضل والتكامل والرسوم التفاعلية.
 Syntax	بناء الجملة
 System	النظام
+Systems that change over time	أنظمة تتغير مع الزمن
 Table	جدول
 Tag	الوسم
 Target time	الزمن المستهدف
@@ -506,6 +578,7 @@ Text cells	خلايا النص
 Text size	حجم النص
 The assistant is not available here.	المساعد غير متاح هنا.
 The assistant that calculates, programs and simulates with you.	المساعد الذي يحسب ويبرمج ويحاكي معك.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	تعمل العارضة عند {sigma_max} بمعامل أمان {n}، وينخفض طرفها {delta_max}.
 The calculation engine stopped	توقف محرك الحساب
 The calculation engine stopped. Save your work and restart Ábaco.	توقف محرك الحساب. احفظ عملك وأعد تشغيل Ábaco.
 The canvas where blocks are placed and joined.	اللوحة التي توضع عليها الكتل وتُوصَل ببعضها.
@@ -520,6 +593,7 @@ The language of the interface	لغة الواجهة
 The lines from an output to an input	الخطوط من مخرج إلى مدخل
 The notebook is full.	الدفتر ممتلئ.
 The number must be finite.	يجب أن يكون الرقم محدودًا.
+The period of a pendulum depends only on its length, as long as it swings a little.	لا تعتمد دورة البندول إلا على طوله ما دام تأرجحه صغيرًا.
 The room between one cell and the next	المسافة بين خلية وأخرى
 The script interpreter stopped	توقف مفسّر النص البرمجي
 The script interpreter stopped. Save your work and restart Ábaco.	توقف مفسّر النص البرمجي. احفظ عملك وأعد تشغيل Ábaco.
@@ -542,6 +616,7 @@ Title	العنوان
 To a unit (optional)	إلى وحدة (اختياري)
 To print	للطباعة
 ToWorkspace	ToWorkspace
+Today, {}	اليوم، {}
 Too many tabs are open. Close one first.	توجد علامات تبويب كثيرة مفتوحة. أغلق واحدة أولًا.
 Top left	أعلى اليسار
 Top right	أعلى اليمين
@@ -562,12 +637,14 @@ Untitled diagram	مخطط بلا عنوان
 Untitled notebook	دفتر بلا عنوان
 Untitled script	نص برمجي بلا عنوان
 Up	لأعلى
+Up to date	محدَّث
 Updates	التحديثات
 Upper	أعلى
 Used in turn when the script gives no colour	تُستخدم بالتناوب عندما لا يحدد النص البرمجي لوناً
 Value	القيمة
 Values	القيم
 Variables	المتغيرات
+Variables and steps	المتغيرات والخطوات
 Variables or blocks	المتغيرات أو الكتل
 Variables: {}	المتغيرات: {}
 Variance	التباين
@@ -575,6 +652,7 @@ Version {}	الإصدار {}
 View	العرض
 Waiting…	جارٍ الانتظار…
 Wave	موجة
+Web pages	صفحات ويب
 Website	الموقع
 What is behind the blocks. They snap to the grid either way	ما يوجد خلف الكتل. تلتصق بالشبكة في كل الأحوال
 What is beside your work in each workspace.	ما يوجد بجانب عملك في كل مساحة عمل.
@@ -599,6 +677,8 @@ Write here	اكتب هنا
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	أمس، {}
+Young's modulus	معامل يونغ
 Young's modulus of steel	معامل يونغ للفولاذ
 Your own agents over MCP	وكلاؤك الخاصون عبر MCP
 Zero based	يبدأ من الصفر
@@ -627,7 +707,10 @@ catalytic activity	النشاط الحفزي
 conductance	الناقلية
 coulomb	كولوم
 day	يوم
+deflection along the beam	الانحراف على طول العارضة
+deflection at a distance from the wall	الانحراف على مسافة من التثبيت
 deflection at the free end	الانحراف عند الطرف الحر
+deflection at the tip	الانحراف عند الطرف
 degree	درجة
 degree Celsius	درجة مئوية
 degree Fahrenheit	درجة فهرنهايت
@@ -644,6 +727,7 @@ electronvolt	إلكترون فولت
 elementary charge	الشحنة الأولية
 energy	الطاقة
 erg	إرغ
+false	خطأ
 farad	فاراد
 fine-structure constant	ثابت البنية الدقيقة
 foot	قدم
@@ -653,10 +737,12 @@ gram	غرام
 gray	غراي
 heat capacity	السعة الحرارية
 hectare	هكتار
+height	الارتفاع
 henry	هنري
 hertz	هرتز
 horsepower (mechanical)	حصان ميكانيكي
 hour	ساعة
+if	إذا
 illuminance	الاستضاءة
 inch	بوصة
 inductance	الحث الكهربائي
@@ -668,8 +754,10 @@ kilogram-force	كيلوغرام قوة
 kinematic viscosity	اللزوجة الحركية
 knot	عقدة
 length	الطول
+length for a period of two seconds	الطول لدورة مدتها ثانيتان
 litre	لتر
 load at the free end	الحمل عند الطرف الحر
+load at the tip	الحمل عند الطرف
 loop currents	تيارات الحلقات
 loop voltages in volts	جهود الحلقات بالفولت
 lumen	لومن
@@ -692,15 +780,20 @@ neutron mass	كتلة النيوترون
 newton	نيوتن
 notebook	دفتر
 ohm	أوم
+otherwise	غير ذلك
 ounce	أونصة
 parts per million	أجزاء في المليون
 pascal	باسكال
 peak bending stress	أقصى إجهاد انحناء
 per cent	بالمئة
+period against length	الدورة بدلالة الطول
+period of a length	دورة طول معيّن
+period of this pendulum	دورة هذا البندول
 pound	رطل
 pound-force	رطل قوة
 pound-force per square inch	رطل قوة لكل بوصة مربعة
 power	القدرة
+power the first source gives	القدرة التي يعطيها المصدر الأول
 pressure	الضغط
 proton mass	كتلة البروتون
 radian	راديان
@@ -709,6 +802,7 @@ resistance	المقاومة
 resistances in ohms	المقاومات بالأوم
 revolution	دورة
 revolution per minute	دورة في الدقيقة
+safety factor	معامل الأمان
 script	نص برمجي
 second	ثانية
 second moment of area	عزم القصور الذاتي للمساحة
@@ -721,37 +815,44 @@ speed of light in vacuum	سرعة الضوء في الفراغ
 standard acceleration of gravity	التسارع القياسي للجاذبية
 standard atmosphere	الضغط الجوي القياسي
 steradian	ستيراديان
+stress at the wall	الإجهاد عند التثبيت
 surface tension	التوتر السطحي
 temperature	درجة الحرارة
 tesla	تسلا
+the stress stays under the yield strength	يبقى الإجهاد دون حد الخضوع
 thermal conductivity	الموصلية الحرارية
 time	الزمن
 tonne	طن متري
 torr	تور
+true	صواب
 vacuum electric permittivity	السماحية الكهربائية للفراغ
 vacuum magnetic permeability (CODATA 2018 value)	النفاذية المغناطيسية للفراغ (قيمة CODATA 2018)
+value	قيمة
 velocity	السرعة
 volt	فولت
 voltage	الجهد
+voltages, to check the solution	الجهود، للتحقق من الحل
 volume	الحجم
 watt	واط
 watt-hour	واط ساعة
 weber	ويبر
+width	العرض
 yard	ياردة
 {} blocks	{} كتلة
 {} cell	{} خلية
 {} cells	{} خلية
+{} digits	{} أرقام
 {} has changes that are not saved.	لدى {} تغييرات غير محفوظة.
 {} in the list	{} في القائمة
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} مُعرَّف فقط في خلية أسفل. شغّل تلك الخلية أولًا، ثم هذه مرة أخرى.
 {} lines to ports that no longer exist were removed.	أُزيلت {} أسطر إلى منافذ لم تعد موجودة.
+{} more rows	{} صفوف أخرى
 {} on disk; they are made again when needed	{} على القرص؛ تُنشأ من جديد عند الحاجة
 {} output {} → {} input {}	مخرج {} في {} ← مدخل {} في {}
 {} significant digits	{} أرقام معنوية
 {} with errors	{} مع أخطاء
 {}, showing the first {} × {}	{}، يعرض أول {} × {}
+Ábaco cannot compute this plot: this is the picture saved in the file.	لا يستطيع Ábaco حساب هذا الرسم البياني: هذه هي الصورة المحفوظة في الملف.
 Ábaco cannot open this kind of file: {}	لا يستطيع Ábaco فتح هذا النوع من الملفات: {}
 Ábaco documents	مستندات Ábaco
 Ábaco's banner while the window gets ready	شعار Ábaco أثناء تجهيز النافذة
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	صورة محفوظة في الملف لا يستطيع Ábaco رسمها. شغّل الخلية لرسمها من جديد.
-Ábaco cannot compute this plot: this is the picture saved in the file.	لا يستطيع Ábaco حساب هذا الرسم البياني: هذه هي الصورة المحفوظة في الملف.

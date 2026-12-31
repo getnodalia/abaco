@@ -1,13 +1,28 @@
 # A cantilever beam	# Een uitkragende balk
+# A pendulum	# Een slinger
+# Mesh currents	# Maasstromen
+## A clock	## Een klok
 ## A function	## Een functie
+## Conclusion	## Conclusie
+## Currents	## Stromen
+## Data	## Gegevens
+## Deflection	## Doorbuiging
 ## Mesh currents	## Maaslussen
+## Period	## Slingertijd
+## Power	## Vermogen
+## Strength	## Sterkte
 A	A
 A blank page	Een lege pagina
+A cantilever beam	Een uitkragende balk
 A cell sees only the cells above it	Een cel ziet alleen de cellen erboven
+A circuit as a matrix	Een schakeling als matrix
 A document keeps the number of digits it was saved with.	Een document onthoudt het aantal cijfers waarmee het is opgeslagen.
 A model ready to run	Een model klaar om uit te voeren
 A new document starts with this many digits	Een nieuw document begint met dit aantal cijfers
+A pendulum	Een slinger
+A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Een in het bestand opgeslagen afbeelding die Ábaco niet kan tekenen. Voer de cel uit om haar opnieuw te tekenen.
 A quantity, for example 5 km	Een grootheid, bijvoorbeeld 5 km
+A solid steel section, fixed at one end and loaded at the other. The deflection at the tip and the stress at the wall are checked.	Een massieve stalen doorsnede, aan één kant ingeklemd en aan de andere belast. De doorbuiging aan het uiteinde en de spanning bij de inklemming worden gecontroleerd.
 A steel beam is fixed at one end and loaded at the other. Every number carries its unit, and every cell recomputes when something it depends on changes. Change any value below.	Een stalen balk is aan één uiteinde ingeklemd en aan het andere belast. Elk getal heeft zijn eenheid, en elke cel rekent opnieuw wanneer iets waarvan hij afhangt verandert. Wijzig hieronder een waarde.
 AI assistant	AI-assistent
 AI provider, model and API key	AI-provider, model en API-sleutel
@@ -44,6 +59,7 @@ Beside the document	Naast het document
 Beside the editor	Naast de editor
 Beside the script; the line of an error is marked	Naast het script; de regel van een fout wordt gemarkeerd
 Bias	Bias
+Bigger page	Grotere pagina
 Bits	Bits
 Block diagrams	Blokdiagrammen
 Blocks	Blokken
@@ -59,7 +75,10 @@ British thermal unit (IT)	Britse thermische eenheid (IT)
 Build a block diagram	Een blokdiagram bouwen
 Build the diagram {}	Het diagram {} bouwen
 C	C
+Calculated with Ábaco	Berekend met Ábaco
+Calculation	Berekening
 Calculation record	Rekenlogboek
+Calculations on a page	Berekeningen op een pagina
 Cancel	Annuleren
 Cells	Cellen
 Cells with units	Cellen met eenheden
@@ -69,6 +88,8 @@ Change the block diagram	Het blokdiagram wijzigen
 Change the maths document	Het wiskundedocument wijzigen
 Change the notebook	Het notebook wijzigen
 Change the script	Het script wijzigen
+Changes apply at once and are kept for next time.	Wijzigingen gelden meteen en blijven bewaard.
+Chart	Grafiek
 Check for updates when Ábaco starts	Bij het starten van Ábaco op updates controleren
 Check for updates…	Controleren op updates…
 Chirp	Chirp
@@ -119,6 +140,7 @@ D	D
 Dark	Donker
 DeadZone	DeadZone
 Defines {}	Definieert {}
+Deflection and stress	Doorbuiging en spanning
 Delay	Vertraging
 Delete	Verwijderen
 Delete the cell	De cel verwijderen
@@ -155,7 +177,9 @@ Duty	Duty
 Edit	Bewerken
 Editor	Editor
 Empties the list; the files stay where they are	Leegt de lijst; de bestanden blijven waar ze zijn
+Empty calculation	Lege berekening
 Empty cell	Lege cel
+Empty text	Lege tekst
 Empty text cell	Lege tekstcel
 End	Einde
 Error on line {}	Fout op regel {}
@@ -168,10 +192,15 @@ Evaluated {} cells in {}	{} cellen geëvalueerd in {}
 Evaluating…	Bezig met evalueren…
 Evaluation	Evaluatie
 Even when the script does not ask for it with grid on	Ook wanneer het script er niet om vraagt met het raster aan
+Everything in SI units	Alles in SI-eenheden
 Example	Voorbeeld
+Example diagram	Voorbeelddiagram
+Examples	Voorbeelden
 Exponent	Exponent
+Export a report…	Een rapport exporteren…
 Export as a Simulink model	Exporteren als Simulink-model
 Export as a Simulink model…	Exporteren als Simulink-model…
+Export report	Rapport exporteren
 Exported {}	{} geëxporteerd
 F0	F0
 F1	F1
@@ -193,13 +222,20 @@ Formula library	Formulebibliotheek
 Formulas	Formules
 Frequency	Frequentie
 From	Van
+From the Engineering suite	Uit de Techniek-suite
 From the lowest value to the highest	Van de laagste waarde naar de hoogste
 From your computer	Vanaf je computer
 Func	Func
 Functions are cells too. The period of a pendulum depends only on its length.	Functies zijn ook cellen. De slingertijd hangt alleen af van de lengte.
 Gain	Gain
+Give a value a name, as in L = 2 m, and it is listed here.	Geef een waarde een naam, zoals L = 2 m, en ze staat hier.
+Good afternoon	Goedemiddag
+Good evening	Goedenavond
+Good morning	Goedemorgen
 Goto	Goto
+Greek letters	Griekse letters
 Greys	Grijstinten
+Grid	Raster
 Ground	Aarde
 Help	Help
 Heun (fixed step)	Heun (vaste stap)
@@ -208,6 +244,7 @@ Hold	Hold
 Home	Start
 Home shows the start of each file; made in the background and kept on disk	Start toont het begin van elk bestand; wordt op de achtergrond gemaakt en op schijf bewaard
 How formulas and their results are shown. The sample follows the settings.	Hoe formules en hun resultaten worden getoond. Het voorbeeld volgt de instellingen.
+How long is the pendulum of a clock that beats once a second?	Hoe lang is de slinger van een klok die elke seconde tikt?
 How many documents Home and File > Open recent list	Hoeveel documenten de lijst Start en Bestand > Recent openen bevat
 How plots are drawn when a script does not say otherwise.	Hoe grafieken worden getekend als een script niets anders aangeeft.
 Icon: original work.	Pictogram: origineel werk.
@@ -223,6 +260,19 @@ Initial	Begin
 Inport	Inport
 Inputs	Ingangen
 Inputs: {} · outputs: {}	Ingangen: {} · uitgangen: {}
+Insert	Invoegen
+Insert a chart	Grafiek invoegen
+Insert a check	Controle invoegen
+Insert a derivative	Afgeleide invoegen
+Insert a fraction	Breuk invoegen
+Insert a limit	Limiet invoegen
+Insert a matrix	Matrix invoegen
+Insert a power	Macht invoegen
+Insert a square root	Vierkantswortel invoegen
+Insert a sum	Som invoegen
+Insert a table	Tabel invoegen
+Insert a value with a slider	Waarde met schuifregelaar invoegen
+Insert an integral	Integraal invoegen
 Insert call	Aanroep invoegen
 Inspector	Inspecteur
 IntegerCast	IntegerCast
@@ -232,6 +282,7 @@ Interface size	Grootte van de interface
 Interval	Interval
 It was changed after the assistant worked on it, so it stays as it is.	Het is gewijzigd nadat de assistent eraan heeft gewerkt, dus het blijft zoals het is.
 Its headings	De koppen
+Its period and a clock	De slingertijd en een klok
 Kd	Kd
 Keyboard shortcuts	Sneltoetsen
 Ki	Ki
@@ -245,6 +296,7 @@ Last run: {}	Laatst uitgevoerd: {}
 Left panel	Linkerpaneel
 Legend	Legenda
 Length	Lengte
+Library	Bibliotheek
 Light	Licht
 Light, dark or the desktop's own	Licht, donker of de eigen instelling van het bureaublad
 Limit	Limiet
@@ -253,6 +305,7 @@ Line weight	Lijndikte
 Line {}, column {}	Regel {}, kolom {}
 Lines	Lijnen
 Lines: {}	Regels: {}
+List	Lijst
 Logical	Logisch
 Look at the screen	Kijk naar het scherm
 Look up names	Namen opzoeken
@@ -282,6 +335,7 @@ Max step (0 = none)	Maximale stap (0 = geen)
 Maximize	Maximaliseren
 Mean	Gemiddelde
 Medium	Gemiddeld
+Mesh currents	Maasstromen
 Method	Methode
 MinMax	MinMax
 Minimize	Minimaliseren
@@ -289,6 +343,8 @@ Mod	Mod
 Mode	Modus
 Model	Model
 Modules	Modules
+More	Meer
+More tools	Meer gereedschappen
 Move the cell down	De cel omlaag verplaatsen
 Move the cell up	De cel omhoog verplaatsen
 Movement	Beweging
@@ -315,6 +371,7 @@ Not run yet	Nog niet uitgevoerd
 Not saved yet	Nog niet opgeslagen
 Notebook	Notitieboek
 Nothing	Niets
+Nothing matches.	Niets komt overeen.
 Nothing recorded yet. A call such as formula('orbital.vis_viva.speed', mu, r, a) leaves its record here.	Nog niets vastgelegd. Een aanroep zoals formula('orbital.vis_viva.speed', mu, r, a) laat hier zijn vastlegging achter.
 Num	Num
 Numbers	Getallen
@@ -343,6 +400,7 @@ Outline	Overzicht
 Outport	Outport
 Outputs	Uitgangen
 P	P
+Page at its own size	Pagina op ware grootte
 Panels	Panelen
 Part of Nodalia · Engineering	Onderdeel van Nodalia · Engineering
 Period	Periode
@@ -360,6 +418,7 @@ Power	Voeding
 Preferences	Voorkeuren
 Product	Product
 Program	Programma
+Programs with matrices	Programma's met matrices
 Pulse	Puls
 Quantizer	Kwantiseerder
 QuatError	QuatError
@@ -378,9 +437,11 @@ Redo	Opnieuw uitvoeren
 Relational	Relationeel
 Relative tolerance	Relatieve tolerantie
 Relay	Relais
+Report	Rapport
 Report a problem	Een probleem melden
 Reset	Resetten
 Restore	Herstellen
+Restore this page	Deze pagina herstellen
 Results	Resultaten
 Right panel	Rechterpaneel
 RigidBody6Dof	RigidBody6Dof
@@ -431,9 +492,11 @@ Search commands	Opdrachten zoeken
 Search formulas	Formules zoeken
 Search settings	Instellingen zoeken
 Search units	Eenheden zoeken
+Search variables	Variabelen zoeken
 Section	Sectie
 Seed	Seed
 Select a block to edit its parameters.	Selecteer een blok om de parameters te bewerken.
+Select a calculation to see how its result comes out.	Selecteer een berekening om te zien hoe het resultaat ontstaat.
 Select a formula to see its variables, sources and hypotheses.	Selecteer een formule om de variabelen, bronnen en veronderstellingen te zien.
 Select a variable to see what it holds.	Selecteer een variabele om te zien wat hij bevat.
 Selected	Geselecteerd
@@ -452,6 +515,7 @@ Signed	Ondertekend
 Significant digits	Significante cijfers
 Significant digits in a new document	Significante cijfers in een nieuw document
 Signs	Tekens
+Simulate	Simuleren
 Simulate a model	Een model simuleren
 Simulated in {} · {} steps	Gesimuleerd in {} · {} stappen
 Simulation	Simulatie
@@ -460,15 +524,20 @@ Simulink	Simulink
 Simulink models	Simulink-modellen
 Sine	Sinus
 Sinks	Afvoer
+Slider	Schuifregelaar
 Slope	Helling
 Small	Klein
+Smaller page	Kleinere pagina
+Solve	Oplossen
 Solve a damped oscillator exactly and plot it in a notebook	Los een gedempte oscillator exact op en plot die in een notebook
+Solve an equation	Een vergelijking oplossen
 Something went wrong inside Ábaco. Your document was kept.	Er ging iets mis binnen Ábaco. Je document is bewaard.
 Source code	Broncode
 Sources	Bronnen
 Spacing	Afstand
 Standard	Standaard
 Start	Start
+Start a calculation or pick up where you left off.	Begin een berekening of ga verder waar u gebleven was.
 Start time	Starttijd
 Starting…	Opstarten…
 Startup	Opstarten
@@ -476,6 +545,7 @@ StateSpace	StateSpace
 Stefan-Boltzmann constant 2 pi^5 k^4 / (15 h^3 c^2)	Constante van Stefan-Boltzmann 2 pi^5 k^4 / (15 h^3 c^2)
 Step	Stap
 Step (0 = automatic)	Stap (0 = automatisch)
+Step by step	Stap voor stap
 Still	Stil
 Still turns off animations and the scroll bounce	Stil schakelt animaties en het scrollen met veerwerking uit
 Stop	Stoppen
@@ -492,10 +562,12 @@ Sum	Sum
 SumElements	SumElements
 Surfaces and heat maps	Oppervlakken en warmtekaarten
 Switch	Wisselen
+Symbolic mathematics	Symbolische wiskunde
 Symbolic maths	Symbolische wiskunde
 Symbolic maths: algebra, calculus and interactive plots.	Symbolische wiskunde: algebra, calculus en interactieve grafieken.
 Syntax	Syntaxis
 System	Systeem
+Systems that change over time	Systemen die in de tijd veranderen
 Table	Tabel
 Tag	Label
 Target time	Doeltijd
@@ -506,6 +578,7 @@ Text cells	Tekstcellen
 Text size	Tekstgrootte
 The assistant is not available here.	De assistent is hier niet beschikbaar.
 The assistant that calculates, programs and simulates with you.	De assistent die met je rekent, programmeert en simuleert.
+The beam works at {sigma_max} with a safety factor of {n}, and its tip goes down {delta_max}.	De balk werkt bij {sigma_max} met een veiligheidsfactor van {n}, en het uiteinde zakt {delta_max}.
 The calculation engine stopped	De rekenmachine is gestopt
 The calculation engine stopped. Save your work and restart Ábaco.	De rekenmachine is gestopt. Sla je werk op en start Ábaco opnieuw.
 The canvas where blocks are placed and joined.	Het canvas waarop blokken worden geplaatst en verbonden.
@@ -520,6 +593,7 @@ The language of the interface	De taal van de interface
 The lines from an output to an input	De lijnen van een uitgang naar een ingang
 The notebook is full.	Het notitieboek is vol.
 The number must be finite.	Het getal moet eindig zijn.
+The period of a pendulum depends only on its length, as long as it swings a little.	De slingertijd hangt alleen af van de lengte, zolang de uitslag klein is.
 The room between one cell and the next	De ruimte tussen de ene cel en de volgende
 The script interpreter stopped	De scriptinterpreter is gestopt
 The script interpreter stopped. Save your work and restart Ábaco.	De scriptinterpreter is gestopt. Sla je werk op en start Ábaco opnieuw.
@@ -542,6 +616,7 @@ Title	Titel
 To a unit (optional)	Naar een eenheid (optioneel)
 To print	Om af te drukken
 ToWorkspace	ToWorkspace
+Today, {}	Vandaag, {}
 Too many tabs are open. Close one first.	Te veel tabbladen zijn open. Sluit er eerst één.
 Top left	Linksboven
 Top right	Rechtsboven
@@ -562,12 +637,14 @@ Untitled diagram	Naamloos diagram
 Untitled notebook	Naamloos notitieboek
 Untitled script	Naamloos script
 Up	Omhoog
+Up to date	Bijgewerkt
 Updates	Updates
 Upper	Boven
 Used in turn when the script gives no colour	Wordt om de beurt gebruikt wanneer het script geen kleur geeft
 Value	Waarde
 Values	Waarden
 Variables	Variabelen
+Variables and steps	Variabelen en stappen
 Variables or blocks	Variabelen of blokken
 Variables: {}	Variabelen: {}
 Variance	Variantie
@@ -575,6 +652,7 @@ Version {}	Versie {}
 View	Weergave
 Waiting…	Wachten…
 Wave	Golf
+Web pages	Webpagina's
 Website	Website
 What is behind the blocks. They snap to the grid either way	Wat er achter de blokken zit. Ze springen hoe dan ook op het raster vast.
 What is beside your work in each workspace.	Wat naast je werk staat in elke werkruimte.
@@ -599,6 +677,8 @@ Write here	Schrijf hier
 X	X
 X0	X0
 Y	Y
+Yesterday, {}	Gisteren, {}
+Young's modulus	elasticiteitsmodulus
 Young's modulus of steel	Elasticiteitsmodulus van staal
 Your own agents over MCP	Je eigen agenten via MCP
 Zero based	Op basis van nul
@@ -627,7 +707,10 @@ catalytic activity	katalytische activiteit
 conductance	geleidbaarheid
 coulomb	coulomb
 day	dag
+deflection along the beam	doorbuiging langs de balk
+deflection at a distance from the wall	doorbuiging op een afstand van de inklemming
 deflection at the free end	doorbuiging aan het vrije uiteinde
+deflection at the tip	doorbuiging aan het uiteinde
 degree	graad
 degree Celsius	graad Celsius
 degree Fahrenheit	graad Fahrenheit
@@ -644,6 +727,7 @@ electronvolt	elektronvolt
 elementary charge	elementaire lading
 energy	energie
 erg	erg
+false	onwaar
 farad	farad
 fine-structure constant	fijnstructuurconstante
 foot	voet
@@ -653,10 +737,12 @@ gram	gram
 gray	gray
 heat capacity	warmtecapaciteit
 hectare	hectare
+height	hoogte
 henry	henry
 hertz	hertz
 horsepower (mechanical)	pk (mechanisch)
 hour	uur
+if	als
 illuminance	verlichtingssterkte
 inch	inch
 inductance	inductantie
@@ -668,8 +754,10 @@ kilogram-force	kilogram-kracht
 kinematic viscosity	kinematische viscositeit
 knot	knoop
 length	lengte
+length for a period of two seconds	lengte voor een slingertijd van twee seconden
 litre	liter
 load at the free end	belasting aan het vrije uiteinde
+load at the tip	last aan het uiteinde
 loop currents	lusstromen
 loop voltages in volts	lusspanningen in volt
 lumen	lumen
@@ -692,15 +780,20 @@ neutron mass	neutronmassa
 newton	newton
 notebook	notitieboek
 ohm	ohm
+otherwise	anders
 ounce	ons
 parts per million	delen per miljoen
 pascal	pascal
 peak bending stress	maximale buigspanning
 per cent	procent
+period against length	slingertijd tegen lengte
+period of a length	slingertijd bij een lengte
+period of this pendulum	slingertijd van deze slinger
 pound	pond
 pound-force	pond-kracht
 pound-force per square inch	pond-kracht per vierkante inch
 power	vermogen
+power the first source gives	vermogen van de eerste bron
 pressure	druk
 proton mass	protonmassa
 radian	radiaal
@@ -709,6 +802,7 @@ resistance	weerstand
 resistances in ohms	weerstanden in ohm
 revolution	omwenteling
 revolution per minute	omwentelingen per minuut
+safety factor	veiligheidsfactor
 script	script
 second	seconde
 second moment of area	tweede traagheidsmoment van het oppervlak
@@ -721,37 +815,44 @@ speed of light in vacuum	lichtsnelheid in vacuüm
 standard acceleration of gravity	standaardversnelling van de zwaartekracht
 standard atmosphere	standaardatmosfeer
 steradian	steradiaal
+stress at the wall	spanning bij de inklemming
 surface tension	oppervlaktespanning
 temperature	temperatuur
 tesla	tesla
+the stress stays under the yield strength	de spanning blijft onder de vloeigrens
 thermal conductivity	thermische geleidbaarheid
 time	tijd
 tonne	ton
 torr	torr
+true	waar
 vacuum electric permittivity	elektrische permittiviteit van vacuüm
 vacuum magnetic permeability (CODATA 2018 value)	magnetische permeabiliteit van vacuüm (CODATA 2018-waarde)
+value	waarde
 velocity	snelheid
 volt	volt
 voltage	spanning
+voltages, to check the solution	spanningen, om de oplossing te controleren
 volume	volume
 watt	watt
 watt-hour	wattuur
 weber	weber
+width	breedte
 yard	yard
 {} blocks	{} blokken
 {} cell	{} cel
 {} cells	{} cellen
+{} digits	{} cijfers
 {} has changes that are not saved.	{} heeft niet-opgeslagen wijzigingen.
 {} in the list	{} in de lijst
 {} is only defined in a cell further down. Run that cell first, then this one again.	{} is alleen gedefinieerd in een cel lager op de pagina. Voer die cel eerst uit en daarna deze cel opnieuw.
 {} lines to ports that no longer exist were removed.	{} regels naar poorten die niet meer bestaan, zijn verwijderd.
+{} more rows	nog {} rijen
 {} on disk; they are made again when needed	{} op schijf; ze worden opnieuw gemaakt wanneer dat nodig is
 {} output {} → {} input {}	{} uitgang {} → {} ingang {}
 {} significant digits	{} significante cijfers
 {} with errors	{} met fouten
 {}, showing the first {} × {}	{}, de eerste {} × {} tonen
+Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco kan deze grafiek niet berekenen: dit is de in het bestand opgeslagen afbeelding.
 Ábaco cannot open this kind of file: {}	Ábaco kan dit soort bestand niet openen: {}
 Ábaco documents	Ábaco-documenten
 Ábaco's banner while the window gets ready	Het spandoek van Ábaco terwijl het venster klaarmaakt
-A picture saved in the file that Ábaco cannot draw. Run the cell to draw it again.	Een in het bestand opgeslagen afbeelding die Ábaco niet kan tekenen. Voer de cel uit om haar opnieuw te tekenen.
-Ábaco cannot compute this plot: this is the picture saved in the file.	Ábaco kan deze grafiek niet berekenen: dit is de in het bestand opgeslagen afbeelding.
