@@ -10,12 +10,12 @@ const SNIFF_BYTES: u64 = 64 * 1024;
 
 /// The extensions Open offers, for the file dialog.
 pub const OPENABLE: &[&str] = &[
-    "abaco", "nb", "cdf", "wl", "wls", "m", "mat", "slx", "mdl", "json", "txt",
+    "aba", "abaco", "nb", "cdf", "wl", "wls", "m", "mat", "slx", "mdl", "json", "txt",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileKind {
-    /// A maths document (`.abaco`).
+    /// A maths document (`.aba`).
     Document,
     /// A Wolfram Language notebook or package (`.nb`, `.wl`, `.wls`, a `.m` written in it).
     Notebook,
@@ -36,7 +36,7 @@ pub fn kind_of(path: &Path) -> FileKind {
         .map(|e| e.to_string_lossy().to_ascii_lowercase())
         .unwrap_or_default();
     match ext.as_str() {
-        "abaco" => FileKind::Document,
+        crate::EXTENSION | crate::OLDER_EXTENSION => FileKind::Document,
         "nb" | "cdf" | "wl" | "wls" => FileKind::Notebook,
         "m" => {
             if looks_like_wolfram(path) {
@@ -88,7 +88,8 @@ mod tests {
     #[test]
     fn extensions_decide_the_kind_in_any_case() {
         for (name, kind) in [
-            ("a.abaco", FileKind::Document),
+            ("a.aba", FileKind::Document),
+            ("old.abaco", FileKind::Document),
             ("a.NB", FileKind::Notebook),
             ("a.wl", FileKind::Notebook),
             ("a.wls", FileKind::Notebook),

@@ -65,8 +65,33 @@ impl Kernel {
             ("Dt", [f, x]) if x.as_sym().is_some() => self.total_derivative(f, x),
             ("Minimize", [f, vars]) => self.minimize(f, vars, false),
             ("Maximize", [f, vars]) => self.minimize(f, vars, true),
+            ("ArgMin", [f, vars]) => self.arg_of_minimize(f, vars, false),
+            ("ArgMax", [f, vars]) => self.arg_of_minimize(f, vars, true),
             _ => Ok(None),
         }
+    }
+
+    /// The place a symbolic minimum or maximum is at, or `None` when it cannot be found exactly.
+    fn arg_of_minimize(&mut self, f: &Expr, vars: &Expr, maximize: bool) -> Res<Option<Expr>> {
+        let Some(found) = self.minimize(f, vars, maximize)? else {
+            return Ok(None);
+        };
+        let Some(rules) = found.args().get(1) else {
+            return Ok(None);
+        };
+        let mut at: Vec<Expr> = rules
+            .args()
+            .iter()
+            .filter_map(|r| r.args().get(1).cloned())
+            .collect();
+        Ok(Some(match at.pop() {
+            Some(x) if at.is_empty() && !vars.is_list() => x,
+            Some(x) => {
+                at.push(x);
+                Expr::list(at)
+            }
+            None => return Ok(None),
+        }))
     }
 
     fn dependent_symbols(f: &Expr) -> Vec<String> {

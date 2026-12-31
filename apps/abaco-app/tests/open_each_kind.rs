@@ -30,7 +30,7 @@ fn write(dir: &Path, name: &str, bytes: impl AsRef<[u8]>) -> PathBuf {
 #[test]
 fn a_document_opens() {
     let dir = dir("abaco");
-    let path = dir.join("a.abaco");
+    let path = dir.join("a.aba");
     abaco_doc::Document::new().save(&path).unwrap();
     assert_eq!(kind_of(&path), FileKind::Document);
     abaco_doc::Document::open(&path).unwrap();
@@ -95,7 +95,7 @@ fn block_diagrams_and_simulink_models_open() {
 fn every_extension_open_offers_has_a_test_above() {
     // `json` and `txt` are the plain-text spellings of a diagram and a script.
     let covered = [
-        "abaco", "nb", "cdf", "wl", "wls", "m", "mat", "slx", "mdl", "json", "txt",
+        "aba", "abaco", "nb", "cdf", "wl", "wls", "m", "mat", "slx", "mdl", "json", "txt",
     ];
     assert_eq!(OPENABLE, covered);
 }

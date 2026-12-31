@@ -172,7 +172,7 @@
     </dict>
   </array>
 
-  <!-- .abaco: a JSON file, declared as a document so Finder gives it Ábaco's icon and a name. -->
+  <!-- .aba (.abaco before): a JSON file, declared as a document so Finder gives it Ábaco's icon and a name. -->
   <key>UTExportedTypeDeclarations</key>
   <array>
     <dict>
@@ -190,7 +190,7 @@
       <key>UTTypeTagSpecification</key>
       <dict>
         <key>public.filename-extension</key>
-        <array><string>abaco</string></array>
+        <array><string>aba</string><string>abaco</string></array>
         <key>public.mime-type</key>
         <array><string>application/x-abaco</string></array>
       </dict>

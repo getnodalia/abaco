@@ -87,3 +87,22 @@ fn a_pasted_picture_is_not_run() {
     let read = abaco_symbolic::notebook::read_notebook(nb).unwrap();
     assert!(read.cells.iter().all(|c| c.style == "Output"));
 }
+
+#[test]
+fn a_numerical_search_finds_the_lowest_of_several_basins() {
+    // Two basins: the one near x = -1.30 is lower than the one near x = 1.13.
+    let x = number("NArgMin[x^4 - 3 x^2 + x, x]");
+    let r = x;
+    assert!((x + 1.3008).abs() < 1e-3, "{r}");
+    let v = number("NMinValue[{x + y, x^2 + y^2 <= 2}, {x, y}]");
+    let r = v;
+    assert!((v + 2.0).abs() < 1e-4, "{r}");
+    let v = number("NMaxValue[{x (10 - x), 0 <= x <= 3}, x]");
+    let r = v;
+    assert!((v - 21.0).abs() < 1e-6, "{r}");
+    assert_eq!(last("ArgMin[x^2 - 4 x, x]"), "2");
+    let e = Kernel::new()
+        .eval_str("NMinimize[{x, x > 1 && x < 0}, x]")
+        .unwrap_err();
+    assert!(e.to_string().contains("constraints"), "{e}");
+}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-//! The `.abaco` file format: round trips, refusals and hostile files.
+//! The `.aba` file format: round trips, refusals and hostile files.
 
 use abaco_doc::{CellKind, Document, FormatError, Settings, FORMAT_VERSION};
 use serde_json::json;
@@ -341,7 +341,7 @@ fn temp_path(name: &str) -> std::path::PathBuf {
 
 #[test]
 fn save_and_open_round_trip_atomically() {
-    let path = temp_path("round.abaco");
+    let path = temp_path("round.aba");
     let d = sample();
     d.save(&path).unwrap();
     let back = Document::open(&path).unwrap();
@@ -362,18 +362,18 @@ fn save_and_open_round_trip_atomically() {
 
 #[test]
 fn open_reports_files_that_cannot_be_read() {
-    let missing = temp_path("missing.abaco");
+    let missing = temp_path("missing.aba");
     let e = Document::open(&missing).unwrap_err();
     assert!(matches!(e, FormatError::Io { .. }), "{e:?}");
-    assert!(e.to_string().contains("missing.abaco"));
-    let bad = temp_path("binary.abaco");
+    assert!(e.to_string().contains("missing.aba"));
+    let bad = temp_path("binary.aba");
     std::fs::write(&bad, [0xff, 0xfe, 0x00, 0x80]).unwrap();
     assert!(matches!(Document::open(&bad), Err(FormatError::Invalid(_))));
     std::fs::remove_file(&bad).unwrap();
     // a directory is not a document
     assert!(Document::open(std::env::temp_dir()).is_err());
     // saving into a folder that does not exist is an error, not a panic
-    let nowhere = temp_path("no/such/dir/x.abaco");
+    let nowhere = temp_path("no/such/dir/x.aba");
     assert!(matches!(
         sample().save(&nowhere),
         Err(FormatError::Io { .. })

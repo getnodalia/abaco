@@ -78,7 +78,7 @@ written for Nodalia.
   functions and errors that give the line and column and suggest the name you misspelt. Every input
   is bounded.
 - **Maths documents** (`abaco-doc`): cells with a dependency graph, cycle detection, incremental
-  evaluation and the `.abaco` file, versioned and saved atomically.
+  evaluation and the `.aba` file, versioned and saved atomically.
 - **Numerics** (`nodalia-numerics`): dense real and complex linear algebra, root finding, adaptive
   quadrature and an adaptive ODE integrator, each tested against analytic or published values.
 - **Aeronautics and space** (`nodalia-aerospace`): the standard atmosphere and airspeeds, Kepler

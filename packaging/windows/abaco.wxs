@@ -49,11 +49,12 @@
           <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Ábaco" Description="Ábaco mathematics and scientific computing" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="AbacoIcon.ico" IconIndex="0" />
         </File>
 
-        <!-- .abaco: Ábaco's own format; Ábaco is its default app. -->
+        <!-- .aba (.abaco before): Ábaco's own format; Ábaco is its default app. -->
         <ProgId Id="Abaco.Document" Description="Ábaco Document" Icon="AbacoIconIco" IconIndex="0">
-          <Extension Id="abaco" ContentType="application/x-abaco">
+          <Extension Id="aba" ContentType="application/x-abaco">
             <Verb Id="open" Command="Open" TargetFile="AbacoExe" Argument="&quot;%1&quot;" />
           </Extension>
+          <Extension Id="abaco" />
         </ProgId>
 
         <!-- .m: MATLAB script; offered under Open with, never made the default. -->
@@ -96,6 +97,7 @@
         <!-- "Open with" app list and the Run dialog (Win+R "abaco"). -->
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe" Name="FriendlyAppName" Value="Ábaco" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\shell\open\command" Value="&quot;[#AbacoExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".aba" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".abaco" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".m" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\abaco.exe\SupportedTypes" Name=".mat" Value="" Type="string" />

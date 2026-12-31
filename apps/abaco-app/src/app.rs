@@ -191,7 +191,7 @@ impl App {
         let wake = ctx.clone();
         opener.set_wake(move || paint_soon(&wake));
         let mut fonts = eng::font_definitions();
-        nodalia_arco::install!(egui, fonts, TECHNICAL);
+        nodalia_arco::install_emoji(&mut fonts);
         ctx.set_fonts(fonts);
         eng::apply_text_styles(&ctx);
         let decimal = abaco_app::region::follow_system();

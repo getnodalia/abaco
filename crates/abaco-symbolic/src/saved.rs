@@ -161,7 +161,204 @@ pub(crate) fn saved_picture(content: &Expr, input: &str) -> Option<Expr> {
     if let Some(scene) = find(content, "Graphics3DBox", 0) {
         return saved_surface(scene, input);
     }
+    if let Some(plane) = find_plane(content, 0) {
+        return saved_plane(plane);
+    }
     saved_raster(find(content, "RasterBox", 0)?)
+}
+
+/// Most lines and polygons read from one saved picture.
+const MAX_SHAPES: usize = 200_000;
+
+/// The first `GraphicsBox` whose shapes share a list of points: a contour or density map.
+fn find_plane(e: &Expr, depth: usize) -> Option<&Expr> {
+    if depth > MAX_DEPTH {
+        return None;
+    }
+    if e.is_head("GraphicsBox")
+        && e.args()
+            .first()
+            .is_some_and(|a| find(a, "GraphicsComplexBox", 0).is_some())
+    {
+        return Some(e);
+    }
+    let Expr::App(_, args) = e else {
+        return None;
+    };
+    args.iter().find_map(|a| find_plane(a, depth + 1))
+}
+
+/// The points of a two-dimensional complex, and how many shapes are still allowed.
+struct Plane {
+    points: Packed,
+    /// One colour per point, when the picture is shaded (`VertexColors`).
+    colors: Option<Packed>,
+    left: usize,
+}
+
+impl Plane {
+    fn point(&self, index: f64) -> Option<Expr> {
+        let at = (index as usize).checked_sub(1)?.checked_mul(2)?;
+        match self.points.data.get(at..at.checked_add(2)?)? {
+            [x, y] => Some(Expr::list(vec![Expr::Real(*x), Expr::Real(*y)])),
+            _ => None,
+        }
+    }
+
+    /// The mean colour of the points at `row`.
+    fn color(&self, row: &[f64]) -> Option<Expr> {
+        let colors = self.colors.as_ref()?;
+        let channels = *colors.dims.get(1)?;
+        if !(3..=4).contains(&channels) {
+            return None;
+        }
+        let mut sum = [0.0; 3];
+        for i in row {
+            let at = (*i as usize).checked_sub(1)?.checked_mul(channels)?;
+            let c = colors.data.get(at..at.checked_add(3)?)?;
+            sum.iter_mut().zip(c).for_each(|(s, v)| *s += v);
+        }
+        let n = row.len() as f64;
+        Some(Expr::app(
+            "RGBColor",
+            sum.iter()
+                .map(|s| Expr::Real((s / n).clamp(0.0, 1.0)))
+                .collect(),
+        ))
+    }
+
+    /// The shapes `head[points]` for every row of indices in `e`.
+    fn shapes(&mut self, head: &str, e: &Expr, out: &mut Vec<Expr>, depth: usize) {
+        if depth > 4 {
+            return;
+        }
+        let Some(rows) = array(e) else {
+            // Rows of different lengths: a list of lists.
+            if e.is_list() {
+                for part in e.args() {
+                    self.shapes(head, part, out, depth + 1);
+                }
+            }
+            return;
+        };
+        let width = rows.dims.last().copied().unwrap_or(0);
+        if width == 0 || rows.dims.len() > 2 {
+            return;
+        }
+        for row in rows.data.chunks(width) {
+            if self.left == 0 {
+                return;
+            }
+            self.left -= 1;
+            let points: Option<Vec<Expr>> = row.iter().map(|i| self.point(*i)).collect();
+            if let Some(points) = points {
+                if head == "Polygon" {
+                    if let Some(color) = self.color(row) {
+                        out.push(color);
+                    }
+                }
+                out.push(Expr::app(head, vec![Expr::list(points)]));
+            }
+        }
+    }
+
+    /// The drawing instructions of one part of the complex.
+    fn convert(&mut self, e: &Expr, out: &mut Vec<Expr>, depth: usize) {
+        if depth > MAX_DEPTH {
+            return;
+        }
+        let first = e.args().first();
+        match e.head_name() {
+            _ if e.is_list() => {
+                let mut inner = Vec::new();
+                for part in e.args() {
+                    self.convert(part, &mut inner, depth + 1);
+                }
+                out.push(Expr::list(inner));
+            }
+            Some("PolygonBox") => {
+                if let Some(a) = first {
+                    self.shapes("Polygon", a, out, 0);
+                }
+            }
+            Some("LineBox") => {
+                if let Some(a) = first {
+                    self.shapes("Line", a, out, 0);
+                }
+            }
+            Some("GraphicsGroupBox" | "TooltipBox" | "TagBox" | "StyleBox" | "AnnotationBox") => {
+                // A `StyleBox` carries its colour after the shapes.
+                let mut inner: Vec<Expr> = Vec::new();
+                if e.head_name() == Some("StyleBox") {
+                    inner.extend(e.args().iter().skip(1).filter(|a| is_directive(a)).cloned());
+                }
+                if let Some(a) = first {
+                    self.convert(a, &mut inner, depth + 1);
+                }
+                out.push(Expr::list(inner));
+            }
+            _ if is_directive(e) => out.push(e.clone()),
+            _ => {}
+        }
+    }
+}
+
+/// Whether `e` sets how the following shapes are drawn.
+fn is_directive(e: &Expr) -> bool {
+    matches!(
+        e.head_name(),
+        Some(
+            "RGBColor"
+                | "GrayLevel"
+                | "Hue"
+                | "Opacity"
+                | "Thickness"
+                | "AbsoluteThickness"
+                | "Dashing"
+                | "AbsoluteDashing"
+                | "Directive"
+        )
+    )
+}
+
+/// The first `GraphicsComplexBox` of a plane picture, with the frame the file gave it.
+fn saved_plane(scene: &Expr) -> Option<Expr> {
+    let complex = find(scene, "GraphicsComplexBox", 0)?;
+    let points = array(complex.args().first()?)?;
+    if !matches!(points.dims.as_slice(), [_, 2]) {
+        return None;
+    }
+    let colors = complex
+        .args()
+        .iter()
+        .skip(2)
+        .find(|o| {
+            o.is_head("Rule") && o.args().first().and_then(Expr::as_sym) == Some("VertexColors")
+        })
+        .and_then(|o| array(o.args().get(1)?));
+    let mut plane = Plane {
+        points,
+        colors,
+        left: MAX_SHAPES,
+    };
+    // Opaque, so neighbouring polygons leave no seams, and lines the file gave no colour are
+    // dark: they lie on the filled map, not on the window.
+    let mut shapes = vec![
+        Expr::app("Opacity", vec![Expr::int(1)]),
+        Expr::app("GrayLevel", vec![Expr::Real(0.2)]),
+    ];
+    plane.convert(complex.args().get(1)?, &mut shapes, 0);
+    if plane.left == MAX_SHAPES {
+        return None;
+    }
+    let mut out = vec![Expr::list(shapes), rule("Frame", Expr::sym("True"))];
+    for option in scene.args().iter().skip(1) {
+        let name = option.args().first().and_then(Expr::as_sym);
+        if option.is_head("Rule") && matches!(name, Some("AspectRatio" | "PlotRange")) {
+            out.push(option.clone());
+        }
+    }
+    Some(Expr::app("Graphics", out))
 }
 
 /// `RasterBox[data, {{x0, y0}, {x1, y1}}, {min, max}]`.
@@ -291,6 +488,49 @@ fn saved_surface(scene: &Expr, input: &str) -> Option<Expr> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_saved_density_map_keeps_its_colours() {
+        let colors = compressed(
+            b'e',
+            &[3, 3],
+            &reals(&[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]),
+        );
+        let points = crate::parse::parse("{{0, 0}, {1, 0}, {1, 1}}").unwrap();
+        let primitives = crate::parse::parse("{PolygonBox[{{1, 2, 3}}]}").unwrap();
+        let complex = Expr::app(
+            "GraphicsComplexBox",
+            vec![
+                points,
+                primitives,
+                Expr::app("Rule", vec![Expr::sym("VertexColors"), colors]),
+            ],
+        );
+        let content = Expr::app("GraphicsBox", vec![complex]);
+        let picture = saved_picture(&content, "DensityPlot[x, {x, 0, 1}, {y, 0, 1}]").unwrap();
+        let text = picture.input_form();
+        let third = "0.3333333333333333";
+        assert!(
+            text.contains(&format!("RGBColor[{third}, {third}, {third}]")),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_saved_contour_map_is_drawn_from_its_points() {
+        let content = "GraphicsBox[GraphicsComplexBox[{{0, 0}, {1, 0}, {1, 1}}, \
+            {{RGBColor[1, 0, 0], PolygonBox[{{1, 2, 3}}]}, TooltipBox[LineBox[{1, 3}], 0.5]}], \
+            AspectRatio -> 1]";
+        let e = crate::parse::parse(content).unwrap();
+        let picture = super::saved_picture(&e, "ContourPlot[x, {x, 0, 1}, {y, 0, 1}]").unwrap();
+        let text = picture.input_form();
+        assert!(
+            text.contains("Polygon[{{0.0, 0.0}, {1.0, 0.0}, {1.0, 1.0}}]"),
+            "{text}"
+        );
+        assert!(text.contains("Line[{{0.0, 0.0}, {1.0, 1.0}}]"), "{text}");
+        assert!(text.contains("AspectRatio -> 1"), "{text}");
+    }
+
     use super::*;
 
     fn compressed(kind: u8, dims: &[i32], values: &[u8]) -> Expr {

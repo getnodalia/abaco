@@ -4,6 +4,7 @@
     <comment>Ábaco document</comment>
     <comment xml:lang="es">Documento de Ábaco</comment>
     <icon name="dev.danielmiguelt.Abaco"/>
+    <glob pattern="*.aba"/>
     <glob pattern="*.abaco"/>
   </mime-type>
   <mime-type type="text/x-matlab">
