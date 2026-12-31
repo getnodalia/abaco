@@ -41,13 +41,13 @@ codegen-units = 4
 
 # Keep Nodui, including winit, on the same revision as the two kits in apps/abaco-app.
 [patch.crates-io]
-ecolor = { git = "https://github.com/getnodalia/nodalia-ui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
-emath = { git = "https://github.com/getnodalia/nodalia-ui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
-epaint = { git = "https://github.com/getnodalia/nodalia-ui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
-epaint_default_fonts = { git = "https://github.com/getnodalia/nodalia-ui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
-egui = { git = "https://github.com/getnodalia/nodalia-ui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
-egui-winit = { git = "https://github.com/getnodalia/nodalia-ui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
-egui-wgpu = { git = "https://github.com/getnodalia/nodalia-ui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
-egui_glow = { git = "https://github.com/getnodalia/nodalia-ui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
-eframe = { git = "https://github.com/getnodalia/nodalia-ui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
-winit = { git = "https://github.com/getnodalia/nodalia-ui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
+ecolor = { git = "https://github.com/getnodalia/nodui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
+emath = { git = "https://github.com/getnodalia/nodui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
+epaint = { git = "https://github.com/getnodalia/nodui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
+epaint_default_fonts = { git = "https://github.com/getnodalia/nodui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
+egui = { git = "https://github.com/getnodalia/nodui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
+egui-winit = { git = "https://github.com/getnodalia/nodui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
+egui-wgpu = { git = "https://github.com/getnodalia/nodui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
+egui_glow = { git = "https://github.com/getnodalia/nodui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
+eframe = { git = "https://github.com/getnodalia/nodui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }
+winit = { git = "https://github.com/getnodalia/nodui", rev = "aa923882c7b46098fffedd0abc2c779efc62d962" }

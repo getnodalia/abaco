@@ -428,7 +428,7 @@ mod tests {
             appearance: Appearance::Dark,
             ..Settings::default()
         };
-        s.remember(Path::new("/tmp/a.abaco"));
+        s.remember(Path::new("/tmp/a.aba"));
         s.save_to(&path).unwrap();
         assert_eq!(Settings::load_from(&path), s);
     }
@@ -517,21 +517,21 @@ mod tests {
     fn recent_files_are_unique_newest_first_and_capped() {
         let mut s = Settings::default();
         for i in 0..20 {
-            s.remember(Path::new(&format!("/tmp/{i}.abaco")));
+            s.remember(Path::new(&format!("/tmp/{i}.aba")));
         }
-        s.remember(Path::new("/tmp/5.abaco"));
+        s.remember(Path::new("/tmp/5.aba"));
         assert_eq!(s.recent.len(), MAX_RECENT);
-        assert_eq!(s.recent[0], Path::new("/tmp/5.abaco"));
+        assert_eq!(s.recent[0], Path::new("/tmp/5.aba"));
         assert_eq!(
             s.recent
                 .iter()
-                .filter(|p| *p == Path::new("/tmp/5.abaco"))
+                .filter(|p| *p == Path::new("/tmp/5.aba"))
                 .count(),
             1
         );
-        s.forget(Path::new("/tmp/5.abaco"));
+        s.forget(Path::new("/tmp/5.aba"));
         assert!(s.last_file.is_none());
-        assert!(!s.recent.contains(&PathBuf::from("/tmp/5.abaco")));
+        assert!(!s.recent.contains(&PathBuf::from("/tmp/5.aba")));
     }
 
     #[test]
@@ -551,7 +551,7 @@ mod tests {
             ..Settings::default()
         };
         for i in 0..30 {
-            s.remember(Path::new(&format!("/d/{i}.abaco")));
+            s.remember(Path::new(&format!("/d/{i}.aba")));
         }
         assert_eq!(s.recent.len(), 12);
     }

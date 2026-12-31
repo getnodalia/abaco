@@ -501,7 +501,7 @@ impl Backend {
     }
 }
 
-/// `path` with the `.abaco` extension when it has none.
+/// `path` with the `.aba` extension when it has none.
 pub fn with_extension(path: &Path) -> PathBuf {
     if path.extension().is_some() {
         path.to_path_buf()
@@ -857,7 +857,7 @@ mod tests {
             path: Some(path.clone()),
         }]);
         assert!(!r.snapshot.dirty);
-        let saved = dir.path().join("book.abaco");
+        let saved = dir.path().join("book.aba");
         assert_eq!(r.snapshot.path.as_deref(), Some(saved.as_path()));
         assert_eq!(r.notices, vec![Notice::Saved(saved.clone())]);
         let r = b.handle(vec![Request::SetSource {
@@ -885,7 +885,7 @@ mod tests {
     #[test]
     fn open_replaces_the_document_and_bumps_the_epoch() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("a.abaco");
+        let path = dir.path().join("a.aba");
         let mut b = Backend::new();
         b.handle(vec![
             math(0, "x = 3 m"),
@@ -905,14 +905,14 @@ mod tests {
     #[test]
     fn a_bad_file_is_reported_and_the_document_is_kept() {
         let dir = tempfile::tempdir().unwrap();
-        let bad = dir.path().join("bad.abaco");
+        let bad = dir.path().join("bad.aba");
         std::fs::write(&bad, "{ nope").unwrap();
         let mut b = Backend::new();
         b.handle(vec![math(0, "x = 1")]);
         let r = b.handle(vec![
             Request::Open { path: bad.clone() },
             Request::Open {
-                path: dir.path().join("missing.abaco"),
+                path: dir.path().join("missing.aba"),
             },
         ]);
         assert_eq!(r.snapshot.cells.len(), 1);
@@ -927,7 +927,7 @@ mod tests {
     fn save_failure_is_a_notice() {
         let mut b = Backend::new();
         let r = b.handle(vec![Request::Save {
-            path: Some("/nonexistent-dir-abaco/x.abaco".into()),
+            path: Some("/nonexistent-dir-abaco/x.aba".into()),
         }]);
         assert!(matches!(r.notices[0], Notice::SaveFailed { .. }));
     }

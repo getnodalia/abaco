@@ -258,7 +258,7 @@ fn plus_in_the_script_workspace_opens_another_script() {
 #[test]
 fn opening_a_file_that_is_open_goes_to_its_tab() {
     let mut app = app();
-    let path = write_document("open-twice.abaco", "q = 4");
+    let path = write_document("open-twice.aba", "q = 4");
     app.open_file(path.clone());
     settle(&mut app);
     assert_eq!(
@@ -279,14 +279,14 @@ fn opening_a_file_that_is_open_goes_to_its_tab() {
 #[test]
 fn opening_a_second_file_does_not_replace_the_first() {
     let mut app = app();
-    let a = write_document("first.abaco", "a = 1");
-    let b = write_document("second.abaco", "b = 2");
+    let a = write_document("first.aba", "a = 1");
+    let b = write_document("second.aba", "b = 2");
     app.open_file(a);
     settle(&mut app);
     app.open_file(b);
     settle(&mut app);
     assert_eq!(app.tabs.len(), 2);
-    assert_eq!(names(&app), ["first.abaco", "second.abaco"]);
+    assert_eq!(names(&app), ["first.aba", "second.aba"]);
     assert_eq!(
         app.overlay,
         Overlay::None,
@@ -300,11 +300,11 @@ fn opening_a_second_file_does_not_replace_the_first() {
 #[test]
 fn a_file_that_does_not_open_leaves_the_tabs_it_found() {
     let mut app = app();
-    let a = write_document("kept.abaco", "k = 1");
+    let a = write_document("kept.aba", "k = 1");
     app.open_file(a);
     settle(&mut app);
     let before = app.tabs.len();
-    let broken = std::env::temp_dir().join(format!("abaco-broken-{}.abaco", std::process::id()));
+    let broken = std::env::temp_dir().join(format!("abaco-broken-{}.aba", std::process::id()));
     std::fs::write(&broken, "this is not a document").unwrap();
     app.open_file(broken);
     settle(&mut app);
@@ -387,7 +387,7 @@ fn a_first_launch_shows_home_with_nothing_open_behind_it() {
 
 #[test]
 fn the_file_left_open_last_time_waits_behind_home() {
-    let path = config_dir().join("left-open.abaco");
+    let path = config_dir().join("left-open.aba");
     abaco_doc::Document::new().save(&path).unwrap();
     assert!(path.is_file());
     let app = launched(Settings {

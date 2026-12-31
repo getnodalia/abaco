@@ -62,6 +62,105 @@ pub fn numeval(e: &Expr, vars: &[(&str, f64)]) -> Option<f64> {
     }
 }
 
+/// An expression prepared to be evaluated many times with the same variables, in the same
+/// order: names are looked up once. It gives the values [`numeval`] gives.
+pub struct Compiled(Node);
+
+enum Node {
+    Const(f64),
+    Var(usize),
+    Plus(Vec<Node>),
+    Times(Vec<Node>),
+    Power(Box<Node>, Box<Node>),
+    One(fn(f64) -> f64, Box<Node>),
+    Call(String, Vec<Node>),
+    Head(Expr, Box<Node>),
+    Fail,
+}
+
+impl Compiled {
+    pub fn new(e: &Expr, names: &[&str]) -> Compiled {
+        Compiled(Node::new(e, names, 0))
+    }
+
+    /// The value with `vars` bound in the order of the names it was prepared with.
+    pub fn eval(&self, vars: &[(&str, f64)]) -> Option<f64> {
+        self.0.eval(vars).filter(|v| !v.is_nan())
+    }
+}
+
+impl Node {
+    fn new(e: &Expr, names: &[&str], depth: u32) -> Node {
+        if depth > 400 {
+            return Node::Fail;
+        }
+        match e {
+            Expr::Int(_) | Expr::Rat(_) | Expr::Real(_) => {
+                e.as_f64().map_or(Node::Fail, Node::Const)
+            }
+            Expr::Sym(s) => match names.iter().position(|n| n == s) {
+                Some(i) => Node::Var(i),
+                None => const_f64(e).map_or(Node::Fail, Node::Const),
+            },
+            Expr::App(h, a) => {
+                let mut v: Vec<Node> = a.iter().map(|x| Node::new(x, names, depth + 1)).collect();
+                let Some(name) = h.as_sym() else {
+                    return match (v.pop(), v.is_empty()) {
+                        (Some(x), true) => Node::Head((**h).clone(), Box::new(x)),
+                        _ => Node::Fail,
+                    };
+                };
+                let one: Option<fn(f64) -> f64> = match name {
+                    "Sin" => Some(f64::sin),
+                    "Cos" => Some(f64::cos),
+                    "Exp" => Some(f64::exp),
+                    "Abs" => Some(f64::abs),
+                    _ => None,
+                };
+                match (name, one, v.len()) {
+                    ("Plus", _, _) => Node::Plus(v),
+                    ("Times", _, _) => Node::Times(v),
+                    (_, Some(f), 1) => v.pop().map_or(Node::Fail, |x| Node::One(f, Box::new(x))),
+                    ("Power", _, 2) => match (v.pop(), v.pop()) {
+                        (Some(e), Some(b)) => Node::Power(Box::new(b), Box::new(e)),
+                        _ => Node::Fail,
+                    },
+                    _ => Node::Call(name.to_string(), v),
+                }
+            }
+            _ => Node::Fail,
+        }
+    }
+
+    fn eval(&self, vars: &[(&str, f64)]) -> Option<f64> {
+        Some(match self {
+            Node::Const(c) => *c,
+            Node::Var(i) => vars.get(*i)?.1,
+            Node::Plus(a) => a.iter().try_fold(0.0, |s, x| Some(s + x.eval(vars)?))?,
+            Node::Times(a) => a.iter().try_fold(1.0, |s, x| Some(s * x.eval(vars)?))?,
+            Node::Power(b, e) => {
+                let (b, e) = (b.eval(vars)?, e.eval(vars)?);
+                if b < 0.0 && e.fract() != 0.0 {
+                    return None;
+                }
+                b.powf(e)
+            }
+            Node::One(f, x) => f(x.eval(vars)?),
+            Node::Call(name, a) => {
+                let v: Option<Vec<f64>> = a.iter().map(|x| x.eval(vars)).collect();
+                match (name.as_str(), v?.as_slice()) {
+                    ("Factorial", [x]) if *x >= 0.0 && x.fract() == 0.0 && *x < 170.0 => {
+                        (1..=(*x as u64)).fold(1.0, |acc, k| acc * k as f64)
+                    }
+                    (name, v) => real_fn(name, v)?,
+                }
+            }
+            Node::Head(h, x) => crate::ifun::eval_head(h, x.eval(vars)?)?,
+            Node::Fail => return None,
+        })
+    }
+}
+
 /// Adaptive integration of a real function over `[a, b]` (either end may be infinite), with the
 /// engine every Nodalia app shares. Returns the value and an error estimate (which can be above
 /// `tol` when the work limit was reached), or `None` when the integrand is not real or finite
@@ -180,5 +279,31 @@ mod tests {
         let v = numeval(&e, &[("x", 0.3)]).unwrap();
         assert!((v - (1.0 + 2f64.sqrt())).abs() < 1e-12);
         assert!(numeval(&Kernel::new().eval_str("Sqrt[x]").unwrap(), &[("x", -1.0)]).is_none());
+    }
+}
+
+#[cfg(test)]
+mod compiled_tests {
+    use super::*;
+
+    #[test]
+    fn a_prepared_expression_gives_the_same_values() {
+        for source in [
+            "-0.25*x*Sqrt[x^2 + y^2] + Cos[t] - x^3",
+            "Sin[x] + Exp[y]*Abs[t] + Log[x] + Pi^2",
+            "x^(1/3) + Max[x, y, t] + Factorial[3] + unknown",
+            "Sqrt[x - 10] + ArcTan[x, y]",
+        ] {
+            let e = crate::parse::parse(source).unwrap();
+            let prepared = Compiled::new(&e, &["t", "x", "y"]);
+            for (t, x, y) in [(0.0, 1.5, -2.0), (1.0, -8.0, 0.5), (2.5, 20.0, 3.0)] {
+                let vars = [("t", t), ("x", x), ("y", y)];
+                assert_eq!(
+                    prepared.eval(&vars),
+                    numeval(&e, &vars),
+                    "{source} at {vars:?}"
+                );
+            }
+        }
     }
 }

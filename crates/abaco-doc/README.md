@@ -3,7 +3,7 @@
 The Ábaco maths document. An ordered list of **math** and **text** cells; math cells are
 written in the `abaco-expr` language. The document works out which cell defines which name,
 evaluates cells in dependency order (not page order), and re-evaluates only what an edit
-affects. Documents are saved as `.abaco` JSON files.
+affects. Documents are saved as `.aba` JSON files.
 
 ## Public API
 
@@ -44,7 +44,7 @@ while the cell exists and is never reused.
 * Display precision is a setting, applied when values are shown; changing it does not
   re-evaluate anything.
 
-## The `.abaco` format (version 1)
+## The `.aba` format (version 1)
 
 JSON with the keys `format` (`"abaco"`), `format_version` (1), `settings`, `next_cell_id`,
 `cells` (each `{"type": "math", "id", "source"}` or `{"type": "text", "id", "markdown"}`) and

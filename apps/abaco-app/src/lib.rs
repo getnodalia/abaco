@@ -54,4 +54,6 @@ pub const UPDATE_APP: nodalia_update::App = nodalia_update::App {
     edition: None,
 };
 /// The file extension of a maths document.
-pub const EXTENSION: &str = "abaco";
+pub const EXTENSION: &str = "aba";
+/// The extension documents were saved with before; they still open.
+pub const OLDER_EXTENSION: &str = "abaco";

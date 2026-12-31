@@ -695,14 +695,14 @@ mod tests {
     #[test]
     fn new_and_open_replace_everything_and_drop_stale_text() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("a.abaco");
+        let path = dir.path().join("a.aba");
         let mut rig = Rig::new();
         rig.msg(Msg::NewBlank);
         let id = rig.wb.cells[0].id;
         rig.type_in(id, "x = 3 m");
         rig.msg(Msg::Save(Some(path.clone())));
         assert!(!rig.wb.dirty);
-        assert_eq!(rig.wb.file_name().as_deref(), Some("a.abaco"));
+        assert_eq!(rig.wb.file_name().as_deref(), Some("a.aba"));
         rig.type_in(id, "x = 4 m");
         assert!(rig.wb.dirty);
         rig.msg(Msg::Open(path.clone()));

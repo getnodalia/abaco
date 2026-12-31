@@ -6,7 +6,7 @@ nodalia-units  nodalia-numerics  nodalia-aerospace   shared engines, no app depe
     abaco-expr    abaco-script   abaco-blocks    languages and models: the units-aware expression
         |              |             |         language; the MATLAB-class matrix language;
         |              |             |         Simulink-class block diagrams
-    abaco-doc          |             |         document, dependency graph, .abaco format
+    abaco-doc          |             |         document, dependency graph, .aba format
         |              |             |
         |         abaco-formats ------+         MAT-files, .mdl, .slx: DEFLATE, ZIP, HDF5, XML
         \\            |            /
