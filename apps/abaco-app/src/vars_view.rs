@@ -473,6 +473,22 @@ mod tests {
     }
 
     #[test]
+    fn updating_one_value_with_the_same_row_count_repaints_its_summary() {
+        for mode in [Mode::Light, Mode::Dark] {
+            let (mut old, mut own) = both(mode);
+            let mut s = session(1);
+            let before = own.settled(&s);
+            assert_eq!(before, old.settled(&s));
+            s.vars = vec![var("speed0", "double", "42.5")].into();
+            let after = own.settled(&s);
+            assert_eq!(after, old.settled(&s));
+            assert_ne!(before.texts, after.texts);
+            assert!(after.texts.iter().any(|(t, ..)| t == "42.5"));
+            assert!(!after.texts.iter().any(|(t, ..)| t == "12.5"));
+        }
+    }
+
+    #[test]
     fn hovering_and_clicking_do_the_same() {
         let (mut old, mut own) = both(Mode::Dark);
         let s = session(4);
