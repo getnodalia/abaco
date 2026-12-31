@@ -54,9 +54,7 @@
           <Extension Id="aba" ContentType="application/x-abaco">
             <Verb Id="open" Command="Open" TargetFile="AbacoExe" Argument="&quot;%1&quot;" />
           </Extension>
-          <Extension Id="abaco" ContentType="application/x-abaco">
-            <Verb Id="open" Command="Open" TargetFile="AbacoExe" Argument="&quot;%1&quot;" />
-          </Extension>
+          <Extension Id="abaco" />
         </ProgId>
 
         <!-- .m: MATLAB script; offered under Open with, never made the default. -->
