@@ -27,7 +27,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/images/abaco-document-light.png" width="100%" alt="Ábaco in the light theme with a maths document open: a cantilever beam whose every number carries its unit, an outline of the cells on the left and the units and constants panel on the right">
+  <img src="docs/images/abaco-document-light.png" width="100%" alt="Ábaco in the light theme with a maths document open: a cantilever beam whose every number carries its unit, the formulas set as in a book and the variables with the selected calculation worked out on the right">
 </p>
 
 ---
@@ -52,7 +52,7 @@ written for Nodalia.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/abaco-document-dark.png" alt="The cantilever beam document in the dark theme" width="100%"><p align="center"><sub><b>Maths documents.</b> Units on every number, results beside each cell, a converter and the constants one click away.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/abaco-document-dark.png" alt="The cantilever beam document in the dark theme" width="100%"><p align="center"><sub><b>Maths documents.</b> Formulas set as in a book, units on every number, and the selected calculation worked out beside them.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/abaco-script-dark.png" alt="The script workspace in the dark theme: an editor, a command window, the variable browser and a plot of a damped oscillation" width="100%"><p align="center"><sub><b>Ábaco Script.</b> An editor, a command window, a variable browser and the figures a script draws.</sub></p></td>
 </tr>
 <tr>
@@ -64,7 +64,7 @@ written for Nodalia.
 <td width="50%" valign="top"><img src="docs/images/abaco-orbit-dark.png" alt="The script workspace in the dark theme: a low Earth orbit drawn in 3-D around a wireframe Earth" width="100%"><p align="center"><sub><b>Orbits.</b> A J2-perturbed low Earth orbit in 3-D, and its ground track in the second figure.</sub></p></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><img src="docs/images/abaco-notebook-dark.png" alt="The notebook workspace in the dark theme: a differential equation solved exactly and a plot of a damped oscillation driven by two sliders" width="100%"><p align="center"><sub><b>Notebooks.</b> Wolfram Language cells with exact results and plots, in place.</sub></p></td>
+<td width="50%" valign="top"><img src="docs/images/abaco-notebook-dark.png" alt="The notebook workspace in the dark theme: a differential equation solved exactly and a plot of a damped oscillation driven by two sliders" width="100%"><p align="center"><sub><b>Notebooks.</b> Wolfram Language cells with exact results, typeset, and plots with sliders.</sub></p></td>
 <td width="50%" valign="top"><img src="docs/images/abaco-notebook-light.png" alt="The same notebook in the light theme" width="100%"><p align="center"><sub><b>Notebooks, light theme.</b> Same notebook, following the system or your choice in Preferences.</sub></p></td>
 </tr>
 </table>
@@ -103,10 +103,13 @@ written for Nodalia.
   algebra and 2-D plots, with `.nb` notebooks and `.wl` / `.m` packages read and written. It needs
   no Wolfram software and has not been compared with it; what it covers and what it does not is in
   [`docs/symbolic.md`](docs/symbolic.md).
-- **The desktop app** (`abaco-app`): a document of cells with results and errors in place, an
-  outline, a units panel and a converter, a script workspace (`Ctrl+J`), a block-diagram
-  workspace (`Ctrl+Shift+L`) and a notebook workspace (`Ctrl+Shift+K`). Evaluation and simulation
-  run on threads of their own, so typing never waits. 30 interface languages, light and dark, and the menu exported to the top bar on Linux.
+- **The desktop app** (`abaco-app`): a document reads like a page of calculations, with formulas
+  set as in a book, results with their units beside them, sliders and charts in place. A toolbar
+  writes fractions, integrals, matrices or charts for you, and a panel lists the variables and works
+  out the selected calculation. Beside it there is a script workspace (`Ctrl+J`), a block-diagram
+  workspace (`Ctrl+Shift+L`) and a notebook workspace (`Ctrl+Shift+K`) whose exact results are
+  typeset too. Evaluation and simulation run on threads of their own, so typing never waits.
+  30 interface languages, light and dark, and the menu exported to the top bar on Linux.
 
 - **An AI assistant**, if you want one: with your own provider and key it writes maths documents,
   scripts, block diagrams and notebooks, runs them, reads the results, looks at the plots and
